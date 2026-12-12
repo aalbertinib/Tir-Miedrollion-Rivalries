@@ -15,6 +15,10 @@ var sfx                  # Node (scripts/ui/fx/sfx.gd)
 var layer: Control       # where to put the floating numbers (root of main.gd's layer)
 var anim := true
 
+const T_FAST := 0.12   # popups, small cards
+const T_MID := 0.18    # windows, panels
+const T_SLOW := 0.3    # screens
+
 
 func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
@@ -140,6 +144,18 @@ func pop_in(c: Control, from := 0.94, dur := 0.18, pivot = null) -> void:
 	var tw := _tw(c, "vis").set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_property(c, "modulate:a", 1.0, dur)
 	tw.tween_property(c, "scale", Vector2.ONE, dur)
+
+
+## Alpha-only appearance (no scale: safe for windows and popups whose size is not settled).
+func fade_in(c: CanvasItem, dur := T_FAST) -> void:
+	if not is_instance_valid(c):
+		return
+	if not anim:
+		_stop(c, "vis")
+		c.modulate.a = 1.0
+		return
+	c.modulate.a = 0.0
+	_tw(c, "vis").set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(c, "modulate:a", 1.0, dur)
 
 
 ## Disappearance: fade (and slight shrink) then hidden, alpha and scale reset;

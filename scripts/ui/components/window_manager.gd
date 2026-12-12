@@ -373,8 +373,15 @@ func sync_scrim() -> void:
 		main.notifs.place()
 	if not is_instance_valid(scrim):
 		return
-	scrim.visible = open_key != "" and center_windows.has(open_key)
-	if scrim.visible:
+	var show := open_key != "" and center_windows.has(open_key)
+	if show and not scrim.visible:
+		scrim.visible = true
+		scrim.mouse_filter = Control.MOUSE_FILTER_STOP
+		main.fx.fade_in(scrim, Fx.T_MID)
+	elif not show and scrim.visible:
+		scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		main.fx.fade_hide(scrim, Fx.T_FAST, Callable(), false)
+	if show:
 		# center_host is the map area between the pinned columns; at the end of the game the
 		# scrim also dims the columns (and sits above them), so the result stands alone
 		scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

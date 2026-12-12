@@ -469,6 +469,8 @@ func above(p: PopupPanel, c: Control) -> void:
 	p.popup(Rect2i(Vector2i(int(cx), int(top())), Vector2i(p.get_contents_minimum_size())))
 	p.position = Vector2i(int(clampf(cx - p.size.x / 2.0, 4.0, vp.x - p.size.x - 4.0)), int(top()) - p.size.y)
 	main.notifs.place()
+	if p.get_child_count() > 0 and p.get_child(0) is CanvasItem:
+		main.fx.fade_in(p.get_child(0))
 
 
 ## Actions for what is selected: a hero of yours (its actions), a province of yours (its

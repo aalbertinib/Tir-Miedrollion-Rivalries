@@ -64,12 +64,19 @@ func build(parent: Control) -> void:
 		c.minimum_size_changed.connect(main.windows.queue_fit)   # content changed: the panel takes its height again
 
 
+var _shown_key := ""
+
+
 func fill() -> void:
 	main.clear_children(content_box)
 	main.clear_children(foot_box)
 	main.clear_children(orders_box)
 	main.clear_children(after_box)
 	_fill_sel()
+	var key := "%s:%d:%s" % [kind, main.sel_prov, hero_id]
+	if key != _shown_key:
+		_shown_key = key
+		main.fx.fade_in(content_box)
 	if orders_box.get_child_count() == 0 and kind != "recap":   # the recap is not a selection: no « choisissez » hint under it
 		var why := "Ce n'est pas votre tour." if not main.my_turn() else "Choisissez une province où se trouvent vos compagnies, votre capitale ou un héros : ses ordres s'affichent dans la barre du bas."
 		orders_box.add_child(Widgets.label(why, "MutedLabel"))
