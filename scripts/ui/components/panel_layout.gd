@@ -232,8 +232,6 @@ func apply() -> void:
 	for spec in RAIL_PANELS:   # rail: its buttons leave the bottom bar
 		if main.windows.dock_btns.has(spec[0]):
 			main.windows.dock_btns[spec[0]].visible = m != "rail" and spec[0] != "heroes"
-	main.map.offset_left = left
-	main.map.offset_right = -right
 	if is_instance_valid(main.center_host):
 		# too narrow between the columns for the windows' content (up to 640): they span the screen
 		var roomy := vp.x - left - right >= CENTER_MIN_W
