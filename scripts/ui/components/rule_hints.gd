@@ -36,6 +36,9 @@ const TERM_WORDS := {
 	"Action d'Autorité": "acts", "Actions d'Autorité": "acts", "Richesses": "r", "Ravitailler": "supply",
 }
 
+## Tooltip-only notes that are not rule terms: key of a [url=tip:key] -> text.
+const TIP_NOTES := {"moves": "Déplacements faits ce tour, sur 2"}
+
 ## Readings of the prototype, where the aid does not decide (keep in line with the code).
 const PROTO := {"t": "Dans ce prototype", "sub": "lectures retenues", "body": "• [b]Victoire militaire[/b] : 7 capitales sur 12 (data.gd, CAPITAL_MAJORITY) ; l'aide ne chiffre pas ce seuil.\n• [b]Jet de bataille hors table[/b] : un résultat inférieur à 2 compte comme 2 ; supérieur à 10, comme 10.\n• [b]Héros à 0 PV[/b] : il rentre à sa capitale avec ses PV remis au maximum.\n• [b]Activation de héros[/b] : 1 par tour, +1 contre une Action d'Autorité. Pas d'étape « Activer » : la première action d'un héros l'active automatiquement.\n• [b]Actions de héros[/b] : chaque héros fait chaque action (Influence, duel, quête, Éther) au plus 1 fois par tour, jamais 2 fois dans la même activation ; seuls les déplacements se répètent. L'Influence « 1 fois par tour » se compte par héros : deux héros peuvent chacun gagner un palier. Le Défi du Champion compte comme son duel du tour.\n• Les maisons sans joueur humain sont jouées par l'ordinateur (en solo, les quatre autres ; en ligne, celles que personne n'a prises)."}
 
@@ -100,7 +103,26 @@ func rich(t: String) -> RichTextLabel:
 	r.theme_type_variation = "NoteRich"
 	r.meta_underlined = false
 	r.meta_clicked.connect(on_rule_meta)
+	wire_tips(r)
 	return r
+
+
+## Tooltip-only words ([url=tip:key], no underline): the label shows their tooltip while the mouse is over one.
+func wire_tips(r: RichTextLabel) -> void:
+	r.meta_hover_started.connect(func(m):
+		if str(m).begins_with("tip:"):
+			if not r.has_meta("tip0"):
+				r.set_meta("tip0", r.tooltip_text)
+			r.tooltip_text = tip_text(str(m).substr(4)))
+	r.meta_hover_ended.connect(func(_m):
+		if r.has_meta("tip0"):
+			r.tooltip_text = r.get_meta("tip0")
+			r.remove_meta("tip0"))
+
+
+## Tooltip of a tip: link: a rule term, or one of TIP_NOTES.
+func tip_text(key: String) -> String:
+	return TIP_NOTES.get(key, tip(key).get_slice("\n\nClic", 0))
 
 
 ## Rules sections of the game aid plus PROTO, in RULE_GROUPS order.
@@ -222,8 +244,10 @@ func _dot_under(c: Control) -> void:
 ## draws the dots, so a tooltip-only term stays plain).
 func bbh(text: String, key: String) -> String:
 	var t := tip(key).replace("\"", "'").replace("]", ")").replace("[", "(")
-	if t == "" or tip_section(key) == "":
+	if t == "":
 		return text
+	if tip_section(key) == "":
+		return tipped(text, key)
 	return "[url=regle:%s][hint=\"%s\"]%s[/hint][/url]" % [key, t + " — Clic : la règle", text]
 
 
@@ -280,11 +304,16 @@ static func _re_escape(w: String) -> String:
 	return out
 
 
+## Text with a tooltip only, no underline (needs a label wired with wire_tips).
+func tipped(text: String, key: String) -> String:
+	return "[url=tip:%s]%s[/url]" % [key, text] if tip_text(key) != "" else text
+
+
 ## Stat for a rich text: its icon and value; link: a click opens the rule (dotted, not in a
 ## line that is itself clickable), otherwise plain.
 func stat_bb(key: String, val: String, col: Color, link := false) -> String:
 	var t := "%s\u00a0%s" % [Icons.img(STAT_ICONS[key], 14, col), val]   # icon and value stay on one line
-	return bbh(t, key) if link else t
+	return bbh(t, key) if link else tipped(t, key)
 
 
 ## Stat as nodes (icon, then value) for a plain row; tooltip: the rule term.

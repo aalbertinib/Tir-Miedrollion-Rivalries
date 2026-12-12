@@ -216,6 +216,8 @@ func _fill_sel() -> void:
 			sub.text = "à %s" % g.provinces[h.prov].name
 			head.add_child(sub)
 			var line := RichTextLabel.new()
+			line.meta_underlined = false
+			main.hints.wire_tips(line)
 			line.bbcode_enabled = true
 			line.fit_content = true
 			line.autowrap_mode = TextServer.AUTOWRAP_OFF
