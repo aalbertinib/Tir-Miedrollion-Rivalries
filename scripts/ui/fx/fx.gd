@@ -158,6 +158,38 @@ func fade_in(c: CanvasItem, dur := T_FAST) -> void:
 	_tw(c, "vis").set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT).tween_property(c, "modulate:a", 1.0, dur)
 
 
+## Fading copy of a control that has just been hidden (its last rendered frame), so closing
+## looks like opening. Needs a display; nothing in headless runs or when the parent is hidden.
+func ghost_out(c: Control, dur := T_FAST) -> void:
+	if not anim or not is_instance_valid(c) or not c.is_inside_tree() or DisplayServer.get_name() == "headless":
+		return
+	var par := c.get_parent()
+	if not (par is CanvasItem) or not par.is_visible_in_tree() or c.size.x < 8.0 or c.size.y < 8.0:
+		return
+	var vp := c.get_viewport()
+	var img := vp.get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var xf := vp.get_final_transform() * c.get_global_transform_with_canvas()
+	var px := Rect2i(xf * Rect2(Vector2.ZERO, c.size)).intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if px.size.x < 8 or px.size.y < 8:
+		return
+	var g := TextureRect.new()
+	g.texture = ImageTexture.create_from_image(img.get_region(px))
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.top_level = true
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.stretch_mode = TextureRect.STRETCH_SCALE
+	par.add_child(g)
+	g.global_position = c.get_global_rect().position
+	g.size = c.get_global_rect().size
+	g.pivot_offset = g.size / 2.0
+	var tw := g.create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.tween_property(g, "modulate:a", 0.0, dur)
+	tw.tween_property(g, "scale", Vector2(0.97, 0.97), dur)
+	tw.chain().tween_callback(g.queue_free)
+
+
 ## Disappearance: fade (and slight shrink) then hidden, alpha and scale reset;
 ## then (optional) called afterwards; shrink false: fade only (full-screen layers).
 ## A pop_in on c cancels it.

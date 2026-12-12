@@ -19,6 +19,7 @@ var reach_fac := ""    # side that moves ("" = ignore troops, the case of heroes
 var flash := {}        # province -> colour (what the computer has just touched)
 var peek := -1         # province hovered in the log
 var hover := -1
+var _hov_k := {}      # province id -> fade (0..1) of its hover tint
 var why := {}         # hovered province out of reach: game.march_why ({text, blockers}), set by main
 var alt_i := 0        # which of the hovered province's equal marches is drawn (next_path key)
 var chosen := {}      # Vector2i(from, to) -> march picked by the player, for travel
@@ -515,6 +516,29 @@ func shake(amount: float) -> void:
 		_shake = maxf(_shake, amount)
 
 
+## Hover tint of a province eases in (0.12 s) and out (0.16 s).
+func _fade_hover(delta: float) -> void:
+	if not anim:
+		_hov_k.clear()
+		return
+	if hover >= 0 and not _hov_k.has(hover):
+		_hov_k[hover] = 0.0
+	var moving := false
+	for id in _hov_k.keys():
+		var k: float = _hov_k[id]
+		if id == hover:
+			k = minf(1.0, k + delta / 0.12)
+		else:
+			k -= delta / 0.16
+		if k <= 0.0 and id != hover:
+			_hov_k.erase(id)
+		else:
+			_hov_k[id] = k
+		moving = moving or k < 1.0 or id != hover
+	if moving:
+		queue_redraw()
+
+
 func _animate(delta: float) -> void:
 	# pulse of the chosen province and of the reachable provinces
 	if anim and not _hi.is_empty() and (selected >= 0 or not reach.is_empty()):
@@ -528,6 +552,7 @@ func _animate(delta: float) -> void:
 					var c: Color = _hi[i][0]
 					pal_img.set_pixel(i, 2, Color(c, c.a * k))
 			pal_tex.update(pal_img)
+	_fade_hover(delta)
 	if _shake > 0.05:
 		_shake = lerpf(_shake, 0.0, minf(1.0, delta * 9.0))
 		_shake_off = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
@@ -1028,10 +1053,12 @@ func _draw() -> void:
 			hi = Color(flash[p.id], 0.55)
 		if reach.has(p.id):
 			hi = Color(reach_col, 0.55 if _dist.get(p.id, 1) <= 1 else 0.28)
-		if p.id == hover:
-			hi = Color(UITheme.DANGER, 0.4) if not why.is_empty() else Color(1, 1, 1, 0.25)
-		elif why.get("blockers", []).has(p.id):
+		if why.get("blockers", []).has(p.id):
 			hi = Color(UITheme.DANGER, 0.3)
+		var hk: float = 1.0 if (p.id == hover and not anim) else _hov_k.get(p.id, 0.0)
+		if hk > 0.0:
+			var hc := Color(UITheme.DANGER, 0.4) if not why.is_empty() else Color(1, 1, 1, 0.25)
+			hi = Color(hc, hc.a * hk) if hi.a == 0.0 else hi.lerp(hc, hk)
 		if p.id == selected:
 			hi = Color(1, 1, 1, 0.45)
 		if p.id == peek:

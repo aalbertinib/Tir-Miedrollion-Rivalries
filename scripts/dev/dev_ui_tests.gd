@@ -94,6 +94,72 @@ func edgetest() -> void:
 	main.get_tree().quit(0 if fails == 0 else 1)
 
 
+## Animations: a closed window leaves a fading copy, bar menus and the veil fade in, province hover tint
+## eases in and out; shot_anim_*.png; exit 1 on a failure. Needs a window.
+func animtest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.turns.ai_fast = true
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	main.popup_dlg.hide()
+	main.game.popups.clear()
+	var dir := OS.get_user_data_dir()
+	var bad := []
+	var win: Control = main.windows.center_windows["inf"]
+	var host: Node = win.get_parent()
+	var ghosts := func() -> int:
+		return host.get_children().filter(func(c): return c is TextureRect).size()
+	main.windows.set_panel("inf", true)
+	await main.get_tree().create_timer(0.1).timeout
+	if main.windows.scrim.modulate.a >= 1.0:
+		bad.append("voile : pas de fondu à l'ouverture")
+	await main.get_tree().create_timer(0.4).timeout
+	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_anim_open.png")
+	main.windows.set_panel("inf", false)
+	var live: int = ghosts.call()
+	await main.dev.frames(1)
+	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_anim_closing.png")
+	if live == 0:
+		bad.append("fenêtre : pas de copie qui s'efface à la fermeture")
+	await main.get_tree().create_timer(0.5).timeout
+	if ghosts.call() != 0:
+		bad.append("fenêtre : copie jamais retirée")
+	if main.windows.scrim.visible:
+		bad.append("voile encore visible après fermeture")
+	var cb: CommandBar = main.command_bar
+	cb.above(main.windows.win_pop, main.windows.win_btn)
+	await main.dev.frames(2)
+	if main.windows.win_pop.get_child(0).modulate.a >= 1.0:
+		bad.append("menu de la barre : pas de fondu")
+	await main.get_tree().create_timer(0.4).timeout
+	if main.windows.win_pop.get_child(0).modulate.a < 1.0:
+		bad.append("menu de la barre : fondu jamais fini")
+	main.windows.win_pop.hide()
+	var id: int = main.my_capital()
+	main.map.hover = id
+	await main.get_tree().create_timer(0.06).timeout
+	var k: float = main.map._hov_k.get(id, -1.0)
+	if k <= 0.0 or k >= 1.0:
+		bad.append("survol : teinte pas en cours d'apparition (%s)" % k)
+	await main.get_tree().create_timer(0.3).timeout
+	if main.map._hov_k.get(id, 0.0) < 1.0:
+		bad.append("survol : teinte jamais pleine")
+	main.map.hover = -1
+	await main.get_tree().create_timer(0.06).timeout
+	k = main.map._hov_k.get(id, -1.0)
+	if k <= 0.0 or k >= 1.0:
+		bad.append("survol : teinte pas en cours de disparition (%s)" % k)
+	await main.get_tree().create_timer(0.3).timeout
+	if main.map._hov_k.has(id):
+		bad.append("survol : teinte jamais retirée")
+	for b in bad:
+		print("animtest : ", b)
+	print("animtest : ", "ok" if bad.is_empty() else "%d échec(s)" % bad.size())
+	main.get_tree().quit(1 if not bad.is_empty() else 0)
+
+
 ## Notifications and short messages keep clear of every open bar menu (Recruter, orders, heroes ring,
 ## Fenêtres, bell list) at several sizes and scales; shot_toasts_*.png; exit 1 on a failure. Needs a window.
 func toasttest() -> void:

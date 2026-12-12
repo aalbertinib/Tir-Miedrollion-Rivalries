@@ -69,11 +69,15 @@ func reset_layout() -> void:
 	save_layout()
 
 
-## A panel that opens fades in (and plays the opening sound).
+## A panel that opens fades in; one that closes leaves a fading copy.
 func pop_on_show(p: Control) -> void:
 	p.visibility_changed.connect(func():
-		if p.visible and main.fx:
-			main.fx.pop_in(p, 0.97, 0.14))
+		if not main.fx:
+			return
+		if p.visible:
+			main.fx.pop_in(p, 0.97, 0.14)
+		else:
+			main.fx.ghost_out(p))
 
 
 ## Central window (Influence, « Partie »): only one open at a time, Escape closes,
