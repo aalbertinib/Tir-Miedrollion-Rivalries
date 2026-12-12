@@ -218,15 +218,13 @@ func _dot_under(c: Control) -> void:
 		c.resized.connect(c.queue_redraw)
 
 
-## Term underlined with dots in rich text, with its tooltip.
+## Term underlined with dots in rich text: only when a click opens its rule (the [hint] tag
+## draws the dots, so a tooltip-only term stays plain).
 func bbh(text: String, key: String) -> String:
 	var t := tip(key).replace("\"", "'").replace("]", ")").replace("[", "(")
-	if t == "":
+	if t == "" or tip_section(key) == "":
 		return text
-	if tip_section(key) != "":
-		t += " — Clic : la règle"
-		return "[url=regle:%s][hint=\"%s\"]%s[/hint][/url]" % [key, t, text]
-	return "[hint=\"%s\"]%s[/hint]" % [t, text]   # [hint] draws its own dotted underline (hint_underlined)
+	return "[url=regle:%s][hint=\"%s\"]%s[/hint][/url]" % [key, t + " — Clic : la règle", text]
 
 
 ## Free text with its rule words as links (bbh), the first time each one appears;
@@ -282,14 +280,11 @@ static func _re_escape(w: String) -> String:
 	return out
 
 
-## Stat for a rich text: its icon and value, the rule term as hover hint;
-## link: a click opens the rule (not in a line that is itself clickable).
+## Stat for a rich text: its icon and value; link: a click opens the rule (dotted, not in a
+## line that is itself clickable), otherwise plain.
 func stat_bb(key: String, val: String, col: Color, link := false) -> String:
 	var t := "%s\u00a0%s" % [Icons.img(STAT_ICONS[key], 14, col), val]   # icon and value stay on one line
-	if link:
-		return bbh(t, key)
-	var hint := tip(key).get_slice("\n\nClic", 0).replace("\"", "'").replace("]", ")").replace("[", "(")
-	return "[hint=\"%s\"]%s[/hint]" % [hint, t] if hint != "" else t
+	return bbh(t, key) if link else t
 
 
 ## Stat as nodes (icon, then value) for a plain row; tooltip: the rule term.
