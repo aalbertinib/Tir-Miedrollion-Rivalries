@@ -100,9 +100,20 @@ func close_top() -> bool:
 		return close_setup_window()
 	elif main.windows.open_key != "":
 		main.windows.close_center()
+	elif main.settings.panel_close == "right" and main.mode == "" and close_side_panel():
+		return true
 	else:
 		return false
 	return true
+
+
+## « Clic droit » setting: closes one open side panel (Sélection first); false if none.
+func close_side_panel() -> bool:
+	for k in ["ctx", "heroes", "journal"]:
+		if main.windows.is_panel_open(k):
+			main.windows.set_panel(k, false)
+			return true
+	return false
 
 
 ## Setup screen: hides its open rules, settings, shortcuts or licences window.

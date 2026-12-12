@@ -233,6 +233,8 @@ func cancel() -> void:
 		main.sel_prov = -1
 		main.sel_card.kind = "prov"
 		main.sel_units.clear()
+		if main.settings.panel_close == "deselect":
+			main.windows.set_panel("ctx", false)
 		main.refresh()
 
 

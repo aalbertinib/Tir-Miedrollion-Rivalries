@@ -116,6 +116,58 @@ func lifetest() -> void:
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
 
 
+## Side panel settings (godot --headless -- --paneltest): « panel_open » and « panel_close » choices
+## on selection, deselection and right click. Exit 1 on a failure.
+func paneltest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.start_game()
+	await main.dev.frames(5)
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	main.popup_dlg.hide()
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("paneltest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	var t0 := Time.get_ticks_msec()
+	while (not main.my_turn() or main.turns.ai_running) and Time.get_ticks_msec() - t0 < 20000:
+		if main.popup_dlg.visible:
+			main.popup_dlg.hide()
+			main.notifs.next_popup()
+		await main.dev.frames(1)
+	var cap: int = main.my_capital()
+	for pc in ["button", "right", "deselect"]:
+		main.prefs.set_value("panel_close", pc)
+		main.prefs.set_value("panel_open", "select")
+		main.select_province(cap, false)
+		await main.dev.frames(2)
+		check.call("%s : sélection ouvre" % pc, main.windows.is_panel_open("ctx"))
+		var closed: bool = main.shortcuts.close_top()
+		await main.dev.frames(2)
+		check.call("%s : clic droit %s" % [pc, "ferme" if pc == "right" else "ne ferme pas"], closed == (pc == "right") and main.windows.is_panel_open("ctx") == (pc != "right"))
+		main.windows.set_panel("ctx", true)
+		main.orders.cancel()
+		await main.dev.frames(2)
+		check.call("%s : désélection %s" % [pc, "ferme" if pc == "deselect" else "laisse ouvert"], main.windows.is_panel_open("ctx") == (pc != "deselect"))
+	main.prefs.set_value("panel_close", "button")
+	main.prefs.set_value("panel_open", "manual")
+	main.windows.set_panel("ctx", false)
+	main.select_province(cap, false)
+	await main.dev.frames(2)
+	check.call("manual : sélection n'ouvre pas", not main.windows.is_panel_open("ctx") and main.sel_prov == cap)
+	main.windows.set_panel("ctx", true)
+	check.call("manual : ouverture à la main", main.windows.is_panel_open("ctx"))
+	main.prefs.set_value("panel_open", "select")
+	main.prefs.set_value("panel_close", "button")
+	for f in fails:
+		print("paneltest ÉCHEC : ", f)
+	print("paneltest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
 ## Tutorial trial (godot --headless -- --tutotest): the learning game (scenario, no save,
 ## other houses idle, map cut), then each step subjected to what could break it (Escape
 ## menu, centre windows, hide all, theme change, a dialog over it, a cancelled march,
