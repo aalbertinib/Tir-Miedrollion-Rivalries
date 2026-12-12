@@ -26,6 +26,8 @@ const OPT := {
 	"dice": [["manual", "Je lance mes dés"], ["auto", "Automatique"]],
 	"toast": [[5.0, "5 s"], [9.0, "9 s"], [15.0, "15 s"], [30.0, "30 s"]],
 	"layout": [["pinned", "Deux colonnes épinglées"], ["tabs", "Une colonne à onglets"], ["rail", "Rail d'icônes et colonne"], ["float", "Panneaux flottants"]],
+	"panel_open": [["select", "À la sélection d'une province ou d'un héros"], ["manual", "À la main seulement"]],
+	"panel_close": [["button", "Bouton ✕ seulement"], ["right", "Clic droit"], ["deselect", "Quand on désélectionne"]],
 	"col_w": [[280, "Étroites"], [320, "Moyennes"], [380, "Larges"]],
 	"map_mode": [["", "Royaumes"], ["inf", "Influence"], ["threat", "Menaces"]],
 }

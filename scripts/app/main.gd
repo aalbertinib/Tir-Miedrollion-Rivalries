@@ -78,7 +78,7 @@ var away := {}            # host: houses taken over by the computer when their p
 var settings := {"fullscreen": false, "scale": 1.0, "opacity": 0.96, "portrait": 64,
 	"ai_pause": 0.7, "toast": 9.0, "confirm_end": true, "emblems": true, "map_cb": false, "first_steps": true,
 	"scale_mode": "native", "text": "net", "tip_delay": 0.5, "sound_volume": 0.7, "mute": false, "music_volume": 0.5, "mute_music": false,
-	"anim": true, "follow_others": true, "palette": "parchemin", "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "layout": "pinned", "col_w": 280, "beta": false, "map_mode": ""}.merged(MapView.LOOK_DEFAULT)
+	"anim": true, "follow_others": true, "palette": "parchemin", "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "layout": "pinned", "col_w": 280, "beta": false, "map_mode": "", "panel_open": "select", "panel_close": "button"}.merged(MapView.LOOK_DEFAULT)
 var settings_io := true        # read and write SETTINGS_FILE (not during the tests)
 var end_ask := true       # ask for confirmation if Actions remain
 
@@ -823,7 +823,8 @@ func select_province(p: int, focus: bool) -> void:
 	sel_card.kind = "prov"
 	if windows.open_key != "":
 		windows.close_center()
-	sel_card.panel.set_open(true)
+	if settings.panel_open == "select":
+		sel_card.panel.set_open(true)
 	sync_view_offset()
 	if focus:
 		map.focus(p, map.SEL_ZOOM if settings.follow_sel else 0.0)
@@ -845,7 +846,8 @@ func show_hero(hid: int) -> void:
 	sel_prov = h.prov
 	if windows.open_key != "":
 		windows.close_center()
-	sel_card.panel.set_open(true)
+	if settings.panel_open == "select":
+		sel_card.panel.set_open(true)
 	sync_view_offset()
 	map.focus(h.prov, map.SEL_ZOOM if settings.follow_sel else 0.0)
 	sfx.play("select")
