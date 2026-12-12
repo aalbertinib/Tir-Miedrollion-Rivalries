@@ -96,6 +96,8 @@ func load_file() -> void:
 			keys[id] = cf.get_value("keys", id, [])
 	Keybinds.install(keys)
 	apply()
+	if main.settings_io and DisplayServer.get_name() != "headless" and not main.settings.fullscreen:
+		main.get_window().mode = Window.MODE_MAXIMIZED
 
 
 ## Writes main.settings and the changed shortcuts to settings.cfg (not during tests).
@@ -118,7 +120,7 @@ func apply() -> void:
 	if DisplayServer.get_name() != "headless":
 		var fs: bool = w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
 		if main.settings.fullscreen != fs:
-			w.mode = Window.MODE_FULLSCREEN if main.settings.fullscreen else Window.MODE_WINDOWED
+			w.mode = Window.MODE_FULLSCREEN if main.settings.fullscreen else Window.MODE_MAXIMIZED
 	HudPanel.opacity = main.settings.opacity
 	Look.cb = main.settings.map_cb
 	if main.map:
