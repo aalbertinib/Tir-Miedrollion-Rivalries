@@ -266,6 +266,38 @@ func toasttest() -> void:
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 
 
+## Rule links focus their passage: every rule term (stat, unit, term of the aid) opens the rules
+## on a highlighted line that cites it, in the term's section. Exit 1 on a failure.
+func focustest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	await main.dev.frames(4)
+	var keys: Array = RuleHints.HINTS.keys() + GameData.UNITS.keys() + main.hints.term_index().keys()
+	var bad := []
+	var n := 0
+	for key in keys:
+		var sec: String = main.hints.tip_section(key)
+		if sec == "":
+			continue
+		n += 1
+		main.rules_win.open(sec, main.hints.tip_name(key))
+		await main.dev.frames(1)
+		var want: String = main.hints.tip_name(key).to_lower()
+		var got: String = main.rules_win.focus_line.to_lower()
+		var words: Array = Array(want.replace("'", " ").replace("(", " ").replace(")", " ").split(" ", false)).filter(func(w): return w.length() >= 4)
+		var ok := got != "" and (got.contains(want) or words.any(func(w): return got.contains(w)) or got.contains(RulesWindow.FOCUS_LINES.get(main.hints.tip_name(key), "~none~")))
+		if not ok:
+			bad.append(key)
+			print("focustest : « %s » (section %s) : passage « %s »" % [key, sec, got.left(70)])
+	print("focustest : %d termes, %d sans passage ciblé" % [n, bad.size()])
+	main.get_tree().quit(1 if not bad.is_empty() else 0)
+
+
 ## Dotted means clickable: in several game states, every [hint] span of a rich text sits in a link
 ## that a real click reaches, and every control that draws dots opens a rule when clicked.
 ## Needs a window; exit 1 on a failure.

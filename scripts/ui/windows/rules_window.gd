@@ -13,9 +13,16 @@ var search: LineEdit
 var view: RichTextLabel
 var nav: HBoxContainer         # ‹ previous section · next section ›
 var selected := -1             # -1: all the sections
+## Passage of terms the rules never define on a line of their own: term -> text of its line.
+const FOCUS_LINES := {
+	"Victoire au Prestige": "exploit · points", "Actions d'Autorité": "recruter", "Attaque": "att · déf",
+	"Défense": "att · déf", "Points de Vie": "comb. · pv",
+}
+
 var focus_term := ""          # term targeted by the last click on a rule ("": none)
 var focus_hot := false         # its passage still pulses
 const SPACER := "[font_size=6] [/font_size]"   # small gap line above a subtitle
+var focus_line := ""          # text of the highlighted passage ("": none found)
 var _focus_gen := 0   # number of the last highlighted passage (a stale timer does nothing)
 
 
@@ -243,6 +250,7 @@ func fill() -> void:
 			var fl := _focus_rule(body)
 			body = fl[0]
 			focus_par = fl[1] + 3 if fl[1] >= 0 else -1   # + title, subtitle and rule lines
+			focus_line = fl[2]
 		var title: String = s.t
 		if selected < 0:   # overview: the title leads to its section
 			title = "[url=sec:%d]%s[/url]" % [i, s.t]
@@ -277,10 +285,16 @@ func _focus_rule(body: String) -> Array:
 	var tag := RegEx.create_from_string("\\[[^\\]]*\\]")
 	var want := focus_term.to_lower()
 	var at := -1
+	if FOCUS_LINES.has(focus_term):   # terms with no line of their own: the table header or the first rule
+		for i in lines.size():
+			if tag.sub(lines[i], "", true).to_lower().contains(FOCUS_LINES[focus_term]):
+				at = i
+				break
 	for i in lines.size():
+		if at >= 0:
+			break
 		if lines[i].to_lower().contains("[b]" + want):
 			at = i
-			break
 	# otherwise: the first line that cites the term, then its longest word (« palier »)
 	var tries := [want]
 	var desc: String = main.hints.term_index().get(focus_term, [""])[0]   # its definition (tooltip), if the section repeats it
@@ -296,13 +310,13 @@ func _focus_rule(body: String) -> Array:
 				at = i
 				break
 	if at < 0:
-		return [body, -1]
+		return [body, -1, ""]
 	var bg := Color(UITheme.GOLD, 0.28 if focus_hot else 0.14)
 	var line: String = lines[at]
 	if focus_hot:
 		line = "[pulse freq=1.4 color=#%s ease=-2.0]%s[/pulse]" % [UITheme.GOLD_HI.to_html(true).left(6) + "66", line]
 	lines[at] = "[bgcolor=#%s][color=%s]▶[/color] %s[/bgcolor]" % [bg.to_html(true), main.hex(UITheme.GOLD_HI), line]
-	return ["\n".join(lines), at]
+	return ["\n".join(lines), at, tag.sub(line, "", true)]
 
 
 ## Opens the rules, on a section (its title) or on all of them.
@@ -310,6 +324,7 @@ func open(title := "", focus := "") -> void:
 	if panel == null:
 		return
 	focus_term = focus
+	focus_line = ""
 	focus_hot = focus != ""
 	_focus_gen += 1
 	if focus != "":   # the glow of the targeted passage fades, the marker stays
