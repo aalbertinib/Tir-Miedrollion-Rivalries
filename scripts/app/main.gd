@@ -331,11 +331,11 @@ func _exit_tree() -> void:
 	CrashReport.finish()
 
 
-## Last session ended without quitting: say where its report is.
+## The last run crashed (engine backtrace in its log): say where its report is.
 func _crash_dialog(zip: String) -> void:
 	var d := ConfirmationDialog.new()
-	d.title = "Arrêt inattendu"
-	d.dialog_text = "La dernière session du jeu s'est arrêtée sans passer par « Quitter » (plantage, jeu figé fermé de force, coupure).\n\nUn rapport a été préparé ; envoyez-le au développeur :\n%s" % zip
+	d.title = "Le jeu a planté"
+	d.dialog_text = "La dernière partie s'est arrêtée sur un plantage du jeu.\n\nUn rapport a été préparé ; envoyez-le au développeur :\n%s" % zip
 	d.dialog_autowrap = true
 	d.min_size = Vector2i(520, 0)
 	d.ok_button_text = "Ouvrir le dossier"

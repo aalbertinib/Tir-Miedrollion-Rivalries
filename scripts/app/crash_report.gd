@@ -1,16 +1,18 @@
 class_name CrashReport
 extends RefCounted
-## Crash reports. A marker file exists while the game runs (begin / finish); found at the next
-## launch, the last session ended without quitting (engine crash, killed, frozen and closed by
-## force, power loss): its log goes into a zip in « Rapports de plantage » next to the game
-## (exported build; user://crash_reports/ when that folder is not writable, or from the editor). export_now() packs the
-## current session the same way. Godot keeps each session's log (debug/file_logging, rotated at
+## Crash reports. A marker file exists while the game runs (begin / finish). Found at the next
+## launch, it only means the last run did not clean up; the report is made only if that run's log
+## holds the engine's « Program crashed » backtrace. Alt+F4, window close, logout, Task Manager,
+## a freeze closed by force, a second copy: no report, no prompt. The zip goes in
+## « Rapports de plantage » next to the game (exported build; user://crash_reports/ when that
+## folder is not writable, or from the editor). export_now() packs the current session the same way. Godot keeps each session's log (debug/file_logging, rotated at
 ## launch: the previous one becomes logs/godot<date>.log).
 
 const MARK := "user://logs/running.cfg"
 const DIR := "user://crash_reports/"
 const NEAR_EXE := "Rapports de plantage"
 const LOG := "user://logs/godot.log"
+const CRASH_TEXT := "Program crashed"   # first line of Godot's crash handler backtrace in the log
 const KEEP := 10   # zips kept
 const ACTS := 40   # last orders kept in the marker
 
@@ -19,13 +21,15 @@ static var _acts: PackedStringArray = []
 static var _started := ""
 
 
-## Launch: returns the zip made for an unclean previous session ("" if none), then sets the marker.
+## Launch: returns the zip made for an engine crash of the previous run ("" if none), then sets the marker.
 static func begin() -> String:
 	var zip := ""
 	if FileAccess.file_exists(MARK):
-		var cf := ConfigFile.new()
-		cf.load(MARK)
-		zip = _pack("crash", _previous_log(), cf)
+		var prev := _previous_log()
+		if prev != "" and FileAccess.get_file_as_string(prev).contains(CRASH_TEXT):
+			var cf := ConfigFile.new()
+			cf.load(MARK)
+			zip = _pack("crash", prev, cf)
 	_started = Time.get_datetime_string_from_system(false, true)
 	_acts.clear()
 	_write_mark()
@@ -133,7 +137,7 @@ static func _summary(kind: String, log_text: String, mark: ConfigFile) -> String
 	var gpu := RenderingServer.get_video_adapter_name()
 	var drv := OS.get_video_adapter_driver_info()
 	var lines := PackedStringArray([
-		"Caringie — %s" % ("arrêt brutal de la session précédente" if kind == "crash" else "rapport demandé"),
+		"Caringie — %s" % ("plantage de la session précédente" if kind == "crash" else "rapport demandé"),
 		"Créé : %s" % Time.get_datetime_string_from_system(false, true),
 		"Version du jeu (session) : %s" % mark.get_value("s", "version", "?"),
 		"Version du jeu (maintenant) : %s" % Version.current(),
@@ -144,8 +148,6 @@ static func _summary(kind: String, log_text: String, mark: ConfigFile) -> String
 		"Langue : %s" % OS.get_locale(),
 		"Erreurs relevées : %s" % mark.get_value("s", "errors", "?"),
 	])
-	if kind == "crash":
-		lines.append("Plantage du moteur dans le journal : %s" % ("oui" if "Program crashed" in log_text else "non (jeu fermé de force, figé, ou coupure)"))
 	lines.append("")
 	lines.append("Derniers ordres :")
 	lines.append_array(mark.get_value("s", "acts", PackedStringArray()))
