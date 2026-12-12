@@ -160,6 +160,44 @@ func animtest() -> void:
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 
 
+## Panels overlay the map (godot -- --stilltest): opening or closing Sélection, Héros or Journal, in every
+## layout, leaves the map canvas, camera centre, zoom and board position unchanged. Exit 1 on a failure. Needs a window.
+func stilltest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	main.popup_dlg.hide()
+	main.game.popups.clear()
+	var m: MapView = main.map
+	var fails := 0
+	for lay in ["pinned", "tabs", "rail", "float"]:
+		main.prefs.set_value("layout", lay)
+		for k in ["ctx", "heroes", "journal"]:
+			main.windows.set_panel(k, false)
+		await main.dev.frames(5)
+		m.reset_view()
+		m.zoom = 1.7
+		m.focus(main.my_capital())
+		await main.dev.frames(40)
+		for k in ["ctx", "heroes", "journal"]:
+			var before := [m.get_global_rect(), m.center, m.zoom, m.board.position]
+			main.windows.set_panel(k, true)
+			await main.dev.frames(30)
+			var opened := [m.get_global_rect(), m.center, m.zoom, m.board.position]
+			main.windows.set_panel(k, false)
+			await main.dev.frames(30)
+			var closed := [m.get_global_rect(), m.center, m.zoom, m.board.position]
+			var ok: bool = before == opened and before == closed
+			if not ok:
+				fails += 1
+			print("stilltest : %s %s : %s" % [lay, k, "ok" if ok else "ÉCHEC avant %s ouvert %s fermé %s" % [before, opened, closed]])
+	print("stilltest : ", "OK" if fails == 0 else "ÉCHEC (%d)" % fails)
+	main.get_tree().quit(0 if fails == 0 else 1)
+
+
 ## Notifications and short messages keep clear of every open bar menu (Recruter, orders, heroes ring,
 ## Fenêtres, bell list) at several sizes and scales; shot_toasts_*.png; exit 1 on a failure. Needs a window.
 func toasttest() -> void:

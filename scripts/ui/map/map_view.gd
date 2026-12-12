@@ -330,7 +330,7 @@ func set_banner(t: String, low := false) -> void:
 
 func _place_banner() -> void:
 	var y := size.y - banner_bottom - banner.size.y if _banner_low else banner_y
-	var x := get_viewport_rect().size.x / 2.0 - global_position.x if _banner_low else size.x / 2.0   # low: over the hub, at the screen's centre
+	var x := get_viewport_rect().size.x / 2.0 - global_position.x if _banner_low else size.x / 2.0 + view_offset.x   # low: over the hub, at the screen's centre
 	banner.position = Vector2(x - banner.size.x / 2.0, y)
 
 

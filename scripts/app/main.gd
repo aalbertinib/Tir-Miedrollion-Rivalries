@@ -830,7 +830,7 @@ func select_province(p: int, focus: bool) -> void:
 	if focus:
 		map.focus(p, map.SEL_ZOOM if settings.follow_sel else 0.0)
 	elif settings.follow_sel:
-		map.ensure_visible(p, Rect2(map_safe().position - Vector2(panel_layout.left, 0), map_safe().size))   # in the map's own coordinates
+		map.ensure_visible(p, Rect2(map_safe().position - map.global_position, map_safe().size))   # in the map's own coordinates
 	sfx.play("select")
 	refresh()
 
@@ -1220,9 +1220,9 @@ func sync_view_offset() -> void:
 		return
 	var s := map_safe()
 	var vp := get_viewport_rect().size
-	map.view_offset = s.get_center() - Vector2((panel_layout.left + vp.x - panel_layout.right) / 2.0, vp.y / 2.0)
-	# overscroll only as far as floating panels and bars hide the map (pinned columns hide nothing)
 	var mr: Rect2 = map.get_global_rect()
+	map.view_offset = s.get_center() - Vector2(mr.get_center().x, vp.y / 2.0)
+	# overscroll only as far as panels and bars hide the map (the canvas never resizes)
 	var cov := Vector2(maxf(s.position.x - mr.position.x, mr.end.x - s.end.x), maxf(s.position.y - mr.position.y, mr.end.y - s.end.y))
 	map.pan_pad = (cov / (mr.size / 2.0).max(Vector2.ONE)).clamp(Vector2.ZERO, Vector2(map.PAN_PAD, map.PAN_PAD))
 	map._layout()
