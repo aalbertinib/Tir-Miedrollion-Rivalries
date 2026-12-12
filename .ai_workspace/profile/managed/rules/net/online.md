@@ -26,4 +26,4 @@ paths:
 | Leave and rejoin | `-- --nettest-rejoin=127.0.0.1:24680` (host `--nettest-host=2,decide`: the bot takes the house after 4 s) |
 | Through the relay | `godot --headless --path . --script res://scripts/net/relay_server.gd -- --port=24711`; host `-- --nettest-host=3 --relay=127.0.0.1:24711 --relay-room=NETTEST`; join `-- --nettest-join=~NETTEST@127.0.0.1:24711` (prefix `127.0.0.1:1,` to test the fallback) |
 | Resume the newest save | `-- --nettest-resume` |
-| Self-update (exported build; `override.cfg` next to the exe with an older `config/version` and `[caringie] update/repo`) | `Caringie.exe --headless -- --updatetest`; exit 2 = no newer public release |
+| Self-update (exported build; `override.cfg` next to the exe with an older `config/version` and `[tir_miedrollion] update/repo`) | `Tir-Miedrollion.exe --headless -- --updatetest`; exit 2 = no newer public release |

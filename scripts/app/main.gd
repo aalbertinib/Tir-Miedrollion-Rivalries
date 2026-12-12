@@ -173,6 +173,7 @@ var dev := DevModes.new(self)
 ## Launch: theme and window, settings, permanent layer and nodes (net, updater),
 ## then the title screen, or the test / capture mode named on the command line.
 func _ready() -> void:
+	UserMigration.run()
 	var targs := OS.get_cmdline_user_args()
 	UITheme.use_palette(prefs.peek_palette(targs))
 	get_window().theme = UITheme.build()
@@ -220,7 +221,7 @@ func _ready() -> void:
 	if settings_io:
 		updater.check_latest()   # not during the tests (--autotest, --nettest-*, --shot)
 	var args := OS.get_cmdline_user_args()
-	## Launched by a caringie:// link: its text arrives in the arguments; a booby-trapped link
+	## Launched by a tir-miedrollion:// link: its text arrives in the arguments; a booby-trapped link
 	## must not be able to slip other options in there (open a game, tests…).
 	var link: Array = Array(args).filter(func(a: String): return a.begins_with("--join="))
 	if not link.is_empty():

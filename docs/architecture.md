@@ -181,7 +181,7 @@ no base class.
 | `dice` | `DiceFlow` | game-start turn-order dice on the dice table |
 | `learn` | `LearningGame` | learning game, its tutorial steps, turning it into a free game |
 | `save_store` | `SaveStore` | `user://saves/`: autosave, list, read, resume, delete |
-| `online` | `OnlineSession` | who leads, host / join / resume, seats in saves, a player gone, connection closed, `caringie://` link |
+| `online` | `OnlineSession` | who leads, host / join / resume, seats in saves, a player gone, connection closed, `tir-miedrollion://` link |
 | `net_sync` | `NetSync` | host: order checks (`NET_ACTS`), state pushed to clients |
 | `reconnect` | `AutoReconnect` | rejoin key and automatic retry series |
 | `dev` | `DevModes` | command-line test and capture modes |
@@ -219,7 +219,7 @@ fonts. Units and heroes are drawn in `_draw()`. Signals up: `province_clicked`, 
 sequenceDiagram
   participant C as Client
   participant H as Host (main.gd + net.gd)
-  C->>H: ENet connect (address from caringie://join/<code>)
+  C->>H: ENet connect (address from tir-miedrollion://join/<code>)
   H-->>C: SceneMultiplayer auth: version handshake (Version.meet)
   C->>H: token + rejoin key, lobby choices, chat, ready
   H->>C: started {state, looks, ctrl, id}

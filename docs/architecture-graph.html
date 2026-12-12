@@ -283,7 +283,7 @@ flowchart LR
   var lanes = [["app", 70], ["view", 190], ["engine", 310], ["look", 430], ["data", 540]];
   var N = {
     main:      { k: "app", x: 120, n: 5445, t: "Control (root)", d: ["Setup screen, game UI, rules and settings windows", "Turn sequencing, AI pacing, undo, autosave", "Host validation and state deltas (online)", "Game master, tutorial, five test harnesses"] },
-    net:       { k: "app", x: 340, n: 904, t: "Node", d: ["ENet + UPnP, caringie:// links", "Lobby, chat, ready, seats", "Version auth, token, rate limit, size caps"] },
+    net:       { k: "app", x: 340, n: 904, t: "Node", d: ["ENet + UPnP, tir-miedrollion:// links", "Lobby, chat, ready, seats", "Version auth, token, rate limit, size caps"] },
     updater:   { k: "app", x: 540, n: 274, t: "Node", d: ["Checks GitHub releases (exports only)", "Downloads, verifies sha256, swaps, relaunches"] },
     version:   { k: "app", x: 740, n: 85, t: "RefCounted", d: ["Game version and protocol fingerprint", "Older side must upgrade"] },
     map_view:  { k: "view", x: 120, n: 630, t: "Control", d: ["Board + recolour shader, MSDF labels", "Units, heroes, reach and path, effects", "Signals: province_clicked, hovered, …"] },

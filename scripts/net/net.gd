@@ -5,7 +5,7 @@ extends Node
 ## each change. No rules here: main.gd applies, game.gd decides.
 ## Internet access: the link carries several addresses, tried in order by the
 ## player (same network first, then public IPv4 opened by UPnP, IPv6, address written
-## by the host); lastly the relay (relay.gd, address caringie/net/relay), reached
+## by the host); lastly the relay (relay.gd, address tir_miedrollion/net/relay), reached
 ## outbound by both sides: it works behind any router or CGNAT.
 signal lobby_changed
 signal status_changed
@@ -139,7 +139,7 @@ func host(port: int, resume_info := {}, fixed_token := "") -> String:
 
 
 ## Relay address: --relay=host:port, otherwise the one written by the host (RELAY_FILE), otherwise
-## caringie/net/relay (written at release, empty by default). "": no relay.
+## tir_miedrollion/net/relay (written at release, empty by default). "": no relay.
 const RELAY_FILE := "user://relay.cfg"
 
 
@@ -151,7 +151,7 @@ static func relay_host_port() -> String:
 		var r := saved_relay()
 		if r != "":
 			return r
-	return str(ProjectSettings.get_setting("caringie/net/relay", "")).strip_edges()
+	return str(ProjectSettings.get_setting("tir_miedrollion/net/relay", "")).strip_edges()
 
 
 static func _testing() -> bool:
@@ -233,17 +233,17 @@ func _on_relay(room: String, _why: String) -> void:
 	_refresh_status()
 
 
-## Invite link: caringie://join/<encoded code>. The "address:port/token" code is
+## Invite link: tir-miedrollion://join/<encoded code>. The "address:port/token" code is
 ## scrambled in it (bytes mixed with a fixed key, then URL base64): the IP address is not
 ## readable in the shared link. It is not encryption: the token remains the
 ## only protection (without it, nobody gets in). A plain code is still accepted.
-const SCHEME := "caringie"
+const SCHEME := "tir-miedrollion"
 
 
 ## Link to share: a web page (docs/join/, on GitHub Pages) that opens the game. Discord
-## and other messengers make only http(s) links clickable, not caringie://.
+## and other messengers make only http(s) links clickable, not tir-miedrollion://.
 ## The code follows "#": it is never sent to the page's server. Without a known repo
-## (game launched from the editor), the direct caringie:// link.
+## (game launched from the editor), the direct tir-miedrollion:// link.
 func link() -> String:
 	if code == "":
 		return ""
@@ -256,9 +256,9 @@ func app_link() -> String:
 	return "%s://join/%s" % [SCHEME, NetLink.encode_code(code)] if code != "" else ""
 
 
-## https://<account>.github.io/<repo>/ from caringie/update/repo ("": unknown).
+## https://<account>.github.io/<repo>/ from tir_miedrollion/update/repo ("": unknown).
 static func join_page() -> String:
-	var repo := str(ProjectSettings.get_setting("caringie/update/repo", "")).strip_edges()
+	var repo := str(ProjectSettings.get_setting("tir_miedrollion/update/repo", "")).strip_edges()
 	var parts := repo.split("/")
 	if parts.size() != 2 or parts[0] == "" or parts[1] == "":
 		return ""

@@ -77,7 +77,7 @@ static func decode_code(s: String) -> String:
 #   0x1_ IPv4 (4 bytes) · 0x5_ 192.168.x.y (2 bytes) · 0x2_ IPv6 (16 bytes)
 #   0x4_ name (length, UTF-8) · 0x3_ relay: 10-letter room packed into 7 bytes
 #        (flag 1: room written in full, length then letters), flag 2: relay
-#        address (a card); without it, this published game's relay (caringie/net/relay).
+#        address (a card); without it, this published game's relay (tir_miedrollion/net/relay).
 # End: 0 + hexadecimal token as bytes, or 1 + token as is.
 
 
@@ -110,7 +110,7 @@ static func _host_rec(h: String, port: int, def_port: int) -> PackedByteArray:
 
 ## This published game's relay, normalized ("host:port"); "": none.
 static func _default_relay() -> String:
-	var r := str(ProjectSettings.get_setting("caringie/net/relay", "")).strip_edges()
+	var r := str(ProjectSettings.get_setting("tir_miedrollion/net/relay", "")).strip_edges()
 	var hp := Relay.Wire.parse_addr(r, Relay.DEFAULT_PORT) if r != "" else []
 	return Relay.Wire.join_addr(hp[0], hp[1]) if not hp.is_empty() else ""
 

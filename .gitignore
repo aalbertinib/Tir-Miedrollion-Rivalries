@@ -14,9 +14,9 @@
 build/
 
 # Local exports from the editor (the release builds go to build/)
-/Caringie.exe
-/Caringie.console.exe
-/Caringie.pck
+/Tir-Miedrollion.exe
+/Tir-Miedrollion.console.exe
+/Tir-Miedrollion.pck
 
 *.tmp
 

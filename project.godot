@@ -15,7 +15,7 @@ config/description="Prototype du jeu Tir-Miedrollion : Rivalries, le trône vaca
 config/version="0.5.8"
 run/main_scene="res://main.tscn"
 config/use_custom_user_dir=true
-config/custom_user_dir_name="Godot/app_userdata/Caringie"
+config/custom_user_dir_name="Godot/app_userdata/Tir-Miedrollion"
 config/project_settings_override="user://engine.cfg"
 config/features=PackedStringArray("4.7")
 run/flush_stdout_on_print=true
@@ -25,7 +25,7 @@ boot_splash/show_image=false
 config/icon="res://icon.png"
 config/windows_native_icon="res://icon.ico"
 
-[caringie]
+[tir_miedrollion]
 
 update/repo="aalbertinib/Tir-Miedrollion-Rivalries"
 net/relay=""

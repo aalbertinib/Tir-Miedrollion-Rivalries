@@ -42,7 +42,7 @@ static func is_dev_run(args: PackedStringArray) -> bool:
 	return Array(args).any(func(a: String): return MODES.has(a) or a.begins_with("--nettest") or a.begins_with("--trailer"))
 
 
-## A run that drives the interface (test or capture, not online): no caringie:// link
+## A run that drives the interface (test or capture, not online): no tir-miedrollion:// link
 ## registered, no automatic return to an online game.
 static func is_ui_run(args: PackedStringArray) -> bool:
 	return Array(args).any(func(a: String): return (MODES.has(a) and a != "--updatetest") or a.begins_with("--shot"))

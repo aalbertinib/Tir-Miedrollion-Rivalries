@@ -2,7 +2,7 @@ class_name OnlineSession
 extends RefCounted
 ## Online game seen from main: who leads, which messages are mine, seats in saves,
 ## hosting, joining and resuming, a player gone (the lead decides), the connection
-## closed, and the caringie:// link registered on Windows.
+## closed, and the tir-miedrollion:// link registered on Windows.
 
 ## The main screen.
 var main: Main
@@ -84,7 +84,7 @@ func join() -> void:
 	main.setup.check()
 
 
-## caringie://join/… link received at launch (see register_link).
+## tir-miedrollion://join/… link received at launch (see register_link).
 func join_link(arg: String) -> void:
 	if main.lobby_card.ui.is_empty():
 		return
@@ -114,7 +114,7 @@ func resume_host(d: Dictionary) -> void:
 	main.setup.check()
 
 
-## Windows: associates caringie:// links with this game, for the current user
+## Windows: associates tir-miedrollion:// links with this game, for the current user
 ## (HKCU, no administrator rights). Redone only if the command changes.
 func register_link() -> void:
 	if OS.get_name() != "Windows" or DisplayServer.get_name() == "headless":
@@ -128,7 +128,7 @@ func register_link() -> void:
 		return
 	var esc := cmd.replace("\\", "\\\\").replace("\"", "\\\"")
 	var reg := "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Classes\\%s]\r\n@=\"URL:Tir-Miedrollion\"\r\n\"URL Protocol\"=\"\"\r\n\r\n[HKEY_CURRENT_USER\\Software\\Classes\\%s\\shell\\open\\command]\r\n@=\"%s\"\r\n" % [Net.SCHEME, Net.SCHEME, esc]
-	var path := ProjectSettings.globalize_path("user://caringie_link.reg")
+	var path := ProjectSettings.globalize_path("user://tir-miedrollion_link.reg")
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return

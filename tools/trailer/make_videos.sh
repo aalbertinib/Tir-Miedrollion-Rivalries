@@ -2,7 +2,7 @@
 # Tir-Miedrollion : Rivalries trailer and presentation: recording (Godot's Movie Maker, scripts/app/trailer.gd),
 # then H.264 1080p MP4 with the music mixed with the game sounds (ffmpeg).
 #   GODOT=/path/godot_console.exe FFMPEG=/path/ffmpeg.exe tools/trailer/make_videos.sh [bande|demo]...
-# Outputs: build/video/caringie-*.mp4 (full quality) and caringie-*-20mo.mp4 (≤ 20 MB, Discord / Facebook)
+# Outputs: build/video/tir-miedrollion-*.mp4 (full quality) and tir-miedrollion-*-20mo.mp4 (≤ 20 MB, Discord / Facebook)
 # Music (CC0, OpenGameArt): tools/trailer/music/CREDITS.md
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -17,8 +17,8 @@ kinds=("$@")
 for k in "${kinds[@]}"; do
 	case $k in
 		# the trailer starts further into the track: its build-up lands on the end
-		bande) music=tools/trailer/music/the_ancient_legend.mp3; start=${BANDE_MUSIC_START:-35}; name=caringie-bande-annonce ;;
-		demo) music=tools/trailer/music/exploration.mp3; start=${DEMO_MUSIC_START:-0}; name=caringie-presentation ;;
+		bande) music=tools/trailer/music/the_ancient_legend.mp3; start=${BANDE_MUSIC_START:-35}; name=tir-miedrollion-bande-annonce ;;
+		demo) music=tools/trailer/music/exploration.mp3; start=${DEMO_MUSIC_START:-0}; name=tir-miedrollion-presentation ;;
 		*) echo "inconnu : $k" >&2; exit 1 ;;
 	esac
 	if [ "${SKIP_RECORD:-}" = "" ]; then

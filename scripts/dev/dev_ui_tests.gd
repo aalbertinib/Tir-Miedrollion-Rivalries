@@ -248,7 +248,7 @@ func toasttest() -> void:
 	# a centre window open (keybinds, settings…): its messages stay outside it
 	main.windows.set_panel("settings", true)
 	await main.dev.frames(3)
-	main.snack("Rapport prêt : caringie-rapport.zip", "ok")
+	main.snack("Rapport prêt : rapport_20261212.zip", "ok")
 	await main.get_tree().create_timer(0.4).timeout
 	var win: Rect2 = main.windows.center_windows.settings.get_global_rect()
 	var in_win: bool = main.snackbar.rect().intersects(win.grow(-1))

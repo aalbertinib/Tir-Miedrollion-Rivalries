@@ -1,6 +1,6 @@
 class_name Updater
 extends Node
-## Updates from the versions published on GitHub (repo: caringie/update/repo in
+## Updates from the versions published on GitHub (repo: tir_miedrollion/update/repo in
 ## project.godot). Only in an exported game: never from the editor.
 ## It never downgrades: a version is offered only if it is newer.
 ## Install: downloads the archive for this system, checks its digest (sha256 given by
@@ -37,7 +37,7 @@ func _ready() -> void:
 
 
 func repo() -> String:
-	return str(ProjectSettings.get_setting("caringie/update/repo", ""))
+	return str(ProjectSettings.get_setting("tir_miedrollion/update/repo", ""))
 
 
 ## True in a game exported for Windows, Linux or macOS, with a repo set.
@@ -298,13 +298,13 @@ func _by_hand(why: String) -> void:
 static func _install_root() -> String:
 	var exe := OS.get_executable_path()
 	if OS.get_name() == "macOS":
-		var app := exe.get_base_dir().get_base_dir().get_base_dir()   # …/Caringie.app/Contents/MacOS/Caringie
+		var app := exe.get_base_dir().get_base_dir().get_base_dir()   # …/Tir-Miedrollion.app/Contents/MacOS/Tir-Miedrollion
 		return app if app.ends_with(".app") else ""
 	return exe.get_base_dir()
 
 
 static func _writable(root: String) -> bool:
-	var probe := root.path_join(".caringie-write-test")
+	var probe := root.path_join(".tir-miedrollion-write-test")
 	var f := FileAccess.open(probe, FileAccess.WRITE)
 	if f == null:
 		return false

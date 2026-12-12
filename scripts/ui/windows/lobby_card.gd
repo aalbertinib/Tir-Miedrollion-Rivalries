@@ -122,7 +122,7 @@ func build(parent: Node) -> void:
 	off.add_child(hr)
 	var jr := HBoxContainer.new()
 	var addr := LineEdit.new()
-	addr.placeholder_text = "Lien de l'hôte (caringie://join/…)"
+	addr.placeholder_text = "Lien de l'hôte (tir-miedrollion://join/…)"
 	addr.secret = false
 	addr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	addr.text_submitted.connect(func(_t): main.online.join())
