@@ -370,8 +370,7 @@ func build_scrim(parent: Control) -> void:
 ## Veil shown with a centre window, under it; the short messages move out of the way.
 func sync_scrim() -> void:
 	if main.snackbar != null:   # short messages already shown move out of the window's way, or back
-		main.notifs.snack_spot()
-		main.snackbar.place()
+		main.notifs.place()
 	if not is_instance_valid(scrim):
 		return
 	scrim.visible = open_key != "" and center_windows.has(open_key)

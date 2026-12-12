@@ -189,6 +189,62 @@ func toasttest() -> void:
 		print("toasttest fermer par %s : %s" % [way, "ok" if cards.call().is_empty() else "ÉCHEC"])
 		if not cards.call().is_empty():
 			bad.append("fermer par " + way)
+	# rule words in a notification: a click on one opens the rule and keeps the card, a right click dismisses it
+	main.windows.close_center()
+	for t in main.notifs.toasts.get_children():
+		t.free()
+	main.game.popup("Bataille à Exemple", "Le Stratège gagne la bataille (+2 Prestige). Une compagnie désorganisée recule.", "battle", -1)
+	main.notifs.show_popups()
+	await main.get_tree().create_timer(0.5).timeout
+	var card: PanelContainer = main.notifs.toasts.get_child(main.notifs.toasts.get_child_count() - 1)
+	var rt: RichTextLabel = card.get_child(0).get_child(0)
+	var r := rt.get_global_rect()
+	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_toasts_rules.png")
+	# a loose copy of the text (no card around it) tells where a link sits
+	var probe: RichTextLabel = rt.duplicate()
+	probe.mouse_filter = Control.MOUSE_FILTER_PASS
+	main.overlay_root.add_child(probe)
+	probe.position = Vector2(40, 40)
+	probe.size = rt.size
+	await main.dev.frames(3)
+	var hit := [false]
+	probe.meta_clicked.connect(func(_m): hit[0] = true)
+	var spot := Vector2.INF
+	var y := 4.0
+	while y < probe.size.y and spot == Vector2.INF:
+		var x := 2.0
+		while x < probe.size.x and spot == Vector2.INF:
+			for pressed in [true, false]:
+				var ev := InputEventMouseButton.new()
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = pressed
+				ev.button_mask = 1 if pressed else 0
+				ev.position = probe.get_global_rect().position + Vector2(x, y)
+				ev.global_position = ev.position
+				main.get_viewport().push_input(ev)
+			if hit[0]:
+				spot = r.position + Vector2(x, y)
+			x += 8.0
+		y += 8.0
+	probe.queue_free()
+	var linked := rt.text.contains("[url=regle:")
+	print("toasttest mots de règle : %s" % ("ok" if linked and spot != Vector2.INF else "ÉCHEC (liens %s, survol %s)" % [linked, spot]))
+	if not linked or spot == Vector2.INF:
+		bad.append("mots de règle")
+	else:
+		await _click(rt, MOUSE_BUTTON_LEFT, spot)
+		await main.dev.frames(3)
+		var kept := is_instance_valid(card) and not card.is_queued_for_deletion()
+		print("toasttest clic sur un mot : règle %s, carte %s" % ["ouverte" if main.windows.open_key == "rules" else "FERMÉE", "gardée" if kept else "FERMÉE"])
+		if main.windows.open_key != "rules" or not kept:
+			bad.append("clic sur un mot de règle")
+		main.windows.close_center()
+		await _click(card, MOUSE_BUTTON_RIGHT)
+		await main.get_tree().create_timer(0.4).timeout
+		var gone := not is_instance_valid(card) or card.is_queued_for_deletion()
+		print("toasttest clic droit sur la carte : %s" % ("ok" if gone else "ÉCHEC"))
+		if not gone:
+			bad.append("clic droit carte")
 	# a centre window open (keybinds, settings…): its messages stay outside it
 	main.windows.set_panel("settings", true)
 	await main.dev.frames(3)

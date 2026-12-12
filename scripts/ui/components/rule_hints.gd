@@ -29,6 +29,13 @@ const HINTS := {
 }
 const UNIT_TIP := {"arch": "Compagnie-libre d'Archers", "curie": "Dhuirs de la Curie", "rout": "Routiers"}
 
+## Rule words linked in free text (toasts, short messages): word -> HINTS key; unit names are added.
+const TERM_WORDS := {
+	"Prestige": "pr", "bataille": "battle", "Bataille": "battle", "désorganisée": "dis", "désorganisées": "dis",
+	"Désorganisée": "dis", "Désorganisées": "dis", "Combativité": "comb", "PV": "pv", "palier": "palier",
+	"Action d'Autorité": "acts", "Actions d'Autorité": "acts", "Richesses": "r", "Ravitailler": "supply",
+}
+
 ## Readings of the prototype, where the aid does not decide (keep in line with the code).
 const PROTO := {"t": "Dans ce prototype", "sub": "lectures retenues", "body": "• [b]Victoire militaire[/b] : 7 capitales sur 12 (data.gd, CAPITAL_MAJORITY) ; l'aide ne chiffre pas ce seuil.\n• [b]Jet de bataille hors table[/b] : un résultat inférieur à 2 compte comme 2 ; supérieur à 10, comme 10.\n• [b]Héros à 0 PV[/b] : il rentre à sa capitale avec ses PV remis au maximum.\n• [b]Activation de héros[/b] : 1 par tour, +1 contre une Action d'Autorité. Pas d'étape « Activer » : la première action d'un héros l'active automatiquement.\n• [b]Actions de héros[/b] : chaque héros fait chaque action (Influence, duel, quête, Éther) au plus 1 fois par tour, jamais 2 fois dans la même activation ; seuls les déplacements se répètent. L'Influence « 1 fois par tour » se compte par héros : deux héros peuvent chacun gagner un palier. Le Défi du Champion compte comme son duel du tour.\n• Les maisons sans joueur humain sont jouées par l'ordinateur (en solo, les quatre autres ; en ligne, celles que personne n'a prises)."}
 
@@ -187,7 +194,28 @@ func hintify(c: Control, key: String) -> Control:
 	c.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and sec != "":
 			main.rules_win.open(sec, tip_name(key)))
+	if sec != "":
+		_dot_under(c)
 	return c
+
+
+## Dotted line under the text of the labels inside c (c itself, or its children): the control opens a rule.
+func _dot_under(c: Control) -> void:
+	c.draw.connect(func():
+		var labels: Array = [c] if c is Label else c.find_children("*", "Label", true, false)
+		for n in labels:
+			var l: Label = n
+			if l.text == "" or not l.is_visible_in_tree():
+				continue
+			var off := l.get_global_rect().position - c.get_global_rect().position
+			var w := minf(l.get_minimum_size().x, l.size.x)
+			var y := off.y + l.size.y - 2.0
+			var col: Color = l.get_theme_color("font_color")
+			c.draw_dashed_line(Vector2(off.x, y), Vector2(off.x + w, y), Color(col, 0.75), 1.0, 2.0))
+	if c is Container:
+		c.sort_children.connect(c.queue_redraw)
+	else:
+		c.resized.connect(c.queue_redraw)
 
 
 ## Term underlined with dots in rich text, with its tooltip.
@@ -199,6 +227,59 @@ func bbh(text: String, key: String) -> String:
 		t += " — Clic : la règle"
 		return "[url=regle:%s][hint=\"%s\"]%s[/hint][/url]" % [key, t, text]
 	return "[hint=\"%s\"]%s[/hint]" % [t, text]   # [hint] draws its own dotted underline (hint_underlined)
+
+
+## Free text with its rule words as links (bbh), the first time each one appears;
+## text inside [url], [hint], [img] and [i] (lore) tags is left alone, and so are amounts ("+3\u00a0Prestige" after Icons.rich).
+func link_terms(bb: String) -> String:
+	if _term_re == null:
+		var words := TERM_WORDS.duplicate()
+		for t in GameData.UNITS:
+			words[GameData.UNITS[t].n] = t
+		_term_keys = words
+		var alts: Array = words.keys()
+		alts.sort_custom(func(a, b): return a.length() > b.length())
+		_term_re = RegEx.create_from_string("(?<![\\p{L}\\x{00A0}])(%s)(?![\\p{L}])" % "|".join(PackedStringArray(alts.map(func(w): return _re_escape(w)))))
+	var tag := RegEx.create_from_string("\\[[^\\]]*\\]")
+	var out := ""
+	var depth := 0
+	var at := 0
+	var done := {}
+	for m in tag.search_all(bb):
+		var chunk := bb.substr(at, m.get_start() - at)
+		out += _link_chunk(chunk, done) if depth == 0 else chunk
+		var t := m.get_string()
+		if t.begins_with("[url") or t.begins_with("[hint") or t.begins_with("[img") or t == "[i]":
+			depth += 1
+		elif t in ["[/url]", "[/hint]", "[/img]", "[/i]"]:
+			depth = maxi(depth - 1, 0)
+		out += t
+		at = m.get_end()
+	return out + (_link_chunk(bb.substr(at), done) if depth == 0 else bb.substr(at))
+
+
+var _term_re: RegEx
+var _term_keys := {}
+
+
+func _link_chunk(chunk: String, done: Dictionary) -> String:
+	var out := ""
+	var at := 0
+	for m in _term_re.search_all(chunk):
+		var key: String = _term_keys[m.get_string(1)]
+		if done.has(key):
+			continue
+		done[key] = true
+		out += chunk.substr(at, m.get_start() - at) + bbh(m.get_string(1), key)
+		at = m.get_end()
+	return out + chunk.substr(at)
+
+
+static func _re_escape(w: String) -> String:
+	var out := ""
+	for ch in w:
+		out += ("\\" + ch) if ch in ".^$*+?()[]{}|\\" else ch
+	return out
 
 
 ## Stat for a rich text: its icon and value, the rule term as hover hint;

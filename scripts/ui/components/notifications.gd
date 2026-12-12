@@ -184,28 +184,39 @@ func toast(p: Dictionary) -> void:
 	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	rt.custom_minimum_size = Vector2(main.JOURNAL_W - 62, 0)   # known width: right height from the first layout
 	rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rt.mouse_filter = Control.MOUSE_FILTER_PASS   # rule links get the click first; the card sees where it landed
+	rt.meta_underlined = false   # the rule links draw their own dotted underline
+	var on_link := [false]   # a rule link took the click: the card, which sees it after, stays
+	rt.meta_clicked.connect(func(m):
+		on_link[0] = true
+		main.hints.on_rule_meta(m))
 	rt.add_theme_font_size_override("normal_font_size", UITheme.FS_SMALL)
 	rt.add_theme_font_size_override("bold_font_size", UITheme.FS_SMALL)
 	rt.add_theme_font_size_override("italics_font_size", UITheme.FS_SMALL)
-	rt.text = "[b]%s[/b]\n%s" % [str(p.title).replace("[", "[lb]"), Icons.rich(Widgets.lore(str(p.text).replace("[", "[lb]")), 15)]
+	rt.text = "[b]%s[/b]\n%s" % [str(p.title).replace("[", "[lb]"), main.hints.link_terms(Icons.rich(Widgets.lore(str(p.text).replace("[", "[lb]")), 15))]
 	row.add_child(rt)
 	var x := main.icon_btn("close", "Fermer", "Ferme cette notification (elle reste dans la liste de la cloche).")
 	x.custom_minimum_size = Vector2(28, 28)
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(x)
-	b.tooltip_text = ("Clic : voir la province · clic droit : fermer" if p.prov >= 0 else "Clic : fermer") + "\nToutes les notifications restent dans « Notifications » (barre du bas, la cloche)."
+	b.tooltip_text = ("Clic : voir la province · clic droit : fermer" if p.prov >= 0 else "Clic : fermer") + " · mot souligné : la règle" + "\nToutes les notifications restent dans « Notifications » (barre du bas, la cloche)."
 	var wb: WeakRef = weakref(b)  # the notification may be freed before the timer ends
 	var close_toast := func():
 		var n = wb.get_ref()
 		if n != null and not n.is_queued_for_deletion():
 			main.fx.fade_free(n, 0.2)
 	x.pressed.connect(close_toast)
+	rt.gui_input.connect(func(ev):   # the text takes the event first and may keep it
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
+			close_toast.call())
 	b.set_meta("own_right_click", true)
 	b.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 			close_toast.call()
-		elif ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+		elif ev is InputEventMouseButton and not ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			if on_link[0]:
+				on_link[0] = false
+				return
 			if p.prov >= 0:
 				main.select_province(p.prov, true)
 			close_toast.call())
@@ -334,7 +345,7 @@ func fill() -> void:
 		sb.border_color = kind_color(n.kind)
 		nc.add_theme_stylebox_override("panel", sb)
 		notif_box.add_child(nc)
-		var rt := main.hints.rich("[b]%s[/b]  %s" % [n.title.replace("[", "[lb]"), Icons.rich(Widgets.lore(n.text.replace("[", "[lb]").replace("\n", " · ")), 15)])
+		var rt := main.hints.rich("[b]%s[/b]  %s" % [n.title.replace("[", "[lb]"), main.hints.link_terms(Icons.rich(Widgets.lore(n.text.replace("[", "[lb]").replace("\n", " · ")), 15))])
 		rt.custom_minimum_size = Vector2(NOTIF_W - 92, 0)   # known width: right height
 		rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rt.mouse_filter = Control.MOUSE_FILTER_IGNORE
