@@ -111,7 +111,7 @@ func unit_line(u: Dictionary, col := UITheme.TEXT, link := false) -> String:
 	if u.dis:
 		s += "  ·  désorganisée"
 	if main.game.ctrl(u.fac) == main.acting_house:
-		s += "  ·  %s" % main.hints.tipped("%s\u00a0%d/2" % [Icons.img("move", 14, col), u.moves], "moves")
+		s += "  ·  %s" % "%s\u00a0%d/2" % [Icons.img("move", 14, col), u.moves]
 	return s
 
 

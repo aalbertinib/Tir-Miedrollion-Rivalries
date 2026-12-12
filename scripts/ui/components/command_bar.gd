@@ -217,7 +217,7 @@ func _fill_sel() -> void:
 			head.add_child(sub)
 			var line := RichTextLabel.new()
 			line.meta_underlined = false
-			main.hints.wire_tips(line)
+			line.meta_clicked.connect(main.hints.on_rule_meta)
 			line.bbcode_enabled = true
 			line.fit_content = true
 			line.autowrap_mode = TextServer.AUTOWRAP_OFF

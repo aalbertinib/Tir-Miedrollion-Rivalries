@@ -205,7 +205,7 @@ func tip_section(key: String) -> String:
 
 
 ## Makes an explanatory control: tooltip of the term, help cursor, click = its rule.
-func hintify(c: Control, key: String) -> Control:
+func hintify(c: Control, key: String, dots := true) -> Control:
 	var t := tip(key)
 	if t == "":
 		return c
@@ -216,7 +216,7 @@ func hintify(c: Control, key: String) -> Control:
 	c.gui_input.connect(func(ev):
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and sec != "":
 			main.rules_win.open(sec, tip_name(key)))
-	if sec != "":
+	if sec != "" and dots:
 		_dot_under(c)
 	return c
 
@@ -310,9 +310,8 @@ func tipped(text: String, key: String) -> String:
 	return "[url=tip:%s]%s[/url]" % [key, text] if tip_text(key) != "" else text
 
 
-## Stat for a rich text: its icon and value; link: a click opens the rule (dotted, not in a
-## line that is itself clickable), otherwise plain.
-func stat_bb(key: String, val: String, col: Color, link := false) -> String:
+## Stat for a rich text: its icon and value; link: a click opens the rule (dotted), otherwise a tooltip-only span.
+func stat_bb(key: String, val: String, col: Color, link := true) -> String:
 	var t := "%s\u00a0%s" % [Icons.img(STAT_ICONS[key], 14, col), val]   # icon and value stay on one line
 	return bbh(t, key) if link else tipped(t, key)
 

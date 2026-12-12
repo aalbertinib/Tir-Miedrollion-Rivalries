@@ -60,7 +60,7 @@ func build(hud: Control) -> void:
 	# Richesses, Prestige, capitals: one chip each (icon, figure, precision)
 	for key in ["r", "pr", "cap"]:
 		var chip := _chip(h)
-		main.hints.hintify(chip, key)
+		main.hints.hintify(chip, key, false)
 		var row: HBoxContainer = chip.get_child(0)
 		var ic := TextureRect.new()
 		if key in ["r", "pr"]:
