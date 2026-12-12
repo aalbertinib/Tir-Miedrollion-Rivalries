@@ -55,7 +55,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 | Play | `godot --path .` |
 | Smoke test: 5 seeded AI-only games, prints stats and wins per AI profile (CI runs it; `--autotest-seeds=20` for more) | `godot --headless --path . -- --autotest` |
 | Tutorial stress test on the learning game (gestures out of order, dialogs, menu, theme, quit and resume, end of turn, free game after); prints failures, exit 1 if any | `godot --headless --path . -- --tutotest` |
-| Real mouse clicks on the bottom bar's pop-ups, toggles, chips and menus (open, close, reopen, on the bar's top line); exit 1 on a failure. Needs a window (xvfb) | `godot --path . -- --clicktest` |
+| Real mouse clicks on the bottom bar's pop-ups, toggles, chips and menus (open, close, reopen, on the bar's top line), every dotted top bar label opens its rule; exit 1 on a failure. Needs a window (xvfb) | `godot --path . -- --clicktest` |
 | March arrows: every 1- and 2-province march stays on its provinces' land, off mountains, no loop; shot_routes*.png; exit 1 on a failure. Needs a window (xvfb) | `godot --path . -- --routetest` |
 | Map edges: westmost, eastmost, northmost, southmost province glide to the free area's centre at zoom 1 and 2.5 in every panel layout; shot_edge_*.png; exit 1 on a failure. Needs a window (xvfb) | `godot --path . -- --edgetest` |
 | Notifications and short-message cards keep clear of every open bar menu (Recruter, orders, heroes ring, Fenêtres, bell list) at 3 sizes × 2 scales, stay off a centre window, close by cross / click / right click, rule words in a notification open the rule and keep the card; shot_toasts_*.png; exit 1 on a failure. Needs a window (xvfb) | `godot --path . -- --toasttest` |

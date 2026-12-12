@@ -567,6 +567,17 @@ func clicktest() -> void:
 	await main.dev.frames(3)
 	await _click(main.map, MOUSE_BUTTON_RIGHT)
 	check.call("clic droit carte sans fenêtre : désélection", main.sel_prov == -1, "%d" % main.sel_prov)
+	# every dotted label of the top bar chips opens a rule when clicked
+	main.windows.close_center()
+	await main.dev.frames(3)
+	for key in ["r", "pr", "cap"]:
+		for l in main.top_bar.stat_vals[key]:
+			if l.text == "" or not l.is_visible_in_tree():
+				continue
+			await _click(l)
+			check.call("pastille %s « %s » ouvre la règle" % [key, l.text], main.windows.open_key == "rules", main.windows.open_key)
+			main.windows.close_center()
+			await main.dev.frames(3)
 	print("clicktest : %s" % ("ok" if bad.is_empty() else "%d échec(s) : %s" % [bad.size(), ", ".join(bad)]))
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 

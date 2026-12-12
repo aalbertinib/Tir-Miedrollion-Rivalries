@@ -117,7 +117,7 @@ func _chip(parent: Node, border := UITheme.BORDER) -> PanelContainer:
 func _set_tip(pair: Array, t: String) -> void:
 	for l in pair:
 		l.tooltip_text = t
-		l.mouse_filter = Control.MOUSE_FILTER_STOP
+		l.mouse_filter = Control.MOUSE_FILTER_PASS   # tooltip here, the chip's click still reaches the chip
 
 
 ## How the income is made: provinces by yield, capitals, and those an enemy blocks.
@@ -217,7 +217,7 @@ func fill() -> void:
 	else:
 		stat_vals.cap[1].remove_theme_color_override("font_color")
 	stat_vals.cap[1].tooltip_text = capsub.trim_prefix("/ ") + (".\nEn rouge : une maison est à 2 capitales ou moins de la victoire militaire." if danger else ".")
-	stat_vals.cap[1].mouse_filter = Control.MOUSE_FILTER_STOP
+	stat_vals.cap[1].mouse_filter = Control.MOUSE_FILTER_PASS
 	turn_bar.tooltip_text = next_events() + "\nClic : règles, déroulé du tour."
 	shield.texture = Icons.crest(main.acting_house, 30, Look.col(main.acting_house))
 	if is_instance_valid(turn_bar):

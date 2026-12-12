@@ -227,7 +227,7 @@ func _dot_under(c: Control) -> void:
 		var labels: Array = [c] if c is Label else c.find_children("*", "Label", true, false)
 		for n in labels:
 			var l: Label = n
-			if l.text == "" or not l.is_visible_in_tree():
+			if l.text == "" or not l.is_visible_in_tree() or l.mouse_filter == Control.MOUSE_FILTER_STOP:   # a label that keeps the click is not a link
 				continue
 			var off := l.get_global_rect().position - c.get_global_rect().position
 			var w := minf(l.get_minimum_size().x, l.size.x)
