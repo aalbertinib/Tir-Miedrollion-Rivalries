@@ -27,7 +27,7 @@ config/windows_native_icon="res://icon.ico"
 
 [caringie]
 
-update/repo="aalbertinib/Caringie"
+update/repo="aalbertinib/Tir-Miedrollion-Rivalries"
 net/relay=""
 
 [debug]

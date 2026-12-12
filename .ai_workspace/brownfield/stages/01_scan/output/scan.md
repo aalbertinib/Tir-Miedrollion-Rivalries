@@ -1,4 +1,4 @@
-# Caringie — feature inventory (01_scan)
+# Tir-Miedrollion : Rivalries — feature inventory (01_scan)
 
 _Scanned 2026-12-02 from `develop` at `4416631` plus working tree. Read-only inventory; it is the list
 `03_migrate` works through, one feature per run. Edit, merge, rename or reorder features here before
@@ -17,7 +17,7 @@ numbers drift, the markers do not._
 | Verification | No test framework. Headless modes dispatched in `main.gd` `_ready`: `--autotest` (`_autotest`, seeds 11/22/33/44/55, AI only), `--tutotest`, `--shot*`, `--updatetest`, `--trailer`, `--nettest-host/join/mj/rejoin/resume`. Also `tools/bench.gd` (perf) |
 | Game state | `Game.STATE_KEYS` (`game.gd` `# --- État complet`): turn, order, cur, humans, provinces, regions, units, heroes, players, allies, alive, quests, ether_prov, logs, popups, next_id, over, winner, win_reason, move_order, active_hero, hap, fired, pr_hist, hist, tally, start_rolls, dice_wait, dice_slots |
 | user:// files | `settings.cfg`, `interface.cfg`, `engine.cfg`, `saves/`, `reconnect.cfg` (per kind under nettest), `link_cmd.txt`, `caringie_link.reg` (all `main.gd`); `relay.cfg` (`net.gd`); `update/` (`updater.gd`) |
-| Docs | `docs/architecture.md`, `docs/audit/*.md`, game aid `docs/Caringie, aide de jeu.html`, `CLAUDE.md`, `.claude/rules/{godot,net,tools}/*.md` |
+| Docs | `docs/architecture.md`, `docs/audit/*.md`, game aid `docs/Tir-Miedrollion, aide de jeu.html`, `CLAUDE.md`, `.claude/rules/{godot,net,tools}/*.md` |
 | Conventions | French player text and comments (vouvoiement); snake_case files; commits are plain imperative sentences; branches `develop`, `main` |
 | Already specced | none (`specs/` does not exist) |
 

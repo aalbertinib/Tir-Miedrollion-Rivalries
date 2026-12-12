@@ -1,4 +1,4 @@
-# Caringie — UI components
+# Tir-Miedrollion : Rivalries — UI components
 
 _Last verified: 2026-12-12._ The layout and script list are in `CLAUDE.md` (Structure) and `docs/architecture.md`; this file only holds the conventions for adding a component.
 

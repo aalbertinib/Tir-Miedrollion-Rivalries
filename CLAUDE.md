@@ -1,8 +1,8 @@
-# Caringie
+# Tir-Miedrollion : Rivalries
 
 _Last verified: 2026-12-12 (structure table and test commands). If something here contradicts reality, reality wins — fix this file._
 
-*Caringie — le trône vacant d'Almyr*: a turn-based strategy game prototype in Godot 4.7 (GDScript),
+*Tir-Miedrollion : Rivalries — le trône vacant d'Almyr*: a turn-based strategy game prototype in Godot 4.7 (GDScript),
 French text. **You are a senior Godot 4 / GDScript developer here**; do not explain the engine basics.
 
 **Before acting, restate the task** — objective, deliverable, boundaries, inputs, and **what done
@@ -19,7 +19,7 @@ This file is a **router**. Conventions live in `.claude/rules/` and load with a 
 | A bug whose cause is not obvious | `.ai_workspace/bugfix/` |
 | A deliberate pass over one area | `.ai_workspace/code-health/` |
 | Specs from the existing code, or are they still true | `/icm-extract` (`.ai_workspace/brownfield/`) |
-| What the rules are meant to be | `docs/Caringie, aide de jeu.html` (the game aid `data.gd` cites; `docs/caringie-aide-de-jeu.html` is a shorter version, without Registre, Calculs, Table, Journal) |
+| What the rules are meant to be | `docs/Tir-Miedrollion, aide de jeu.html` (the game aid `data.gd` cites; `docs/tir-miedrollion-aide-de-jeu.html` is a shorter version, without Registre, Calculs, Table, Journal) |
 | How the code fits together, script by script | `docs/architecture.md` |
 | Unsure what to run next | `/icm-help` |
 | Context stale after a change | `/icm-verify` |

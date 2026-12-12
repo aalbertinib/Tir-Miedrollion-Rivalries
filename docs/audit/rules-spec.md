@@ -1,6 +1,6 @@
-# Caringie — rules as specification
+# Tir-Miedrollion : Rivalries — rules as specification
 
-_Written 2026-11-28 from the game aid (`docs/Caringie, aide de jeu.html`, text as extracted into
+_Written 2026-11-28 from the game aid (`docs/Tir-Miedrollion, aide de jeu.html`, text as extracted into
 `scripts/rules_data.gd` SECTIONS/TIPS). Each requirement has an ID the audit
 (`rules-audit.md`) refers to. **MUST** = stated by the aid. **OPEN** = the aid's own « À trancher »
 list or a gap the aid leaves; the prototype's current reading is recorded beside it, not endorsed._

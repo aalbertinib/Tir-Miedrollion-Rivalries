@@ -99,7 +99,7 @@ jobs:
         id: pkg
         run: |
           set -euo pipefail
-          name="Caringie-${TAG}-${{ matrix.dir }}"
+          name="Tir-Miedrollion-${TAG}-${{ matrix.dir }}"
           # Licences (Alegreya OFL, Godot MIT): inside the game, menu Échap > Licences (scripts/app/licenses.gd).
           cd build/${{ matrix.dir }}
           if [ "${{ matrix.dir }}" = "macos" ]; then
@@ -121,5 +121,5 @@ jobs:
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
-          name: Caringie-${{ matrix.dir }}
+          name: Tir-Miedrollion-${{ matrix.dir }}
           path: ${{ steps.pkg.outputs.file }}

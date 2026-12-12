@@ -1,11 +1,11 @@
-# Caringie — UI, theming and design system proposal
+# Tir-Miedrollion : Rivalries — UI, theming and design system proposal
 
 _2026-11-29. Follows `ui-audit.md` (its items U1–U19 and N1–N10 are mostly done) and the
 2026-11-29 council on layout. Evidence: `--shot`, `--shot-sizes`, `--shot-panels` screenshots of
 2026-11-29 and the code (`ui_theme.gd`, `main.gd`, `hud_panel.gd`). The comparisons with other
 games come from general knowledge of those games, **not re-checked against their current versions**._
 
-## 1. Where Caringie stands
+## 1. Where Tir-Miedrollion : Rivalries stands
 
 | Area | Today | Verdict |
 |---|---|---|
@@ -20,7 +20,7 @@ games come from general knowledge of those games, **not re-checked against their
 
 ## 2. What similar games do
 
-| Game | Pattern worth taking | Fit for Caringie |
+| Game | Pattern worth taking | Fit for Tir-Miedrollion : Rivalries |
 |---|---|---|
 | **Crusader Kings 3** | Nested tooltips: a term in a tooltip is itself hoverable; pin a tooltip open | High: rules terms (Influence, palier, désorganisée) already have hover tips from `rules_data.gd` |
 | **Europa Universalis IV / CK3** | "Alerts" row at the top: icons for things needing attention, click to jump | High: replaces part of "Actions possibles" with a compact always-visible strip |
@@ -28,7 +28,7 @@ games come from general knowledge of those games, **not re-checked against their
 | **Old World** | Turn summary + event cards with clear consequences; strong parchment/ink identity | High for theming |
 | **Polytopia** | Minimal HUD, one panel at a time, huge touch targets | Medium: argues for the compact mode (option A) |
 | **Endless Legend / Humankind** | Panels with a strong frame and faction-coloured header band; ornate but readable | Medium: faction band on panel headers |
-| **Diplomacy-likes, Root (digital)** | Board-game look: map is the hero, UI is a thin frame of cards | High: Caringie is a board game at heart |
+| **Diplomacy-likes, Root (digital)** | Board-game look: map is the hero, UI is a thin frame of cards | High: Tir-Miedrollion : Rivalries is a board game at heart |
 | **Battle for Wesnoth** | Right sidebar with terrain/unit stats under the cursor; Shift shows all | Medium: hover info already exists via tooltips |
 
 Common thread: **the map is the screen; UI is a frame around it**, and **one thing at a time**

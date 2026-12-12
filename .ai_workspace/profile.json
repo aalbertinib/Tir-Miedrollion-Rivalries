@@ -19,14 +19,14 @@
     }
   ],
   "vars": {
-    "PROJECT_NAME": "Caringie",
-    "PROJECT_ONE_LINER": "Caringie — le trône vacant d'Almyr: a strategy game prototype in Godot 4.7 (GDScript), French text.",
+    "PROJECT_NAME": "Tir-Miedrollion : Rivalries",
+    "PROJECT_ONE_LINER": "Tir-Miedrollion : Rivalries — le trône vacant d'Almyr: a strategy game prototype in Godot 4.7 (GDScript), French text.",
     "BUILD_CMD": "godot --headless --path . --quit",
     "TEST_CMD": "none yet: run the game with godot --path .",
     "LINT_CMD": "none configured",
     "SRC_ROOT": "scripts",
     "TEST_ROOT": "tests",
-    "ROLE": "A senior Godot 4 and GDScript developer on Caringie, a turn-based strategy game prototype",
+    "ROLE": "A senior Godot 4 and GDScript developer on Tir-Miedrollion : Rivalries, a turn-based strategy game prototype",
     "ROLE_ASSUMPTIONS": "Godot 4.7, Compatibility renderer, GDScript only. Player-facing text and code comments are French: keep them French. The rules engine (scripts/game.gd) holds no display code; the UI and the AI call it. No unit tests; CI runs the load check and --autotest (.github/workflows/ci.yml): say when a change was only reasoned about, not run."
   },
   "exclude": [],

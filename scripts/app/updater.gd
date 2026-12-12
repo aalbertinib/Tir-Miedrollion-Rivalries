@@ -12,7 +12,7 @@ const API := "https://api.github.com/repos/%s/releases/%s"
 const LIST := "https://api.github.com/repos/%s/releases?per_page=30"
 const RECHECK_S := 30 * 60   # new check as long as the game stays open…
 const RETRY_S := 90          # … or much sooner after a failure (network, GitHub limit, archives not there yet)
-const UA := "Caringie-updater"
+const UA := "Tir-Miedrollion-updater"
 const DIR := "user://update/"
 const CLEANUP := DIR + "cleanup.txt"   # old files (.old) to delete at the next launch
 const MAX_ZIP := 512 << 20
@@ -248,7 +248,7 @@ func install() -> void:
 	message = "Téléchargement de la version %s…" % offer.v
 	changed.emit()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
-	var file := ProjectSettings.globalize_path(DIR + "caringie-%s.zip" % offer.v)
+	var file := ProjectSettings.globalize_path(DIR + "tir-miedrollion-%s.zip" % offer.v)
 	var h := HTTPRequest.new()
 	h.download_file = file
 	h.body_size_limit = MAX_ZIP
@@ -406,13 +406,15 @@ static func _linux_entry() -> void:
 	if not data.begins_with("/") or exe.contains("\"") or exe.contains("\\") or exe.contains("$") or exe.contains("`"):
 		return
 	var tex := load("res://icon.png") as Texture2D
-	var icon := data.path_join("icons/caringie.png")
+	var icon := data.path_join("icons/tir-miedrollion.png")
 	DirAccess.make_dir_recursive_absolute(icon.get_base_dir())
 	if tex == null or tex.get_image().save_png(icon) != OK:
 		return
 	var apps := data.path_join("applications")
+	DirAccess.remove_absolute(apps.path_join("caringie.desktop"))
+	DirAccess.remove_absolute(data.path_join("icons/caringie.png"))
 	DirAccess.make_dir_recursive_absolute(apps)
-	var f := FileAccess.open(apps.path_join("caringie.desktop"), FileAccess.WRITE)
+	var f := FileAccess.open(apps.path_join("tir-miedrollion.desktop"), FileAccess.WRITE)
 	if f == null:
 		return
 	f.store_string("[Desktop Entry]\nType=Application\nName=%s\nExec=\"%s\"\nIcon=%s\nTerminal=false\nCategories=Game;StrategyGame;\n" % [

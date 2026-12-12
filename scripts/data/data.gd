@@ -1,6 +1,6 @@
 class_name GameData
 extends RefCounted
-## Caringie data, taken from the game aid (Caringie, aide de jeu.html).
+## Tir-Miedrollion : Rivalries data, taken from the game aid (Tir-Miedrollion, aide de jeu.html).
 ## The map comes from the board map (tools/map_source.png): provinces by
 ## region here, geometry and adjacencies generated in map_data.gd.
 

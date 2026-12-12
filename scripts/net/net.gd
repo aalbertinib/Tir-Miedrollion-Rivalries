@@ -651,7 +651,7 @@ func _upnp_open(port: int) -> void:
 	var ok := false
 	var ext := ""
 	if u.discover(2000, 2) == UPNP.UPNP_RESULT_SUCCESS and u.get_gateway() != null and u.get_gateway().is_valid_gateway():
-		ok = u.add_port_mapping(port, port, "Caringie", "UDP") == UPNP.UPNP_RESULT_SUCCESS
+		ok = u.add_port_mapping(port, port, "Tir-Miedrollion", "UDP") == UPNP.UPNP_RESULT_SUCCESS
 		ext = u.query_external_address()
 	_upnp_done.call_deferred(u if ok else null, port, ext)
 

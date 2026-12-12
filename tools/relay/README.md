@@ -1,4 +1,4 @@
-# Caringie relay server (optional)
+# Tir-Miedrollion : Rivalries relay server (optional)
 
 Online play works without it when the host's router opens the port (UPnP) or when everyone
 is on the same network. The relay is for the other cases (router closed, carrier-grade NAT,
@@ -26,7 +26,7 @@ Keep it running with your service manager, for example systemd:
 
 ```ini
 [Unit]
-Description=Caringie relay
+Description=Tir-Miedrollion : Rivalries relay
 After=network-online.target
 
 [Service]

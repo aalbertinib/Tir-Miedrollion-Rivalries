@@ -3,7 +3,7 @@ paths:
   - "scripts/**/*.gd"
 ---
 
-# Caringie — floating panels and wrapped text
+# Tir-Miedrollion : Rivalries — floating panels and wrapped text
 
 _Last verified: 2026-11-29._
 

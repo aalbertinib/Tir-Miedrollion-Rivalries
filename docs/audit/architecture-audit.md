@@ -1,4 +1,4 @@
-# Caringie — architecture audit
+# Tir-Miedrollion : Rivalries — architecture audit
 
 _2026-11-29. Code at `778c36e` + working tree (another session is editing `main.gd` UI code and `ui_theme.gd`
 at the same time, so line numbers may drift; the section markers are the anchors). Read-only: no source changed._

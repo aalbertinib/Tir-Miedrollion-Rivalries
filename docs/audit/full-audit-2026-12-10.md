@@ -1,6 +1,6 @@
-# Caringie — full audit: UI/UX, code, rules (2026-12-10)
+# Tir-Miedrollion : Rivalries — full audit: UI/UX, code, rules (2026-12-10)
 
-Branch `feature/ui-polish`, first pass at `81cac45` (2026-12-10), updated at `8834bda` (v0.5.1, 2026-12-11): every finding re-checked, line numbers current. French versions for sharing: Claude docs « Caringie — audit (11/12/2026) » and « Caringie — questions de règles à trancher ». Godot 4.7.1 linux, xvfb 1600×900. **No game code changed by this audit.**
+Branch `feature/ui-polish`, first pass at `81cac45` (2026-12-10), updated at `8834bda` (v0.5.1, 2026-12-11): every finding re-checked, line numbers current. French versions for sharing: Claude docs « Tir-Miedrollion : Rivalries — audit (11/12/2026) » and « Tir-Miedrollion : Rivalries — questions de règles à trancher ». Godot 4.7.1 linux, xvfb 1600×900. **No game code changed by this audit.**
 Screenshots: project files `audit-2026-12-10/shots/` (not in the repo) (55 `--shot` images + 40 `--shot-sizes`).
 Not covered here: the second turn-order die (another thread).
 

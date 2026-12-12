@@ -1,4 +1,4 @@
-# Caringie — workspace routing
+# Tir-Miedrollion : Rivalries — workspace routing
 
 _Last verified: 2026-11-24._
 

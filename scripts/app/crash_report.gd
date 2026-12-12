@@ -137,7 +137,7 @@ static func _summary(kind: String, log_text: String, mark: ConfigFile) -> String
 	var gpu := RenderingServer.get_video_adapter_name()
 	var drv := OS.get_video_adapter_driver_info()
 	var lines := PackedStringArray([
-		"Caringie — %s" % ("plantage de la session précédente" if kind == "crash" else "rapport demandé"),
+		"Tir-Miedrollion : Rivalries — %s" % ("plantage de la session précédente" if kind == "crash" else "rapport demandé"),
 		"Créé : %s" % Time.get_datetime_string_from_system(false, true),
 		"Version du jeu (session) : %s" % mark.get_value("s", "version", "?"),
 		"Version du jeu (maintenant) : %s" % Version.current(),

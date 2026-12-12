@@ -1,4 +1,4 @@
-# Caringie — UI/UX critique against CK3, Civilization VI/VII, Humankind
+# Tir-Miedrollion : Rivalries — UI/UX critique against CK3, Civilization VI/VII, Humankind
 
 _2026-12-06, v0.4.0 (`21f083e`). Evidence: a fresh `--shot` run (`user://shot_*.png`, 12:05) for title,
 setup, saves, dice, game, hero, battle, Influence, Résumé, settings, map zoom, end screen. The lobby

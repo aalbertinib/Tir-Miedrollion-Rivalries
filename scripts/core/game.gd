@@ -1,6 +1,6 @@
 class_name Game
 extends RefCounted
-## Caringie rules engine. No display code here: the UI and the AI
+## Tir-Miedrollion : Rivalries rules engine. No display code here: the UI and the AI
 ## call these functions. The *_reason() functions return "" if the action
 ## is possible, otherwise the reason it is refused.
 var rng := RandomNumberGenerator.new()

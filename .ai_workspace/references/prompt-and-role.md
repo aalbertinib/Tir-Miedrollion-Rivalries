@@ -46,7 +46,7 @@ already done and return it in a form you cannot use.
 **A role is not a personality. It is a set of assumptions with consequences**, and those
 consequences are what change the output.
 
-`A senior Godot 4 and GDScript developer on Caringie, a turn-based strategy game prototype` is the standing role for this project — it comes from the profile chain and is stated
+`A senior Godot 4 and GDScript developer on Tir-Miedrollion : Rivalries, a turn-based strategy game prototype` is the standing role for this project — it comes from the profile chain and is stated
 in the router. Per-stage roles narrow it: **each stage of a pipeline is a different specialist**,
 and that is deliberate, because different specialists notice different things.
 

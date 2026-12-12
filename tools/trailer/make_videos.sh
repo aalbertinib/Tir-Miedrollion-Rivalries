@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Caringie trailer and presentation: recording (Godot's Movie Maker, scripts/app/trailer.gd),
+# Tir-Miedrollion : Rivalries trailer and presentation: recording (Godot's Movie Maker, scripts/app/trailer.gd),
 # then H.264 1080p MP4 with the music mixed with the game sounds (ffmpeg).
 #   GODOT=/path/godot_console.exe FFMPEG=/path/ffmpeg.exe tools/trailer/make_videos.sh [bande|demo]...
 # Outputs: build/video/caringie-*.mp4 (full quality) and caringie-*-20mo.mp4 (≤ 20 MB, Discord / Facebook)

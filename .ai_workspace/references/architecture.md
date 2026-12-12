@@ -1,4 +1,4 @@
-# Architecture — what Caringie decided
+# Architecture — what Tir-Miedrollion : Rivalries decided
 
 _Last verified: 2026-11-27._
 
