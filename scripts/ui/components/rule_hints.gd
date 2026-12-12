@@ -223,6 +223,7 @@ func hintify(c: Control, key: String) -> Control:
 
 ## Dotted line under the text of the labels inside c (c itself, or its children): the control opens a rule.
 func _dot_under(c: Control) -> void:
+	c.set_meta("dotted", true)   # dottest finds the controls that draw dots
 	c.draw.connect(func():
 		var labels: Array = [c] if c is Label else c.find_children("*", "Label", true, false)
 		for n in labels:

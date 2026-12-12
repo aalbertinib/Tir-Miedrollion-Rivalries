@@ -232,7 +232,7 @@ func _fill_province() -> void:
 			# yours: the name opens its sheet (underlined link)
 			var nm: String = "[url=hero:%d][hint=\"Ouvrir sa fiche\"]%s[/hint][/url]" % [h.id, h.name] if own else h.name
 			var hl := main.hints.line_rich("◆ %s  ·  %s  ·  %s  ·  %s" % [nm, main.game.fname(h.fac), main.hints.stat_bb("comb", str(main.game.comb(h)), hc), main.hints.stat_bb("pv", "%d/%d" % [h.pv, main.game.max_pv(h)], hc)], hc)
-			hl.meta_underlined = own
+			hl.meta_underlined = false   # the name's dots come from its [hint]; the stats' tips take no underline
 			rest.add_child(hl)
 	if not main.my_turn():
 		return

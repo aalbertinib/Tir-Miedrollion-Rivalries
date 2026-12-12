@@ -266,6 +266,129 @@ func toasttest() -> void:
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 
 
+## Dotted means clickable: in several game states, every [hint] span of a rich text sits in a link
+## that a real click reaches, and every control that draws dots opens a rule when clicked.
+## Needs a window; exit 1 on a failure.
+func dottest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	main.popup_dlg.hide()
+	main.game.popups.clear()
+	await main.dev.frames(4)
+	var dir := OS.get_user_data_dir()
+	var bad := []
+	var seen := {}
+	var hid: int = main.game.heroes.filter(func(h): return main.game.ctrl(h.fac) == main.acting_house)[0].id
+	var enemy: int = -1
+	for p in main.game.provinces:
+		if p.owner != main.acting_house and p.owner != "":
+			enemy = p.id
+			break
+	var states := {
+		"capitale": func(): main.select_province(main.my_capital(), false),
+		"héros": func(): main.show_hero(hid),
+		"province ennemie": func(): main.select_province(enemy, false),
+		"cloche": func():
+			main.game.popup("Bataille à Exemple", "Le Stratège gagne la bataille (+2 Prestige). Une compagnie désorganisée recule.", "battle", -1)
+			main.notifs.show_popups()
+			main.notifs.fill(),
+		"règles": func(): main.rules_win.open("Héros"),
+		"partie": func(): main.windows.set_panel("info", true),
+		"influence": func(): main.windows.set_panel("inf", true),
+	}
+	for st in states:
+		main.notifs.close()
+		main.windows.close_center()
+		await states[st].call()
+		await main.get_tree().create_timer(0.5).timeout
+		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_dots_%s.png" % st.replace(" ", "_").replace("é", "e"))
+		var n_links := 0
+		for node in main.get_tree().root.find_children("*", "RichTextLabel", true, false):
+			if not is_instance_valid(node):
+				continue
+			var rt: RichTextLabel = node
+			if rt.is_visible_in_tree() and rt.meta_underlined and rt.text.contains("[url=tip:"):
+				bad.append("%s : texte sans clic souligné dans « %s »" % [st, rt.get_parsed_text().substr(0, 50)])
+				print("dottest %s : ÉCHEC souligné sans clic dans « %s »" % [st, rt.get_parsed_text().substr(0, 50)])
+			if not rt.is_visible_in_tree() or not rt.text.contains("[hint"):
+				continue
+			# a [hint] outside a [url] is dotted text that does nothing
+			var out := rt.text
+			var strip := RegEx.create_from_string("\\[url=[^\\]]*\\]\\[hint=\"[^\"]*\"\\].*?\\[/hint\\]\\[/url\\]")
+			out = strip.sub(out, "", true)
+			if out.contains("[hint"):
+				bad.append("%s : [hint] sans lien dans « %s »" % [st, rt.get_parsed_text().substr(0, 50)])
+				print("dottest %s : ÉCHEC hint sans lien : %s" % [st, rt.text.substr(0, 160).replace("\n", " | ")])
+				continue
+			# each link must answer a real click somewhere on its label
+			var wanted := {}
+			var urls := RegEx.create_from_string("\\[url=([^\\]]*)\\]").search_all(rt.text)
+			for m in urls:
+				wanted[m.get_string(1)] = false
+			var probe: RichTextLabel = rt.duplicate()
+			probe.mouse_filter = Control.MOUSE_FILTER_PASS
+			main.overlay_root.add_child(probe)
+			probe.position = Vector2(640, 420)   # over the map, away from the controls the test clicks
+			probe.size = rt.size
+			await main.dev.frames(2)
+			if not is_instance_valid(rt):
+				probe.queue_free()
+				continue
+			probe.meta_clicked.connect(func(m): wanted[str(m)] = true)
+			var y := 2.0
+			while y < probe.size.y:
+				var x := 2.0
+				while x < probe.size.x:
+					for pressed in [true, false]:
+						var ev := InputEventMouseButton.new()
+						ev.button_index = MOUSE_BUTTON_LEFT
+						ev.pressed = pressed
+						ev.button_mask = 1 if pressed else 0
+						ev.position = probe.get_global_rect().position + Vector2(x, y)
+						ev.global_position = ev.position
+						main.get_viewport().push_input(ev)
+					x += 3.0
+				y += 4.0
+			probe.queue_free()
+			await main.dev.frames(1)
+			for u in wanted:
+				n_links += 1
+				if not wanted[u]:
+					bad.append("%s : lien %s sans clic possible dans « %s »" % [st, u, rt.get_parsed_text().substr(0, 50)])
+					print("dottest %s : ÉCHEC lien %s inatteignable dans « %s »" % [st, u, rt.get_parsed_text().substr(0, 60)])
+		# controls that draw dots: a click on each label opens a rule
+		var n_ctl := 0
+		for node in main.get_tree().root.find_children("*", "Control", true, false):
+			if not is_instance_valid(node) or not node.has_meta("dotted") or not node.is_visible_in_tree():
+				continue
+			var labels: Array = [node] if node is Label else node.find_children("*", "Label", true, false)
+			for l in labels:
+				if not is_instance_valid(l) or l.text == "" or not l.is_visible_in_tree() or l.mouse_filter == Control.MOUSE_FILTER_STOP:
+					continue
+				var mv := InputEventMouseMotion.new()
+				mv.position = l.get_global_rect().get_center()
+				mv.global_position = mv.position
+				main.get_viewport().push_input(mv)
+				var hov := main.get_viewport().gui_get_hovered_control()
+				if hov == null or not (hov == l or l.is_ancestor_of(hov) or hov.is_ancestor_of(l)):
+					print("dottest %s : « %s » masqué par %s, non cliquable ici" % [st, l.text, hov])
+					continue
+				n_ctl += 1
+				await _click(l)
+				if main.windows.open_key != "rules":
+					bad.append("%s : « %s » pointillé, clic sans effet" % [st, l.text])
+					print("dottest %s : ÉCHEC « %s » pointillé, clic sans effet" % [st, l.text])
+				main.windows.close_center()
+		print("dottest %s : %d liens, %d contrôles pointillés" % [st, n_links, n_ctl])
+	print("dottest : %s" % ("ok" if bad.is_empty() else "%d échec(s)" % bad.size()))
+	main.get_tree().quit(1 if not bad.is_empty() else 0)
+
+
 func routetest() -> void:
 	main.windows.layout_io = false
 	main.setup.pick_house = "ceste"
