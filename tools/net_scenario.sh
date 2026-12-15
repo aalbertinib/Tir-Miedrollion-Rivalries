@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# One online scenario on its own port: tools/net_scenario.sh lobby|rejoin|relay <port>
+# Needs GODOT_BIN. Fails when a process exits non-zero or a client never starts the game.
+set -u
+cd "$(dirname "$0")/.." || exit 1
+G="${GODOT_BIN:-godot}"
+P="$2"
+D="$G --headless --path ."
+L=$(mktemp -d)
+pids=()
+cleanup() { kill "${pids[@]}" 2>/dev/null; rm -rf "$L"; }
+trap cleanup EXIT
+case "$1" in
+	lobby)
+		$D -- --nettest-host=3 --nettest-port=$P >"$L/host" 2>&1 & pids+=($!)
+		sleep 1.5
+		$D -- --nettest-join=127.0.0.1:$P --nettest-port=$P >"$L/join" 2>&1 & pids+=($!)
+		$D -- --nettest-mj=127.0.0.1:$P --nettest-port=$P >"$L/mj" 2>&1 & pids+=($!)
+		want="host join mj" ;;
+	rejoin)
+		$D -- --nettest-host=2,decide --nettest-port=$P >"$L/host" 2>&1 & pids+=($!)
+		sleep 1.5
+		$D -- --nettest-rejoin=127.0.0.1:$P --nettest-port=$P >"$L/rejoin" 2>&1 & pids+=($!)
+		want="host rejoin" ;;
+	relay)
+		R=$((P+1))
+		$D --script res://scripts/net/relay_server.gd -- --port=$R >"$L/relay" 2>&1 & pids+=($!)
+		sleep 1.5
+		$D -- --nettest-host=2 --relay=127.0.0.1:$R --relay-room=NETTEST$P >"$L/host" 2>&1 & pids+=($!)
+		sleep 1.5
+		$D -- --nettest-join=~NETTEST$P@127.0.0.1:$R >"$L/join" 2>&1 & pids+=($!)
+		want="host join" ;;
+	*) echo "unknown scenario" >&2; exit 2 ;;
+esac
+ok=1
+for w in $want; do
+	for i in $(seq 1 120); do
+		grep -q "partie lancée\|revenu au tour" "$L/$w" && break
+		sleep 0.5
+	done
+	grep -q "partie lancée\|revenu au tour" "$L/$w" || { echo "$w never started:"; tail -5 "$L/$w"; ok=0; }
+done
+grep -qE "SCRIPT ERROR|Parse Error" "$L"/* && { echo "script error"; grep -hE "SCRIPT ERROR" "$L"/* | head; ok=0; }
+[ $ok -eq 1 ]

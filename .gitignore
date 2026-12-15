@@ -41,3 +41,4 @@ build/
 
 # temporary, written by tools/godot_quiet.sh
 /override.cfg
+.test_logs/

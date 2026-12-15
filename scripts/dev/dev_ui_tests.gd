@@ -82,7 +82,7 @@ func edgetest() -> void:
 				m.reset_view()
 				m.zoom = z
 				m.focus(ends[side].id)
-				await main.dev.frames(40)
+				await main.dev.settle(m, 60)
 				var at: Vector2 = m.board.get_global_transform() * ends[side].pos
 				var d := at.distance_to(main.map_safe().get_center())
 				if d > 8.0:
@@ -130,7 +130,6 @@ func animtest() -> void:
 		bad.append("voile encore visible après fermeture")
 	var cb: CommandBar = main.command_bar
 	cb.above(main.windows.win_pop, main.windows.win_btn)
-	await main.dev.frames(2)
 	if main.windows.win_pop.get_child(0).modulate.a >= 1.0:
 		bad.append("menu de la barre : pas de fondu")
 	await main.get_tree().create_timer(0.4).timeout
@@ -139,19 +138,19 @@ func animtest() -> void:
 	main.windows.win_pop.hide()
 	var id: int = main.my_capital()
 	main.map.hover = id
-	await main.get_tree().create_timer(0.06).timeout
+	main.map._fade_hover(0.05)
 	var k: float = main.map._hov_k.get(id, -1.0)
 	if k <= 0.0 or k >= 1.0:
 		bad.append("survol : teinte pas en cours d'apparition (%s)" % k)
-	await main.get_tree().create_timer(0.3).timeout
+	main.map._fade_hover(0.2)
 	if main.map._hov_k.get(id, 0.0) < 1.0:
 		bad.append("survol : teinte jamais pleine")
 	main.map.hover = -1
-	await main.get_tree().create_timer(0.06).timeout
+	main.map._fade_hover(0.05)
 	k = main.map._hov_k.get(id, -1.0)
 	if k <= 0.0 or k >= 1.0:
 		bad.append("survol : teinte pas en cours de disparition (%s)" % k)
-	await main.get_tree().create_timer(0.3).timeout
+	main.map._fade_hover(0.3)
 	if main.map._hov_k.has(id):
 		bad.append("survol : teinte jamais retirée")
 	for b in bad:
