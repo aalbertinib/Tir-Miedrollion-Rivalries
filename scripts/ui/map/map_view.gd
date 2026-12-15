@@ -1045,6 +1045,9 @@ func _draw() -> void:
 		return
 	_compute_paths()
 	_update_label_colors()
+	var sides := {}   # province -> {controlling house: true} of the troops there
+	for u in game.units:
+		sides.get_or_add(u.prov, {})[game.ctrl(u.fac)] = true
 	# province colours: owner and highlight
 	for p in game.provinces:
 		var info: Dictionary = MapData.PROV[p.name]
@@ -1072,7 +1075,8 @@ func _draw() -> void:
 		pal_img.set_pixel(info.idx, 2, hi)
 		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id)]
 		# hatching: the owner has enemies on the spot (contested province)
-		var contested: bool = p.owner != "" and not game.hostile_in(p.id, game.ctrl(p.owner)).is_empty()
+		var oc := game.ctrl(p.owner) if p.owner != "" else ""
+		var contested: bool = p.owner != "" and sides.get(p.id, {}).keys().any(func(c): return c != oc)
 		pal_img.set_pixel(info.idx, 3, Color(INK, 0.3) if contested else Color(0, 0, 0, 0))   # lighter: the stripes no longer outshout names and pieces
 	pal_tex.update(pal_img)
 	marks.queue_redraw()
