@@ -111,7 +111,7 @@ func nettest(kind: String, addr: String) -> void:
 		if kind == "rejoin" and mine == 5 and not left_once:
 			left_once = true
 			print("nettest rejoin : je pars au tour %d" % main.game.turn)
-			main.net._fail("Coupure simulée (nettest).")   # like a real cut: automatic reconnection
+			main.net.fail("Coupure simulée (nettest).")   # like a real cut: automatic reconnection
 			print("nettest rejoin : après la coupure, essais automatiques restants %d" % main.reconnect.tries_left)
 			while main.game == null and not waited.call(200.0):
 				await main.get_tree().create_timer(0.2).timeout

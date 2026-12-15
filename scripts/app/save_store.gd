@@ -7,6 +7,9 @@ extends RefCounted
 ## Saves folder, one file per game; test runs keep theirs apart.
 static var save_dir := "user://saves/"   # test runs: user://test_saves/ (main.gd _ready)
 
+## Save format; a save from a newer format is refused.
+const SAVE_V := 1
+
 ## The main screen.
 var main: Main
 var saved_turn := -1   # last turn saved (-1: none): one save per turn
@@ -76,7 +79,11 @@ func delete_files(files: Array) -> void:
 	for file in files:
 		if not (file is String and file.is_valid_filename() and file.ends_with(".save")):
 			continue
-		if DirAccess.remove_absolute(ProjectSettings.globalize_path(save_dir + file)) == OK:
+		var path := ProjectSettings.globalize_path(save_dir + file)
+		for extra in [".bak", ".tmp"]:
+			if FileAccess.file_exists(path + extra):
+				DirAccess.remove_absolute(path + extra)
+		if not FileAccess.file_exists(path) or DirAccess.remove_absolute(path) == OK:
 			n += 1
 			if main.resume_data.get("file", "") == file:
 				main.resume_data = {}
@@ -112,17 +119,21 @@ func save_game() -> String:
 	DirAccess.make_dir_recursive_absolute(save_dir)
 	var st: Dictionary = main.game.to_state()
 	st.popups = []
-	var d := {"v": 1, "id": main.game_id, "at": Time.get_datetime_string_from_system(false, true), "turn": main.game.turn,
+	var d := {"v": SAVE_V, "id": main.game_id, "at": Time.get_datetime_string_from_system(false, true), "turn": main.game.turn,
 		"state": st, "seed": main.game.rng.seed, "rng": main.game.rng.state, "sets": Look.sets.duplicate(),
 		"genders": Look.genders.duplicate(), "ctrl": main.house_control.duplicate(),
 		"names": main.seat_names.duplicate(), "mj": main.mj_name, "online": main.net.role == "host" and main.net.in_game,
 		"version": Version.current(), "sum": summary()}
 	var file := main.game_id + ".save"
-	var f := FileAccess.open_compressed(save_dir + file, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open_compressed(save_dir + file + ".tmp", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return "Sauvegarde impossible (%s)." % error_string(FileAccess.get_open_error())
 	f.store_var(d)
 	f.close()
+	if read_file(file + ".tmp").is_empty():
+		DirAccess.remove_absolute(save_dir + file + ".tmp")
+		return "Sauvegarde impossible (écriture incomplète)."
+	swap_in(file)
 	if main.net.role == "host" and main.net.in_game:
 		main.net.send_save(file, FileAccess.get_file_as_bytes(save_dir + file))
 	return ""
@@ -144,9 +155,24 @@ func on_save_received(file: String, data: PackedByteArray) -> void:
 	if main.net.role != "client" or main.game_id == "" or file != main.game_id + ".save":
 		return
 	DirAccess.make_dir_recursive_absolute(save_dir)
-	var f := FileAccess.open(save_dir + file, FileAccess.WRITE)
-	if f != null:
-		f.store_buffer(data)
+	var f := FileAccess.open(save_dir + file + ".tmp", FileAccess.WRITE)
+	if f == null:
+		return
+	f.store_buffer(data)
+	f.close()
+	if read_file(file + ".tmp").is_empty():
+		DirAccess.remove_absolute(save_dir + file + ".tmp")
+		return
+	swap_in(file)
+
+
+## Atomic replace: file.tmp (checked) becomes file, the previous file is kept as file.bak.
+static func swap_in(file: String) -> void:
+	var path := save_dir + file
+	if FileAccess.file_exists(path):
+		DirAccess.remove_absolute(path + ".bak")
+		DirAccess.rename_absolute(path, path + ".bak")
+	DirAccess.rename_absolute(path + ".tmp", path)
 
 
 ## Local time offset (s): file dates are in UTC.
@@ -154,19 +180,34 @@ static func utc_offset() -> int:
 	return int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 
 
+## A save, or its .bak when the save is missing or unreadable (cut short mid-write); {} if neither.
 func read_file(file: String) -> Dictionary:
+	var d := _read(file)
+	if d.is_empty() and file.ends_with(".save"):
+		d = _read(file + ".bak")
+	return d
+
+
+func _read(file: String) -> Dictionary:
+	if not FileAccess.file_exists(save_dir + file):
+		return {}
 	var f := FileAccess.open_compressed(save_dir + file, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return {}
 	var d = f.get_var()
-	# everything the list and the saves window read unchecked; otherwise "illisible"
-	if not (d is Dictionary and d.get("state") is Dictionary and d.has("id") and d.get("turn") is int
-			and d.get("ctrl") is Dictionary and d.get("at") is String and d.state.get("order") is Array):
-		return {}
+	return d if valid(d) else {}
+
+
+## Everything resuming and the saves window read unchecked; otherwise "illisible".
+static func valid(d) -> bool:
+	if not (d is Dictionary and d.get("v", 0) is int and d.get("v", 0) <= SAVE_V and d.get("state") is Dictionary
+			and d.get("id") is String and d.get("turn") is int and d.get("ctrl") is Dictionary and d.get("at") is String
+			and d.get("seed") is int and d.get("rng") is int and d.get("sets") is Dictionary and d.get("genders") is Dictionary):
+		return false
 	var known := func(fac): return fac is String and GameData.FACTIONS.has(fac)
-	if not (Array(d.state.order).all(known) and d.ctrl.keys().all(known)):
-		return {}
-	return d
+	if not (d.state.get("order") is Array and Array(d.state.order).all(known) and d.ctrl.keys().all(known)):
+		return false
+	return Game.state_ok(d.state)
 
 
 ## Unfinished games, most recent first. every: also the finished ones, and the
@@ -175,7 +216,11 @@ func list_all(every := false) -> Array:
 	var out := []
 	if not DirAccess.dir_exists_absolute(save_dir):
 		return out
-	for file in DirAccess.get_files_at(save_dir):
+	var files := Array(DirAccess.get_files_at(save_dir))
+	for bak in files.filter(func(x: String): return x.ends_with(".save.bak")):
+		if not files.has(bak.trim_suffix(".bak")):   # cut short between the two renames
+			files.append(bak.trim_suffix(".bak"))
+	for file in files:
 		if file.ends_with(".save"):
 			var d := read_file(file)
 			if d.is_empty():

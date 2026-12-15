@@ -529,6 +529,18 @@ func load_state(s: Dictionary) -> void:
 			p.pos = MapData.PROV[p.name].token
 
 
+## A saved state load_state can take: known keys of the right type, provinces of the current map.
+static func state_ok(s: Dictionary) -> bool:
+	var ref := Game.new()
+	for k in STATE_KEYS:
+		if s.has(k) and typeof(s[k]) != typeof(ref.get(k)):
+			return false
+	var provs = s.get("provinces", [])
+	if provs.size() != MapData.PROV.size():
+		return false
+	return provs.all(func(p): return p is Dictionary and MapData.PROV.has(p.get("name", "")))
+
+
 ## Graph distances from `from`, ignoring troops.
 func dist_map(from: int) -> Dictionary:
 	var d := {from: 0}

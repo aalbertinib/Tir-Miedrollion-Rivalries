@@ -168,6 +168,61 @@ func paneltest() -> void:
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
 
 
+## Saves (godot --headless -- --savetest): written through a checked .tmp then swapped in, the
+## previous one kept as .bak and read when the save is cut short or gone; saves missing a key,
+## of a newer format, of another map or with a mistyped state are unreadable. Exit 1 on a failure.
+func savetest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	main.popup_dlg.hide()
+	var st := main.save_store
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("savetest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	var file: String = main.game_id + ".save"
+	var path := SaveStore.save_dir + file
+	check.call("première sauvegarde", st.save_game() == "" and not st.read_file(file).is_empty())
+	check.call("pas de .tmp restant", not FileAccess.file_exists(path + ".tmp"))
+	main.game.turn += 1
+	check.call("deuxième sauvegarde", st.save_game() == "" and FileAccess.file_exists(path + ".bak"))
+	check.call("la .bak est le tour précédent", st._read(file + ".bak").get("turn", -1) == main.game.turn - 1)
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var w := FileAccess.open(path, FileAccess.WRITE)
+	w.store_buffer(bytes.slice(0, bytes.size() / 2))
+	w.close()
+	check.call("sauvegarde tronquée : la .bak prend le relais", st.read_file(file).get("turn", -1) == main.game.turn - 1)
+	check.call("sauvegarde tronquée : toujours dans la liste", st.list_all().any(func(d): return d.id == main.game_id))
+	DirAccess.remove_absolute(path)
+	check.call("sauvegarde disparue : la .bak est listée", st.list_all().any(func(d): return d.id == main.game_id and d.file == file))
+	var good: Dictionary = st._read(file + ".bak")
+	var bad := func(name: String, change: Callable) -> void:
+		var d: Dictionary = good.duplicate(true)
+		change.call(d)
+		var f := FileAccess.open_compressed(SaveStore.save_dir + "zz_bad.save", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+		f.store_var(d)
+		f.close()
+		check.call("illisible : " + name, st.read_file("zz_bad.save").is_empty())
+	bad.call("sans seed", func(d): d.erase("seed"))
+	bad.call("format plus récent", func(d): d.v = SaveStore.SAVE_V + 1)
+	bad.call("autre carte", func(d): d.state.provinces.pop_back())
+	bad.call("province inconnue", func(d): d.state.provinces[0].name = "Nulle-part")
+	bad.call("tour d'un autre type", func(d): d.state.turn = "3")
+	bad.call("sets d'un autre type", func(d): d.sets = [])
+	st.delete_files([file, "zz_bad.save"])
+	check.call("suppression : .bak aussi", not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path))
+	for f in fails:
+		print("savetest ÉCHEC : ", f)
+	print("savetest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
 ## Tutorial trial (godot --headless -- --tutotest): the learning game (scenario, no save,
 ## other houses idle, map cut), then each step subjected to what could break it (Escape
 ## menu, centre windows, hide all, theme change, a dialog over it, a cancelled march,

@@ -183,8 +183,12 @@ func on_started(cfg: Dictionary) -> void:
 	Look.reset()
 	Look.sets = Dictionary(cfg.get("sets", Look.DEFAULT)).duplicate()
 	Look.genders = Dictionary(cfg.get("genders", {})).duplicate()
+	var st = cfg.get("state", {})
+	if not (st is Dictionary and st.get("order") is Array and not st.order.is_empty()):
+		main.net.fail("État de partie reçu invalide.")
+		return
 	main.game = Game.new()
-	main.game.load_state(cfg.get("state", {}))
+	main.game.load_state(st)
 	main.player_house = e.get("house", "")
 	main.acting_house = main.player_house if main.player_house != "" else main.game.order[0]
 	main.lead_peer = cfg.get("lead", 1)

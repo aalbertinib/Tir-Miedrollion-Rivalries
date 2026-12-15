@@ -94,7 +94,7 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_conn_failed)
-	multiplayer.server_disconnected.connect(func(): _fail.call_deferred("L'hôte a quitté la partie."))
+	multiplayer.server_disconnected.connect(func(): fail.call_deferred("L'hôte a quitté la partie."))
 
 
 func _exit_tree() -> void:
@@ -417,7 +417,7 @@ func _try_next() -> void:
 	_try_gen += 1
 	var gen := _try_gen
 	if _tries.is_empty():
-		_fail.call_deferred(_no_answer())
+		fail.call_deferred(_no_answer())
 		return
 	var c: String = _tries.pop_front()
 	var n := _try_total - _tries.size()
@@ -575,12 +575,12 @@ func _on_auth(id: int, data: PackedByteArray) -> void:
 			return
 		refused = true
 		version_refused.emit(meet.upgrade, theirs.v)
-		_fail.call_deferred(_refuse_reason(meet.upgrade, theirs.v))
+		fail.call_deferred(_refuse_reason(meet.upgrade, theirs.v))
 
 
 func _on_auth_failed(id: int) -> void:
 	if role == "client" and id == 1 and not refused:
-		_fail.call_deferred("L'hôte n'a pas répondu à la vérification des versions (il a peut-être un jeu trop ancien).")
+		fail.call_deferred("L'hôte n'a pas répondu à la vérification des versions (il a peut-être un jeu trop ancien).")
 
 
 ## Client: why the host and it do not play together.
@@ -633,7 +633,7 @@ func _refuse(id: int, reason: String) -> void:
 	_kick(id, 1.0)
 
 
-func _fail(reason: String) -> void:
+func fail(reason: String) -> void:
 	var was := role
 	leave()
 	if was != "":
@@ -1166,4 +1166,4 @@ func _s_state(data: PackedByteArray, size: int) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _s_refuse(reason: String) -> void:
 	refused = true
-	_fail.call_deferred(reason)
+	fail.call_deferred(reason)
