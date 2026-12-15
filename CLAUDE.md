@@ -1,6 +1,6 @@
 # Tir-Miedrollion : Rivalries
 
-_Last verified: 2026-12-12 (structure table and test commands). If something here contradicts reality, reality wins — fix this file._
+_Last verified: 2026-12-15 (structure table and test commands). If something here contradicts reality, reality wins — fix this file._
 
 *Tir-Miedrollion : Rivalries — le trône vacant d'Almyr*: a turn-based strategy game prototype in Godot 4.7 (GDScript),
 French text. **You are a senior Godot 4 / GDScript developer here**; do not explain the engine basics.
@@ -36,7 +36,7 @@ Most work needs no stage: do not invent one.
 | `scripts/data/` | `data.gd` (`GameData`: houses, units, regions from the game aid); GENERATED `map_data.gd`, `rules_data.gd` (`tools/extract_*.py`); `flavour.gd` (mood lines under popups) |
 | `scripts/core/` | `game.gd` (`Game`, rules engine, `RefCounted`, `to_state`/`load_state`), `ai.gd` (`AI`) |
 | `scripts/app/main.gd` | composition root: state (`game`, selection, `house_control`, `settings`), screens (`start_game`, `build_game_ui`), the order gateway `act()` and `refresh()`; holds one component per concern (members listed in `docs/architecture.md` §4) |
-| `scripts/app/` | game flow: `turn_flow.gd` (end of turn, computer turns), `map_orders.gd` (map clicks, march, attack), `input_router.gd` (shortcuts, Escape, menu), `undo_stack.gd`, `dice_flow.gd`, `learning_game.gd` (learning game, tutorial steps), `settings_controller.gd` (settings.cfg); `save_store.gd`, `keybinds.gd` (InputMap), `updater.gd`, `licenses.gd`, `trailer.gd`, `crash_report.gd` |
+| `scripts/app/` | game flow: `turn_flow.gd` (end of turn, computer turns), `map_orders.gd` (map clicks, march, attack), `input_router.gd` (shortcuts, Escape, menu), `undo_stack.gd`, `dice_flow.gd`, `learning_game.gd` (learning game, tutorial steps), `settings_controller.gd` (settings.cfg); `save_store.gd`, `keybinds.gd` (InputMap), `updater.gd`, `licenses.gd`, `trailer.gd`, `crash_report.gd`, `user_migration.gd` (copies the old « Caringie » user folder once) |
 | `scripts/net/` | `net.gd` (ENet lobby, RPC), `net_link.gd` (invite codes, addresses; static), `online_session.gd` (host/join/resume, seats, player gone), `net_sync.gd` (host order checks, state sync), `relay.gd`, `relay_server.gd`, `version.gd`, `auto_reconnect.gd` |
 | `scripts/ui/windows/` | one component per window, each `RefCounted` with `main` and its own state: `setup_screen`, `lobby_card`, `selection_card` (province, hero, orders, recap), `influence_window`, `end_screen`, `game_info_window`, `rules_window`, `settings_window`, `keybinds_window`, `journal_panel`, `game_master_panel`, `todo_menu`, `title_menu`, `error_window`; plus `pause_menu`, `saves_menu`, `tutorial`, `stats_view`, `dice_table` |
 | `scripts/ui/components/`, `ui/map/`, `ui/theme/`, `ui/fx/` | `widgets.gd` (static label/btn/card…), `hud_panel.gd`, `panel_layout.gd` (side columns), `window_manager.gd` (panels, centre windows, interface.cfg), `notifications.gd` (popups, toasts, bell list), `rule_hints.gd` (rule-term tooltips, dotted rule links, rich text), `command_bar.gd` (bottom bar), `snackbar.gd` (short messages as closable notification cards), `players_table.gd`, `top_bar.gd`, `hero_bar.gd`, drawings `turn_bar.gd`, `prestige_chart.gd`, `influence_bar.gd`; `map_view.gd`; `ui_theme.gd` (`UITheme`), `look.gd`, `icons.gd`; `fx.gd`, `sfx.gd`, `turn_feedback.gd` (marches, bursts, voices, banners), `title_backdrop.gd` |
@@ -67,7 +67,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 | Saves: written to a checked `.tmp` then swapped in, previous kept as `.bak` and read when the save is cut short or gone; missing keys, newer format, other map, mistyped state are unreadable; exit 1 on a failure | `godot --headless --path . -- --savetest` |
 | Side panel settings « Ouverture » / « Fermeture » (select, manual; button, right click, deselect); exit 1 on a failure | `godot --headless --path . -- --paneltest` |
 | Other houses' pace: one computer round per « Vitesse des autres maisons », timings and follow zoom; exit 1 if Instantané is slow or paces out of order. Needs a window (xvfb) | `godot --path . -- --followtest` |
-| Screenshots / layout overflow at ×1 and ×1.5 / palette catalogue / map « Carte » presets / march hints only (other paths, barred, too far) / learning game, every tutorial step (user data dir) | `godot --path . -- --shot` / `--shot-sizes`, `--shot-panels` / `--shot-catalog` / `--shot-look` / `--shot-march` / `--shot-tuto` (also checks every step at 5 window sizes × 2 scales) |
+| Screenshots / layout overflow at ×1 and ×1.5 / palette catalogue / map « Carte » presets / march hints only (other paths, barred, too far) / learning game, every tutorial step / rules window (overview, section, search, term) / your own settings and layout, read only (`user://shot_mine.png`) (user data dir) | `godot --path . -- --shot` / `--shot-sizes`, `--shot-panels` / `--shot-catalog` / `--shot-look` / `--shot-march` / `--shot-tuto` (also checks every step at 5 window sizes × 2 scales) / `--shot-rules` / `--shot-mine` |
 | Online, relay, resume and self-update tests | in `.claude/rules/net/online.md` |
 | **Any windowed run (`--shot*`, `--trailer`, `--nettest*` without `--headless`)** | `GODOT=<exe> tools/godot_quiet.sh -- <args>`: the window never takes focus and opens on the second monitor (`QUIET_SCREEN=<n>` picks another; off-screen with one monitor). Never launch a window with plain `godot`. |
 `godot` stands for your Godot 4.7 executable (not on PATH here). `--autotest` ran clean with 4.7.1 on 2026-11-29 (5 games to turn 20, exit 0); the others were not tried.
@@ -78,7 +78,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 - **Long runs: keep going** until blocked on a decision, before anything destructive, or at a stage
   gate. Checklist in a file. End with **Blocked on me, Changed, Found**.
 - **Short by default.** Lead with the result; no preamble, no recap of a visible change. No flattery. Hold ground.
-- **Read narrowly**: `game.gd` is 1,900 lines, `main.gd` 1,400, `net.gd` 1,200, `map_view.gd` 1,250 — use offset/limit.
+- **Read narrowly**: `game.gd` is 1,900 lines, `main.gd` 1,300, `net.gd` 1,200, `map_view.gd` 1,300 — use offset/limit.
 - **No hallucination.** Verify against the source or a run; say "unverified" plainly, and where you
   looked. Before claiming done: `.ai_workspace/references/verification.md`.
 - **No secrets or machine-local data in a tracked file** (`.claude/rules/general/secrets-and-privacy.md`).

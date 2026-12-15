@@ -17,7 +17,6 @@ var anim := true
 
 const T_FAST := 0.12   # popups, small cards
 const T_MID := 0.18    # windows, panels
-const T_SLOW := 0.3    # screens
 
 
 func _ready() -> void:
