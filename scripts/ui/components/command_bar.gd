@@ -59,6 +59,7 @@ func build(pc: PanelContainer) -> void:
 	sep = VSeparator.new()
 	sep.theme_type_variation = "BarVSeparator"
 	root.add_child(sep)
+	sep.visible = false
 	sep.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	sep.offset_left = SEL_W + GAP / 2.0
 	sep.offset_right = sep.offset_left + 2.0
