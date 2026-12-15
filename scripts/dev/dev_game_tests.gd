@@ -11,6 +11,37 @@ func _init(m: Main) -> void:
 	main = m
 
 
+## Hand-edited settings and layout (godot --headless -- --cfgtest): a text setting outside its
+## choices is refused, a panel state with wrong types or out-of-range values keeps sane values.
+## Exit 1 on a failure.
+func cfgtest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("cfgtest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	check.call("disposition inconnue refusée", not SettingsController.allowed("layout", "nulle"))
+	check.call("disposition connue acceptée", SettingsController.allowed("layout", "tabs"))
+	check.call("palette inconnue refusée", not SettingsController.allowed("palette", "rose"))
+	check.call("réglage numérique laissé libre", SettingsController.allowed("scale", 1.33))
+	var p: HudPanel = main.journal_panel.panel
+	var was := p.visible
+	p.load_state({"open": "oui", "collapsed": 3, "w": "large", "h": -50, "fw": 7.0, "fh": "x", "sx": "gauche", "sy": 9, "mx": NAN, "my": [1]})
+	check.call("panneau : types faux ignorés", p.visible == was and p.collapsed == false)
+	check.call("panneau : tailles saines", p.psize.x >= 0.0 and p.psize.y >= 0.0 and p.pfrac.x <= 1.0 and p.pfrac.y == 0.0)
+	for f in fails:
+		print("cfgtest ÉCHEC : ", f)
+	print("cfgtest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
 ## Update trial (exported game: godot -- --updatetest): looks for the latest published version,
 ## installs it if it is newer (like the « Mettre à jour » button), the game
 ## restarts. Without a newer version, or outside an exported game, says why and stops.

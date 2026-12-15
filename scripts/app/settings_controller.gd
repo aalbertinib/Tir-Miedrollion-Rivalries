@@ -48,8 +48,16 @@ func peek_palette(targs: PackedStringArray) -> String:
 			return a.get_slice("=", 1)
 	var cf := ConfigFile.new()
 	if not ("--shot" in targs or "--shot-sizes" in targs or "--shot-panels" in targs) and cf.load(SETTINGS_FILE) == OK:
-		main.settings.palette = str(cf.get_value("ui", "palette", "parchemin"))
+		var p = cf.get_value("ui", "palette", "parchemin")
+		main.settings.palette = p if p is String and allowed("palette", p) else "parchemin"
 	return main.settings.palette
+
+
+## A text setting must be one of its choices (OPT); a hand-edited or older file keeps the default.
+static func allowed(k: String, v) -> bool:
+	if not (v is String and OPT.has(k)):
+		return true
+	return OPT[k].any(func(o): return o[0] == v)
 
 
 ## Changes the theme in game: new theme, then the current screen rebuilt
@@ -86,7 +94,7 @@ func load_file() -> void:
 	if main.settings_io and cf.load(SETTINGS_FILE) == OK:
 		for k in main.settings:
 			var v = cf.get_value("ui", k, main.settings[k])
-			if typeof(v) == typeof(main.settings[k]) or (v is float and main.settings[k] is int) or (v is int and main.settings[k] is float):
+			if (typeof(v) == typeof(main.settings[k]) or (v is float and main.settings[k] is int) or (v is int and main.settings[k] is float)) and allowed(k, v):
 				main.settings[k] = type_convert(v, typeof(main.settings[k]))
 		if not cf.has_section_key("ui", "sound_volume") and cf.has_section_key("ui", "volume"):
 			main.settings.sound_volume = float(cf.get_value("ui", "volume", main.settings.sound_volume))   # setting from before the music
