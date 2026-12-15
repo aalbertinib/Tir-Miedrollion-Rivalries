@@ -27,6 +27,13 @@ func build(parent: Control) -> void:
 func fill() -> void:
 	if not is_instance_valid(bar) or main.game == null:
 		return
+	# not during an order (map banner) nor under a centre window
+	# solo: the top bar's Prestige figures and « Maison X joue… » say it already
+	bar.visible = (main.net.in_game or main.is_mj) and main.mode == "" and main.windows.open_key == "" and not (is_instance_valid(main.away_panel) and main.away_panel.visible)
+	if not bar.visible:   # hidden (always, solo): no chips to rebuild
+		if main.map:
+			main.map.banner_y = bottom() - 2.0
+		return
 	main.clear_children(bar)
 	var cur: String = "" if main.game.over else main.game.cur_pid()
 	for i in main.game.order.size():
@@ -74,9 +81,6 @@ func fill() -> void:
 		wl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(wl)
 		bar.add_child(chip)
-	# not during an order (map banner) nor under a centre window
-	# solo: the top bar's Prestige figures and « Maison X joue… » say it already
-	bar.visible = (main.net.in_game or main.is_mj) and main.mode == "" and main.windows.open_key == "" and not (is_instance_valid(main.away_panel) and main.away_panel.visible)
 	bar.reset_size()
 	bar.offset_left = -bar.size.x / 2.0
 	bar.offset_right = bar.size.x / 2.0
