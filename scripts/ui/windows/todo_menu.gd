@@ -93,7 +93,7 @@ func _row(it: Array) -> Button:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(v)
-	for spec in [[it[1], "BodyLabel", 0], [it[6], "MutedLabel", 12]]:
+	for spec in [[it[1], "BodyLabel", 0], [it[6], "MutedLabel", UITheme.FS_SMALL]]:
 		if spec[0] == "":
 			continue
 		var l := Widgets.label(spec[0], spec[1])
@@ -206,6 +206,8 @@ func open() -> void:
 		v.add_child(br)
 	var vp := main.get_viewport_rect().size
 	var place := func():
+		if not is_instance_valid(card):
+			return
 		var max_h: float = vp.y * 0.6
 		sc.custom_minimum_size = Vector2(0, minf(list.get_combined_minimum_size().y, max_h))
 		card.reset_size()

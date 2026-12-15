@@ -295,7 +295,7 @@ func acts_text(P: Dictionary) -> String:
 	var pips := ""
 	for i in 3:
 		pips += pip.call(i < P.acts, UITheme.GOLD_HI)
-	var hero_on: bool = P.activ > 0 and main.game.heroes.any(func(h): return h.fac == main.acting_house)
+	var hero_on: bool = main.game.hero_activation_left(main.acting_house)
 	return "[font_size=%d]Actions %s [b]%d/3[/b]   Héros %s[/font_size]" % [UITheme.FS_BODY, pips, P.acts, pip.call(hero_on, UITheme.ETHER)]
 
 
@@ -308,7 +308,7 @@ func now_text(P: Dictionary) -> String:
 	if not main.my_turn() or main.turns.ai_running:
 		var cur: String = main.game.cur_pid()
 		return "[color=%s]En attente · %s joue[/color]" % [main.hex(UITheme.MUTED), "[color=%s]%s[/color]" % [main.hex(main.faction_color(cur)), main.player_label(cur)]]
-	var hero_on: bool = P.activ > 0 and main.game.heroes.any(func(h): return h.fac == main.acting_house)
+	var hero_on: bool = main.game.hero_activation_left(main.acting_house)
 	var n: int = main.todo_menu.items().size() if P.acts > 0 or hero_on else 0
 	if n > 0:
 		return "[color=%s]À vous · %d possible%s ›[/color]" % [main.hex(UITheme.SUCCESS), n, "s" if n > 1 else ""]

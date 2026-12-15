@@ -25,12 +25,12 @@ func _draw() -> void:
 		var val := roundi(top * k / 4.0)
 		var y := pad.y + h - h * val / float(top)
 		draw_line(Vector2(pad.x, y), Vector2(pad.x + w, y), Color(UITheme.BORDER, 0.6), 1.0)
-		draw_string(font, Vector2(0, y + 5), str(val), HORIZONTAL_ALIGNMENT_RIGHT, pad.x - 6, 12, UITheme.FAINT)
+		draw_string(font, Vector2(0, y + 5), str(val), HORIZONTAL_ALIGNMENT_RIGHT, pad.x - 6, UITheme.FS_SMALL, UITheme.FAINT)
 	@warning_ignore("integer_division")
 	for t in range(0, n, maxi(1, n / 10)):   # turns on the bottom axis
 		var x := pad.x + w * t / float(n - 1)
 		# point t: Prestige at the start of turn t + 1; the last one: at the end of the game
-		draw_string(font, Vector2(x - 14, pad.y + h + 16), "Fin" if t == n - 1 else "T%d" % (t + 1), HORIZONTAL_ALIGNMENT_CENTER, 28, 12, UITheme.FAINT)
+		draw_string(font, Vector2(x - 18, pad.y + h + 16), "Fin" if t == n - 1 else "T%d" % (t + 1), HORIZONTAL_ALIGNMENT_CENTER, 36, UITheme.FS_SMALL, UITheme.FAINT)
 	for s in series:
 		var pts := PackedVector2Array()
 		for i in s[0].size():
