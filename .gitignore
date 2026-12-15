@@ -41,3 +41,6 @@ build/
 
 # temporary, written by tools/godot_quiet.sh
 /override.cfg
+
+# Python caches (tools/)
+__pycache__/
