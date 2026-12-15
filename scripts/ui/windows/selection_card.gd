@@ -101,7 +101,7 @@ func _fill_sel() -> void:
 
 
 ## Why a company of yours cannot join the open march order ("" if it can), for the list.
-func _march_used(u: Dictionary) -> String:
+func march_used(u: Dictionary) -> String:
 	if main.game.unit_range(u) <= 0:
 		return "  ·  plus de déplacement ce tour"
 	if not main.game.move_order.is_empty() and main.game.move_order.ids.has(u.id):
@@ -189,7 +189,7 @@ func _fill_province() -> void:
 			if main.game.ctrl(u.fac) != main.acting_house:
 				box.add_child(main.hints.line_rich(unit_line(u, main.faction_color(u.fac), true), main.faction_color(u.fac)))
 				continue
-			var used := _march_used(u)
+			var used := march_used(u)
 			var crow: Array = main.hints.check_row(unit_line(u) + used, UITheme.TEXT)
 			var cb: CheckBox = crow[1]
 			cb.tooltip_text = main.hints.tip(u.type) + ("\n\n" + main.hints.tip("dis") if u.dis else "")
@@ -433,7 +433,7 @@ func odds_detail(od: Dictionary) -> String:
 
 
 ## How the percentage of a duel is obtained: the 36 pairs of D6.
-func _duel_detail(hid: int, tid: int) -> String:
+func duel_detail(hid: int, tid: int) -> String:
 	var od: Dictionary = main.game.duel_odds(hid, tid)
 	var cb := func(x: Dictionary) -> String:
 		return "%s : Combativité %d (%s %d%s)" % [x.name, main.game.comb(x), GameData.HERO_TYPES[x.type].n, GameData.HERO_TYPES[x.type].c, (" + %d de quête" % x.cb) if x.cb > 0 else ""]
@@ -476,7 +476,7 @@ func hero_tag(hid: int, need: int) -> String:
 
 
 ## What the next hero action will cost: [short line, full sentence for its tooltip].
-func _hero_cost_line(hid: int) -> Array:
+func hero_cost_line(hid: int) -> Array:
 	var P: Dictionary = main.game.players[main.acting_house]
 	var other := ""
 	if main.game.active_hero >= 0 and main.game.active_hero != hid and main.game.hap > 0:
@@ -538,7 +538,7 @@ func _fill_hero(h: Dictionary) -> void:
 	if main.my_turn():
 		var obox := orders_box
 		Widgets.section(obox, "Actions du héros")
-		var cl: Array = _hero_cost_line(hid)
+		var cl: Array = hero_cost_line(hid)
 		var cost_lbl := Widgets.label(cl[0], "MutedLabel", Widgets.color_if(act, UITheme.GOLD_HI))
 		cost_lbl.tooltip_text = cl[1] + "\n\n1 activation de héros par tour, +1 contre une Action d'Autorité. Une activation donne 2 actions de héros à la suite ; toute autre action la termine."
 		cost_lbl.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -580,7 +580,7 @@ func _fill_hero(h: Dictionary) -> void:
 		for o in main.game.duel_targets(h):
 			var dd: Dictionary = main.game.duel_odds(hid, o.id)
 			var dstyle := "DangerButton" if dd.win1 + dd.win2 >= dd.lose1 + dd.lose2 else ""   # a duel more likely lost than won does not catch the eye
-			row.add_child(main.order_button("Duel : %s (Combativité %d)%s" % [o.name, main.game.comb(o), tag], "duel", func(): main.act("duel", [hid, o.id, false]); main.refresh(), main.game.duel_reason(main.acting_house, hid, o.id, false), "Chacun lance 1D6 + Combativité. Écart de 0 à 3 : −1 PV chacun ; de 4 à 6 : −1 PV au perdant ; 7 ou plus : −2 PV au perdant, qui recule.\n\n" + _duel_detail(hid, o.id), dstyle))
+			row.add_child(main.order_button("Duel : %s (Combativité %d)%s" % [o.name, main.game.comb(o), tag], "duel", func(): main.act("duel", [hid, o.id, false]); main.refresh(), main.game.duel_reason(main.acting_house, hid, o.id, false), "Chacun lance 1D6 + Combativité. Écart de 0 à 3 : −1 PV chacun ; de 4 à 6 : −1 PV au perdant ; 7 ou plus : −2 PV au perdant, qui recule.\n\n" + duel_detail(hid, o.id), dstyle))
 			if h.type == "cha":
 				row.add_child(main.order_button("Défi gratuit : %s" % o.name, "duel", func(): main.act("duel", [hid, o.id, true]); main.refresh(), main.game.duel_reason(main.acting_house, hid, o.id, true), "1 duel gratuit par tour, sans activation.", dstyle))
 		if act:
@@ -592,5 +592,5 @@ func _fill_hero(h: Dictionary) -> void:
 			if many:
 				box.add_child(Widgets.label("Contre %s" % o.name, "MutedLabel"))
 			var dod: Dictionary = main.game.duel_odds(hid, o.id)
-			box.add_child(tip_bar(Widgets.outcome_bar([[dod.win1 + dod.win2, UITheme.SUCCESS, "Gagner"], [dod.both, UITheme.GOLD, "Les deux −1 PV"], [dod.lose1 + dod.lose2, UITheme.DANGER, "Perdre"]]), "Contre %s : %s.\n\n%s" % [o.name, _duel_text(hid, o.id), _duel_detail(hid, o.id)]))
+			box.add_child(tip_bar(Widgets.outcome_bar([[dod.win1 + dod.win2, UITheme.SUCCESS, "Gagner"], [dod.both, UITheme.GOLD, "Les deux −1 PV"], [dod.lose1 + dod.lose2, UITheme.DANGER, "Perdre"]]), "Contre %s : %s.\n\n%s" % [o.name, _duel_text(hid, o.id), duel_detail(hid, o.id)]))
 	box.add_child(main.wrap_btn(Widgets.btn("Voir la province (%s)" % main.game.provinces[h.prov].name, main.select_province.bind(h.prov, true), "", "", "ChipButton")))

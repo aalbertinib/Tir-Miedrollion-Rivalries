@@ -113,10 +113,9 @@ func save_game() -> String:
 	var st: Dictionary = main.game.to_state()
 	st.popups = []
 	var d := {"v": 1, "id": main.game_id, "at": Time.get_datetime_string_from_system(false, true), "turn": main.game.turn,
-		"state": st, "seed": main.game.rng.seed, "rng": main.game.rng.state, "sets": Look.sets.duplicate(),
-		"genders": Look.genders.duplicate(), "ctrl": main.house_control.duplicate(),
+		"state": st, "seed": main.game.rng.seed, "rng": main.game.rng.state, "ctrl": main.house_control.duplicate(),
 		"names": main.seat_names.duplicate(), "mj": main.mj_name, "online": main.net.role == "host" and main.net.in_game,
-		"version": Version.current(), "sum": summary()}
+		"version": Version.current(), "sum": summary()}.merged(Look.to_state())
 	var file := main.game_id + ".save"
 	var f := FileAccess.open_compressed(save_dir + file, FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:

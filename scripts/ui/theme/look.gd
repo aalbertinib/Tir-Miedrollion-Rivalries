@@ -103,6 +103,17 @@ static func reset() -> void:
 	genders = {}
 
 
+## Saved or sent with a game: {"sets", "genders"} (keys of the save and of the network start).
+static func to_state() -> Dictionary:
+	return {"sets": sets.duplicate(), "genders": genders.duplicate()}
+
+
+static func load_state(d: Dictionary) -> void:
+	reset()
+	sets = Dictionary(d.get("sets", DEFAULT)).duplicate()
+	genders = Dictionary(d.get("genders", {})).duplicate()
+
+
 ## Gives set s to house f; the house that had it takes f's old set.
 static func assign(f: String, s: String) -> void:
 	var old: String = sets[f]

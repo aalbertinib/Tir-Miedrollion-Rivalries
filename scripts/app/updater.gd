@@ -239,8 +239,8 @@ func install() -> void:
 		_schedule(RETRY_S)
 		changed.emit()
 		return
-	var root := _install_root()
-	if root == "" or not _writable(root):
+	var root := install_root()
+	if root == "" or not writable(root):
 		_by_hand("Le dossier du jeu est protégé en écriture : installez la nouvelle version manuellement.")
 		return
 	_busy = true
@@ -295,7 +295,7 @@ func _by_hand(why: String) -> void:
 
 
 ## What the archive replaces: the executable's folder (Windows, Linux), the .app bundle (macOS).
-static func _install_root() -> String:
+static func install_root() -> String:
 	var exe := OS.get_executable_path()
 	if OS.get_name() == "macOS":
 		var app := exe.get_base_dir().get_base_dir().get_base_dir()   # …/Tir-Miedrollion.app/Contents/MacOS/Tir-Miedrollion
@@ -303,7 +303,7 @@ static func _install_root() -> String:
 	return exe.get_base_dir()
 
 
-static func _writable(root: String) -> bool:
+static func writable(root: String) -> bool:
 	var probe := root.path_join(".tir-miedrollion-write-test")
 	var f := FileAccess.open(probe, FileAccess.WRITE)
 	if f == null:

@@ -28,8 +28,8 @@ var hub: Button
 var acts: RichTextLabel
 var _hub_badge: Label
 var _btns: Array = []   # order buttons and notes of the last fill, in order
-var _popup: PopupPanel
-var _ring: PopupPanel
+var popup: PopupPanel
+var ring: PopupPanel
 var _pc: PanelContainer
 var _shut := {}   # pop-up key -> frame it closed
 var _down := {}   # pop-up key -> frame its button was pressed
@@ -137,7 +137,7 @@ func fill() -> void:
 	for i in _btns.size():
 		(orders_l if i < half else orders_r).add_child(_btns[i])
 	fit.call_deferred()
-	if is_instance_valid(_ring) and _ring.visible:
+	if is_instance_valid(ring) and ring.visible:
 		_open_ring()
 
 
@@ -223,7 +223,7 @@ func _fill_sel() -> void:
 			line.autowrap_mode = TextServer.AUTOWRAP_OFF
 			line.scroll_active = false
 			var act: bool = g.active_hero == h.id and g.hap > 0
-			var cl: Array = main.sel_card._hero_cost_line(h.id) if main.my_turn() else ["", ""]
+			var cl: Array = main.sel_card.hero_cost_line(h.id) if main.my_turn() else ["", ""]
 			line.text = "%s   %s   [color=%s]%s[/color]" % [main.hints.stat_bb("pv", "%d/%d" % [h.pv, g.max_pv(h)], UITheme.TEXT), main.hints.stat_bb("comb", str(g.comb(h)), UITheme.TEXT),
 				main.hex(UITheme.ETHER if act or cl[0].begins_with("Activation gratuite") else UITheme.MUTED), ("Activé · %s" % Game.nb(g.hap, "action")) if act else cl[0]]
 			line.tooltip_text = cl[1]
@@ -272,7 +272,7 @@ func _chip(u: Dictionary) -> Button:
 	b.text = "%s %d/2" % [ut.s, u.moves]
 	b.button_pressed = main.sel_units.has(u.id)
 	b.disabled = not main.my_turn()
-	var used: String = main.sel_card._march_used(u)
+	var used: String = main.sel_card.march_used(u)
 	if used != "":
 		b.modulate.a = 0.6
 	b.tooltip_text = "%s · Attaque %d · Défense %d%s\nClic : cocher ou décocher." % [ut.s, ut.a, ut.d, used.replace("  ·  ", " · ")]
@@ -313,8 +313,8 @@ func _fill_hub() -> void:
 	var mine := _mine()
 	hub.visible = not mine.is_empty() and not g.over
 	if not hub.visible:
-		if is_instance_valid(_ring):
-			_ring.hide()
+		if is_instance_valid(ring):
+			ring.hide()
 		return
 	var ready: Array = mine.filter(func(h): return main.my_turn() and g.hero_ready_reason(main.acting_house, h.id) == "")
 	var h: Dictionary = {}
@@ -333,8 +333,8 @@ func _fill_hub() -> void:
 
 
 func _toggle_ring() -> void:
-	if is_instance_valid(_ring) and _ring.visible:
-		_ring.hide()
+	if is_instance_valid(ring) and ring.visible:
+		ring.hide()
 		return
 	if _mine().size() == 1:
 		main.show_hero(_mine()[0].id)
@@ -344,8 +344,8 @@ func _toggle_ring() -> void:
 
 ## Half ring above the hub: every hero of yours with its hit points; a click opens its Fiche.
 func _open_ring() -> void:
-	if is_instance_valid(_ring):
-		_ring.queue_free()
+	if is_instance_valid(ring):
+		ring.queue_free()
 	var mine := _mine()
 	var n := mine.size()
 	# few heroes: bigger medallions on a flat arc; the disc's centre sits below the bar
@@ -360,10 +360,10 @@ func _open_ring() -> void:
 	var w := 2.0 * sqrt(rr * rr - drop * drop) + 8.0
 	var h := rr - drop + 2.0
 	var o := Vector2(w / 2.0, h + drop)
-	_ring = PopupPanel.new()
-	_ring.transparent_bg = true
-	_ring.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
-	hook(_ring, "ring")
+	ring = PopupPanel.new()
+	ring.transparent_bg = true
+	ring.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	hook(ring, "ring")
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(w, h)
 	c.draw.connect(func():
@@ -373,7 +373,7 @@ func _open_ring() -> void:
 			pts.append(o + Vector2.from_angle(PI + a0 + (PI - 2.0 * a0) * i / 48.0) * rr)
 		c.draw_colored_polygon(pts, Color(UITheme.SURFACE, 0.95))
 		c.draw_polyline(pts, UITheme.GOLD.darkened(0.3), 1.5, true))
-	_ring.add_child(c)
+	ring.add_child(c)
 	var t := Widgets.nowrap(Widgets.label("Vos héros", "HeadingLabel"))
 	c.add_child(t)
 	t.position = Vector2(w / 2.0 - t.get_minimum_size().x / 2.0, 8.0)
@@ -387,8 +387,8 @@ func _open_ring() -> void:
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		c.add_child(nm)
 		nm.position = bt.position + Vector2(px / 2.0 - nm.get_minimum_size().x / 2.0, px + 1.0)
-	main.add_child(_ring)
-	above(_ring, hub)
+	main.add_child(ring)
+	above(ring, hub)
 
 
 ## Round portrait frame: gold can act, purple activated, light shown in the Fiche.
@@ -421,8 +421,8 @@ func medal(h: Dictionary, px := MEDAL) -> Button:
 		"\nActivé : %s" % Game.nb(g.hap, "action") if act else ("\nPeut agir" if ready else "")]
 	var hid: int = h.id
 	b.pressed.connect(func():
-		if is_instance_valid(_ring):
-			_ring.hide()
+		if is_instance_valid(ring):
+			ring.hide()
 		main.show_hero(hid))
 	var pips := HBoxContainer.new()
 	pips.add_theme_constant_override("separation", 1)
@@ -556,7 +556,7 @@ func _hero_actions(h: Dictionary) -> void:
 		var rows := []
 		for o in foes:
 			var oid: int = o.id
-			rows.append(["duel", "%s (Combativité %d)" % [o.name, g.comb(o)], main.sel_card._duel_detail(hid, oid), func(): main.act("duel", [hid, oid, false]); main.refresh(), g.duel_reason(pid, hid, oid, false)])
+			rows.append(["duel", "%s (Combativité %d)" % [o.name, g.comb(o)], main.sel_card.duel_detail(hid, oid), func(): main.act("duel", [hid, oid, false]); main.refresh(), g.duel_reason(pid, hid, oid, false)])
 			if h.type == "cha":
 				rows.append(["duel", "Défi gratuit : %s" % o.name, "1 duel gratuit par tour, sans activation.", func(): main.act("duel", [hid, oid, true]); main.refresh(), g.duel_reason(pid, hid, oid, true)])
 		if rows.size() == 1:
@@ -590,37 +590,37 @@ func _order(icon: String, text: String, tip: String, cb: Callable, reason := "")
 
 ## Sub-menu `key` above its button: rows [icon, text, tip, Callable, reason], greyed with their reason.
 func _menu(anchor: Control, key: String, title: String, rows: Array) -> void:
-	if is_instance_valid(_popup):
-		_popup.queue_free()
-	_popup = PopupPanel.new()
-	hook(_popup, key)
-	_popup.add_theme_stylebox_override("panel", UITheme.box(UITheme.CARD, UITheme.R_CARD, Vector4(10, 8, 10, 8), UITheme.BORDER, 1))
+	if is_instance_valid(popup):
+		popup.queue_free()
+	popup = PopupPanel.new()
+	hook(popup, key)
+	popup.add_theme_stylebox_override("panel", UITheme.box(UITheme.CARD, UITheme.R_CARD, Vector4(10, 8, 10, 8), UITheme.BORDER, 1))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2)
-	_popup.add_child(v)
+	popup.add_child(v)
 	v.add_child(Widgets.nowrap(Widgets.label(title, "HeadingLabel")))
 	for r in rows:
 		var cb: Callable = r[3]
-		var b := main.order_button(r[1], r[0], func(): _popup.hide(); cb.call(), r[4], r[2])
+		var b := main.order_button(r[1], r[0], func(): popup.hide(); cb.call(), r[4], r[2])
 		b.autowrap_mode = TextServer.AUTOWRAP_OFF
 		b.custom_minimum_size = Vector2(220, 36)
 		v.add_child(b)
-	main.add_child(_popup)
-	above(_popup, anchor)
+	main.add_child(popup)
+	above(popup, anchor)
 
 
 ## Recruit sub-menu above its button: one card per company type, greyed with its reason.
 func _recruit_menu(anchor: Control) -> void:
-	if is_instance_valid(_popup):
-		_popup.queue_free()
+	if is_instance_valid(popup):
+		popup.queue_free()
 	var g: Game = main.game
 	var p: int = main.sel_prov
-	_popup = PopupPanel.new()
-	hook(_popup, "recruit")
-	_popup.add_theme_stylebox_override("panel", UITheme.box(UITheme.CARD, UITheme.R_CARD, Vector4(12, 10, 12, 10), UITheme.BORDER, 1))
+	popup = PopupPanel.new()
+	hook(popup, "recruit")
+	popup.add_theme_stylebox_override("panel", UITheme.box(UITheme.CARD, UITheme.R_CARD, Vector4(12, 10, 12, 10), UITheme.BORDER, 1))
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", UITheme.SP_2)
-	_popup.add_child(v)
+	popup.add_child(v)
 	v.add_child(Widgets.nowrap(Widgets.label("Recruter à %s" % g.provinces[p].name, "HeadingLabel")))
 	v.add_child(Widgets.nowrap(Widgets.label("1 Action · arrive au prochain tour", "MutedLabel")))
 	var r := HBoxContainer.new()
@@ -640,9 +640,9 @@ func _recruit_menu(anchor: Control) -> void:
 		b.text = "%s\n%d R\n%d/%d en jeu" % [ut.s, ut.c, g.count_type(main.acting_house, t), g.type_limit(main.acting_house, t)]
 		b.tooltip_text = (("✕ " + why + "\n\n") if why != "" else "") + main.hints.tip(t)
 		b.pressed.connect(func():
-			_popup.hide()
+			popup.hide()
 			main.act("recruit", [p, t])
 			main.refresh())
 		r.add_child(b)
-	main.add_child(_popup)
-	above(_popup, anchor)
+	main.add_child(popup)
+	above(popup, anchor)

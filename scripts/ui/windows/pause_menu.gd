@@ -18,7 +18,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.55)
+	dim.color = UITheme.SCRIM
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(ev):
@@ -65,7 +65,7 @@ func _ready() -> void:
 ## Menu background, from the current palette (called again after a theme change).
 func restyle() -> void:
 	var sb := UITheme.box(Color(UITheme.SURFACE, 0.98), UITheme.R_CARD, Vector4(28, 22, 28, 24), UITheme.GOLD, 1)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_color = UITheme.SHADOW
 	sb.shadow_size = 24
 	_panel.add_theme_stylebox_override("panel", sb)
 

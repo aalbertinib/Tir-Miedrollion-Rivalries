@@ -258,7 +258,7 @@ func toasttest() -> void:
 				if not hit.is_empty():
 					bad.append(tag)
 				main.get_viewport().get_texture().get_image().save_png(dir + "/shot_toasts_%s.png" % tag)
-				for p in [cb._popup, cb._ring, main.windows.win_pop]:
+				for p in [cb.popup, cb.ring, main.windows.win_pop]:
 					if is_instance_valid(p) and p.visible:
 						p.hide()
 				main.notifs.close()
@@ -691,13 +691,13 @@ func clicktest() -> void:
 		if not ok:
 			bad.append(name)
 	var cb: CommandBar = main.command_bar
-	var ring_open := func() -> bool: return is_instance_valid(cb._ring) and cb._ring.visible
+	var ring_open := func() -> bool: return is_instance_valid(cb.ring) and cb.ring.visible
 	var bar_top: float = main.windows.dock_pc.get_global_rect().position.y
 	# hero ring: open, close by the hub, reopen, then a medallion opens its Fiche
 	await _click(cb.hub)
 	check.call("roue ouverte", ring_open.call())
 	if ring_open.call():
-		var rr := Rect2(cb._ring.position, cb._ring.size)
+		var rr := Rect2(cb.ring.position, cb.ring.size)
 		check.call("roue posée sur la barre", absf(rr.end.y - bar_top) <= 1.0, "bas %d, barre %d" % [rr.end.y, bar_top])
 	await _click(cb.hub)
 	check.call("roue refermée par le moyeu", not ring_open.call())
@@ -706,7 +706,7 @@ func clicktest() -> void:
 	await _click(cb.hub, MOUSE_BUTTON_RIGHT, cb.hub.get_global_rect().get_center() + Vector2(0, -90))
 	check.call("roue fermée au clic droit", not ring_open.call())
 	await _click(cb.hub)
-	var medals: Array = cb._ring.get_child(0).get_children().filter(func(c): return c is Button) if ring_open.call() else []
+	var medals: Array = cb.ring.get_child(0).get_children().filter(func(c): return c is Button) if ring_open.call() else []
 	if not medals.is_empty():
 		await _click(medals[-1])
 		check.call("médaillon ouvre la fiche", main.sel_card.kind == "hero" and not ring_open.call(), "%s" % main.sel_card.kind)
@@ -762,10 +762,10 @@ func clicktest() -> void:
 		print("clic recruter : pas de bouton actif, sauté")
 	else:
 		await _click(rb[0])
-		var po := func() -> bool: return is_instance_valid(cb._popup) and cb._popup.visible
+		var po := func() -> bool: return is_instance_valid(cb.popup) and cb.popup.visible
 		check.call("Recruter ouvert", po.call())
 		if po.call():
-			check.call("Recruter posé sur la barre", absf(cb._popup.position.y + cb._popup.size.y - bar_top) <= 1.0, "bas %d, barre %d" % [cb._popup.position.y + cb._popup.size.y, bar_top])
+			check.call("Recruter posé sur la barre", absf(cb.popup.position.y + cb.popup.size.y - bar_top) <= 1.0, "bas %d, barre %d" % [cb.popup.position.y + cb.popup.size.y, bar_top])
 		rb = cb.order_buttons().filter(func(c): return c is Button and c.text.begins_with("Recruter"))
 		await _click(rb[0])
 		check.call("Recruter refermé par son bouton", not po.call())

@@ -155,14 +155,14 @@ static func _stat_name(k: String) -> String:
 
 
 ## Houses that have at least one reading.
-static func _stat_rows(game) -> Array:
+static func _stat_rows(game: Game) -> Array:
 	var by: Dictionary = game.hist.get("pr", {})
 	return game.order.filter(func(pid): return not by.get(pid, []).is_empty())
 
 
 ## Readings of a statistic, plus the current value while the game lasts
 ## (the end reading is already the last point when it is over).
-static func _values(game, k: String, pid: String) -> Array:
+static func _values(game: Game, k: String, pid: String) -> Array:
 	var v: Array = Dictionary(game.hist.get(k, {})).get(pid, []).duplicate()
 	if not game.over:
 		v.append(game.stat_now(pid, k))

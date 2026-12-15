@@ -29,6 +29,13 @@ var pick_sent := {}                  # last choice sent to the lobby
 var waiting_host := false             # client: order sent, waiting for the host's state
 
 
+## Host, new game: nothing sent yet to anyone.
+func reset() -> void:
+	_last_sent = PackedByteArray()
+	_acks = {}
+	_logs_sent = {}
+
+
 func _init(m: Main) -> void:
 	main = m
 
@@ -180,9 +187,7 @@ func on_started(cfg: Dictionary) -> void:
 	main.house_control = cfg.get("ctrl", {})
 	main.game_id = cfg.get("id", "")
 	main.paused = false
-	Look.reset()
-	Look.sets = Dictionary(cfg.get("sets", Look.DEFAULT)).duplicate()
-	Look.genders = Dictionary(cfg.get("genders", {})).duplicate()
+	Look.load_state(cfg)
 	main.game = Game.new()
 	main.game.load_state(cfg.get("state", {}))
 	main.player_house = e.get("house", "")
@@ -296,8 +301,8 @@ func on_peer_back(peer: int, e: Dictionary) -> void:
 		main.last_cur = ""
 	main.game.log_msg(t, pid, -1, "mj")
 	main.game.popup("Retour", t, "info")
-	main.net.send_rejoin(peer, {"state": main.game.to_state(), "sets": Look.sets, "genders": Look.genders, "ctrl": main.house_control,
-		"id": main.game_id, "lead": main.lead_peer, "you": e})
+	main.net.send_rejoin(peer, {"state": main.game.to_state(), "ctrl": main.house_control,
+		"id": main.game_id, "lead": main.lead_peer, "you": e}.merged(Look.to_state()))
 	force_push = true
 	main.refresh()
 	if not main.turns.ai_running and not main.online.halted():

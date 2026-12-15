@@ -180,7 +180,7 @@ func set_relay(addr: String) -> String:
 	if role == "host" and peer != null:
 		_relay_room = ""   # cleared first: _on_relay does not restart the old relay
 		if peer.link != null:
-			peer._relay_lost("replaced")
+			peer.relay_lost("replaced")
 		_relay_wish = _arg("--relay-room=")
 		_relay_connect()
 		_rebuild_code()
@@ -210,7 +210,7 @@ func _relay_connect() -> void:
 	_relay_at = Relay.Wire.join_addr(hp[0], hp[1])
 	get_tree().create_timer(RELAY_WAIT).timeout.connect(func():
 		if role == "host" and _relay_state == "wait" and multiplayer.multiplayer_peer == peer:
-			peer._relay_lost("timeout"))
+			peer.relay_lost("timeout"))
 
 
 func _on_relay(room: String, _why: String) -> void:

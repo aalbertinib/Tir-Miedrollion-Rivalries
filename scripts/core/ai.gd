@@ -25,7 +25,7 @@ static func assign(game: Game, styles := {}) -> void:
 		game.players[pid].ai = s if PROFILES.has(s) else keys[game.rng.randi_range(0, keys.size() - 1)]
 
 
-static func prof(game, pid: String) -> Dictionary:
+static func prof(game: Game, pid: String) -> Dictionary:
 	return PROFILES.get(game.players[pid].get("ai", "equilibre"), PROFILES.equilibre)
 
 
@@ -52,7 +52,7 @@ static func finish(game: Game, pid: String) -> void:
 	game.close_orders()
 
 
-static func _try_battle(game, pid: String) -> bool:
+static func _try_battle(game: Game, pid: String) -> bool:
 	var seen := {}
 	for u in game.own_units(pid):
 		if seen.has(u.prov):
@@ -68,7 +68,7 @@ static func _try_battle(game, pid: String) -> bool:
 	return false
 
 
-static func _try_recruit(game, pid: String) -> bool:
+static func _try_recruit(game: Game, pid: String) -> bool:
 	var P: Dictionary = game.players[pid]
 	if game.own_units(pid).size() >= prof(game, pid).units or P.r < 3:
 		return false
@@ -80,7 +80,7 @@ static func _try_recruit(game, pid: String) -> bool:
 	return false
 
 
-static func _target_capital(game, pid: String, from: int) -> int:
+static func _target_capital(game: Game, pid: String, from: int) -> int:
 	var dist: Dictionary = game.dist_map(from)
 	var best := -1
 	var best_score := 1e9
@@ -95,7 +95,7 @@ static func _target_capital(game, pid: String, from: int) -> int:
 	return best
 
 
-static func _try_move(game, pid: String) -> bool:
+static func _try_move(game: Game, pid: String) -> bool:
 	var stacks := {}
 	for u in game.own_units(pid):
 		if game.unit_range(u) > 0:
@@ -136,7 +136,7 @@ static func _try_move(game, pid: String) -> bool:
 	return false
 
 
-static func _try_influence(game, pid: String) -> bool:
+static func _try_influence(game: Game, pid: String) -> bool:
 	var P: Dictionary = game.players[pid]
 	if P.r < prof(game, pid).inf_min:
 		return false
@@ -153,14 +153,14 @@ static func _try_influence(game, pid: String) -> bool:
 	return game.influence(pid, best)
 
 
-static func _try_resupply(game, pid: String) -> bool:
+static func _try_resupply(game: Game, pid: String) -> bool:
 	for u in game.own_units(pid):
 		if u.dis and game.resupply_reason(pid, u.prov) == "":
 			return game.resupply(pid, u.prov)
 	return false
 
 
-static func _hero_turn(game, pid: String) -> void:
+static func _hero_turn(game: Game, pid: String) -> void:
 	var mine: Array = game.heroes.filter(func(hero): return hero.fac == pid)
 	if mine.is_empty():
 		return

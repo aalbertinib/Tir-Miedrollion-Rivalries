@@ -94,7 +94,7 @@ func _ready() -> void:
 ## Background of the bubble, from the current palette (called again after a theme change).
 func restyle() -> void:
 	var sb := UITheme.box(Color(UITheme.SURFACE, 0.99), UITheme.R_CARD, Vector4(18, 14, 18, 14), UITheme.GOLD, 2)
-	sb.shadow_color = Color(0, 0, 0, 0.55)
+	sb.shadow_color = Color(UITheme.SHADOW, 0.55)
 	sb.shadow_size = 16
 	_card.add_theme_stylebox_override("panel", sb)
 
@@ -255,10 +255,10 @@ func _pos_in(area: Rect2, cs: Vector2) -> Vector2:
 func _draw() -> void:
 	if not running() or not _card.visible:
 		return
-	var dim := Color(0, 0, 0, 0.5)
+	var dim := Color(UITheme.SCRIM, 0.5)
 	var vp := Rect2(Vector2.ZERO, size)
 	if not _hole.has_area():
-		draw_rect(vp, Color(0, 0, 0, 0.35))
+		draw_rect(vp, Color(UITheme.SCRIM, 0.35))
 		return
 	var h := _hole.intersection(vp)
 	draw_rect(Rect2(0, 0, vp.size.x, h.position.y), dim)

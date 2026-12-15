@@ -259,11 +259,11 @@ func _fill_scores() -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		r.add_child(l)
 		scores.add_child(r)
-	_fit_scores.call_deferred()
+	fit_scores.call_deferred()
 
 
 ## Narrow window: the houses' scores (Influence window) give way when the row does not fit.
-func _fit_scores() -> void:
+func fit_scores() -> void:
 	if not is_instance_valid(scores):
 		return
 	var room: float = main.get_viewport_rect().size.x - 24.0

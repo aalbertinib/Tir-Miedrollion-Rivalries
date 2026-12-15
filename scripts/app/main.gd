@@ -246,7 +246,7 @@ func _ready() -> void:
 		setup.build()   # test and shot modes start on the setup screen
 	dev.run(args)   # every test and capture mode named on the command line
 	for arg in args:
-		if arg.begins_with("--trailer"):   # presentation videos (scripts/app/trailer.gd)
+		if arg.begins_with("--trailer"):   # presentation videos (scripts/dev/trailer.gd)
 			# under the root: the game screen, built later, clears main's children
 			var trailer := Trailer.new(self)
 			get_tree().root.add_child.call_deferred(trailer)
@@ -483,7 +483,7 @@ func _unhandled_input(ev: InputEvent) -> void:
 func _on_view_resized() -> void:
 	if game != null:
 		panel_layout.apply.call_deferred()
-		top_bar._fit_scores.call_deferred()
+		top_bar.fit_scores.call_deferred()
 
 
 # --- Starting a game (new or resumed) and building its screen --------------------------------
@@ -545,9 +545,7 @@ func start_game() -> void:
 		game.popups = []
 		game.rng.seed = d.seed
 		game.rng.state = d.rng
-		Look.reset()
-		Look.sets = Dictionary(d.sets).duplicate()
-		Look.genders = Dictionary(d.genders).duplicate()
+		Look.load_state(d)
 		game_id = d.id
 		save_store.saved_turn = game.turn
 		game.log_msg("Partie reprise au tour %d." % game.turn, "", -1, "turn")
@@ -568,12 +566,10 @@ func start_game() -> void:
 	last_cur = ""
 	resume_data = {}
 	if net.role == "host":
-		net_sync._last_sent = PackedByteArray()
-		net_sync._acks = {}
-		net_sync._logs_sent = {}
+		net_sync.reset()
 		away = {}
 		waiting = {}
-		net.start({"state": game.to_state(), "sets": Look.sets, "genders": Look.genders, "ctrl": house_control, "id": game_id, "lead": lead_peer, "fresh": fresh})
+		net.start({"state": game.to_state(), "ctrl": house_control, "id": game_id, "lead": lead_peer, "fresh": fresh}.merged(Look.to_state()))
 	learn.next_game = false
 	build_game_ui()
 	prefs.play_music()
@@ -626,7 +622,7 @@ func build_game_ui() -> void:
 	sel_card.recap_since = null
 	windows.center_windows = {}
 	windows.dock_btns = {}
-	hero_bar._shown_count = -1
+	hero_bar.shown_count = -1
 	map = MapView.new()
 	map.game = game
 	map.scope = learn.scope() if learning else {}
@@ -763,7 +759,7 @@ func _build_dialogs() -> void:
 	add_child(popup_dlg)
 	# veil over the map while a window waits for an answer
 	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0.45)
+	dim.color = Color(UITheme.SCRIM, 0.45)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.visible = false
@@ -1225,7 +1221,7 @@ func sync_view_offset() -> void:
 	# overscroll only as far as panels and bars hide the map (the canvas never resizes)
 	var cov := Vector2(maxf(s.position.x - mr.position.x, mr.end.x - s.end.x), maxf(s.position.y - mr.position.y, mr.end.y - s.end.y))
 	map.pan_pad = (cov / (mr.size / 2.0).max(Vector2.ONE)).clamp(Vector2.ZERO, Vector2(map.PAN_PAD, map.PAN_PAD))
-	map._layout()
+	map.relayout()
 
 
 ## Global rectangle of a control shown on screen; empty if it is gone or hidden.
