@@ -580,13 +580,19 @@ func save_state() -> Dictionary:
 
 
 func load_state(d: Dictionary) -> void:
-	visible = d.get("open", visible)
-	collapsed = d.get("collapsed", false)
-	psize = Vector2(d.get("w", psize.x), d.get("h", psize.y))
+	var num := func(k: String, dflt: float) -> float:   # interface.cfg can be edited by hand: wrong types keep the default
+		var v = d.get(k, dflt)
+		return float(v) if (v is float or v is int) and is_finite(float(v)) else dflt
+	var flag := func(k: String, dflt: bool) -> bool:
+		var v = d.get(k, dflt)
+		return v if v is bool else dflt
+	visible = flag.call("open", visible)
+	collapsed = flag.call("collapsed", false)
+	psize = Vector2(maxf(num.call("w", psize.x), 0.0), maxf(num.call("h", psize.y), 0.0))
 	# share of the screen (format of 2026-11-29); an old layout keeps its absolute size
-	pfrac = Vector2(float(d.get("fw", 0.0)), float(d.get("fh", 0.0)))
+	pfrac = Vector2(clampf(num.call("fw", 0.0), 0.0, 1.0), clampf(num.call("fh", 0.0), 0.0, 1.0))
 	if d.has("sx"):
-		_side = Vector2i(clampi(int(d.sx), -1, 1), clampi(int(d.sy), -1, 1))
-		_margin = Vector2(d.get("mx", _margin.x), d.get("my", _margin.y))
+		_side = Vector2i(clampi(int(num.call("sx", 0)), -1, 1), clampi(int(num.call("sy", 0)), -1, 1))
+		_margin = Vector2(num.call("mx", _margin.x), num.call("my", _margin.y))
 		_anchor_grip()
 	place()
