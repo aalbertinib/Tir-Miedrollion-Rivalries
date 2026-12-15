@@ -388,6 +388,11 @@ func hostile_in(p: int, c: String) -> Array:
 	return units.filter(func(u): return u.prov == p and ctrl(u.fac) != c)
 
 
+## A hero activation is left to pid this turn (one left and a hero to spend it on).
+func hero_activation_left(pid: String) -> bool:
+	return players[pid].activ > 0 and heroes.any(func(h): return h.fac == pid)
+
+
 func own_units(c: String) -> Array:
 	return units.filter(func(u): return ctrl(u.fac) == c)
 

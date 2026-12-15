@@ -317,6 +317,8 @@ func fill() -> void:
 	sc.add_child(notif_box)
 	var vp := main.get_viewport_rect().size
 	var place_card := func():
+		if not is_instance_valid(card):
+			return
 		sc.custom_minimum_size = Vector2(0, minf(notif_box.get_combined_minimum_size().y, vp.y * 0.6))
 		card.reset_size()
 		var r := main.rect_of(main.windows.dock_btns.get("notifs"))

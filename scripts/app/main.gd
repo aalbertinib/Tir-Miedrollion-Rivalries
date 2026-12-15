@@ -976,13 +976,7 @@ func refresh() -> void:
 func fill_end() -> void:
 	turn_btn.icon = null
 	turn_btn.disabled = not game.over and (turns.ai_running or not my_turn())
-	var P: Dictionary = game.players[acting_house]
-	var left := []
-	if not game.over and my_turn() and not turns.ai_running:
-		if P.acts > 0:
-			left.append("%d Action%s" % [P.acts, "s" if P.acts > 1 else ""])
-		if P.activ > 0 and game.heroes.any(func(h): return h.fac == acting_house):
-			left.append("%d activation" % P.activ)
+	var left: Array = turns.left_to_play() if not game.over and my_turn() and not turns.ai_running else []
 	# what is left is already counted in the top bar and on the badge: the button only says what it does
 	turn_btn.text = "Nouvelle partie" if game.over else "Fin du tour"
 	if turn_btn.disabled:   # greyed out: who is playing right now, in place of « Fin du tour »

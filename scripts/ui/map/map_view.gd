@@ -13,7 +13,7 @@ signal mode_changed(m: String)     # map mode key: main saves it
 var game: Game
 var selected := -1
 var reach := {}        # reachable provinces
-var reach_col := Color("#6cc58f")
+var reach_col := UITheme.SUCCESS
 var reach_starts := [] # province of each moving piece (tints and paths)
 var reach_fac := ""    # side that moves ("" = ignore troops, the case of heroes)
 var flash := {}        # province -> colour (what the computer has just touched)
@@ -36,8 +36,8 @@ const MODES := ["", "inf", "threat"]
 const MODE_HELP := {
 	"inf": "Influence · or : vos paliers auprès des maisons neutres, plein : votre alliée · rouge : une rivale vous devance ou s'en est alliée",
 	"threat": "Menaces · de l'ambre au rouge : chances qu'un voisin prenne votre province en attaquant avec tout ce qu'il a autour (héros non comptés)"}
-const THREAT_LOW := Color("#e0a030")
-const THREAT_HIGH := Color("#e03a2a")
+const THREAT_LOW := UITheme.THREAT_LOW
+const THREAT_HIGH := UITheme.THREAT_HIGH
 var legend: PanelContainer
 var legend_label: Label
 var _mark_t := 0.0     # clock of the objectives (quests, Ether)

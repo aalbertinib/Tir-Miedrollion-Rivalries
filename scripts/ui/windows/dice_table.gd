@@ -118,6 +118,8 @@ var _throw: Button
 var _pass: Button
 var _start: Button
 var _online := false
+var _esc_note := false   # online: Escape was pressed before the end, its answer stays in the status
+const ESC_NOTE := "En ligne, la table ne se passe pas : elle se ferme quand toutes les maisons ont lancé."
 var _round := -1               # current roll (index in start_rolls)
 var _thrown := {}              # house -> true: die of the current roll already thrown
 var _base := ""                # first line of the text under the table
@@ -201,6 +203,7 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 	_round = -1
 	_thrown = {}
 	_base = ""
+	_esc_note = false
 	_fname = fname
 	_done = false
 	_waiting = false
@@ -287,6 +290,10 @@ func _input(ev: InputEvent) -> void:
 				close(true)
 			elif not _online:
 				skip()
+			elif not _esc_note:
+				_esc_note = true
+				_status.text += "\n" + ESC_NOTE
+				_layout()
 
 
 func _layout() -> void:
@@ -453,6 +460,8 @@ func _show_pending(group: Array, rolls: Dictionary) -> void:
 	others = others.filter(func(p): return p != _mine)
 	if not others.is_empty():
 		lines.append("En attente des dés de %s…" % _list(others))
+	if _esc_note:
+		lines.append(ESC_NOTE)
 	var t := "\n".join(lines)
 	if t != _status.text:
 		_status.text = t

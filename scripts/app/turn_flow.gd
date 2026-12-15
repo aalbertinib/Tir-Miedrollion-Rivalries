@@ -40,7 +40,7 @@ func left_to_play() -> Array:
 	var left := []
 	if P.acts > 0:
 		left.append(Game.nb(P.acts, "Action") + " d'Autorité")
-	if P.activ > 0 and main.game.heroes.any(func(h): return h.fac == main.acting_house):
+	if main.game.hero_activation_left(main.acting_house):
 		left.append(Game.nb(P.activ, "activation") + " de héros")
 	return left
 

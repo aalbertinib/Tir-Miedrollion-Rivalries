@@ -103,8 +103,8 @@ func fill() -> void:
 			continue
 		if l.k == "turn":
 			# turn separator, no link; useless at the head of an empty filter
-			if not lines.is_empty() and not lines[-1].begins_with("[font_size=12]"):
-				lines.append("[font_size=12][color=%s]%s[/color][/font_size]" % [main.hex(UITheme.FAINT), l.m])
+			if not lines.is_empty() and not lines[-1].begins_with("[font_size=14]"):
+				lines.append("[font_size=14][color=%s]%s[/color][/font_size]" % [main.hex(UITheme.FAINT), l.m])
 			continue
 		var i := shown.size()
 		shown.append(l)
@@ -120,7 +120,7 @@ func fill() -> void:
 		if selected != null and l == selected:
 			body = "[bgcolor=%s]%s[/bgcolor]" % [main.hex(UITheme.RAISED_HI), body]
 		lines.append("[url=%d]%s[/url]" % [i, body])
-	if not lines.is_empty() and lines[-1].begins_with("[font_size=12]"):
+	if not lines.is_empty() and lines[-1].begins_with("[font_size=14]"):
 		lines.pop_back()
 	text.text = "\n".join(lines)
 	main.windows.queue_fit()
