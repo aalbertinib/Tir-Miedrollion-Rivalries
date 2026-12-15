@@ -100,7 +100,7 @@ func place_toasts() -> void:
 ## Bar pop-ups open now (orders, Recruter, heroes ring, Fenêtres) and the bell list: notifications keep clear of them.
 func open_menu_rects() -> Array:
 	var out := []
-	for p in [main.command_bar._popup, main.command_bar._ring, main.windows.win_pop]:
+	for p in [main.command_bar.popup, main.command_bar.ring, main.windows.win_pop]:
 		if is_instance_valid(p) and p.visible:
 			out.append(Rect2(p.position, p.size))
 	if is_open() and list_menu.get_child_count() > 0:
@@ -196,7 +196,7 @@ func toast(p: Dictionary) -> void:
 	rt.text = "[b]%s[/b]\n%s" % [str(p.title).replace("[", "[lb]"), main.hints.link_terms(Icons.rich(Widgets.lore(str(p.text).replace("[", "[lb]")), 15))]
 	row.add_child(rt)
 	var x := main.icon_btn("close", "Fermer", "Ferme cette notification (elle reste dans la liste de la cloche).")
-	x.custom_minimum_size = Vector2(28, 28)
+	x.custom_minimum_size = UITheme.CLOSE_HIT
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(x)
 	b.tooltip_text = ("Clic : voir la province · clic droit : fermer" if p.prov >= 0 else "Clic : fermer") + " · mot souligné : la règle" + "\nToutes les notifications restent dans « Notifications » (barre du bas, la cloche)."
@@ -356,7 +356,7 @@ func fill() -> void:
 		nc.add_child(nr)
 		nr.add_child(rt)
 		var del := main.icon_btn("trash", "Supprimer", "Retire cette notification de la liste (le journal la garde).")
-		del.custom_minimum_size = Vector2(28, 28)
+		del.custom_minimum_size = UITheme.CLOSE_HIT
 		del.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var entry: Dictionary = n
 		del.pressed.connect(func():

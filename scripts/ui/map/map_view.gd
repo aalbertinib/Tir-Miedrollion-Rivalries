@@ -142,8 +142,8 @@ func _ready() -> void:
 	board.add_child(marks)
 	_add_labels()   # the names stay readable over the tokens
 	_add_overlay()
-	resized.connect(_layout)
-	_layout()
+	resized.connect(relayout)
+	relayout()
 
 
 ## Material of the map image: house colours, edges and out of play (assets/map/carte.gdshader).
@@ -188,7 +188,7 @@ func _add_labels() -> void:
 		l.add_theme_constant_override("outline_size", 5)
 		l.size = Vector2(220, 28)
 		l.position = info.label - l.size / 2.0
-		l.pivot_offset = l.size / 2.0   # grows from its centre when the map is small (_layout)
+		l.pivot_offset = l.size / 2.0   # grows from its centre when the map is small (relayout)
 		labels.add_child(l)
 		name_labels[p.id] = [l, null]
 		if p.inc == 2 and not p.capital:
@@ -360,7 +360,7 @@ func _clamp_center() -> void:
 		center[ax] = clampf(center[ax], minf(lo, -off[ax] - edge), maxf(hi, MapData.SIZE[ax] - off[ax] + edge))
 
 
-func _layout() -> void:
+func relayout() -> void:
 	if size.x <= 0 or size.y <= 0:
 		return
 	_clamp_center()
@@ -384,14 +384,14 @@ func _zoom_at(screen: Vector2, z: float) -> void:
 	var m := _to_map(screen)
 	zoom = clampf(z, ZOOM_MIN, ZOOM_MAX)
 	center = m - (screen - size / 2.0) / _scale()
-	_layout()
+	relayout()
 
 
 func reset_view() -> void:
 	_stop_tween()
 	zoom = 1.0
 	center = MapData.SIZE / 2.0
-	_layout()
+	relayout()
 
 
 ## Centres the view on a province (at the point offset by view_offset); zoom_to > zoom:
@@ -425,7 +425,7 @@ func _glide(m: Vector2, z1: float, dur: float) -> void:
 	var step := func(t: float):
 		zoom = lerpf(z0, z1, t)
 		center = c0.lerp(target, t)
-		_layout()
+		relayout()
 	if not anim:
 		step.call(1.0)
 		return
@@ -556,11 +556,11 @@ func _animate(delta: float) -> void:
 	if _shake > 0.05:
 		_shake = lerpf(_shake, 0.0, minf(1.0, delta * 9.0))
 		_shake_off = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
-		_layout()
+		relayout()
 	elif _shake_off != Vector2.ZERO:
 		_shake = 0.0
 		_shake_off = Vector2.ZERO
-		_layout()
+		relayout()
 	# objectives (quests, Ether): they rotate and float, redrawn at ~30 frames/s
 	if anim and game != null and (game.ether_open(viewer) or game.quests.any(func(q): return q.kind == "prov" and not q.closed)):
 		_mark_t += delta
@@ -643,7 +643,7 @@ func _process(delta: float) -> void:
 	if d != Vector2.ZERO:
 		_stop_tween()
 		center += d.normalized() * KEY_PAN * delta / _scale()
-		_layout()
+		relayout()
 
 
 ## Map shortcut (main.gd dispatches them); false if id is not one.
@@ -713,7 +713,7 @@ func _gui_input(ev: InputEvent) -> void:
 				_stop_tween()
 				mouse_default_cursor_shape = Control.CURSOR_DRAG
 			center -= ev.relative / _scale()
-			_layout()
+			relayout()
 		var id := _pick(ev.position)
 		if id != hover:
 			hover = id
@@ -727,7 +727,7 @@ func _gui_input(ev: InputEvent) -> void:
 		_zoom_at(ev.position, zoom * ev.factor)
 	elif ev is InputEventPanGesture:
 		center += ev.delta * 20.0 / _scale()
-		_layout()
+		relayout()
 
 
 # --- Reach and path -----------------------------------------------------------

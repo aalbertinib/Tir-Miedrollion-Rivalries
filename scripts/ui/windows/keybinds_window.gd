@@ -32,6 +32,7 @@ func build(parent: Control, y := 0.0):
 	root.add_theme_constant_override("separation", UITheme.SP_4)
 	var v := main.settings_win.card(root, "Touches et souris", "keys")
 	v.add_child(Widgets.label("Cliquez sur une touche, puis appuyez sur la nouvelle touche ou sur un bouton de la souris (Échap : annuler). Clic droit : la retirer ; ↺ : rétablir celle d'origine. Échap ouvre toujours le menu.", "MutedLabel"))
+	v.add_child(Widgets.label("Toujours à la souris : clic droit ferme le menu ou la fenêtre du dessus ; clic molette sur un élément pointé épingle son infobulle à l'écran (Échap la retire).", "MutedLabel"))
 	box = VBoxContainer.new()
 	box.add_theme_constant_override("separation", UITheme.SP_2)
 	v.add_child(box)

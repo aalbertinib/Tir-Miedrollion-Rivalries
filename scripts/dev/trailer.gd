@@ -480,7 +480,7 @@ func _at_point(c: Vector2, z: float) -> void:
 		_drift_tw.kill()
 	map.zoom = z
 	map.center = c
-	map._layout()
+	map.relayout()
 
 
 ## Slow drift of the camera during a shot (zoom × dz, centre + dc).
@@ -494,7 +494,7 @@ func _drift(dz: float, dc: Vector2, dur: float) -> void:
 	_drift_tw.tween_method(func(t: float):
 		map.zoom = z0 * pow(dz, t)
 		map.center = c0 + dc * t
-		map._layout(), 0.0, 1.0, dur)
+		map.relayout(), 0.0, 1.0, dur)
 
 
 ## Cut: hard = 0, a straight cut; otherwise a cross-fade from the present image.

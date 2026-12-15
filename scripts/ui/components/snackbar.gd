@@ -85,7 +85,7 @@ func show_msg(text: String, kind := "info") -> void:
 	x.theme_type_variation = "IconButton"
 	x.focus_mode = Control.FOCUS_NONE
 	x.tooltip_text = "Fermer"
-	x.custom_minimum_size = Vector2(28, 28)
+	x.custom_minimum_size = UITheme.CLOSE_HIT
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(x)
 	var tm := Timer.new()   # paused while the mouse is over it

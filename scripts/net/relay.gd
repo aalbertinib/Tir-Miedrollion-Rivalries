@@ -342,7 +342,7 @@ class HostPeer extends MultiplayerPeerExtension:
 				"up":
 					link.ctrl({"op": "host", "rp": RELAY_PROTOCOL, "room": want_room})
 				"down":
-					_relay_lost("down")
+					relay_lost("down")
 				"ctrl":
 					_ctrl(e[1])
 				"data":
@@ -365,9 +365,9 @@ class HostPeer extends MultiplayerPeerExtension:
 				if relay_ids.erase(id):
 					peer_disconnected.emit(id)
 			"error":
-				_relay_lost(str(d.get("why", "")))
+				relay_lost(str(d.get("why", "")))
 
-	func _relay_lost(why: String) -> void:
+	func relay_lost(why: String) -> void:
 		for id in relay_ids.keys():
 			peer_disconnected.emit(id)
 		relay_ids.clear()

@@ -158,7 +158,7 @@ func apply() -> void:
 	if main.game != null and main.sel_card.panel != null:
 		for p in main.windows.panels():
 			p.restyle()
-		main.hero_bar._shown_count = -1   # the portrait size may have changed
+		main.hero_bar.shown_count = -1   # the portrait size may have changed
 		main.hero_bar.fill()
 	elif main.settings_win.panel:
 		main.settings_win.panel.restyle()

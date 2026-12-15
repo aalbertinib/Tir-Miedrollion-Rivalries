@@ -72,11 +72,11 @@ static func open_folder(zip: String) -> void:
 ## Where zips go: next to the executable (.app bundle on macOS) if writable, else the user folder.
 static func out_dir() -> String:
 	if OS.has_feature("template"):
-		var root := Updater._install_root()
+		var root := Updater.install_root()
 		if root != "":
 			var d := root.path_join(NEAR_EXE)
 			DirAccess.make_dir_recursive_absolute(d)
-			if Updater._writable(d):
+			if Updater.writable(d):
 				return d
 	DirAccess.make_dir_recursive_absolute(DIR)
 	return ProjectSettings.globalize_path(DIR)

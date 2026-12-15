@@ -330,7 +330,7 @@ func _layout() -> void:
 func _draw() -> void:
 	if _houses.is_empty():
 		return
-	draw_colored_polygon(_ellipse(_c + Vector2(0, 10), _rx + 26.0, _ry + 26.0), Color(0, 0, 0, 0.35))   # shadow
+	draw_colored_polygon(_ellipse(_c + Vector2(0, 10), _rx + 26.0, _ry + 26.0), Color(UITheme.SHADOW, 0.35))   # shadow
 	draw_colored_polygon(_ellipse(_c, _rx + 22.0, _ry + 22.0), UITheme.PARCHMENT_INK)                    # board
 	draw_colored_polygon(_ellipse(_c, _rx, _ry), UITheme.SUNKEN)                                          # felt
 	var rim := _ellipse(_c, _rx, _ry)

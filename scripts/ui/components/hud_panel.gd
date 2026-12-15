@@ -135,7 +135,7 @@ func restyle() -> void:
 			sb.border_width_right = 3
 		else:
 			sb.border_width_left = 3
-		sb.shadow_color = Color(0, 0, 0, 0.45)
+		sb.shadow_color = Color(UITheme.SHADOW, 0.45)
 		sb.shadow_size = 8
 		add_theme_stylebox_override("panel", sb)
 		return

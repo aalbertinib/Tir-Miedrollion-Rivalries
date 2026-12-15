@@ -7,7 +7,7 @@ extends RefCounted
 var main: Main
 var panel: HudPanel        # portraits of the player's heroes
 var grid: VBoxContainer    # … one row each (scrolls beyond)
-var _shown_count := -1     # heroes shown at the last fill
+var shown_count := -1     # heroes shown at the last fill
 var _rows_px := -1.0       # their height (text scale, portrait size)
 
 
@@ -30,15 +30,15 @@ func build(parent: Control) -> void:
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("separation", 6)
 	sc.add_child(grid)
-	panel.fit = func() -> float: return _rows_h(_shown_count) if _shown_count > 0 else -1.0
+	panel.fit = func() -> float: return _rows_h(shown_count) if shown_count > 0 else -1.0
 
 
 func fill() -> void:
 	main.clear_children(grid)
 	var g: Game = main.game
 	var mine: Array = g.heroes.filter(func(x): return x.fac == main.acting_house)
-	var recount := mine.size() != _shown_count
-	_shown_count = mine.size()
+	var recount := mine.size() != shown_count
+	shown_count = mine.size()
 	var pt: float = clampf(main.settings.portrait * 0.7, 36.0, 60.0)
 	for h in mine:
 		var act: bool = g.active_hero == h.id and g.hap > 0
@@ -111,7 +111,7 @@ func fill() -> void:
 		sl.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
 		sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(sl)
-	var px := _rows_h(_shown_count)
+	var px := _rows_h(shown_count)
 	if recount or not is_equal_approx(px, _rows_px):   # measured on the rows just built
 		_rows_px = px
 		fit()
@@ -141,7 +141,7 @@ func fit() -> void:
 
 ## Height that shows every row (title bar included), measured on the built rows.
 func want_h(rows := 0) -> float:
-	return _rows_h(rows if rows > 0 else maxi(1, _shown_count)) + panel.chrome_h()
+	return _rows_h(rows if rows > 0 else maxi(1, shown_count)) + panel.chrome_h()
 
 
 ## Height of n rows; estimated from the portrait size before any row is built.

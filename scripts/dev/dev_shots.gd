@@ -156,7 +156,7 @@ func shot() -> void:
 	main.go_capital()
 	main.map._zoom_at(main.map.size / 2.0, 1.8)
 	main.map.center = main.game.provinces[main.sel_prov].pos
-	main.map._layout()
+	main.map.relayout()
 	# preview of a move: range, tints and path to a province
 	for u in main.game.units_in(main.sel_prov):
 		if main.game.ctrl(u.fac) == main.acting_house and main.sel_units.size() < 3:
@@ -266,7 +266,7 @@ func shot() -> void:
 	main.command_bar._open_ring()
 	await main.dev.frames(3)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_ring.png")
-	main.command_bar._ring.hide()
+	main.command_bar.ring.hide()
 	var bar_txt := func() -> Array: return main.command_bar.order_buttons().map(func(c): return c.text if c is Button or c is Label else "?")
 	print("barre, héros : ", bar_txt.call())
 	main.select_province(main.my_capital(), false)
@@ -276,9 +276,9 @@ func shot() -> void:
 	if not rb.is_empty():
 		main.command_bar._recruit_menu(rb[0])
 		await main.dev.frames(3)
-		print("menu recruter : %s" % main.command_bar._popup.size)
+		print("menu recruter : %s" % main.command_bar.popup.size)
 		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_recruit.png")
-		main.command_bar._popup.hide()
+		main.command_bar.popup.hide()
 	main.orders.cancel()
 	await main.dev.frames(3)
 	print("barre, rien : ", bar_txt.call(), " (sélection %d)" % main.sel_prov)
@@ -304,7 +304,7 @@ func shot() -> void:
 	main.game.ether_prov = ep
 	main.map._zoom_at(main.map.size / 2.0, 1.8)
 	main.map.center = main.game.provinces[qp].pos
-	main.map._layout()
+	main.map.relayout()
 	main.orders.on_map_hover(qp)
 	print("objectif : survol de %s :\n%s" % [main.game.provinces[qp].name, main.map.tooltip_text])
 	main.orders.on_map_hover(ep)
@@ -927,7 +927,7 @@ func _hero_column_check(f: float) -> void:
 		await main.dev.frames(6)
 		var hh: float = main.hero_bar.panel.size.y
 		if sc.get_v_scroll_bar().visible and hh < span * PanelLayout.MAX_FRAC - 1.0:
-			bad.append("barre de défilement à %d px (%d héros)" % [hh, main.hero_bar._shown_count])
+			bad.append("barre de défilement à %d px (%d héros)" % [hh, main.hero_bar.shown_count])
 		if hh > span * PanelLayout.MAX_FRAC + 1.0:
 			bad.append("Héros %d px, plus que la moitié de %d" % [hh, span])
 	pl.split = 0.0

@@ -205,7 +205,7 @@ func banner(text: String, sub: String, col: Color, sound := "turn") -> void:
 		turn_banner.queue_free()
 	var pc := PanelContainer.new()
 	var sb := UITheme.box(Color(UITheme.BG, 0.94), 10, Vector4(36, 12, 36, 14), col, 2)
-	sb.shadow_color = Color(0, 0, 0, 0.5)
+	sb.shadow_color = UITheme.SHADOW
 	sb.shadow_size = 18
 	pc.add_theme_stylebox_override("panel", sb)
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
