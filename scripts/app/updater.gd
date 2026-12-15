@@ -15,6 +15,7 @@ const RETRY_S := 90          # … or much sooner after a failure (network, GitH
 const UA := "Tir-Miedrollion-updater"
 const DIR := "user://update/"
 const CLEANUP := DIR + "cleanup.txt"   # old files (.old) to delete at the next launch
+const JOURNAL := DIR + "unpack.txt"    # files being replaced: an unpack cut short is rolled back at launch
 const MAX_ZIP := 512 << 20
 
 ## Offered version: {"v", "zip" (archive URL), "digest", "page", "why"}; {}: none.
@@ -28,6 +29,7 @@ var beta := false     # setting « beta »: pre-releases (RC) offered too
 
 
 func _ready() -> void:
+	_recover()
 	_cleanup()
 	_linux_entry()
 	_timer = Timer.new()   # main.gd starts the first check; the following ones come from here
@@ -229,9 +231,13 @@ func install() -> void:
 	if offer.zip == "" and enabled():
 		# offered right after its release: its archives arrive about a minute
 		# later. We re-read the version before giving up.
-		await _find("tags/v" + str(offer.v), str(offer.get("why", "")))
-		if offer.zip == "":
-			await _find("tags/" + str(offer.v), str(offer.get("why", "")))
+		var v := str(offer.v)
+		var why := str(offer.get("why", ""))
+		await _find("tags/v" + v, why)
+		if offer.get("zip", "") == "":
+			await _find("tags/" + v, why)
+	if offer.is_empty():   # channel changed while we looked
+		return
 	if offer.zip == "" or not enabled():
 		_busy = false
 		state = "error"
@@ -243,31 +249,33 @@ func install() -> void:
 	if root == "" or not _writable(root):
 		_by_hand("Le dossier du jeu est protégé en écriture : installez la nouvelle version manuellement.")
 		return
+	var o := offer.duplicate()   # offer can be reset while downloading (channel changed)
 	_busy = true
 	state = "downloading"
-	message = "Téléchargement de la version %s…" % offer.v
+	message = "Téléchargement de la version %s…" % o.v
 	changed.emit()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
-	var file := ProjectSettings.globalize_path(DIR + "tir-miedrollion-%s.zip" % offer.v)
+	var file := ProjectSettings.globalize_path(DIR + "tir-miedrollion-%s.zip" % o.v)
 	var h := HTTPRequest.new()
 	h.download_file = file
 	h.body_size_limit = MAX_ZIP
 	h.timeout = 600.0
 	add_child(h)
 	var res: Array = [HTTPRequest.RESULT_CANT_CONNECT, 0]
-	if h.request(offer.zip, ["User-Agent: " + UA]) == OK:
+	if h.request(o.zip, ["User-Agent: " + UA]) == OK:
 		res = await h.request_completed
 	h.queue_free()
 	_busy = false
 	if res[0] != HTTPRequest.RESULT_SUCCESS or res[1] != 200:
+		DirAccess.remove_absolute(file)
 		_by_hand("Téléchargement impossible (code %d)." % res[1])
 		return
-	if not _digest_ok(offer.digest) or FileAccess.get_sha256(file) != offer.digest.substr(7).to_lower():
+	if not _digest_ok(o.digest) or FileAccess.get_sha256(file) != o.digest.substr(7).to_lower():
 		DirAccess.remove_absolute(file)
 		_by_hand("L'archive téléchargée est abîmée (empreinte différente) : rien n'a été changé.")
 		return
 	state = "installing"
-	message = "Installation de la version %s…" % offer.v
+	message = "Installation de la version %s…" % o.v
 	changed.emit()
 	var fail := _unpack(file, root)
 	DirAccess.remove_absolute(file)
@@ -275,7 +283,7 @@ func install() -> void:
 		_by_hand(fail)
 		return
 	_refresh_icons(root)
-	message = "Version %s installée : le jeu redémarre." % offer.v
+	message = "Version %s installée : le jeu redémarre." % o.v
 	changed.emit()
 	await get_tree().create_timer(0.8).timeout
 	if OS.get_name() == "macOS":
@@ -337,6 +345,12 @@ func _unpack(zip_path: String, root: String) -> String:
 	if plan.is_empty():
 		z.close()
 		return "Archive vide pour ce système."
+	var j := FileAccess.open(JOURNAL, FileAccess.WRITE)
+	if j == null:
+		z.close()
+		return "Écriture impossible dans le dossier de mise à jour : rien n'a été changé."
+	j.store_string("\n".join(plan.map(func(p): return "%s\t%d" % [p[1], int(FileAccess.file_exists(p[1]))])))
+	j.close()
 	var done := []   # [destination, old file moved aside or ""]
 	var fail := ""
 	for p in plan:
@@ -377,13 +391,35 @@ func _unpack(zip_path: String, root: String) -> String:
 				DirAccess.rename_absolute(d[1], d[0])
 			else:
 				DirAccess.remove_absolute(d[0])
+		DirAccess.remove_absolute(JOURNAL)
 		return fail + " Rien n'a été changé."
 	var olds := done.filter(func(d): return d[1] != "").map(func(d): return d[1])
 	var c := FileAccess.open(CLEANUP, FileAccess.WRITE)
 	if c != null:
 		c.store_string("\n".join(olds))
 		c.close()
+	DirAccess.remove_absolute(JOURNAL)
 	return ""
+
+
+## An unpack cut short (game killed, power cut) left old and new files mixed: puts the old ones back.
+## Its journal lists each destination and whether it existed before (1) or came with the update (0).
+func _recover() -> void:
+	if not FileAccess.file_exists(JOURNAL):
+		return
+	if not FileAccess.file_exists(CLEANUP):   # the cleanup list is written last: without it, the unpack did not finish
+		for line in FileAccess.get_file_as_string(JOURNAL).split("\n", false):
+			var parts := line.split("\t")
+			if parts.size() != 2:
+				continue
+			var dest := parts[0]
+			DirAccess.remove_absolute(dest + ".new")
+			if FileAccess.file_exists(dest + ".old"):
+				DirAccess.remove_absolute(dest)
+				DirAccess.rename_absolute(dest + ".old", dest)
+			elif parts[1] == "0" and FileAccess.file_exists(dest):
+				DirAccess.remove_absolute(dest)
+	DirAccess.remove_absolute(JOURNAL)
 
 
 ## Same path, new icon: shell caches keep the old one until told.
