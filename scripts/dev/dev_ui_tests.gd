@@ -607,7 +607,7 @@ func routetest() -> void:
 		m._stop_tween()
 		m.zoom = view[1]
 		m.center = view[0]
-		m._layout()
+		m.relayout()
 		m.marks.queue_redraw()
 		await main.dev.frames(4)
 		main.get_viewport().get_texture().get_image().save_png(dir + "/" + view[2])
@@ -637,7 +637,7 @@ func _barante_check(dir: String, bad: Array) -> void:
 	m._stop_tween()
 	m.zoom = 2.0
 	m.center = g.provinces[bar].pos + Vector2(-40, -20)
-	m._layout()
+	m.relayout()
 	var cases := [["compagnie", "Beliet"], ["compagnie", "Monrollet"], ["compagnie", "Calande"], ["héros", "Capèle"], ["héros", "Bruc"], ["compagnie Mansle tenue", "Beliet"], ["héros Mansle tenue", "Beliet"]]
 	for cs in cases:
 		var held: bool = cs[0].ends_with("tenue")
