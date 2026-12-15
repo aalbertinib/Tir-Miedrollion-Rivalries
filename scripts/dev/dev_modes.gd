@@ -15,7 +15,7 @@ const MODES := {
 	"--shot-catalog": "shots.shot_catalog", "--shot-rules": "shots.shot_rules", "--shot-look": "shots.shot_look",
 	"--shot-march": "shots.shot_march", "--shot-tuto": "shots.shot_tuto", "--tutotest": "game_tests.tutotest", "--lifetest": "game_tests.lifetest", "--paneltest": "game_tests.paneltest",
 	"--routetest": "ui_tests.routetest", "--followtest": "ui_tests.followtest", "--edgetest": "ui_tests.edgetest", "--stilltest": "ui_tests.stilltest", "--toasttest": "ui_tests.toasttest", "--animtest": "ui_tests.animtest", "--dottest": "ui_tests.dottest", "--focustest": "ui_tests.focustest",
-	"--clicktest": "ui_tests.clicktest", "--updatetest": "game_tests.updatetest",
+	"--clicktest": "ui_tests.clicktest", "--updatetest": "game_tests.updatetest", "--unpacktest": "game_tests.unpacktest",
 }
 
 ## The main screen being driven.

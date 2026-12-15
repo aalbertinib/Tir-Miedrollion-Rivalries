@@ -11,6 +11,70 @@ func _init(m: Main) -> void:
 	main = m
 
 
+## Self-update unpack (godot --headless -- --unpacktest): an archive replaces the files of a
+## folder (old ones kept as .old, listed for cleanup); an unpack cut short (journal left, no
+## cleanup list) is rolled back at the next launch. Works in a test folder only. Exit 1 on a failure.
+func unpacktest() -> void:
+	var u: Updater = main.updater
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("unpacktest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	var root := ProjectSettings.globalize_path("user://test_unpack/game")
+	var put := func(path: String, text: String) -> void:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+	put.call(root.path_join("game.pck"), "old pck")
+	put.call(root.path_join("keep.txt"), "untouched")
+	var zip := ProjectSettings.globalize_path("user://test_unpack/update.zip")
+	var zp := ZIPPacker.new()
+	zp.open(zip)
+	for e in [["game.pck", "new pck"], ["data/extra.txt", "new file"]]:
+		zp.start_file(e[0])
+		zp.write_file(e[1].to_utf8_buffer())
+		zp.close_file()
+	zp.close()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Updater.DIR))
+	var mac := OS.get_name() == "macOS"   # archives hold a .app there: not this layout
+	if not mac:
+		check.call("déballage", u._unpack(zip, root) == "")
+		check.call("fichier remplacé", FileAccess.get_file_as_string(root.path_join("game.pck")) == "new pck")
+		check.call("nouveau fichier", FileAccess.get_file_as_string(root.path_join("data/extra.txt")) == "new file")
+		check.call("ancien gardé en .old", FileAccess.get_file_as_string(root.path_join("game.pck.old")) == "old pck")
+		check.call("journal effacé, liste de nettoyage écrite", not FileAccess.file_exists(Updater.JOURNAL) and FileAccess.file_exists(Updater.CLEANUP))
+		u._cleanup()
+		check.call("nettoyage : .old effacé", not FileAccess.file_exists(root.path_join("game.pck.old")))
+	# cut short: game.pck replaced (old aside), extra.txt written, no cleanup list
+	put.call(root.path_join("game.pck"), "new pck")
+	put.call(root.path_join("game.pck.old"), "old pck")
+	put.call(root.path_join("data/extra.txt"), "new file")
+	put.call(root.path_join("data/half.txt.new"), "half")
+	put.call(ProjectSettings.globalize_path(Updater.JOURNAL), "%s\t1\n%s\t0\n%s\t0" % [root.path_join("game.pck"), root.path_join("data/extra.txt"), root.path_join("data/half.txt")])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Updater.CLEANUP))
+	u._recover()
+	check.call("coupure : ancien fichier remis", FileAccess.get_file_as_string(root.path_join("game.pck")) == "old pck" and not FileAccess.file_exists(root.path_join("game.pck.old")))
+	check.call("coupure : fichier ajouté retiré", not FileAccess.file_exists(root.path_join("data/extra.txt")))
+	check.call("coupure : .new retiré", not FileAccess.file_exists(root.path_join("data/half.txt.new")))
+	check.call("coupure : fichier hors archive intact", FileAccess.get_file_as_string(root.path_join("keep.txt")) == "untouched")
+	check.call("coupure : journal effacé", not FileAccess.file_exists(Updater.JOURNAL))
+	_rm_tree(ProjectSettings.globalize_path("user://test_unpack"))
+	for f in fails:
+		print("unpacktest ÉCHEC : ", f)
+	print("unpacktest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+func _rm_tree(path: String) -> void:
+	for d in DirAccess.get_directories_at(path):
+		_rm_tree(path.path_join(d))
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(f))
+	DirAccess.remove_absolute(path)
+
+
 ## Update trial (exported game: godot -- --updatetest): looks for the latest published version,
 ## installs it if it is newer (like the « Mettre à jour » button), the game
 ## restarts. Without a newer version, or outside an exported game, says why and stops.
