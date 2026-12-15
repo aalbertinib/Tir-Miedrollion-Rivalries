@@ -1,4 +1,5 @@
 .godot/
+.test_logs/
 
 # ICM: per-session stage marker and regenerable exports
 .ai_workspace/.active-stage

@@ -51,6 +51,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 
 | Purpose | Command |
 |---|---|
+| **Run the tests: use the runner**, one Godot process per mode in parallel (own user dir each, xvfb for windowed ones, per-mode timing, logs in `.test_logs/`, exit 1 on a failure). `quick` (default: autotest, tutotest, lifetest, paneltest + the windowed `--*test`), `full` (+ `--shot*` + 3 online scenarios), `net`, or mode names (`animtest`); `-j N` jobs. 4 cores: quick ≈ 2 min (sequential ≈ 5.5), full ≈ 4 min (sequential ≈ 8.5). Run one mode alone only to debug it | `GODOT=<exe> tools/run_tests.sh [quick\|full\|net\|<mode>…] [-j N]` |
 | Load headless; script errors print | `godot --headless --path . --quit` |
 | Play | `godot --path .` |
 | Smoke test: 5 seeded AI-only games, prints stats and wins per AI profile (CI runs it; `--autotest-seeds=20` for more) | `godot --headless --path . -- --autotest` |

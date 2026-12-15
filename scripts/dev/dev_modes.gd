@@ -62,6 +62,19 @@ func frames(n: int) -> void:
 		await main.get_tree().process_frame
 
 
+## Waits until the map camera has not moved for 5 frames (at most max_frames).
+func settle(m: MapView, max_frames: int) -> void:
+	var still := 0
+	var last := [m.center, m.zoom, m.board.position]
+	for i in max_frames:
+		await main.get_tree().process_frame
+		var now := [m.center, m.zoom, m.board.position]
+		still = still + 1 if now == last else 0
+		last = now
+		if still >= 5:
+			return
+
+
 ## Waits s seconds (scene-tree timer).
 func wait_s(s: float) -> void:
 	await main.get_tree().create_timer(s).timeout
