@@ -12,6 +12,8 @@ var detail_lbl: RichTextLabel
 var filter := "all"    # "all", "me", "war"
 var shown: Array = []   # entries shown, in the order of the [url=i] links
 var selected = null     # chosen entry (Dictionary) or null
+var _shown_key := []    # what the list was built from: fill() skips an unchanged list
+var _shown_head = null  # newest entry when built (the journal is capped: its size stops changing)
 
 
 func _init(m: Main) -> void:
@@ -27,6 +29,7 @@ func build(parent: Control) -> void:
 	panel.build("journal", "Journal", Vector2i(-1, 1), Vector2(10, main.DOCK_H), Vector2(main.JOURNAL_W, main.JOURNAL_H), Vector2(260, 160))
 	panel.visible = false
 	panel.changed.connect(main.windows.on_panel_changed)
+	panel.visibility_changed.connect(func(): if panel.visible and main.game != null: fill())
 	var grp := ButtonGroup.new()
 	var tabs := HBoxContainer.new()   # filters under the title, not in it: the column can be narrow
 	tabs.add_theme_constant_override("separation", UITheme.SP_1)
@@ -91,9 +94,20 @@ func is_visible_entry(l: Dictionary) -> bool:
 	return true
 
 
+## Rebuilds the list, only while the panel shows and when the journal, filter or look changed.
 func fill() -> void:
 	if text == null:
 		return
+	if not panel.visible:
+		_shown_key = []
+		return
+	var logs: Array = main.game.logs
+	var head = logs[0] if not logs.is_empty() else null
+	var key := [main.game, logs.size(), filter, selected, main.acting_house, main.settings.emblems, UITheme.TEXT]
+	if key == _shown_key and is_same(head, _shown_head):
+		return
+	_shown_key = key
+	_shown_head = head
 	shown = []
 	var lines := []
 	for l in main.game.logs:

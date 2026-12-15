@@ -1,5 +1,5 @@
 extends SceneTree
-## Measures the cost of a main.gd _refresh() and of drawing the map, game in progress.
+## Measures the cost of main.refresh() (whole and per panel, Journal closed then open) and of drawing the map, game in progress.
 ## godot --headless --path . --script res://tools/bench_ui.gd   (or without --headless)
 func _init() -> void:
 	_run.call_deferred()
@@ -16,10 +16,12 @@ func _run() -> void:
 	await process_frame
 	m.windows.layout_io = false
 	m.settings_io = false
-	m.setup.house_btns["ceste"].button_pressed = true
+	m.setup.pick_house = "ceste"
 	m.setup.pick_heroes = {"str": true, "cha": true}
 	m.turns.ai_fast = true
 	await m.start_game()
+	if m.dice_table.is_open():
+		m.dice_table.close(true)
 	for i in 12:
 		AI.play_turn(m.game, m.acting_house)
 		m.turns.ai_fast = true
@@ -28,16 +30,20 @@ func _run() -> void:
 	m.game.popups.clear()
 	await process_frame
 	var n := 30
-	var t0 := Time.get_ticks_usec()
-	for i in n:
-		m.refresh()
-	print("_refresh : %.2f ms" % (_ms(t0) / n))
-	for f in ["_fill_topbar", "_fill_hero_bar", "_fill_end", "_fill_ctx", "_fill_journal", "_fill_info", "_fill_inf", "_fill_away"]:
-		if m.has_method(f):
-			t0 = Time.get_ticks_usec()
-			for i in n:
-				m.call(f)
-			print("  %s : %.2f ms" % [f, _ms(t0) / n])
+	for journal in [false, true]:
+		m.windows.set_panel("journal", journal)
+		await process_frame
+		var t0 := Time.get_ticks_usec()
+		for i in n:
+			m.refresh()
+		print("refresh, Journal %s : %.2f ms" % ["ouvert" if journal else "fermé", _ms(t0) / n])
+	for f in ["top_bar.fill", "hero_bar.fill", "command_bar.fill", "panel_layout.fill_rail", "players_table.fill", "sel_card.fill", "journal_panel.fill"]:
+		var parts: PackedStringArray = f.split(".")
+		var o = m.get(parts[0])
+		var t0 := Time.get_ticks_usec()
+		for i in n:
+			o.call(parts[1])
+		print("  %s : %.2f ms" % [f, _ms(t0) / n])
 	var frame := func(redraw: bool) -> float:
 		var t := Time.get_ticks_usec()
 		for i in n:
