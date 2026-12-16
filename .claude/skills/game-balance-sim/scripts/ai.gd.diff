@@ -1,0 +1,19 @@
+--- a/scripts/core/ai.gd	2026-12-16 12:41:00.673956103 +0000
++++ b/scripts/core/ai.gd	2026-12-16 12:43:04.715956376 +0000
+@@ -12,6 +12,7 @@
+ 	"equilibre": {"n": "Équilibré", "edge": 0, "units": 12, "rich": 8, "inf_min": 4, "dist": 2.0, "stack": 3, "duel": true},
+ 	"conquerant": {"n": "Conquérant", "edge": 0, "units": 15, "rich": 12, "inf_min": 6, "dist": 1.5, "stack": 4, "duel": true},
+ 	"diplomate": {"n": "Diplomate", "edge": 1, "units": 9, "rich": 5, "inf_min": 3, "dist": 3.0, "stack": 3, "duel": false},
++	"pur_diplo": {"n": "Diplomate pur", "edge": 3, "units": 6, "rich": 2, "inf_min": 2, "dist": 4.0, "stack": 2, "duel": false, "inf_first": true},
+ 	"prudent": {"n": "Prudent", "edge": 1, "units": 14, "rich": 10, "inf_min": 5, "dist": 2.5, "stack": 3, "duel": false},
+ }
+ 
+@@ -41,6 +42,8 @@
+ 	var P: Dictionary = game.players[pid]
+ 	if P.acts <= 0 or game.over:
+ 		return false
++	if prof(game, pid).get("inf_first", false):
++		return _try_battle(game, pid) or _try_influence(game, pid) or _try_recruit(game, pid) or _try_move(game, pid) or _try_resupply(game, pid)
+ 	return _try_battle(game, pid) or _try_recruit(game, pid) or (P.r >= prof(game, pid).rich and _try_influence(game, pid)) \
+ 		or _try_move(game, pid) or _try_influence(game, pid) or _try_resupply(game, pid)
+ 

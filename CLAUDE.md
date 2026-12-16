@@ -24,6 +24,7 @@ This file is a **router**. Conventions live in `.claude/rules/` and load with a 
 | Unsure what to run next | `/icm-help` |
 | Context stale after a change | `/icm-verify` |
 | A correction that should become a rule | `/rule-capture` |
+| Is a victory type, house or AI style balanced; what rule change fixes it | `/game-balance-sim` (AI-vs-AI sims, scripts in its folder) |
 | A session that went wrong: fix the setup | `/icm-improve` |
 | How this setup works | `.ai_workspace/README.md` |
 
