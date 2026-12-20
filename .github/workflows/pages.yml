@@ -1,7 +1,9 @@
 name: Pages
 
 # Invite page at the site root: https://<owner>.github.io/<repo>/#<code> (net.gd join_page).
-# Needs Settings → Pages → Source: GitHub Actions.
+# Without RELEASES_REPO: deployed here (Settings → Pages → Source: GitHub Actions).
+# With RELEASES_REPO (code repo private, Pages needs a public repo on GitHub Free): pushed to
+# that repo's gh-pages branch with RELEASES_TOKEN (there: Pages → Deploy from a branch, gh-pages).
 on:
   push:
     branches: [develop]
@@ -19,6 +21,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: vars.RELEASES_REPO == '' || vars.RELEASES_REPO == github.repository
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -31,3 +34,24 @@ jobs:
           path: docs/join
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  push-public:
+    if: vars.RELEASES_REPO != '' && vars.RELEASES_REPO != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push docs/join to ${{ vars.RELEASES_REPO }} gh-pages
+        env:
+          TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          DEST: ${{ vars.RELEASES_REPO }}
+        run: |
+          set -euo pipefail
+          [ -n "$TOKEN" ] || { echo "::error::secret RELEASES_TOKEN missing"; exit 1; }
+          cd docs/join
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Invite page"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${DEST}.git" gh-pages
