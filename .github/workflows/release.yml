@@ -162,6 +162,13 @@ jobs:
           GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
         run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" --repo "$DEST" --clobber
 
+      # Also on the code repo's own release: builds before the move look for updates here.
+      - name: Upload to code repo release
+        if: env.PUBLISH == 'true' && env.DEST != github.repository && github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" --clobber
+
       - name: Upload artifact
         if: env.PUBLISH != 'true'
         uses: actions/upload-artifact@v4
