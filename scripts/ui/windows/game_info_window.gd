@@ -61,13 +61,13 @@ func _save() -> void:
 
 func _quests() -> void:
 	Widgets.section(box, "Quêtes")
-	if main.game.quests.filter(func(q: Variant) -> bool: return not q.closed).is_empty():
+	if main.game.quests.filter(func(q: Dictionary) -> bool: return not q.closed).is_empty():
 		box.add_child(Widgets.label("Aucune quête en cours. Une nouvelle tous les 3 tours.", "MutedLabel"))
-	for q: Variant in main.game.quests:
+	for q: Dictionary in main.game.quests:
 		if q.closed:
 			continue
 		if q.kind == "prov":
-			var b := Widgets.btn("%s%s · pour %s · retirée T%d · réussie par : %s" % ["« %s » · " % q.title if q.get("title", "") != "" else "", main.game.provinces[q.prov].name, main.game.quest_who(q.req), q.ann + 4, ", ".join(q.done.map(func(x: Variant) -> Variant: return main.game.fname(x))) if not q.done.is_empty() else "personne"],
+			var b := Widgets.btn("%s%s · pour %s · retirée T%d · réussie par : %s" % ["« %s » · " % q.title if q.get("title", "") != "" else "", main.game.provinces[q.prov].name, main.game.quest_who(q.req), q.ann + 4, ", ".join(q.done.map(func(x: Variant) -> String: return main.game.fname(x))) if not q.done.is_empty() else "personne"],
 				func() -> void: main.windows.close_center(); main.select_province(q.prov, true), "", (q.get("text", "") + "\n\n" if q.get("text", "") != "" else "") + "Voir sur la carte", "FlatButton")
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

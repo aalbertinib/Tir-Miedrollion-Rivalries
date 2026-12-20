@@ -123,7 +123,7 @@ func build() -> void:
 	hb.add_theme_constant_override("separation", UITheme.SP_2)
 	var grp := ButtonGroup.new()
 	grp.allow_unpress = true
-	for pid: Variant in GameData.PLAYERS:
+	for pid: String in GameData.PLAYERS:
 		var b := Button.new()
 		b.text = GameData.FACTIONS[pid].n
 		b.toggle_mode = true
@@ -272,7 +272,7 @@ func build() -> void:
 	ai_head.add_child(Widgets.nowrap(Widgets.label("Tout mettre à :", "MutedLabel")))
 	ai_btns = {}
 	ai_btns["*"] = ai_style_button(common_ai_style(ai_styles), func(k: Variant) -> void:
-		for f: Variant in GameData.PLAYERS:
+		for f: String in GameData.PLAYERS:
 			ai_styles[f] = k
 			ai_btns[f].select(ai_btns["*"].selected))
 	ai_btns["*"].tooltip_text = "Donne ce style à toutes les maisons de l'ordinateur."
@@ -284,7 +284,7 @@ func build() -> void:
 	ai_grid.add_theme_constant_override("v_separation", UITheme.SP_2)
 	ai_rows = {}
 	ai_shields = {}
-	for f: Variant in GameData.PLAYERS:
+	for f: String in GameData.PLAYERS:
 		var pc := PanelContainer.new()
 		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pc.add_theme_stylebox_override("panel", UITheme.box(UITheme.RAISED, UITheme.R_CARD, Vector4(12, 8, 12, 8), UITheme.BORDER, 1))
@@ -548,7 +548,7 @@ static func style_index(k: String) -> int:
 ## The style every house has (house -> key, missing = ""), or "mixed".
 static func common_ai_style(styles: Dictionary) -> String:
 	var first := str(styles.get(GameData.PLAYERS[0], ""))
-	for f: Variant in GameData.PLAYERS:
+	for f: String in GameData.PLAYERS:
 		if str(styles.get(f, "")) != first:
 			return "mixed"
 	return first

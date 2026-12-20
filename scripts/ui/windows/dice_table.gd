@@ -491,7 +491,7 @@ func _throw_die(pid: String, value: Variant, delay: float) -> void:
 		d.scale = Vector2.ONE * (1.0 + 0.25 * sin(PI * t))
 		if t - last[0] > 0.05 + 0.14 * t and t < 0.9:
 			last[0] = t
-			d.faces = d.faces.map(func(_f: Variant) -> Variant: return _rng.randi_range(1, 6))
+			d.faces = d.faces.map(func(_f: Variant) -> int: return _rng.randi_range(1, 6))
 			d.queue_redraw(), 0.0, 1.0, dur)
 	tw.tween_callback(func() -> void: _land(pid, value))
 

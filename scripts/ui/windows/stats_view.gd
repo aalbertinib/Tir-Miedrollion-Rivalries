@@ -42,7 +42,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	chips.add_theme_constant_override("h_separation", UITheme.SP_1)
 	chips.add_theme_constant_override("v_separation", UITheme.SP_1)
 	box.add_child(chips)
-	for s: Variant in STATS:
+	for s: Array in STATS:
 		var b := Button.new()
 		b.text = s[1]
 		b.tooltip_text = s[2]
@@ -60,7 +60,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	ch.custom_minimum_size = Vector2(0, 260)
 	ch.over = game.over
 	ch.first_turn = 1
-	for pid: Variant in game.order:
+	for pid: String in game.order:
 		if not hidden.has(pid):
 			ch.series.append({"v": _values(game, stat, pid), "col": Look.col(pid), "me": pid == me, "name": game.fname(pid)})
 	ch.name_of = _stat_name(stat)
@@ -68,7 +68,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	var legend := HFlowContainer.new()
 	legend.add_theme_constant_override("h_separation", UITheme.SP_2)
 	box.add_child(legend)
-	for pid: Variant in game.order:
+	for pid: String in game.order:
 		var b := Button.new()
 		b.text = ("● " if not hidden.has(pid) else "○ ") + game.fname(pid) + (" (vous)" if pid == me else "")
 		b.theme_type_variation = "FlatButton"
@@ -88,7 +88,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	grid.add_theme_constant_override("h_separation", UITheme.SP_3)
 	grid.add_theme_constant_override("v_separation", UITheme.SP_3)
 	box.add_child(grid)
-	for s: Variant in STATS:
+	for s: Array in STATS:
 		var card := PanelContainer.new()
 		card.theme_type_variation = "Card"
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -99,7 +99,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 		card.add_child(v)
 		v.add_child(Widgets.nowrap(Widgets.label(s[1], "HeadingLabel")))
 		var bars := BarChart.new()
-		for pid: Variant in game.order:
+		for pid: String in game.order:
 			bars.rows.append({"v": game.stat_now(pid, s[0]), "col": Look.col(pid), "me": pid == me})
 		bars.custom_minimum_size = Vector2(150, bars.rows.size() * 22)
 		bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,7 +117,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 		hl.tooltip_text = c[2]
 		hl.mouse_filter = Control.MOUSE_FILTER_PASS
 		tb.add_child(hl)
-	for pid: Variant in game.order:
+	for pid: String in game.order:
 		var t: Dictionary = game.tally.get(pid, {})
 		var you: bool = pid == me
 		var nm: Label = Widgets.nowrap(Widgets.label(game.fname(pid) + (" (vous)" if you else ""), "BodyLabel", m.faction_color(pid)))   # same face as the other rows; your row stands out by its gold values
@@ -135,20 +135,20 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	Widgets.section(box, "Territoire")
 	var share := ShareBar.new()
 	var other := 0
-	for pid: Variant in game.order:
+	for pid: String in game.order:
 		share.parts.append({"n": game.owned_provinces(pid).size(), "col": Look.col(pid), "name": game.fname(pid)})
-	for p: Variant in game.provinces:
+	for p: Dictionary in game.provinces:
 		if not game.order.has(p.owner):
 			other += 1
 	share.parts.append({"n": other, "col": UITheme.RAISED, "name": "Neutres et Curie"})
 	share.custom_minimum_size = Vector2(0, 28)
-	share.tooltip_text = "\n".join(share.parts.map(func(q: Variant) -> Variant: return "%s : %s" % [q.name, Game.nb(q.n, "province")]))
+	share.tooltip_text = "\n".join(share.parts.map(func(q: Variant) -> String: return "%s : %s" % [q.name, Game.nb(q.n, "province")]))
 	box.add_child(share)
-	box.add_child(Widgets.label("  ·  ".join(share.parts.map(func(q: Variant) -> Variant: return "%s %d" % [q.name, q.n])), "MutedLabel"))
+	box.add_child(Widgets.label("  ·  ".join(share.parts.map(func(q: Variant) -> String: return "%s %d" % [q.name, q.n])), "MutedLabel"))
 
 
 static func _stat_name(k: String) -> String:
-	for s: Variant in STATS:
+	for s: Array in STATS:
 		if s[0] == k:
 			return s[1]
 	return k
@@ -267,7 +267,7 @@ class LineChart extends Control:
 		order.sort_custom(func(x: Variant, y: Variant) -> bool: return not x.me and y.me)   # yours on top
 		for s: Variant in order:
 			var pts := PackedVector2Array()
-			for i: Variant in s.v.size():
+			for i: int in s.v.size():
 				pts.append(Vector2(px.call(i), py.call(float(s.v[i]))))
 			if pts.size() >= 2:
 				draw_polyline(pts, s.col, 3.5 if s.me else 2.0, true)

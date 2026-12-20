@@ -110,7 +110,7 @@ func fill() -> void:
 	_shown_head = head
 	shown = []
 	var lines := []
-	for l: Variant in main.game.logs:
+	for l: Dictionary in main.game.logs:
 		if shown.size() >= 120:
 			break
 		if not is_visible_entry(l):

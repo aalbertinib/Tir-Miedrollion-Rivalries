@@ -349,7 +349,7 @@ func _unpack(zip_path: String, root: String) -> String:
 	if j == null:
 		z.close()
 		return "Écriture impossible dans le dossier de mise à jour : rien n'a été changé."
-	j.store_string("\n".join(plan.map(func(p: Variant) -> Variant: return "%s\t%d" % [p[1], int(FileAccess.file_exists(p[1]))])))
+	j.store_string("\n".join(plan.map(func(p: Variant) -> String: return "%s\t%d" % [p[1], int(FileAccess.file_exists(p[1]))])))
 	j.close()
 	var done := []   # [destination, old file moved aside or ""]
 	var fail := ""

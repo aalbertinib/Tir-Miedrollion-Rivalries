@@ -230,7 +230,7 @@ func sounds_muted() -> bool:
 ## Background music of a game (new, resumed or online); keeps going if it is already
 ## playing. Not in the videos (--trailer): their music is added at editing.
 func play_music() -> void:
-	if not Array(OS.get_cmdline_user_args()).any(func(x: Variant) -> Variant: return x.begins_with("--trailer")):
+	if not Array(OS.get_cmdline_user_args()).any(func(x: Variant) -> bool: return x.begins_with("--trailer")):
 		main.sfx.play_music(music_tracks())
 
 

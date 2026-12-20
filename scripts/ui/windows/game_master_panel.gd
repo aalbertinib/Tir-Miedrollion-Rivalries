@@ -78,7 +78,7 @@ func fill() -> void:
 
 	Widgets.section(box, "Maisons")
 	box.add_child(Widgets.label("Clic sur un nom : voir la partie comme cette maison. IA / Joueur / MJ : qui la joue.", "MutedLabel"))
-	for pid: Variant in main.game.order:
+	for pid: String in main.game.order:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", UITheme.SP_1)
 		var nb := Widgets.btn(("▶ " if pid == main.acting_house else "") + main.game.fname(pid) + (" (vous)" if pid == main.player_house else ""), func() -> void: main.acting_house = pid; main.refresh(), "", "Voir la partie comme cette maison", "FlatButton")
@@ -126,7 +126,7 @@ func fill() -> void:
 	fb.select(facs.find(fac))
 	fb.item_selected.connect(func(i: int) -> void: faction = facs[i])
 	arow.add_child(fb)
-	for t: Variant in GameData.UNITS:
+	for t: String in GameData.UNITS:
 		arow.add_child(Widgets.btn(GameData.UNITS[t].s, func() -> void: send("mj_edit", ["add_unit", [t, faction if faction != "" else pr.owner, main.sel_prov]]), "", GameData.UNITS[t].n))
 	box.add_child(arow)
 	for u: Variant in main.game.units_in(main.sel_prov):

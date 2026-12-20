@@ -24,14 +24,14 @@ func items() -> Array:
 	var g: Game = main.game
 	var P: Dictionary = g.players[main.acting_house]
 	var ready := {}   # province -> companies that can march
-	for u: Variant in g.units:
+	for u: Dictionary in g.units:
 		if g.ctrl(u.fac) == main.acting_house and g.move_reason(main.acting_house, [u.id], -1) == "":
 			ready[u.prov] = ready.get(u.prov, []) + [u.id]
 	for p: Variant in ready:
 		var ids: Array = ready[p]
 		out.append(["Marcher", "%d compagnie%s peu%s marcher" % [ids.size(), "s" if ids.size() > 1 else "", "vent" if ids.size() > 1 else "t"], "move",
 			_move.bind(p, ids), false, "Sélectionne ces compagnies ; cliquez ensuite sur une province en vert", "Depuis %s" % g.provinces[p].name, ""])
-	for pr: Variant in g.provinces:
+	for pr: Dictionary in g.provinces:
 		for t: Variant in g.battle_targets(main.acting_house, pr.id):
 			if g.battle_reason(main.acting_house, pr.id, t) == "":
 				var od: Dictionary = g.battle_odds(main.acting_house, pr.id, [], t, -1)
@@ -43,14 +43,14 @@ func items() -> Array:
 		var types: Array = GameData.RECRUITABLE.filter(func(t: Variant) -> bool: return g.recruit_reason(main.acting_house, p, t) == "")
 		if not types.is_empty():
 			out.append(["Recruter", "Recruter à %s" % g.provinces[p].name, "recruit",
-				_go.bind(p), false, "Ouvre les ordres de %s : %s ; 1 Action, arrive au prochain tour" % [g.provinces[p].name, ", ".join(types.map(func(t: Variant) -> Variant: return "%s %d R" % [GameData.UNITS[t].s, GameData.UNITS[t].c]))],
+				_go.bind(p), false, "Ouvre les ordres de %s : %s ; 1 Action, arrive au prochain tour" % [g.provinces[p].name, ", ".join(types.map(func(t: Variant) -> String: return "%s %d R" % [GameData.UNITS[t].s, GameData.UNITS[t].c]))],
 				"%d type%s possible%s · arrive au prochain tour" % [types.size(), "s" if types.size() > 1 else "", "s" if types.size() > 1 else ""], ""])
-	for pr: Variant in g.provinces:
+	for pr: Dictionary in g.provinces:
 		if g.resupply_reason(main.acting_house, pr.id) == "":
 			var n: int = g.resupply_targets(main.acting_house, pr.id).size()
 			out.append(["Ravitailler", "Ravitailler à %s" % pr.name, "supply",
 				func() -> void: main.act("resupply", [pr.id]), true, main.hints.tip("supply"), "%d compagnie%s" % [n, "s" if n > 1 else ""], "%d R" % (2 * n)])
-	for h: Variant in g.heroes:
+	for h: Dictionary in g.heroes:
 		if h.fac != main.acting_house:
 			continue
 		var quest: bool = g.quest_reason(main.acting_house, h.id) == ""
@@ -62,7 +62,7 @@ func items() -> Array:
 	if not inf.is_empty():   # one row: the window shows every house's tiers and costs
 		out.append(["Influence", "+1 palier possible", "influence",
 			func() -> void: close(); main.windows.open_center("inf"), false, "Ouvre la fenêtre Influence. " + " · ".join(inf.map(func(f: Variant) -> Variant: return "%s : palier %d, %d R" % [g.fname(f), int(P.inf.get(f, 0)), g.infl_cost(main.acting_house, f)])),
-			"auprès de " + ", ".join(inf.map(func(f: Variant) -> Variant: return g.fname(f))), ""])
+			"auprès de " + ", ".join(inf.map(func(f: Variant) -> String: return g.fname(f))), ""])
 	return out
 
 
@@ -234,17 +234,17 @@ func possible() -> Array:
 	var cap := main.my_capital()
 	if cap >= 0 and main.game.provinces[cap].owner == main.acting_house and GameData.RECRUITABLE.any(func(t: Variant) -> bool: return main.game.recruit_reason(main.acting_house, cap, t) == ""):
 		out.append(["Recruter à %s" % main.game.provinces[cap].name, main.select_province.bind(cap, true), "recruit", "Recruter"])
-	var ready: Array = main.game.units.filter(func(u: Variant) -> bool: return main.game.ctrl(u.fac) == main.acting_house and main.game.move_reason(main.acting_house, [u.id], -1) == "")
+	var ready: Array = main.game.units.filter(func(u: Dictionary) -> bool: return main.game.ctrl(u.fac) == main.acting_house and main.game.move_reason(main.acting_house, [u.id], -1) == "")
 	if not ready.is_empty():
 		out.append(["%s %s marcher (N)" % [Game.nb(ready.size(), "compagnie"), "peuvent" if ready.size() > 1 else "peut"], main.orders.next_ready, "move", "%d prête%s" % [ready.size(), "s" if ready.size() > 1 else ""]])
 	var fights := []
-	for pr: Variant in main.game.provinces:
+	for pr: Dictionary in main.game.provinces:
 		for t: Variant in main.game.battle_targets(main.acting_house, pr.id):
 			if main.game.battle_reason(main.acting_house, pr.id, t) == "" and not fights.has(pr.id) and main.game.battle_odds(main.acting_house, pr.id, [], t, -1).win > 0:
 				fights.append(pr.id)
 	if not fights.is_empty():
 		out.append(["Bataille possible à %s%s" % [main.game.provinces[fights[0]].name, " (+%d)" % (fights.size() - 1) if fights.size() > 1 else ""], main.select_province.bind(fights[0], true), "attack", "Bataille" + (" ×%d" % fights.size() if fights.size() > 1 else "")])
-	for h: Variant in main.game.heroes:
+	for h: Dictionary in main.game.heroes:
 		if h.fac == main.acting_house and main.game.quest_reason(main.acting_house, h.id) == "":
 			out.append(["Quête : %s" % h.name, main.show_hero.bind(h.id), "quest", "Quête"])
 			break

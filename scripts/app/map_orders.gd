@@ -99,7 +99,7 @@ func attack(t: String) -> void:
 					hero[0] = hid
 					upd.call())
 			lst.add_child(rb)
-	v.add_child(main.hints.rich("En face : " + ", ".join(foes.map(func(u: Variant) -> Variant: return "%s %s" % [GameData.UNITS[u.type].s, main.hints.stat_bb("def", str(GameData.UNITS[u.type].d), UITheme.MUTED)]))))
+	v.add_child(main.hints.rich("En face : " + ", ".join(foes.map(func(u: Variant) -> String: return "%s %s" % [GameData.UNITS[u.type].s, main.hints.stat_bb("def", str(GameData.UNITS[u.type].d), UITheme.MUTED)]))))
 	v.add_child(obar)
 	v.add_child(odds)
 	var fold := Widgets.btn("▸ Détail du calcul", func() -> void: pass, "", "Forces engagées, écart, jets du D10 pour chaque issue", "FlatButton")
@@ -186,9 +186,9 @@ func on_map_hover(id: int) -> void:
 		return
 	var p: Dictionary = main.game.provinces[id]
 	var lines := [p.name]
-	for q: Variant in main.game.quests:   # the map's golden circle: what it asks for
+	for q: Dictionary in main.game.quests:   # the map's golden circle: what it asks for
 		if q.kind == "prov" and not q.closed and q.prov == id:
-			var by: Array = q.done.map(func(f: Variant) -> Variant: return main.game.fname(f))
+			var by: Array = q.done.map(func(f: Variant) -> String: return main.game.fname(f))
 			lines.append("Quête%s (cercle doré) : %s doit venir ici et y faire 2 actions de héros. 1er : +3 Prestige, 2e : +2.%s" % [
 				" « %s »" % q.title if q.get("title", "") != "" else "", main.game.quest_who(q.req),("\n  Déjà faite par " + ", ".join(by) + ".") if not by.is_empty() else ""])
 	if main.game.ether_prov == id and main.game.ether_open(main.acting_house):
@@ -245,7 +245,7 @@ func step_province(dir: int, everything: bool) -> void:
 	if main.game == null or main.mode != "":
 		return
 	var ids := []
-	for p: Variant in main.game.provinces:
+	for p: Dictionary in main.game.provinces:
 		if everything or p.owner == main.acting_house or not main.game.units_in(p.id).filter(func(u: Variant) -> bool: return main.game.ctrl(u.fac) == main.acting_house).is_empty() \
 				or main.game.heroes_in(p.id).any(func(h: Variant) -> bool: return h.fac == main.acting_house):
 			ids.append(p.id)
@@ -263,7 +263,7 @@ func next_ready() -> void:
 	if not main.my_turn() or main.turns.ai_running or main.mode != "":
 		return
 	var ps := {}
-	for u: Variant in main.game.units:
+	for u: Dictionary in main.game.units:
 		if main.game.ctrl(u.fac) == main.acting_house and main.game.move_reason(main.acting_house, [u.id], -1) == "":
 			ps[u.prov] = true
 	if ps.is_empty():

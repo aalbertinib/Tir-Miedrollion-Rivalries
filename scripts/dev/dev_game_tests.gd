@@ -141,7 +141,7 @@ func _end_turn_idle(bad: Array, others_at: Dictionary) -> void:
 		await _hide_popups(1)
 	if main.game.turn == t0 or not main.tutorial.running():
 		bad.append("fin du tour : tour %d, tutoriel %s" % [main.game.turn, "actif" if main.tutorial.running() else "fermé"])
-	for u: Variant in main.game.units:
+	for u: Dictionary in main.game.units:
 		if others_at.has(u.id) and u.fac != "routiers" and others_at[u.id] != u.prov:
 			bad.append("fin du tour : une compagnie de %s a bougé" % u.fac)
 			return
@@ -361,7 +361,7 @@ func tutotest() -> void:
 			if main.tutorial.running():
 				break
 			await main.get_tree().process_frame
-		var hs: Array = main.game.heroes.filter(func(h: Variant) -> bool: return h.fac == main.acting_house).map(func(h: Variant) -> Variant: return h.type)
+		var hs: Array = main.game.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house).map(func(h: Variant) -> Variant: return h.type)
 		hs.sort()
 		if not main.learning or main.acting_house != "contus" or hs != ["cha", "dip"]:
 			bad.append("proposition acceptée : apprentissage %s, maison %s, héros %s (attendu contus, dip + cha)" % [main.learning, main.acting_house, hs])
@@ -398,20 +398,20 @@ func tutotest() -> void:
 		bad.append("début : ce n'est pas le tour du joueur (ordre %s)" % [g.order])
 	if camp < 0 or not g.provinces[cap].adj.has(camp) or not g.units_in(camp).any(func(u: Variant) -> bool: return u.fac == "routiers"):
 		bad.append("Routiers absents de la province voisine de la capitale (%d)" % camp)
-	for pid: Variant in g.order:
+	for pid: String in g.order:
 		if pid != me and main.house_control.get(pid, "") != "idle":
 			bad.append("maison %s jouée par « %s » (attendu inactive)" % [pid, main.house_control.get(pid, "")])
 	var sc: Dictionary = main.map.scope
 	if sc.is_empty() or not sc.has(cap) or not sc.has(camp) or sc.size() >= g.provinces.size():
 		bad.append("carte réduite : %d provinces sur %d" % [sc.size(), g.provinces.size()])
 	var others_at := {}
-	for u: Variant in g.units:
+	for u: Dictionary in g.units:
 		if u.fac != me:
 			others_at[u.id] = u.prov
-	for pid: Variant in GameData.PLAYERS:   # every house gets a camp it can reach on turn 1
+	for pid: String in GameData.PLAYERS:   # every house gets a camp it can reach on turn 1
 		var tg := Game.new()
 		var k := tg.setup_learning({pid: ["str", "cha"]}, pid, 7)
-		var ids: Array = tg.units.filter(func(u: Variant) -> bool: return u.fac == pid).map(func(u: Variant) -> Variant: return u.id)
+		var ids: Array = tg.units.filter(func(u: Dictionary) -> bool: return u.fac == pid).map(func(u: Variant) -> Variant: return u.id)
 		if k < 0 or tg.provinces[k].owner != pid or not tg.unit_reach(pid, ids).has(k):
 			bad.append("apprentissage %s : camp %d mal placé ou hors de portée" % [pid, k])
 		elif ids.any(func(id: Variant) -> bool: return tg.move_units(pid, [id], k) and tg.battle_odds(pid, k, [id], "routiers", -1).win != 10):
@@ -518,7 +518,7 @@ func tutotest() -> void:
 							bad.append("%s : aucun recrutement possible (%s)" % [tag, g.recruit_reason(me, cap, "levee")])
 						main.refresh()
 					"Vos héros":
-						var hs: Array = g.heroes.filter(func(h: Variant) -> bool: return h.fac == me)
+						var hs: Array = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)
 						if not hs.is_empty():
 							main.show_hero(hs[0].id)
 					"Influence et Partie":
@@ -583,7 +583,7 @@ func tutotest() -> void:
 		await main.dev.frames(2)
 		if main.tutorial.running():
 			bad.append("le tutoriel démarre hors partie d'apprentissage")
-	if g.units.any(func(u: Variant) -> bool: return u.fac == "routiers"):
+	if g.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers"):
 		bad.append("bataille d'apprentissage : les Routiers sont encore là")
 	# voices between turns: 100 house turns, rules kept, all three heard
 	var seq := []
@@ -627,11 +627,11 @@ func autotest() -> void:
 			guard += 1
 			AI.play_turn(t, t.cur_pid())
 			t.end_turn()
-		var bat: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.contains("attaque")).size()
-		var duel: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.begins_with("Duel")).size()
-		var conq: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.contains(" prend ")).size()
-		var inf: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.contains("palier")).size()
-		var qu: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.contains("accomplit")).size()
+		var bat: int = t.logs.filter(func(l: Variant) -> bool: return l.m.contains("attaque")).size()
+		var duel: int = t.logs.filter(func(l: Variant) -> bool: return l.m.begins_with("Duel")).size()
+		var conq: int = t.logs.filter(func(l: Variant) -> bool: return l.m.contains(" prend ")).size()
+		var inf: int = t.logs.filter(func(l: Variant) -> bool: return l.m.contains("palier")).size()
+		var qu: int = t.logs.filter(func(l: Variant) -> bool: return l.m.contains("accomplit")).size()
 		print("seed %d | tour %d | %s | batailles %d, duels %d, conquêtes %d, paliers %d, quêtes %d, compagnies %d" % [s, t.turn, t.win_reason.split("\n")[0], bat, duel, conq, inf, qu, t.units.size()])
 		for pid: Variant in t.order:
 			var pk: String = t.players[pid].ai
@@ -640,5 +640,5 @@ func autotest() -> void:
 				wins[pk] = wins.get(pk, 0) + 1
 			print("   %s (%s): %d Prestige, %d R, %d capitales, %d compagnies" % [t.fname(pid), AI.PROFILES[pk].n, t.players[pid].pr, t.players[pid].r, t.owned_capitals(pid).size(), t.own_units(pid).size()])
 			print("      relevés %d · compteurs %s" % [t.hist.pr[pid].size(), t.tally.get(pid, {})])
-	print("profils (victoires / maisons jouées) : %s" % ", ".join(AI.PROFILES.keys().map(func(k: Variant) -> Variant: return "%s %d/%d" % [AI.PROFILES[k].n, wins.get(k, 0), seats.get(k, 0)])))
+	print("profils (victoires / maisons jouées) : %s" % ", ".join(AI.PROFILES.keys().map(func(k: Variant) -> String: return "%s %d/%d" % [AI.PROFILES[k].n, wins.get(k, 0), seats.get(k, 0)])))
 	main.get_tree().quit()

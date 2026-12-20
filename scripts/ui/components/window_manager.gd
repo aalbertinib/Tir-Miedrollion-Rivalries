@@ -96,7 +96,7 @@ func build_center_window(parent: Control, key: String, title: String, sz := Vect
 
 ## Scrolling content of a central window, which takes its height at first opening
 ## (HudPanel.grow_fit): nothing hidden as long as the screen allows it.
-func fit_scroll(p: Variant) -> VBoxContainer:
+func fit_scroll(p: HudPanel) -> VBoxContainer:
 	var v := main.scroll(p.body)
 	p.grow_fit = true
 	p.fit = func() -> float:

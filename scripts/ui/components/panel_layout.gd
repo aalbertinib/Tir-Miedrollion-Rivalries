@@ -182,7 +182,7 @@ func fill_rail() -> void:
 	if not is_instance_valid(_rail) or not _rail.visible:
 		return
 	main.clear_children(_rail_heroes)
-	for h: Variant in main.game.heroes.filter(func(x: Variant) -> bool: return x.fac == main.acting_house):
+	for h: Variant in main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house):
 		var b := Button.new()
 		b.theme_type_variation = "FlatButton"
 		b.icon = Look.hero_tex(h)
@@ -269,7 +269,7 @@ func _columns(m: String, vp: Vector2, on: bool, cw: float, top: float, bot: floa
 	_col_span = Vector2(top, bot)
 	match m:
 		"tabs":
-			var shown := [sp, hp, jp].filter(func(p: Variant) -> Variant: return p.visible)
+			var shown := [sp, hp, jp].filter(func(p: Variant) -> bool: return p.visible)
 			cw = _fit_w(cw, [sp, hp, jp])
 			var r := Rect2(vp.x - cw, top + TAB_H, cw, bot - top - TAB_H)
 			for p: Variant in [sp, hp, jp]:
@@ -300,7 +300,7 @@ func _columns(m: String, vp: Vector2, on: bool, cw: float, top: float, bot: floa
 				right = rw
 			# left column: Héros on top (its natural height, at most half), Journal below
 			var col := [hp, jp].filter(func(p: Variant) -> Variant: return pins.get(p.key, false))
-			var shown := col.filter(func(p: Variant) -> Variant: return p.visible)
+			var shown := col.filter(func(p: Variant) -> bool: return p.visible)
 			cw = _fit_w(cw, col)
 			var lf: bool = folded.get("left", false) and not shown.is_empty()
 			var y := top

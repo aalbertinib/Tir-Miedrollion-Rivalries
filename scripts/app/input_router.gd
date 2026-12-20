@@ -19,7 +19,7 @@ func _init(m: Main) -> void:
 
 ## Middle click: keeps a tooltip open in a small card near the mouse (PIN_MAX at most).
 func pin_tip(text: String, at: Vector2) -> void:
-	pinned = pinned.filter(func(p: Variant) -> Variant: return is_instance_valid(p))
+	pinned = pinned.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 	if pinned.size() >= PIN_MAX:
 		pinned.pop_front().queue_free()
 	var pc := PanelContainer.new()
@@ -55,7 +55,7 @@ func escape() -> void:
 	if main.todo_menu.menu and is_instance_valid(main.todo_menu.menu):
 		main.todo_menu.close()
 		return
-	pinned = pinned.filter(func(p: Variant) -> Variant: return is_instance_valid(p))
+	pinned = pinned.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 	if not pinned.is_empty():   # pinned tooltips first, the most recent
 		pinned.pop_back().queue_free()
 		return
@@ -89,8 +89,8 @@ func close_top() -> bool:
 		main.notifs.close()
 	elif main.todo_menu.menu and is_instance_valid(main.todo_menu.menu):
 		main.todo_menu.close()
-	elif pinned.any(func(p: Variant) -> Variant: return is_instance_valid(p)):
-		pinned = pinned.filter(func(p: Variant) -> Variant: return is_instance_valid(p))
+	elif pinned.any(func(p: Variant) -> bool: return is_instance_valid(p)):
+		pinned = pinned.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 		pinned.pop_back().queue_free()
 	elif main.saves_menu.is_open():
 		main.saves_menu.close()

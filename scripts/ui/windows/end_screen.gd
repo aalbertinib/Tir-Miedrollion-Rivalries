@@ -57,10 +57,10 @@ func fill() -> void:
 		lv.add_child(Widgets.label("Prestige tour par tour", "HeadingLabel"))
 		var ch := PrestigeChart.new()
 		ch.series = []
-		for pid: Variant in g.order:
+		for pid: String in g.order:
 			ch.series.append([g.pr_hist.get(pid, []), Look.col(pid), pid == main.acting_house, g.fname(pid)])
 		ch.custom_minimum_size = Vector2(0, 220)
-		ch.tooltip_text = "\n".join(g.order.map(func(pid: String) -> Variant: return "%s : %s" % [g.fname(pid), " · ".join(g.pr_hist.get(pid, []).map(func(x: Variant) -> String: return str(x)))]))
+		ch.tooltip_text = "\n".join(g.order.map(func(pid: String) -> String: return "%s : %s" % [g.fname(pid), " · ".join(g.pr_hist.get(pid, []).map(func(x: Variant) -> String: return str(x)))]))
 		lv.add_child(ch)
 	var rv := Widgets.card(cols)
 	rv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -72,7 +72,7 @@ func fill() -> void:
 	pw.custom_minimum_size = Vector2(300, 0)
 	rv.add_child(pw)
 	rv.add_child(Widgets.label("Moments clés", "HeadingLabel"))
-	var keys: Array = g.logs.filter(func(l: Variant) -> Variant: return l.k in ["conquest", "end"] or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
+	var keys: Array = g.logs.filter(func(l: Dictionary) -> Variant: return l.k in ["conquest", "end"] or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
 	keys = keys.slice(0, 14)
 	keys.reverse()
 	if keys.is_empty():

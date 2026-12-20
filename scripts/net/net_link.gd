@@ -341,7 +341,7 @@ static func _octets(a: String) -> Array:
 	var p := a.split(".")
 	if p.size() != 4 or not Array(p).all(func(x: String) -> bool: return x.is_valid_int() and x.to_int() >= 0 and x.to_int() <= 255):
 		return []
-	return Array(p).map(func(x: String) -> Variant: return x.to_int())
+	return Array(p).map(func(x: String) -> int: return x.to_int())
 
 
 ## Private networks 10/8, 172.16/12, 192.168/16.

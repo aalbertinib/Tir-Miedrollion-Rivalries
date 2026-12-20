@@ -39,7 +39,7 @@ func fill() -> void:
 	box.add_child(Widgets.label("Factions neutres et Curie", "HeadingLabel"))
 	box.add_child(grid)
 	var fallen := []
-	for f: Variant in main.game.alive:
+	for f: String in main.game.alive:
 		if not main.game.alive[f]:
 			fallen.append(f)
 			continue
@@ -57,7 +57,7 @@ func fill() -> void:
 		top.add_child(_focus_btn(f))
 		# bar: your tier, notches 3 · 5 · 10, and the other houses (triangles)
 		var rivals := []
-		for pid: Variant in main.game.order:
+		for pid: String in main.game.order:
 			if pid != main.acting_house and main.game.players[pid].inf.get(f, 0) > 0:
 				rivals.append([main.game.players[pid].inf[f], Look.col(pid), main.game.fname(pid)])
 		var bar := InfluenceBar.new()
@@ -65,7 +65,7 @@ func fill() -> void:
 		bar.fill = Look.col(f)
 		bar.rivals = rivals
 		bar.custom_minimum_size = Vector2(0, 22)
-		bar.tooltip_text = "Votre palier : %d / 10" % n + "".join(rivals.map(func(r: Variant) -> Variant: return "\n%s : %d" % [r[2], r[0]]))
+		bar.tooltip_text = "Votre palier : %d / 10" % n + "".join(rivals.map(func(r: Variant) -> String: return "\n%s : %d" % [r[2], r[0]]))
 		card.add_child(bar)
 		var txt := "%d / 10" % n
 		var star := TextureRect.new()   # tier: the Influence star, as in the journal
@@ -73,7 +73,7 @@ func fill() -> void:
 		star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		if not rivals.is_empty():
 			rivals.sort_custom(func(x: Variant, y: Variant) -> bool: return x[0] > y[0])
-			txt += "  ·  " + ", ".join(rivals.map(func(r: Variant) -> Variant: return "%s %d" % [r[2], r[0]]))
+			txt += "  ·  " + ", ".join(rivals.map(func(r: Variant) -> String: return "%s %d" % [r[2], r[0]]))
 		var lead: bool = not rivals.is_empty() and rivals[0][0] > n
 		var rival_row := HBoxContainer.new()
 		rival_row.add_theme_constant_override("separation", UITheme.SP_1)

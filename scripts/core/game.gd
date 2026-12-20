@@ -58,25 +58,25 @@ func setup(human_heroes: Dictionary, seed_v: int = 0, dice_live := false) -> voi
 		rng.randomize()
 	_build_map()
 	order = GameData.PLAYERS.duplicate()
-	for f: Variant in GameData.FACTIONS:
+	for f: String in GameData.FACTIONS:
 		var k: String = GameData.FACTIONS[f].kind
 		if k == "neutral" or k == "curie":
 			allies[f] = ""
 			alive[f] = true
-	for pid: Variant in order:
+	for pid: String in order:
 		humans[pid] = human_heroes.has(pid)
 		var types: Array = human_heroes[pid] if human_heroes.has(pid) else _random_heroes()
 		var cap: int = capital_of(pid)
 		var P := {"r": 0, "pr": 0, "acts": 3, "activ": 1, "traded": false, "inf": {}, "rec": [],
 			"pending": [], "flags": {}, "cha_used": false, "ether_used": false}
-		for f: Variant in allies:
+		for f: String in allies:
 			P.inf[f] = 0
 		players[pid] = P
 		for t: Variant in GameData.PLAYER_START:
 			_spawn(t, pid, cap)
 		for t: Variant in types:
 			_spawn_hero("%s de %s" % [GameData.HERO_TYPES[t].n, fname(pid)], t, pid, cap)
-	for f: Variant in GameData.NEUTRAL_START:
+	for f: String in GameData.NEUTRAL_START:
 		var s: Dictionary = GameData.NEUTRAL_START[f]
 		var cap: int = capital_of(f)
 		for t: Variant in s.units:
@@ -150,7 +150,7 @@ func order_roll(pid: String) -> int:
 	dice_slots.remove_at(at)
 	for i in parts.size():
 		dice_slots.insert(at + i, parts[i])
-	for slot: Variant in dice_slots:
+	for slot: Array in dice_slots:
 		if slot.size() > 1:   # next tie to re-roll
 			start_rolls.append({"group": slot.duplicate(), "rolls": {}, "dice": {}})
 			return v
@@ -193,7 +193,7 @@ func setup_learning(human_heroes: Dictionary, pid: String, seed_v := 0) -> int:
 
 func _order_fixed() -> void:
 	order = []
-	for slot: Variant in dice_slots:
+	for slot: Array in dice_slots:
 		order.append_array(slot)
 	dice_wait = false
 	dice_slots = []
@@ -269,7 +269,7 @@ func _build_map() -> void:
 	for ri in GameData.REGIONS.size():
 		var R: Dictionary = GameData.REGIONS[ri]
 		var reg := {"id": R.id, "name": R.name, "fac": R.fac, "provs": [], "capital": -1}
-		for i: Variant in R.provs.size():
+		for i: int in R.provs.size():
 			var nm: String = R.provs[i]
 			var p := {"id": provinces.size(), "name": nm, "region": ri, "capital": i == 0,
 				"pos": MapData.PROV[nm].token, "owner": R.fac, "inc": 2 if (i == 0 or nm in GameData.RICH) else 1, "adj": []}
@@ -327,21 +327,21 @@ func ctrl(f: String) -> String:
 
 
 func capital_of(f: String) -> int:
-	for r: Variant in regions:
+	for r: Dictionary in regions:
 		if r.fac == f:
 			return r.capital
 	return -1
 
 
 func unit(id: int) -> Dictionary:
-	for u: Variant in units:
+	for u: Dictionary in units:
 		if u.id == id:
 			return u
 	return {}
 
 
 func hero(id: int) -> Dictionary:
-	for h: Variant in heroes:
+	for h: Dictionary in heroes:
 		if h.id == id:
 			return h
 	return {}
@@ -427,7 +427,7 @@ func _gain_pr(pid: String, n: int, src: String) -> void:
 
 func income(pid: String) -> int:
 	var t := 0
-	for p: Variant in provinces:
+	for p: Dictionary in provinces:
 		if p.owner == pid and hostile_in(p.id, pid).is_empty():
 			t += p.inc
 	return t
@@ -435,7 +435,7 @@ func income(pid: String) -> int:
 
 func capitals_for_victory(pid: String) -> int:
 	var n := 0
-	for p: Variant in provinces:
+	for p: Dictionary in provinces:
 		if p.capital and (p.owner == pid or ((kind(p.owner) == "neutral" or kind(p.owner) == "curie") and allies.get(p.owner, "") == pid)):
 			n += 1
 	return n
@@ -443,7 +443,7 @@ func capitals_for_victory(pid: String) -> int:
 
 func allies_of(pid: String) -> int:
 	var n := 0
-	for f: Variant in allies:
+	for f: String in allies:
 		if allies[f] == pid:
 			n += 1
 	return n
@@ -529,7 +529,7 @@ func load_state(s: Dictionary) -> void:
 	for k: Variant in STATE_KEYS:
 		if s.has(k):
 			set(k, s[k])
-	for p: Variant in provinces:   # token spots follow the current map, also in older saves
+	for p: Dictionary in provinces:   # token spots follow the current map, also in older saves
 		if MapData.PROV.has(p.name):
 			p.pos = MapData.PROV[p.name].token
 
@@ -569,7 +569,7 @@ func begin_round() -> void:
 		_new_quest()
 	if GameData.EVENTS.has(turn) and not fired.has(turn):
 		fire_event(turn)
-	for f: Variant in alive:
+	for f: String in alive:
 		if alive[f] and kind(f) == "neutral" and units.filter(func(u: Variant) -> bool: return u.fac == f).is_empty():
 			var cap := capital_of(f)
 			if provinces[cap].owner == f and hostile_in(cap, ctrl(f)).is_empty():
@@ -600,10 +600,10 @@ func begin_turn() -> void:
 	move_order = {}
 	active_hero = -1
 	hap = 0
-	for u: Variant in units:
+	for u: Dictionary in units:
 		if ctrl(u.fac) == pid:
 			u.moves = 0
-	for h: Variant in heroes:
+	for h: Dictionary in heroes:
 		if h.fac == pid:
 			h.moves = 0
 			h["did"] = []
@@ -611,7 +611,7 @@ func begin_turn() -> void:
 	P.r += inc
 	_deploy(pid)
 	var n := 0
-	for u: Variant in units:
+	for u: Dictionary in units:
 		if n < 3 and u.dis and u.fac != pid and ctrl(u.fac) == pid:
 			u.dis = false
 			n += 1
@@ -642,9 +642,9 @@ func end_turn() -> void:
 ## Also records each STATS statistic in hist (Statistics window); a
 ## game from before hist fills its first turns with the current value.
 func _note_prestige(at: int) -> void:
-	for pid: Variant in order:
+	for pid: String in order:
 		pr_hist[pid] = _put(pr_hist.get(pid, []), at, players[pid].pr, 0)
-		for k: Variant in STATS:
+		for k: String in STATS:
 			var by: Dictionary = hist.get(k, {})
 			var v := stat_now(pid, k)
 			by[pid] = _put(by.get(pid, []), at, v, v)
@@ -773,7 +773,7 @@ func _new_quest() -> void:
 	if q.kind == "prov":
 		# a named quest (GameData.QUESTS) in a province with no open quest; else a plain one
 		var named := []
-		for pr: Variant in provinces:
+		for pr: Dictionary in provinces:
 			if GameData.QUESTS.has(pr.name) and not quests.any(func(o: Variant) -> bool: return o.kind == "prov" and not o.closed and o.prov == pr.id):
 				for nq: Variant in GameData.QUESTS[pr.name]:
 					named.append([pr.id, nq])
@@ -892,7 +892,7 @@ func recruit(pid: String, p: int, t: String) -> bool:
 # --- Movement ----------------------------------------------------------------
 
 func blocks(p: int, c: String) -> bool:
-	for u: Variant in units:
+	for u: Dictionary in units:
 		if u.prov == p and ctrl(u.fac) != c:
 			if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3:
 				continue  # Curie tier 3: its troops can be crossed
@@ -1022,7 +1022,7 @@ func start_move(pid: String) -> bool:
 func move_needs_new_order(ids: Array) -> bool:
 	if move_order.is_empty():
 		return true
-	return ids.any(func(id: Variant) -> Variant: return move_order.ids.has(id))
+	return ids.any(func(id: Variant) -> bool: return move_order.ids.has(id))
 
 
 func move_reason(pid: String, ids: Array, dest: int) -> String:
@@ -1194,7 +1194,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 				dead += 1
 		if dead:
 			lines.append("%s : %s." % [fname(loser), nb(dead, "compagnie déjà désorganisée détruite")])
-		var left: Array = losers.filter(func(u: Variant) -> Variant: return units.has(u))
+		var left: Array = losers.filter(func(u: Variant) -> bool: return units.has(u))
 		if (eff == 2 or eff == 10) and not left.is_empty():
 			left.sort_custom(func(a: Variant, b: Variant) -> bool: return GameData.UNITS[a.type].c > GameData.UNITS[b.type].c)
 			units.erase(left[0])
@@ -1356,7 +1356,7 @@ func infl_cost(pid: String, f: String) -> int:
 	var n: int = players[pid].inf[f]
 	var c := 2 if n < 5 else 3
 	var cap := capital_of(f)
-	for h: Variant in heroes:
+	for h: Dictionary in heroes:
 		if h.fac == pid and h.type == "dip" and h.prov == cap:
 			return c - 1
 	return c
@@ -1447,7 +1447,7 @@ func _integrate(pid: String, f: String) -> void:
 	var reg: Dictionary = regions[provinces[capital_of(f)].region]
 	for p: Variant in reg.provs:
 		provinces[p].owner = pid
-	for u: Variant in units:
+	for u: Dictionary in units:
 		if u.fac == f:
 			u.fac = pid
 	heroes = heroes.filter(func(h: Variant) -> bool: return h.fac != f)
@@ -1622,7 +1622,7 @@ func hero_move(pid: String, hid: int, dest: int) -> bool:
 
 
 func quest_here(h: Dictionary) -> Dictionary:
-	for q: Variant in quests:
+	for q: Dictionary in quests:
 		if q.kind == "prov" and not q.closed and q.prov == h.prov and quest_fits(q, h) and not q.done.has(h.fac):
 			return q
 	return {}
@@ -1747,7 +1747,7 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 				l.prov = dest
 				lines.append("%s doit reculer vers %s." % [l.name, provinces[dest].name])
 	if victor != "" and loser_comb >= GameData.DUEL_QUEST_MIN_COMB:   # duel quest: to the first winner, challenger or not
-		for q: Variant in quests:
+		for q: Dictionary in quests:
 			if q.kind == "duel" and not q.closed:
 				q.closed = true
 				_gain_pr(victor, 2, "Quêtes")

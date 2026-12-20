@@ -157,7 +157,7 @@ func _fill_province() -> void:
 	var st: String = main.game.status(main.sel_prov, main.acting_house)
 	head.add_child(main.hints.rich(("[b]Capitale[/b]  ·  " if p.capital else "") + "Région %s  ·  [color=%s]%s[/color]  ·  %s  ·  %s" % [reg.name, main.hex(main.faction_color(p.owner)), main.game.fname(p.owner), main.hints.bbh(st, st), main.hints.bbh("rapporte", "r") + " " + Icons.res("R", "%d R" % p.inc)]))
 	head.add_child(main.hints.rich(main.owner_who(p.owner)))
-	for q: Variant in main.game.quests:
+	for q: Dictionary in main.game.quests:
 		if q.kind == "prov" and not q.closed and q.prov == main.sel_prov:
 			head.add_child(Widgets.lore_rich(("%sQuête ici : il faut %s et 2 actions de héros." % [main.game.quest_head(q), main.game.quest_who(q.req)]).replace("[", "[lb]"), UITheme.FS_BODY, UITheme.GOLD_HI))
 	if main.game.ether_prov == main.sel_prov and main.game.ether_open(main.acting_house):
@@ -223,7 +223,7 @@ func _fill_province() -> void:
 				main.sel_units.erase(id)
 			main.refresh(), "", "", "ChipButton"))
 	if own_here.size() > 1 and main.my_turn():
-		var all_on := own_here.all(func(u: Variant) -> Variant: return main.sel_units.has(u.id))
+		var all_on := own_here.all(func(u: Variant) -> bool: return main.sel_units.has(u.id))
 		box.add_child(Widgets.btn("Tout décocher" if all_on else "Tout cocher", func() -> void:
 			for u: Variant in own_here:
 				if all_on: main.sel_units.erase(u.id)
@@ -310,7 +310,7 @@ func _drop(bs: Array) -> void:
 ## Start of my turn: the journal entries of the others since the end of the previous one.
 func build_recap() -> void:
 	recap = []
-	for l: Variant in main.game.logs:
+	for l: Dictionary in main.game.logs:
 		if l == recap_since:
 			break
 		if l.k in RECAP_SKIP or l.f == main.acting_house:
@@ -350,7 +350,7 @@ func recap_go(p: int) -> void:
 func _fill_recap() -> void:
 	var box := content_box
 	var mine_name: String = main.game.fname(main.acting_house)
-	var houses: Array = main.game.order.filter(func(f: Variant) -> bool: return f != main.acting_house) + [""]
+	var houses: Array = main.game.order.filter(func(f: String) -> bool: return f != main.acting_house) + [""]
 	for f: Variant in houses:
 		var ls: Array = recap.filter(func(l: Variant) -> bool: return l.f == f)
 		if ls.is_empty():
@@ -555,7 +555,7 @@ func _fill_hero(h: Dictionary) -> void:
 		else:
 			row.add_child(main.order_button("Quête", "quest", func() -> void: pass, main.game.quest_reason(main.acting_house, hid)))
 		var at_cap := false
-		for f: Variant in main.game.alive:
+		for f: String in main.game.alive:
 			if main.game.alive[f] and main.game.capital_of(f) == h.prov:
 				at_cap = true
 				row.add_child(main.order_button("Influence %s (%d R)%s" % [main.game.fname(f), main.game.infl_cost(main.acting_house, f), tag], "influence", func() -> void: main.act("influence", [f, hid]); main.refresh(), main.game.influence_reason(main.acting_house, f, hid)))
@@ -563,7 +563,7 @@ func _fill_hero(h: Dictionary) -> void:
 			# the nearest neutral capital: the engine's reason says where to go
 			var dm: Dictionary = main.game.dist_map(h.prov)
 			var near := ""
-			for f: Variant in main.game.alive:
+			for f: String in main.game.alive:
 				if main.game.alive[f] and (near == "" or dm.get(main.game.capital_of(f), 99) < dm.get(main.game.capital_of(near), 99)):
 					near = f
 			if near != "":
@@ -574,7 +574,7 @@ func _fill_hero(h: Dictionary) -> void:
 			row.add_child(main.order_button("Duel", "duel", func() -> void: pass, main.game.duel_reason(main.acting_house, hid, -1, false)))
 		if main.game.ether_prov == h.prov and main.game.ether_open(main.acting_house):
 			row.add_child(main.order_button("Éther : 3 R" + tag, "ether", func() -> void: main.act("ether", [hid, "r"]); main.refresh(), main.game.ether_reason(main.acting_house, hid)))
-			for f: Variant in main.game.alive:   # the houses the engine accepts (ether_reason); Influence at maximum: not applicable
+			for f: String in main.game.alive:   # the houses the engine accepts (ether_reason); Influence at maximum: not applicable
 				if main.game.ether_reason(main.acting_house, hid, f) == "" and main.game.players[main.acting_house].inf[f] < 10:
 					row.add_child(main.order_button("Éther : +2 %s%s" % [main.game.fname(f), tag], "ether", func() -> void: main.act("ether", [hid, f]); main.refresh(), ""))
 		for o: Variant in main.game.duel_targets(h):

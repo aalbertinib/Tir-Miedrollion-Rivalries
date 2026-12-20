@@ -37,11 +37,11 @@ func _init(m: Main) -> void:
 func update() -> void:
 	var P: Dictionary = main.game.players[main.acting_house]
 	var now := {"u": {}, "h": {}, "own": [], "r": P.r, "pr": P.pr, "me": main.acting_house, "cur": "" if main.game.over else main.game.cur_pid()}
-	for u: Variant in main.game.units:
+	for u: Dictionary in main.game.units:
 		now.u[u.id] = [u.prov, u.fac, u.type]
-	for h: Variant in main.game.heroes:
+	for h: Dictionary in main.game.heroes:
 		now.h[h.id] = h.prov
-	for p: Variant in main.game.provinces:
+	for p: Dictionary in main.game.provinces:
 		now.own.append(p.owner)
 	var old := seen
 	seen = now
@@ -78,7 +78,7 @@ func update() -> void:
 	for id: Variant in lost.slice(0, 8):
 		main.map.burst(old.u[id][0], UITheme.DANGER)
 	var taken := false
-	for i: Variant in now.own.size():
+	for i: int in now.own.size():
 		if old.own[i] != now.own[i]:
 			main.map.burst(i, Look.col(now.own[i]) if now.own[i] != "" else UITheme.GOLD, true)
 			spots[i] = true
@@ -120,7 +120,7 @@ func log_cues() -> void:
 	if old == null or top == null or old == top or main.turns.ai_fast or main.map == null or (main.turns.ai_running and main.settings.ai_pause <= 0.0):
 		return
 	var fresh := []
-	for l: Variant in main.game.logs:
+	for l: Dictionary in main.game.logs:
 		if l == old:
 			break
 		fresh.append(l)

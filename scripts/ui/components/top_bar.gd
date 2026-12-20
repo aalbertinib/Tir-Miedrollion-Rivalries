@@ -126,7 +126,7 @@ func income_detail() -> String:
 	var lines := ["Revenu par tour : +%d R (encaissé au début de votre tour)" % g.income(main.acting_house)]
 	var by := {}
 	var blocked := []
-	for p: Variant in g.provinces:
+	for p: Dictionary in g.provinces:
 		if p.owner != main.acting_house:
 			continue
 		if not g.hostile_in(p.id, main.acting_house).is_empty():
@@ -181,7 +181,7 @@ func fill() -> void:
 	var tied := 0
 	var lead := ""
 	var second := -1
-	for pid: Variant in main.game.order:
+	for pid: String in main.game.order:
 		var q: int = main.game.players[pid].pr
 		if q > P.pr:
 			rank += 1
@@ -202,7 +202,7 @@ func fill() -> void:
 	# Capitals: the threat closest to a military victory
 	stat_vals.cap[0].text = "%d" % main.game.capitals_for_victory(main.acting_house)
 	var best := ""
-	for pid: Variant in main.game.order:
+	for pid: String in main.game.order:
 		if pid != main.acting_house and main.game.alive.get(pid, true) != false and (best == "" or main.game.capitals_for_victory(pid) > main.game.capitals_for_victory(best)):
 			best = pid
 	var capsub := "/ %d pour gagner" % GameData.CAPITAL_MAJORITY
@@ -237,7 +237,7 @@ func _fill_scores() -> void:
 	var g: Game = main.game
 	var ranked: Array = g.order.duplicate()
 	ranked.sort_custom(func(a: Variant, b: Variant) -> bool: return g.players[a].pr > g.players[b].pr)
-	scores.tooltip_text = "Prestige de chaque maison, de la première à la dernière :\n" + "\n".join(ranked.map(func(pid: String) -> Variant: return "%s : %d" % [g.fname(pid), g.players[pid].pr])) + "\nClic : fenêtre Influence."
+	scores.tooltip_text = "Prestige de chaque maison, de la première à la dernière :\n" + "\n".join(ranked.map(func(pid: String) -> String: return "%s : %d" % [g.fname(pid), g.players[pid].pr])) + "\nClic : fenêtre Influence."
 	var lead := TextureRect.new()   # names the row: these figures are Prestige
 	lead.texture = Icons.tex("prestige", 16, Icons.res_col("Prestige"))
 	lead.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED

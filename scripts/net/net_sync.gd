@@ -84,14 +84,14 @@ func push(force := false) -> void:
 			var pid: String = e.get("house", "")
 			var all: bool = e.get("mj", false)
 			var lead: bool = id == main.lead_peer
-			out[id] = main.game.popups.filter(func(p: Variant) -> Variant: return all or Game.popup_for(p, pid) or (lead and main.online.to_mj(p)))
+			out[id] = main.game.popups.filter(func(p: Dictionary) -> Variant: return all or Game.popup_for(p, pid) or (lead and main.online.to_mj(p)))
 	main.game.popups = main.game.popups.filter(main.online.popup_mine)
 	var any_pop: bool = out.values().any(func(a: Variant) -> bool: return not a.is_empty())
 	if not force and not any_pop and raw == _last_sent:
 		return
 	_last_sent = raw
 	var all_logs: Array = s.logs
-	var owners: Array = main.game.provinces.map(func(p: Variant) -> Variant: return p.owner)
+	var owners: Array = main.game.provinces.map(func(p: Dictionary) -> Variant: return p.owner)
 	for id: Variant in out:
 		var c := s.duplicate()   # shallow: only the keys specific to the client change
 		c["popups"] = out[id]
@@ -165,7 +165,7 @@ func _args_ok(method: String, args: Array) -> bool:
 		if sig.size() != args.size():
 			continue
 		fits = true
-		for i: Variant in sig.size():
+		for i: int in sig.size():
 			if typeof(args[i]) != sig[i]:
 				fits = false
 			elif sig[i] == TYPE_ARRAY and not args[i].all(func(x: Variant) -> bool: return typeof(x) == TYPE_INT):
@@ -236,8 +236,8 @@ func on_state(s: Dictionary) -> void:
 		_resync = false
 	var owners: Variant = s.get("owners")
 	if owners is Array:   # map known: only the owners change
-		if owners.size() == main.game.provinces.size() and owners.all(func(o: Variant) -> Variant: return o is String):
-			for i: Variant in owners.size():
+		if owners.size() == main.game.provinces.size() and owners.all(func(o: Variant) -> bool: return o is String):
+			for i: int in owners.size():
 				main.game.provinces[i].owner = owners[i]
 		elif not _resync:
 			_resync = true

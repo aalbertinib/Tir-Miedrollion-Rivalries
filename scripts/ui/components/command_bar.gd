@@ -180,7 +180,7 @@ func fit() -> void:
 func _trim_chips(w: float) -> void:
 	if not is_instance_valid(_chips):
 		return
-	var kids := _chips.get_children().filter(func(c: Variant) -> Variant: return c is Button)
+	var kids := _chips.get_children().filter(func(c: Variant) -> bool: return c is Button)
 	for c: Variant in kids:
 		c.visible = true
 	var shown := kids.size()
@@ -305,7 +305,7 @@ func _title(t: String) -> Label:
 
 ## Your heroes, in order.
 func _mine() -> Array:
-	return main.game.heroes.filter(func(x: Variant) -> bool: return x.fac == main.acting_house)
+	return main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)
 
 
 ## The hub shows the chosen hero, else the next one able to act; its badge counts those.
@@ -541,13 +541,13 @@ func _hero_actions(h: Dictionary) -> void:
 		toggler(qb, "quest", func() -> void: _menu(qb, "quest", "Quête : %s" % h.name, [
 			["quest", "+1 Combativité", "", func() -> void: main.act("do_quest", [hid, "cb"]); main.refresh(), qr],
 			["quest", "+1 Point de vie", "", func() -> void: main.act("do_quest", [hid, "pv"]); main.refresh(), qr]]))
-	for f: Variant in g.alive:
+	for f: String in g.alive:
 		if g.alive[f] and g.capital_of(f) == h.prov:
 			_order("influence", "Influence %s" % g.fname(f), "+1 palier auprès de %s : %d R.%s" % [g.fname(f), g.infl_cost(pid, f), tag],
 				func() -> void: main.act("influence", [f, hid]); main.refresh(), g.influence_reason(pid, f, hid))
 	if g.ether_prov == h.prov and g.ether_open(pid):
 		var rows := [["ether", "+3 R", "", func() -> void: main.act("ether", [hid, "r"]); main.refresh(), g.ether_reason(pid, hid)]]
-		for f: Variant in g.alive:
+		for f: String in g.alive:
 			if g.ether_reason(pid, hid, f) == "" and g.players[pid].inf[f] < 10:
 				rows.append(["ether", "+2 paliers %s" % g.fname(f), "", func() -> void: main.act("ether", [hid, f]); main.refresh(), ""])
 		var eb := _order("ether", "Éther ▴", "Une fois par partie : +3 R ou +2 paliers auprès d'une maison neutre.%s" % tag, Callable(), g.ether_reason(pid, hid))

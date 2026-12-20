@@ -165,11 +165,11 @@ func ai_beat() -> void:
 ## Owners and positions of companies and heroes, to see what changed.
 func snapshot() -> Dictionary:
 	var s := {"own": [], "u": {}, "h": {}}
-	for p: Variant in main.game.provinces:
+	for p: Dictionary in main.game.provinces:
 		s.own.append(p.owner)
-	for u: Variant in main.game.units:
+	for u: Dictionary in main.game.units:
 		s.u[u.id] = u.prov
-	for h: Variant in main.game.heroes:
+	for h: Dictionary in main.game.heroes:
 		s.h[h.id] = h.prov
 	return s
 
@@ -177,11 +177,11 @@ func snapshot() -> Dictionary:
 ## Provinces whose owner, companies or heroes changed since snapshot s.
 func touched(s: Dictionary) -> Dictionary:
 	var out := {}
-	for p: Variant in main.game.provinces:
+	for p: Dictionary in main.game.provinces:
 		if s.own[p.id] != p.owner:
 			out[p.id] = true
 	var now := {}
-	for u: Variant in main.game.units:
+	for u: Dictionary in main.game.units:
 		now[u.id] = true
 		if s.u.get(u.id, -1) != u.prov:
 			out[u.prov] = true
@@ -190,7 +190,7 @@ func touched(s: Dictionary) -> Dictionary:
 	for id: Variant in s.u:
 		if not now.has(id):
 			out[s.u[id]] = true  # company destroyed
-	for h: Variant in main.game.heroes:
+	for h: Dictionary in main.game.heroes:
 		if s.h.get(h.id, -1) != h.prov:
 			out[h.prov] = true
 	return out

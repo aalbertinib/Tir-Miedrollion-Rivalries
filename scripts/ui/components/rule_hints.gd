@@ -257,7 +257,7 @@ func bbh(text: String, key: String) -> String:
 func link_terms(bb: String) -> String:
 	if _term_re == null:
 		var words := TERM_WORDS.duplicate()
-		for t: Variant in GameData.UNITS:
+		for t: String in GameData.UNITS:
 			words[GameData.UNITS[t].n] = t
 		_term_keys = words
 		var alts: Array = words.keys()

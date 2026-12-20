@@ -237,7 +237,7 @@ func _shown() -> Array:
 
 
 func _visible_sel() -> Array:
-	return _shown().filter(func(r: Variant) -> Variant: return _sel.has(r.file)).map(func(r: Variant) -> Variant: return r.file)
+	return _shown().filter(func(r: Variant) -> bool: return _sel.has(r.file)).map(func(r: Variant) -> Variant: return r.file)
 
 
 func _set_filter(k: String) -> void:

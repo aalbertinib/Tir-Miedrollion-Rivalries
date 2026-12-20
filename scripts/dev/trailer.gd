@@ -315,7 +315,7 @@ func _play_house() -> void:
 	AI.play_turn(game, pid)
 	var touched: Dictionary = m.turns.touched(before)
 	game.end_turn()
-	game.popups = game.popups.filter(func(p: Variant) -> bool: return not m.notifs.MODAL_KINDS.has(p.kind))
+	game.popups = game.popups.filter(func(p: Dictionary) -> bool: return not m.notifs.MODAL_KINDS.has(p.kind))
 	m.map.flash = {}
 	for p: Variant in touched:
 		m.map.flash[p] = Look.col(pid)
@@ -334,7 +334,7 @@ func _next(kinds: Array, limit := 80) -> int:
 		var top: Variant = game.logs[0] if not game.logs.is_empty() else null
 		AI.play_turn(game, game.cur_pid())
 		var hit := -1
-		for l: Variant in game.logs:
+		for l: Dictionary in game.logs:
 			if top != null and l == top:
 				break
 			if l.k in kinds and l.p >= 0:
@@ -388,7 +388,7 @@ func _sync() -> void:
 func _move_preview(hold: float, label: String) -> int:
 	var game := m.game
 	var from := -1
-	for u: Variant in game.units:
+	for u: Dictionary in game.units:
 		if game.ctrl(u.fac) == m.acting_house and game.move_reason(m.acting_house, [u.id], -1) == "":
 			from = u.prov
 			break
@@ -422,14 +422,14 @@ func _move_preview(hold: float, label: String) -> int:
 func _battle_pick(hold: float, label: String) -> void:
 	var game := m.game
 	var bp := -1
-	for p: Variant in game.provinces:
+	for p: Dictionary in game.provinces:
 		if game.units_in(p.id).filter(func(u: Variant) -> bool: return game.ctrl(u.fac) == m.acting_house).size() >= 2:
 			bp = p.id
 			break
 	if bp < 0:
 		return
 	var foe := ""
-	for f: Variant in game.order:
+	for f: String in game.order:
 		if f != m.acting_house:
 			foe = f
 			break

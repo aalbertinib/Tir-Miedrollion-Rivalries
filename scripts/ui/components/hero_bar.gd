@@ -36,7 +36,7 @@ func build(parent: Control) -> void:
 func fill() -> void:
 	main.clear_children(grid)
 	var g: Game = main.game
-	var mine: Array = g.heroes.filter(func(x: Variant) -> bool: return x.fac == main.acting_house)
+	var mine: Array = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)
 	var recount := mine.size() != shown_count
 	shown_count = mine.size()
 	var pt: float = clampf(main.settings.portrait * 0.7, 36.0, 60.0)

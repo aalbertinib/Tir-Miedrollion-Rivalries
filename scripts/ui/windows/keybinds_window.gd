@@ -21,7 +21,7 @@ func _init(m: Main) -> void:
 
 
 ## « Raccourcis » window: each command, its keys and mouse buttons (same level as Settings).
-func build(parent: Control, y := 0.0) -> Variant:
+func build(parent: Control, y := 0.0) -> HudPanel:
 	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)
@@ -254,7 +254,7 @@ func _reset_all() -> void:
 func _changed() -> void:
 	main.prefs.save_file()
 	fill()
-	tip_btns = tip_btns.filter(func(b: Variant) -> Variant: return is_instance_valid(b))
+	tip_btns = tip_btns.filter(func(b: Variant) -> bool: return is_instance_valid(b))
 	for b: Variant in tip_btns:
 		var m: Array = b.get_meta("kb")
 		var key := Keybinds.text(m[2], " ou ")

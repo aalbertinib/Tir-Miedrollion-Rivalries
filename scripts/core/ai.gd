@@ -20,7 +20,7 @@ const PROFILES := {
 ## styles: house -> PROFILES key; a house missing or "" gets one at random.
 static func assign(game: Game, styles := {}) -> void:
 	var keys := PROFILES.keys()
-	for pid: Variant in game.order:
+	for pid: String in game.order:
 		var s: String = str(styles.get(pid, ""))
 		game.players[pid].ai = s if PROFILES.has(s) else keys[game.rng.randi_range(0, keys.size() - 1)]
 
@@ -84,7 +84,7 @@ static func _target_capital(game: Game, pid: String, from: int) -> int:
 	var dist: Dictionary = game.dist_map(from)
 	var best := -1
 	var best_score := 1e9
-	for p: Variant in game.provinces:
+	for p: Dictionary in game.provinces:
 		if not p.capital or p.owner == pid or game.ctrl(p.owner) == pid or not dist.has(p.id):
 			continue
 		var def: int = game.strength(game.hostile_in(p.id, pid), "d")
@@ -142,7 +142,7 @@ static func _try_influence(game: Game, pid: String) -> bool:
 		return false
 	var best := ""
 	var best_n := -1
-	for f: Variant in game.alive:
+	for f: String in game.alive:
 		if game.allies[f] != "" and game.allies[f] != pid:
 			continue
 		if game.influence_reason(pid, f) == "" and P.inf[f] > best_n:
@@ -161,7 +161,7 @@ static func _try_resupply(game: Game, pid: String) -> bool:
 
 
 static func _hero_turn(game: Game, pid: String) -> void:
-	var mine: Array = game.heroes.filter(func(hero: Variant) -> bool: return hero.fac == pid)
+	var mine: Array = game.heroes.filter(func(hero: Dictionary) -> bool: return hero.fac == pid)
 	if mine.is_empty():
 		return
 	for h: Variant in mine:
@@ -175,7 +175,7 @@ static func _hero_turn(game: Game, pid: String) -> void:
 	if not game.activate(pid, h.id):
 		return
 	var goal := -1
-	for q: Variant in game.quests:
+	for q: Dictionary in game.quests:
 		if q.kind == "prov" and not q.closed and game.quest_fits(q, h) and not q.done.has(pid):
 			goal = q.prov
 	if goal < 0 and game.ether_prov >= 0 and game.turn >= 10 and not game.players[pid].ether_used:

@@ -32,7 +32,7 @@ func _init(m: Main) -> void:
 
 ## Rules window (game aid): sections on the left with search, text on the
 ## right; one section or all. Opened from the setup and in game.
-func build(parent: Control, y := 0.0) -> Variant:
+func build(parent: Control, y := 0.0) -> HudPanel:
 	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)

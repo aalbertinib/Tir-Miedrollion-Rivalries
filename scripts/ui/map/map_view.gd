@@ -173,7 +173,7 @@ func _add_labels() -> void:
 	labels.name = "Noms"
 	labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(labels)
-	for p: Variant in game.provinces:
+	for p: Dictionary in game.provinces:
 		var info: Dictionary = MapData.PROV[p.name]
 		by_idx[info.idx] = p.id
 		var l := Label.new()
@@ -210,7 +210,7 @@ func _add_labels() -> void:
 ## Province names: dark ink or ivory depending on the owner's colour,
 ## with an outline of the other shade (readable on every house).
 func _update_label_colors() -> void:
-	for p: Variant in game.provinces:
+	for p: Dictionary in game.provinces:
 		if _label_owner.get(p.id, "") == p.owner:
 			continue
 		_label_owner[p.id] = p.owner
@@ -284,7 +284,7 @@ func _mode_tint(p: Dictionary) -> Color:
 			return Color(THREAT_HIGH, 0.55)
 		var mine: int = game.players[viewer].inf.get(f, 0)
 		var rival := 0
-		for pid: Variant in game.players:
+		for pid: String in game.players:
 			if pid != viewer:
 				rival = maxi(rival, int(game.players[pid].inf.get(f, 0)))
 		if rival > mine:
@@ -562,7 +562,7 @@ func _animate(delta: float) -> void:
 		_shake_off = Vector2.ZERO
 		relayout()
 	# objectives (quests, Ether): they rotate and float, redrawn at ~30 frames/s
-	if anim and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Variant) -> bool: return q.kind == "prov" and not q.closed)):
+	if anim and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Dictionary) -> bool: return q.kind == "prov" and not q.closed)):
 		_mark_t += delta
 		_mark_wait -= delta
 		if _mark_wait <= 0.0:
@@ -1046,10 +1046,10 @@ func _draw() -> void:
 	_compute_paths()
 	_update_label_colors()
 	var sides := {}   # province -> {controlling house: true} of the troops there
-	for u: Variant in game.units:
+	for u: Dictionary in game.units:
 		sides.get_or_add(u.prov, {})[game.ctrl(u.fac)] = true
 	# province colours: owner and highlight
-	for p: Variant in game.provinces:
+	for p: Dictionary in game.provinces:
 		var info: Dictionary = MapData.PROV[p.name]
 		var hi := Color(0, 0, 0, 0)
 		if flash.has(p.id):
@@ -1086,12 +1086,12 @@ func _draw_marks() -> void:
 	if game == null:
 		return
 	var font: Font = _mark_font if _mark_font else ThemeDB.fallback_font
-	for q: Variant in game.quests:
+	for q: Dictionary in game.quests:
 		if q.kind == "prov" and not q.closed:
 			_draw_objective(game.provinces[q.prov].pos, GOLD, "quest", 44.0, 0.0)
 	if game.ether_open(viewer):
 		_draw_objective(game.provinces[game.ether_prov].pos, ETHER, "ether", 52.0, 1.7)
-	for p: Variant in game.provinces:
+	for p: Dictionary in game.provinces:
 		_draw_units(p, font)
 		_draw_heroes(p)
 	_draw_path()
@@ -1127,7 +1127,7 @@ func _draw_path() -> void:
 			if w.is_empty():
 				break
 			var path := best_path(st, hover, "", 4)
-			if path.size() >= 2 and path.any(func(q: Variant) -> Variant: return w.has(q)):
+			if path.size() >= 2 and path.any(func(q: Variant) -> bool: return w.has(q)):
 				var r := route(path)
 				_draw_arrow(r.line, r.stops, UITheme.DANGER, 0.6)
 		for b: Variant in why.blockers:

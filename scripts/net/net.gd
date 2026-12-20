@@ -401,7 +401,7 @@ func _order(cands: Array) -> Array:
 			near.append(c)
 		elif NetLink.is_private_v4(h):
 			var pre := h.substr(0, h.rfind(".") + 1)
-			if mine.any(func(m: String) -> Variant: return m.begins_with(pre)):
+			if mine.any(func(m: String) -> bool: return m.begins_with(pre)):
 				near.append(c)
 			else:
 				other.append(c)
@@ -762,7 +762,7 @@ static func _clean(p: Dictionary) -> Dictionary:
 	var genders := {}
 	var gd: Variant = p.get("genders", {})
 	if gd is Dictionary:
-		for k: Variant in GameData.HERO_TYPES:
+		for k: String in GameData.HERO_TYPES:
 			genders[k] = "f" if str(gd.get(k, "m")) == "f" else "m"
 	return {"mj": p.get("mj", false) == true, "name": nm, "ready": is_ready, "house": house if house in GameData.PLAYERS else "", "heroes": heroes,
 		"set": s if Look.SETS.has(s) else "", "genders": genders}

@@ -223,7 +223,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	## Launched by a tir-miedrollion:// link: its text arrives in the arguments; a booby-trapped link
 	## must not be able to slip other options in there (open a game, tests…).
-	var link: Array = Array(args).filter(func(a: String) -> Variant: return a.begins_with("--join="))
+	var link: Array = Array(args).filter(func(a: String) -> bool: return a.begins_with("--join="))
 	if not link.is_empty():
 		setup.build()
 		online.join_link(link[0].substr(7))
@@ -532,7 +532,7 @@ func start_game() -> void:
 		else:
 			game.setup(hh, 0, true)   # turn order: die by die, at the dice table (_show_dice)
 		AI.assign(game, net.ai_styles if net.role == "host" else setup.ai_styles)
-		for h: Variant in game.heroes:
+		for h: Dictionary in game.heroes:
 			if claimed.has(h.fac):
 				Look.genders[h.id] = picks[claimed[h.fac]].genders.get(h.type, "m")
 		game_id = "" if learning else new_game_id()
@@ -550,7 +550,7 @@ func start_game() -> void:
 		save_store.saved_turn = game.turn
 		game.log_msg("Partie reprise au tour %d." % game.turn, "", -1, "turn")
 	house_control = {}
-	for pid: Variant in game.order:
+	for pid: String in game.order:
 		var c := "ai"
 		if claimed.has(pid):
 			c = "player"

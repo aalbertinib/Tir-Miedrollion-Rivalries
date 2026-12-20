@@ -73,7 +73,7 @@ static func install(saved: Dictionary) -> void:
 	for a: Variant in ACTIONS:
 		var saved_specs: Variant = saved.get(a[0], null)
 		if saved_specs is Array:   # settings.cfg written by hand: keep only readable bindings
-			saved_specs = saved_specs.filter(func(s: Variant) -> Variant: return s is Dictionary)
+			saved_specs = saved_specs.filter(func(s: Variant) -> bool: return s is Dictionary)
 		set_specs(a[0], (saved_specs if saved_specs is Array else a[3]).slice(0, MAX_BINDS))
 
 

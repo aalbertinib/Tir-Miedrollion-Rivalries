@@ -432,7 +432,7 @@ func _fill_seats() -> void:
 		all_btn.tooltip_text = "Donne ce style à toutes les maisons de l'ordinateur."
 		ar.add_child(all_btn)
 		box.add_child(ar)
-	for f: Variant in GameData.PLAYERS:
+	for f: String in GameData.PLAYERS:
 		var holder: int = main.net.peer_of(f)
 		var mine: bool = holder != 0 and holder == main.net.my_id()
 		var gone: bool = not rh.is_empty() and not f in rh

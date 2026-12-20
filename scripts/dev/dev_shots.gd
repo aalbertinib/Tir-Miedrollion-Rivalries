@@ -101,10 +101,10 @@ func shot() -> void:
 	await main.start_game()
 	# dice table (trial rolls, with a tie): in progress, tie, result
 	# the faces only arrive when your die is clicked, as Game.order_roll would draw them
-	var rival: String = GameData.PLAYERS.filter(func(p: Variant) -> bool: return p != main.acting_house)[0]
+	var rival: String = GameData.PLAYERS.filter(func(p: String) -> bool: return p != main.acting_house)[0]
 	var first_rolls := {}
 	var first_dice := {}
-	for p: Variant in GameData.PLAYERS:
+	for p: String in GameData.PLAYERS:
 		if p != main.acting_house:
 			first_dice[p] = [5, 6] if p == rival else [[3, 4], [1, 2], [4, 4]][first_dice.size() % 3]
 			first_rolls[p] = Game._score(first_dice[p])
@@ -125,7 +125,7 @@ func shot() -> void:
 	await main.dev.wait_s(1.2)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_dice_tie.png")
 	var rival_waited: bool = main.dice_table._waiting   # the rival rerolled, your die still waits for your click
-	var rest: Array = GameData.PLAYERS.filter(func(p: Variant) -> bool: return p != main.acting_house and p != rival)
+	var rest: Array = GameData.PLAYERS.filter(func(p: String) -> bool: return p != main.acting_house and p != rival)
 	rest.sort_custom(func(a: Variant, b: Variant) -> bool: return first_rolls[a] > first_rolls[b])
 	for k in 600:
 		if main.dice_table._done:
@@ -206,10 +206,10 @@ func shot() -> void:
 		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_mode_%s.png" % m)
 	main.map.reach = reach
 	var me: String = main.map.viewer
-	for pid: Variant in main.game.players:   # every house's view: the shot's own house may hold nothing
+	for pid: String in main.game.players:   # every house's view: the shot's own house may hold nothing
 		main.map.viewer = pid
 		var threats := {}
-		for p: Variant in main.game.provinces:
+		for p: Dictionary in main.game.provinces:
 			if p.owner != "" and main.game.ctrl(p.owner) == pid and main.map.threat(p.id) > 0.0:
 				threats[p.name] = main.map.threat(p.id)
 		print("menaces (%s) : %s" % [pid, threats])
@@ -232,7 +232,7 @@ func shot() -> void:
 	main.orders.cancel_mode()
 	main.sel_units.clear()   # ticks now survive a change of province: start from none
 	var ids0: Array = []
-	for u: Variant in main.game.units:
+	for u: Dictionary in main.game.units:
 		if ids0.is_empty() and main.game.ctrl(u.fac) == main.acting_house and main.game.move_reason(main.acting_house, [u.id], -1) == "":
 			ids0.append(u.id)
 			main.select_province(u.prov, false)
@@ -256,7 +256,7 @@ func shot() -> void:
 			main.journal_panel._on_meta(str(i))
 			break
 	var hid := -1
-	for h: Variant in main.game.heroes:
+	for h: Dictionary in main.game.heroes:
 		if h.fac == main.acting_house:
 			hid = h.id
 			break
@@ -286,7 +286,7 @@ func shot() -> void:
 	main.show_hero(hid)
 	await main.dev.frames(2)
 	# renaming: refused when empty, too long or not yours; accepted otherwise
-	var other: Dictionary = main.game.heroes.filter(func(x: Variant) -> bool: return main.game.ctrl(x.fac) != main.acting_house)[0]
+	var other: Dictionary = main.game.heroes.filter(func(x: Dictionary) -> bool: return main.game.ctrl(x.fac) != main.acting_house)[0]
 	assert(main.game.rename_hero_reason(main.acting_house, hid, "  ") != "")
 	assert(main.game.rename_hero_reason(main.acting_house, hid, "x".repeat(Game.HERO_NAME_MAX + 1)) != "")
 	assert(main.game.rename_hero_reason(main.acting_house, other.id, "Intrus") != "")
@@ -357,7 +357,7 @@ func shot() -> void:
 	main.refresh()
 	await main.dev.frames(3)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_moved.png")
-	var zp: int = main.game.provinces.filter(func(q: Variant) -> bool: return q.name == "Caunelat")[0].id
+	var zp: int = main.game.provinces.filter(func(q: Dictionary) -> bool: return q.name == "Caunelat")[0].id
 	main.map.focus(zp, 4.5)   # house edges up close (smooth borders, glow)
 	await main.dev.frames(30)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_map_zoom.png")
@@ -417,20 +417,20 @@ func shot() -> void:
 	main.windows.close_center()
 	# battle: choice of the engaged companies (a province of mine, at least 2 companies, an enemy)
 	var bp := -1
-	for pr: Variant in main.game.provinces:
+	for pr: Dictionary in main.game.provinces:
 		if main.game.units_in(pr.id).filter(func(u: Variant) -> bool: return main.game.ctrl(u.fac) == main.acting_house).size() >= 2:
 			bp = pr.id
 			break
 	var tmp_own := {}
 	if bp < 0:   # no province with 2 companies: one more trial one next to one of mine
-		for u: Variant in main.game.units:
+		for u: Dictionary in main.game.units:
 			if main.game.ctrl(u.fac) == main.acting_house:
 				bp = u.prov
 				tmp_own = main.game._spawn("dhuir", main.acting_house, bp)
 				break
 	if bp >= 0:
 		var foe := ""
-		for f: Variant in main.game.order:
+		for f: String in main.game.order:
 			if f != main.acting_house:
 				foe = f
 				break
@@ -471,7 +471,7 @@ func shot() -> void:
 	main.tutorial.reset()
 	main.learn.start_tutorial()
 	var found := []
-	for i: Variant in main.tutorial.steps.size():
+	for i: int in main.tutorial.steps.size():
 		main.tutorial.go(i)
 		await main.dev.frames(2)
 		found.append("%d:%s" % [i + 1, "cadre" if main.tutorial._hole.has_area() else ("—" if not main.tutorial.steps[i].has("target") else "MANQUE")])
@@ -531,14 +531,14 @@ func shot() -> void:
 func march_shot(dir: String) -> void:
 	var g: Game = main.game
 	var by := {}
-	for p: Variant in g.provinces:
+	for p: Dictionary in g.provinces:
 		by[p.name] = p.id
 	var bar: int = by["Barante"]
 	var cal: int = by["Calande"]
 	var me: String = main.acting_house
 	var foe: String = g.players.keys().filter(func(k: Variant) -> bool: return k != me)[0]
 	for nm: Variant in ["Barante", "Haguerue", "Rambures", "Calande"]:
-		g.units = g.units.filter(func(u: Variant) -> bool: return u.prov != by[nm])
+		g.units = g.units.filter(func(u: Dictionary) -> bool: return u.prov != by[nm])
 	var u: Dictionary = g._spawn(GameData.UNITS.keys()[0], me, bar)
 	g.players[me].acts = maxi(g.players[me].acts, 1)
 	main.orders.cancel_mode()
@@ -577,7 +577,7 @@ func march_shot(dir: String) -> void:
 	await main.dev.frames(3)
 	print("trop loin : bandeau « %s »" % main.map.banner_label.text)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_march_far.png")
-	g.units = g.units.filter(func(x: Variant) -> bool: return x.fac != foe or (x.prov != by["Haguerue"] and x.prov != by["Rambures"]))
+	g.units = g.units.filter(func(x: Dictionary) -> bool: return x.fac != foe or (x.prov != by["Haguerue"] and x.prov != by["Rambures"]))
 	main.orders.cancel_mode()
 	main.map.travel(bar, cal, Look.unit_tex(me, u.type), Look.col(me), false, me)
 	await main.get_tree().create_timer(0.45).timeout
@@ -621,7 +621,7 @@ func shot_tuto() -> void:
 		await main.get_tree().process_frame
 	await main.dev.wait_s(1.0)   # the map's glide onto the domain
 	var dir := OS.get_user_data_dir()
-	for i: Variant in main.tutorial.steps.size():
+	for i: int in main.tutorial.steps.size():
 		main.tutorial.go(i)
 		await main.dev.wait_s(0.4)
 		var misfit := UITheme.fit_issue(main.tutorial._card, main.get_viewport_rect())
@@ -637,7 +637,7 @@ func shot_tuto() -> void:
 			w.size = sz
 			await main.dev.frames(5)
 			print("tuto ×%.1f fenêtre %s : canevas %s" % [f, w.size, main.get_viewport_rect().size.round()])
-			for i: Variant in main.tutorial.steps.size():
+			for i: int in main.tutorial.steps.size():
 				main.tutorial.go(i)
 				await main.dev.frames(3)
 				var vp := main.get_viewport_rect()
@@ -678,7 +678,7 @@ func shot_look() -> void:
 	main.hud_layer.visible = false
 	main.notifs.toasts.visible = false
 	var m: MapView = main.map
-	var cal: int = main.game.provinces.filter(func(q: Variant) -> bool: return q.name == "Calande")[0].id
+	var cal: int = main.game.provinces.filter(func(q: Dictionary) -> bool: return q.name == "Calande")[0].id
 	for k: Variant in MapView.LOOK_PRESETS:
 		MapView.set_look(m.board_mat, MapView.LOOK_PRESETS[k][2])
 		for view: Variant in ["all", "near"]:
@@ -797,7 +797,7 @@ func shot_panels() -> void:
 		if run[0] == "pinned":
 			await _hero_column_check(f)
 		var views := [["province", func() -> void: main.go_capital()],
-			["héros", func() -> void: main.show_hero(main.game.heroes.filter(func(h: Variant) -> bool: return h.fac == main.acting_house)[0].id)],
+			["héros", func() -> void: main.show_hero(main.game.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house)[0].id)],
 			["résumé", func() -> void: main.sel_card.kind = "recap"; main.refresh()]]
 		for k: Variant in main.windows.center_windows:
 			views.append([k, func() -> void: main.windows.set_panel(k, true)])
@@ -813,7 +813,7 @@ func shot_panels() -> void:
 				if not main.get_viewport_rect().encloses(r.grow(-1)):
 					bad.append("%s hors de l'écran %s" % [p.key, r])
 				if not p.collapsed and not p.pinned() and (r.size.x > e.x + 1 or r.size.y > e.y + 1):
-					bad.append("%s %s au lieu de %s (min %s : %s)" % [p.key, r.size.round(), e.round(), p.get_combined_minimum_size(), p.body.get_children().map(func(c: Variant) -> Variant: return "%s %s" % [c.get_class(), c.get_combined_minimum_size()])])
+					bad.append("%s %s au lieu de %s (min %s : %s)" % [p.key, r.size.round(), e.round(), p.get_combined_minimum_size(), p.body.get_children().map(func(c: Variant) -> String: return "%s %s" % [c.get_class(), c.get_combined_minimum_size()])])
 			print("%s ×%.2f %s : %s" % [run[0], f, vw[0], ", ".join(bad) if not bad.is_empty() else "ok"])
 			main.get_viewport().get_texture().get_image().save_png(dir + "/shot_panel_%s_%d_%s.png" % [run[0], int(f * 100), vw[0]])
 			if main.windows.open_key != "":
@@ -859,7 +859,7 @@ func shot_panels() -> void:
 	for p: Variant in [main.sel_card.panel, main.hero_bar.panel, main.journal_panel.panel]:
 		p.visible = true
 		await main.dev.frames(2)
-		print("molette sur %s : %s" % [p.key, await _wheel_check(p.get_global_rect().get_center(), func() -> Variant: return p.visible)])
+		print("molette sur %s : %s" % [p.key, await _wheel_check(p.get_global_rect().get_center(), func() -> bool: return p.visible)])
 	# « Actions possibles » menu by its key (A)
 	var aev := InputEventKey.new()
 	aev.keycode = KEY_A

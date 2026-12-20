@@ -33,7 +33,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(x - 18, pad.y + h + 16), "Fin" if t == n - 1 else "T%d" % (t + 1), HORIZONTAL_ALIGNMENT_CENTER, 36, UITheme.FS_SMALL, UITheme.FAINT)
 	for s: Variant in series:
 		var pts := PackedVector2Array()
-		for i: Variant in s[0].size():
+		for i: int in s[0].size():
 			pts.append(Vector2(pad.x + w * i / float(n - 1), pad.y + h - h * float(s[0][i]) / top))
 		if pts.size() >= 2:
 			draw_polyline(pts, s[1], 3.5 if s[2] else 2.0, true)

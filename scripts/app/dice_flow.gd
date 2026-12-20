@@ -23,7 +23,7 @@ func show() -> bool:
 	if main.game == null or main.game.start_rolls.is_empty() or (not main.settings_io and not test):
 		finish()
 		return true
-	var seats: Array = GameData.PLAYERS.filter(func(p: Variant) -> Variant: return main.game.order.has(p))
+	var seats: Array = GameData.PLAYERS.filter(func(p: String) -> bool: return main.game.order.has(p))
 	var mine := main.player_house if main.house_control.get(main.player_house, "") == "player" else ""
 	var online: bool = main.net.is_online()
 	# same table everywhere: each player rolls their die on their screen, the others see it roll

@@ -110,7 +110,7 @@ func animtest() -> void:
 	var win: Control = main.windows.center_windows["inf"]
 	var host: Node = win.get_parent()
 	var ghosts := func() -> int:
-		return host.get_children().filter(func(c: Variant) -> Variant: return c is TextureRect).size()
+		return host.get_children().filter(func(c: Variant) -> bool: return c is TextureRect).size()
 	main.windows.set_panel("inf", true)
 	await main.get_tree().create_timer(0.1).timeout
 	if main.windows.scrim.modulate.a >= 1.0:
@@ -393,7 +393,7 @@ func focustest() -> void:
 		var want: String = main.hints.tip_name(key).to_lower()
 		var got: String = main.rules_win.focus_line.to_lower()
 		var words: Array = Array(want.replace("'", " ").replace("(", " ").replace(")", " ").split(" ", false)).filter(func(w: Variant) -> bool: return w.length() >= 4)
-		var ok := got != "" and (got.contains(want) or words.any(func(w: Variant) -> Variant: return got.contains(w)) or got.contains(RulesWindow.FOCUS_LINES.get(main.hints.tip_name(key), "~none~")))
+		var ok := got != "" and (got.contains(want) or words.any(func(w: Variant) -> bool: return got.contains(w)) or got.contains(RulesWindow.FOCUS_LINES.get(main.hints.tip_name(key), "~none~")))
 		if not ok:
 			bad.append(key)
 			print("focustest : « %s » (section %s) : passage « %s »" % [key, sec, got.left(70)])
@@ -418,9 +418,9 @@ func dottest() -> void:
 	var dir := OS.get_user_data_dir()
 	var bad := []
 	var seen := {}
-	var hid: int = main.game.heroes.filter(func(h: Variant) -> bool: return main.game.ctrl(h.fac) == main.acting_house)[0].id
+	var hid: int = main.game.heroes.filter(func(h: Dictionary) -> bool: return main.game.ctrl(h.fac) == main.acting_house)[0].id
 	var enemy: int = -1
-	for p: Variant in main.game.provinces:
+	for p: Dictionary in main.game.provinces:
 		if p.owner != main.acting_house and p.owner != "":
 			enemy = p.id
 			break
@@ -539,7 +539,7 @@ func routetest() -> void:
 	m.route([0, g.provinces[0].adj[0]])
 	var w := int(MapData.SIZE.x) / MapView.GRID
 	var paths := []
-	for p: Variant in g.provinces:
+	for p: Dictionary in g.provinces:
 		for n: Variant in p.adj:
 			if n > p.id:
 				paths.append([p.id, n])
@@ -590,7 +590,7 @@ func routetest() -> void:
 	print("routetest : %d marches, %d en échec" % [paths.size(), bad.size()])
 	main.orders.cancel_mode()
 	var by := {}
-	for p: Variant in g.provinces:
+	for p: Dictionary in g.provinces:
 		by[p.name] = p.id
 	for names: Variant in ["Barante Haguerue", "Kaldwyn Barante Mansle", "Veauce Rambures Barante", "Bruc Capèle", "Beliet Capèle", "Monrollet Kaldwyn Veauce",
 			"Aulps Argis Layre", "Montbrun Aulps", "Attres-bois Montalivet Pombarat", "Bassane Attres-bois Montalivet", "Coutras Castelblanc",
@@ -621,17 +621,17 @@ func _barante_check(dir: String, bad: Array) -> void:
 	var g: Game = main.game
 	var m: MapView = main.map
 	var by := {}
-	for p: Variant in g.provinces:
+	for p: Dictionary in g.provinces:
 		by[p.name] = p.id
 	var nm := func(ps: Variant) -> Variant: return ", ".join(Array(ps).map(func(q: Variant) -> Variant: return g.provinces[q].name))
 	var me: String = main.acting_house
 	var foe: String = g.players.keys().filter(func(k: Variant) -> bool: return k != me)[0]
 	var bar: int = by["Barante"]
 	print("Barante voisins : ", nm.call(g.provinces[bar].adj))
-	g.units = g.units.filter(func(x: Variant) -> bool: return not [bar, by["Mansle"], by["Kaldwyn"], by["Haguerue"], by["Rambures"], by["Beliet"], by["Monrollet"]].has(x.prov))
+	g.units = g.units.filter(func(x: Dictionary) -> bool: return not [bar, by["Mansle"], by["Kaldwyn"], by["Haguerue"], by["Rambures"], by["Beliet"], by["Monrollet"]].has(x.prov))
 	var u: Dictionary = g._spawn(GameData.UNITS.keys()[0], me, bar)
 	g.players[me].acts = maxi(g.players[me].acts, 1)
-	var h: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == me)[0]
+	var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == me)[0]
 	h.prov = bar
 	m._stop_tween()
 	m.zoom = 2.0
@@ -705,7 +705,7 @@ func clicktest() -> void:
 	await _click(cb.hub, MOUSE_BUTTON_RIGHT, cb.hub.get_global_rect().get_center() + Vector2(0, -90))
 	check.call("roue fermée au clic droit", not ring_open.call())
 	await _click(cb.hub)
-	var medals: Array = cb.ring.get_child(0).get_children().filter(func(c: Variant) -> Variant: return c is Button) if ring_open.call() else []
+	var medals: Array = cb.ring.get_child(0).get_children().filter(func(c: Variant) -> bool: return c is Button) if ring_open.call() else []
 	if not medals.is_empty():
 		await _click(medals[-1])
 		check.call("médaillon ouvre la fiche", main.sel_card.kind == "hero" and not ring_open.call(), "%s" % main.sel_card.kind)

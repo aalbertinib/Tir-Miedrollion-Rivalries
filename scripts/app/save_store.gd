@@ -142,7 +142,7 @@ func save_game() -> String:
 ## the game): per house, Prestige, Richesses, capitals and companies.
 func summary() -> Dictionary:
 	var out := {}
-	for pid: Variant in main.game.order:
+	for pid: String in main.game.order:
 		var P: Dictionary = main.game.players[pid]
 		out[pid] = {"pr": P.pr, "r": P.r, "caps": main.game.owned_capitals(pid).size(), "units": main.game.own_units(pid).size()}
 	return out
@@ -216,7 +216,7 @@ func list_all(every := false) -> Array:
 	if not DirAccess.dir_exists_absolute(save_dir):
 		return out
 	var files := Array(DirAccess.get_files_at(save_dir))
-	for bak: Variant in files.filter(func(x: String) -> Variant: return x.ends_with(".save.bak")):
+	for bak: Variant in files.filter(func(x: String) -> bool: return x.ends_with(".save.bak")):
 		if not files.has(bak.trim_suffix(".bak")):   # cut short between the two renames
 			files.append(bak.trim_suffix(".bak"))
 	for file: Variant in files:

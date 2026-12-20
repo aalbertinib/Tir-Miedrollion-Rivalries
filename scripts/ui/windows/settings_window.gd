@@ -35,7 +35,7 @@ func _option(parent: Node, k: String, title: String, tip: String, host_only := f
 	ob.custom_minimum_size = Vector2(150, 0)
 	ob.tooltip_text = tip
 	var best := 0
-	for i: Variant in main.prefs.OPT[k].size():
+	for i: int in main.prefs.OPT[k].size():
 		ob.add_item(main.prefs.OPT[k][i][1], i)
 		if main.settings[k] is String:
 			if main.prefs.OPT[k][i][0] == main.settings[k]:
@@ -99,7 +99,7 @@ func _check(parent: Node, k: String, title: String, tip: String) -> void:
 
 ## « Paramètres » window: display, pace of the game, panel layout.
 ## Settings apply at once and are kept in SETTINGS_FILE.
-func build(parent: Control, y := 0.0) -> Variant:
+func build(parent: Control, y := 0.0) -> HudPanel:
 	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)
@@ -383,7 +383,7 @@ func card(parent: Node, title: String, icon: String) -> VBoxContainer:
 
 
 ## « Licences » window (Escape menu): Alegreya font and Godot engine (scripts/app/licenses.gd).
-func build_licences(parent: Control, y := 0.0) -> Variant:
+func build_licences(parent: Control, y := 0.0) -> HudPanel:
 	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)
