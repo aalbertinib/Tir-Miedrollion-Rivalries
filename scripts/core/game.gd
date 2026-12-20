@@ -543,7 +543,20 @@ static func state_ok(s: Dictionary) -> bool:
 	var provs: Variant = s.get("provinces", [])
 	if provs.size() != MapData.PROV.size():
 		return false
-	return provs.all(func(p: Variant) -> Variant: return p is Dictionary and MapData.PROV.has(p.get("name", "")))
+	if not provs.all(_prov_shape_ok):
+		return false
+	var pieces: Array = s.get("units", []) + s.get("heroes", [])
+	return pieces.all(func(u: Variant) -> bool: return _piece_shape_ok(u, provs.size()))
+
+
+static func _prov_shape_ok(p: Variant) -> bool:
+	return p is Dictionary and MapData.PROV.has(p.get("name", "")) and p.get("owner") is String \
+		and p.get("adj") is Array and p.get("capital") is bool and p.get("id") is int
+
+
+static func _piece_shape_ok(u: Variant, n: int) -> bool:
+	return u is Dictionary and u.get("id") is int and u.get("fac") is String and u.get("type") is String \
+		and u.get("prov") is int and u.prov >= 0 and u.prov < n
 
 
 ## Graph distances from `from`, ignoring troops.

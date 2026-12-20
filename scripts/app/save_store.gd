@@ -203,6 +203,9 @@ static func valid(d: Variant) -> bool:
 			and d.get("id") is String and d.get("turn") is int and d.get("ctrl") is Dictionary and d.get("at") is String
 			and d.get("seed") is int and d.get("rng") is int and d.get("sets") is Dictionary and d.get("genders") is Dictionary):
 		return false
+	for k: String in ["names", "sum"]:   # read typed by the saves window and the lobby
+		if d.has(k) and not d[k] is Dictionary:
+			return false
 	var known := func(fac: Variant) -> Variant: return fac is String and GameData.FACTIONS.has(fac)
 	if not (d.state.get("order") is Array and Array(d.state.order).all(known) and d.ctrl.keys().all(known)):
 		return false

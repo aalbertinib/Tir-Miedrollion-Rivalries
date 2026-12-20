@@ -346,6 +346,12 @@ func savetest() -> void:
 	bad.call("province inconnue", func(d: Variant) -> void: d.state.provinces[0].name = "Nulle-part")
 	bad.call("tour d'un autre type", func(d: Variant) -> void: d.state.turn = "3")
 	bad.call("sets d'un autre type", func(d: Variant) -> void: d.sets = [])
+	bad.call("noms d'un autre type", func(d: Variant) -> void: d.names = [])
+	bad.call("résumé d'un autre type", func(d: Variant) -> void: d.sum = "x")
+	bad.call("propriétaire d'un autre type", func(d: Variant) -> void: d.state.provinces[0].owner = 3)
+	bad.call("voisins d'un autre type", func(d: Variant) -> void: d.state.provinces[1].adj = {})
+	bad.call("compagnie hors carte", func(d: Variant) -> void: d.state.units[0].prov = 999)
+	bad.call("héros sans faction", func(d: Variant) -> void: d.state.heroes[0].erase("fac"))
 	st.delete_files([file, "zz_bad.save"])
 	check.call("suppression : .bak aussi", not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path))
 	for f: Variant in fails:
