@@ -51,7 +51,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 
 | Purpose | Command |
 |---|---|
-| **Run the tests: use the runner**, one Godot process per mode in parallel (own user dir each, xvfb for windowed ones, per-mode timing, logs in `.test_logs/`, exit 1 on a failure). `quick` (default: autotest, tutotest, lifetest, paneltest + the windowed `--*test`), `full` (+ `--shot*` + 3 online scenarios), `net`, or mode names (`animtest`); `-j N` jobs. 4 cores: quick ≈ 2 min (sequential ≈ 5.5), full ≈ 4 min (sequential ≈ 8.5). Run one mode alone only to debug it | `GODOT=<exe> tools/run_tests.sh [quick\|full\|net\|<mode>…] [-j N]` |
+| **Run the tests: use the runner**, one Godot process per mode in parallel (own user dir each, xvfb for windowed ones, per-mode timing, logs in `.test_logs/`, exit 1 on a failure). `quick` (default: autotest, tutotest, lifetest, paneltest, watchtest + the windowed `--*test`), `full` (+ `--shot*` + 3 online scenarios), `net`, or mode names (`animtest`); `-j N` jobs. 4 cores: quick ≈ 2 min (sequential ≈ 5.5), full ≈ 4 min (sequential ≈ 8.5). Run one mode alone only to debug it | `GODOT=<exe> tools/run_tests.sh [quick\|full\|net\|<mode>…] [-j N]` |
 | Load headless; script errors print | `godot --headless --path . --quit` |
 | Play | `godot --path .` |
 | Smoke test: 5 seeded AI-only games, prints stats and wins per AI profile (CI runs it; `--autotest-seeds=20` for more) | `godot --headless --path . -- --autotest` |
@@ -68,6 +68,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 | Saves: written to a checked `.tmp` then swapped in, previous kept as `.bak` and read when the save is cut short or gone; missing keys, newer format, other map, mistyped state are unreadable; exit 1 on a failure | `godot --headless --path . -- --savetest` |
 | Self-update unpack: an archive replaces a test folder's files (old ones as `.old`, cleanup list), an unpack cut short is rolled back at launch; exit 1 on a failure | `godot --headless --path . -- --unpacktest` |
 | Hand-edited settings and layout: a text setting outside its choices is refused, a panel state with wrong types keeps sane values; exit 1 on a failure | `godot --headless --path . -- --cfgtest` |
+| No human house: every house to the computer, the game plays to the end of turn 20 without stopping; exit 1 otherwise | `godot --headless --path . -- --watchtest` |
 | Side panel settings « Ouverture » / « Fermeture » (select, manual; button, right click, deselect); exit 1 on a failure | `godot --headless --path . -- --paneltest` |
 | Other houses' pace: one computer round per « Vitesse des autres maisons », timings and follow zoom; exit 1 if Instantané is slow or paces out of order. Needs a window (xvfb) | `godot --path . -- --followtest` |
 | Screenshots / layout overflow at ×1 and ×1.5 / palette catalogue / map « Carte » presets / march hints only (other paths, barred, too far) / learning game, every tutorial step / rules window (overview, section, search, term) / your own settings and layout, read only (`user://shot_mine.png`) (user data dir) | `godot --path . -- --shot` / `--shot-sizes`, `--shot-panels` / `--shot-catalog` / `--shot-look` / `--shot-march` / `--shot-tuto` (also checks every step at 5 window sizes × 2 scales) / `--shot-rules` / `--shot-mine` |

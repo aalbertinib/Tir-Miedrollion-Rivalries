@@ -213,6 +213,42 @@ func lifetest() -> void:
 
 ## Side panel settings (godot --headless -- --paneltest): « panel_open » and « panel_close » choices
 ## on selection, deselection and right click. Exit 1 on a failure.
+## A game with no human house (every house to the computer, as a game master watching):
+## the computer plays to the end of turn 20 without stopping (run_ai had a 50-turn cap).
+func watchtest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.start_game()
+	await main.dev.frames(5)
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	var t0 := Time.get_ticks_msec()
+	while (main.turns.ai_running or not main.my_turn()) and Time.get_ticks_msec() - t0 < 20000:
+		if main.popup_dlg.visible:
+			main.popup_dlg.hide()
+			main.notifs.next_popup()
+		await main.dev.frames(1)
+	var g := main.game
+	for pid: String in g.order:
+		main.house_control[pid] = "ai"
+		g.humans[pid] = false
+	main.turns.ai_fast = true
+	var done := [false]
+	(func() -> void:
+		await main.turns.run_ai()
+		done[0] = true).call()
+	t0 = Time.get_ticks_msec()
+	while not done[0] and Time.get_ticks_msec() - t0 < 60000:
+		if main.popup_dlg.visible:
+			main.popup_dlg.hide()
+			main.notifs.next_popup()
+		await main.dev.frames(1)
+	var ok: bool = main.game == g and g.over and g.turn == GameData.MAX_TURN
+	print("watchtest : %s (tour %d, finie %s)" % ["ok" if ok else "ÉCHEC", g.turn, g.over])
+	main.get_tree().quit(0 if ok else 1)
+
+
 func paneltest() -> void:
 	main.windows.layout_io = false
 	main.setup.pick_house = "ceste"

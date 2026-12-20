@@ -102,8 +102,12 @@ func run_ai() -> void:
 		return   # no game, or a loop already plays this one: two would step the same houses
 	ai_running = true
 	ai_game = g0
-	while main.game == g0 and not main.game.over and not main.game.is_human_turn() and guard < 50:
+	while main.game == g0 and not main.game.over and not main.game.is_human_turn():
 		guard += 1
+		if guard > 50:   # no human house: a frame between series, then the computer goes on
+			guard = 0
+			await main.get_tree().process_frame
+			continue
 		while main.is_inside_tree() and (main.online.halted() or (not ai_fast and is_instance_valid(main.popup_dlg) and main.popup_dlg.visible)):
 			await main.get_tree().process_frame  # paused, or a window (order draw, event) waits for an answer
 		if main.game != g0 or main.game.over or main.game.is_human_turn():

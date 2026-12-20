@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do
 done
 [ ${#SEL[@]} -eq 0 ] && SEL=(quick)
 
-HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest)
+HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest)
 WINDOWED=(followtest dottest toasttest stilltest clicktest edgetest focustest routetest animtest)
 NET=(net-lobby net-rejoin net-relay)
 SHOTS=(shot shot-sizes shot-panels shot-catalog shot-look shot-march shot-tuto shot-rules)
@@ -43,7 +43,7 @@ run_one() {
 	export XDG_DATA_HOME="$d" XDG_CONFIG_HOME="$d" XDG_CACHE_HOME="$d"
 	s=$(date +%s.%N)
 	case "$m" in
-		autotest|tutotest|lifetest|paneltest|savetest|unpacktest|cfgtest) timeout "$TEST_TIMEOUT" "$GODOT_BIN" --headless --path . -- "--$m" ;;
+		autotest|tutotest|lifetest|paneltest|savetest|unpacktest|cfgtest|watchtest) timeout "$TEST_TIMEOUT" "$GODOT_BIN" --headless --path . -- "--$m" ;;
 		net-lobby) bash tools/net_scenario.sh lobby 24680 ;;
 		net-rejoin) bash tools/net_scenario.sh rejoin 24690 ;;
 		net-relay) bash tools/net_scenario.sh relay 24700 ;;
