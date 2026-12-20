@@ -10,5 +10,6 @@ _Last verified: 2026-12-12._ The layout and script list are in `CLAUDE.md` (Stru
 - **No reference cycles.** A component keeps `main` (a node), never another RefCounted that keeps it back (a cycle leaks at exit): reach siblings through `main.<field>`.
 - **Freed nodes.** Godot 4.7.1 crashes on a method call on a freed node. A node kept across an `await`, a timer or `call_deferred` is checked first (`x == null` is true for a freed object; `is_instance_valid`); a coroutine compares `main.game` with the game it started on before going on.
 - **Rules stay in `scripts/core/game.gd`** (`*_reason()` + action); `AI` (`scripts/core/ai.gd`) plays through the same functions, with weights from `AI.PROFILES`.
+- **Static typing.** `project.godot` makes an untyped declaration (variable, parameter, return, `for` variable, lambda) a parse error. Type everything; `Variant` is explicit and only for values that can be null or are decoded (JSON, `get_var`, config, `callv`). `game.gd` params reached by online orders stay loose where the wire may send floats or untyped arrays.
 - **Naming:** files snake_case, `class_name` PascalCase matching the file, variables and functions snake_case, signals snake_case.
 - Player text French (vous), comments English — see `.claude/rules/godot/gdscript.md`; floating cards — `.claude/rules/godot/ui-layout.md`.
