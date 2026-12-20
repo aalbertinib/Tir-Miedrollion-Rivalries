@@ -1,4 +1,4 @@
-# Caringie — UI audit and proposals
+# Tir-Miedrollion : Rivalries — UI audit and proposals
 
 _2026-11-28. Council: UX designer, strategy-game UI designer, accessibility guardian (read-only),
 synthesised here. Evidence: `--shot` screenshots of 2026-11-28 (`user://shot_*.png`) and the code.

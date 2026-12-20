@@ -1,4 +1,4 @@
-# .ai_workspace — the AI context pipeline for Caringie
+# .ai_workspace — the AI context pipeline for Tir-Miedrollion : Rivalries
 
 _Last verified: 2026-11-24._
 

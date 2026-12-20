@@ -1,10 +1,6 @@
 extends SceneTree
-## Mesure du coût d'un _refresh() de main.gd et du dessin de la carte, partie en cours.
-## godot --headless --path . --script res://tools/bench_ui.gd   (ou sans --headless)
-
-const AI = preload("res://scripts/ai.gd")
-
-
+## Measures the cost of main.refresh() (whole and per panel, Journal closed then open) and of drawing the map, game in progress.
+## godot --headless --path . --script res://tools/bench_ui.gd   (or without --headless)
 func _init() -> void:
 	_run.call_deferred()
 
@@ -18,30 +14,36 @@ func _run() -> void:
 	root.add_child(m)
 	await process_frame
 	await process_frame
-	m.layout_io = false
+	m.windows.layout_io = false
 	m.settings_io = false
-	m.house_btns["ceste"].button_pressed = true
-	m.pick_heroes = {"str": true, "cha": true}
-	m.ai_fast = true
-	await m._start_game()
+	m.setup.pick_house = "ceste"
+	m.setup.pick_heroes = {"str": true, "cha": true}
+	m.turns.ai_fast = true
+	await m.start_game()
+	if m.dice_table.is_open():
+		m.dice_table.close(true)
 	for i in 12:
-		AI.play_turn(m.g, m.me)
-		m.ai_fast = true
-		await m._end_turn(true)
-	m.dlg.hide()
-	m.g.popups.clear()
+		AI.play_turn(m.game, m.acting_house)
+		m.turns.ai_fast = true
+		await m.turns.end_turn(true)
+	m.popup_dlg.hide()
+	m.game.popups.clear()
 	await process_frame
 	var n := 30
-	var t0 := Time.get_ticks_usec()
-	for i in n:
-		m._refresh()
-	print("_refresh : %.2f ms" % (_ms(t0) / n))
-	for f in ["_fill_topbar", "_fill_hero_bar", "_fill_end", "_fill_ctx", "_fill_journal", "_fill_info", "_fill_inf", "_fill_away"]:
-		if m.has_method(f):
-			t0 = Time.get_ticks_usec()
-			for i in n:
-				m.call(f)
-			print("  %s : %.2f ms" % [f, _ms(t0) / n])
+	for journal in [false, true]:
+		m.windows.set_panel("journal", journal)
+		await process_frame
+		var t0 := Time.get_ticks_usec()
+		for i in n:
+			m.refresh()
+		print("refresh, Journal %s : %.2f ms" % ["ouvert" if journal else "fermé", _ms(t0) / n])
+	for f in ["top_bar.fill", "hero_bar.fill", "command_bar.fill", "panel_layout.fill_rail", "players_table.fill", "sel_card.fill", "journal_panel.fill"]:
+		var parts: PackedStringArray = f.split(".")
+		var o = m.get(parts[0])
+		var t0 := Time.get_ticks_usec()
+		for i in n:
+			o.call(parts[1])
+		print("  %s : %.2f ms" % [f, _ms(t0) / n])
 	var frame := func(redraw: bool) -> float:
 		var t := Time.get_ticks_usec()
 		for i in n:
@@ -61,7 +63,7 @@ func _run() -> void:
 	m.map.selected = -1
 	m.map.reach = {}
 	m.map._hi = {}
-	m._turn_glow(false)
+	m.feedback.turn_glow(false)
 	print("images dessinées/s : rien de choisi %d" % await fps.call())
 	print("noeuds : %d" % root.get_tree().get_node_count())
 	quit()

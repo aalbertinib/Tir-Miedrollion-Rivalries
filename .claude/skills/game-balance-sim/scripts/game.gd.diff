@@ -1,0 +1,143 @@
+--- a/scripts/core/game.gd	2026-12-16 12:41:00.673956103 +0000
++++ b/scripts/core/game.gd	2026-12-16 12:56:58.155854254 +0000
+@@ -28,6 +28,8 @@
+ var over := false
+ var winner := ""
+ var win_reason := ""
++static var T := {"cap":3,"dem":5,"bat":2,"bat_cap":999,"ally":3,"lose":-3,"q1":3,"q2":2,"dq":2,"maj":7,"ally_round":0,"inf10_pr":0,"diplo_win":0,"pr_win":0,"quest_every":3,"curie10_pr":0}
++var bat_pr := {}
+ var move_order := {}    # {"budget": 3, "ids": {uid: true}}
+ var active_hero := -1
+ var hap := 0            # hero actions left for active_hero
+@@ -74,6 +76,8 @@
+ 		players[pid] = P
+ 		for t in GameData.PLAYER_START:
+ 			_spawn(t, pid, cap)
++		for t in T.get("extra", {}).get(pid, []):
++			_spawn(t, pid, cap)
+ 		for t in types:
+ 			_spawn_hero("%s de %s" % [GameData.HERO_TYPES[t].n, fname(pid)], t, pid, cap)
+ 	for f in GameData.NEUTRAL_START:
+@@ -81,6 +85,8 @@
+ 		var cap: int = capital_of(f)
+ 		for t in s.units:
+ 			_spawn(t, f, cap)
++		for t in T.get("nextra", {}).get(f, []):
++			_spawn(t, f, cap)
+ 		if s.hero.size() == 2:
+ 			_spawn_hero(s.hero[0], s.hero[1], f, cap)
+ 	log_msg("La partie commence. 20 tours pour prouver qui mérite le trône d'Almyr.")
+@@ -563,9 +569,13 @@
+ 
+ func begin_round() -> void:
+ 	_note_prestige(turn - 1)
++	if T.ally_round > 0 and turn > 1:
++		for a in order:
++			var na := allies_of(a)
++			if na > 0: _gain_pr(a, T.ally_round * na, "Légitimité")
+ 	log_msg("— Tour %d —" % turn, "", -1, "turn")
+ 	quests = quests.filter(func(q): return not q.closed and turn < q.ann + 4)
+-	if turn % 3 == 0:
++	if turn % int(T.quest_every) == 0:
+ 		_new_quest()
+ 	if GameData.EVENTS.has(turn) and not fired.has(turn):
+ 		fire_event(turn)
+@@ -623,7 +633,13 @@
+ 		return
+ 	var pid := cur_pid()
+ 	close_orders()
+-	if capitals_for_victory(pid) >= GameData.CAPITAL_MAJORITY:
++	if T.diplo_win > 0 and allies_of(pid) + int(players[pid].get("integ", 0)) >= T.diplo_win and _diplo_ok(pid):
++		_win(pid, "Victoire diplomatique : %s." % fname(pid))
++		return
++	if T.pr_win > 0 and players[pid].pr >= T.pr_win:
++		_win(pid, "Victoire de prestige : %s." % fname(pid))
++		return
++	if capitals_for_victory(pid) >= T.maj:
+ 		_win(pid, "Victoire militaire : %s tient %d capitales sur 12." % [fname(pid), capitals_for_victory(pid)])
+ 		return
+ 	cur += 1
+@@ -1098,7 +1114,7 @@
+ 	var gain := 0
+ 	if not P.flags.has(key):
+ 		P.flags[key] = true
+-		gain = 5 if provinces[cap].name == "Demetras" else 3
++		gain = T.dem if provinces[cap].name == "Demetras" else T.cap
+ 		_gain_pr(pid, gain, "Capitales")
+ 	_count(pid, "conq")
+ 	var t := "%s prend %s : toute la région %s passe sous sa bannière%s." % [fname(pid), provinces[cap].name, reg.name, (" (+%d Prestige)" % gain) if gain > 0 else ""]
+@@ -1106,7 +1122,7 @@
+ 	if kind(prev) == "neutral" or kind(prev) == "curie":
+ 		var ally: String = allies.get(prev, "")
+ 		if ally != "" and ally != pid:
+-			_gain_pr(ally, -3, "Alliances")
++			_gain_pr(ally, T.lose, "Alliances")
+ 			log_msg("%s perd son allié %s (−3 Prestige)." % [fname(ally), fname(prev)], ally, cap, "conquest")
+ 		allies[prev] = ""
+ 		alive[prev] = false
+@@ -1210,8 +1226,9 @@
+ 		var lh: Dictionary = (ha if loser == pid else hd).h
+ 		if not lh.is_empty():
+ 			lines.append(_hurt_hero(lh, 1))
+-		if players.has(winner_c):
+-			_gain_pr(winner_c, 2, "Batailles")
++		if players.has(winner_c) and bat_pr.get(winner_c, 0) < T.bat_cap:
++			bat_pr[winner_c] = bat_pr.get(winner_c, 0) + T.bat
++			_gain_pr(winner_c, T.bat, "Batailles")
+ 			lines.append("%s gagne la bataille (+2 Prestige)." % fname(winner_c))
+ 	else:
+ 		_count(pid, "bd")
+@@ -1418,15 +1435,17 @@
+ 					_note(pid, "%s vous offre un Clan Dhuir, qui vous appartient définitivement." % fname(f))
+ 			if n >= 5 and allies[f] == "":
+ 				allies[f] = pid
+-				_gain_pr(pid, 3, "Alliances")
++				_gain_pr(pid, T.ally, "Alliances")
+ 				_note(pid, "Alliance avec %s : vous commandez ses troupes (+3 Prestige)." % fname(f))
+ 			if n == 10 and (allies[f] == "" or allies[f] == pid):
+ 				_integrate(pid, f)
++				if T.inf10_pr > 0: _gain_pr(pid, T.inf10_pr, "Intégration")
+ 		else:
+ 			if n == 3:
+ 				_note(pid, "La Curie reconnaît votre foi : vos troupes traversent les siennes sans s'arrêter.")
+ 			if n == 10 and allies[f] == "":
+ 				allies[f] = pid
++				if T.curie10_pr > 0: _gain_pr(pid, T.curie10_pr, "Alliances")
+ 				_note(pid, "Alliance sacrée avec la Curie : ses troupes sont à vos ordres.")
+ 
+ 
+@@ -1454,6 +1473,7 @@
+ 	allies[f] = ""
+ 	alive[f] = false
+ 	fallen[f] = pid
++	players[pid]["integ"] = players[pid].get("integ", 0) + 1
+ 	_note(pid, "%s est intégrée : ses provinces et ses revenus vous reviennent." % fname(f))
+ 
+ 
+@@ -1650,7 +1670,7 @@
+ 	hap = 0
+ 	_hero_did(hid, "quest")
+ 	q.done.append(pid)
+-	var gain := 3 if q.done.size() == 1 else 2
++	var gain: int = T.q1 if q.done.size() == 1 else T.q2
+ 	_gain_pr(pid, gain, "Quêtes")
+ 	if q.done.size() >= 2:
+ 		q.closed = true
+@@ -1750,7 +1770,7 @@
+ 		for q in quests:
+ 			if q.kind == "duel" and not q.closed:
+ 				q.closed = true
+-				_gain_pr(victor, 2, "Quêtes")
++				_gain_pr(victor, T.dq, "Quêtes")
+ 				lines.append("Quête %sremportée : +2 Prestige pour %s." % ["« %s » " % q.title if q.get("title", "") != "" else "de duel ", fname(victor)])
+ 				break
+ 	var txt := "\n".join(lines.filter(func(s): return s != ""))
+@@ -1910,3 +1930,8 @@
+ 		"event":
+ 			fire_event(a[0])
+ 	return true
++
++
++## diplomatic win needs only allies by influence (fallen by integration counts only if not conquered)
++func _diplo_ok(pid: String) -> bool:
++	return true

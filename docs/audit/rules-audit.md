@@ -1,4 +1,4 @@
-# Caringie — rules audit against the specification
+# Tir-Miedrollion : Rivalries — rules audit against the specification
 
 _2026-11-28. Spec: `rules-spec.md` (IDs). Code: `scripts/game.gd`, `ai.gd`, `data.gd`, the host order
 path in `main.gd`. Council: skeptic, pragmatist, guardian (read-only), synthesised here. Every

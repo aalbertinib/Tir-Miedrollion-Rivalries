@@ -37,7 +37,7 @@ jobs:
       # The tag is the version (v1.2.3 -> 1.2.3); the repository is where the game looks for updates.
       - name: Stamp version
         env:
-          CARINGIE_RELAY: ${{ vars.CARINGIE_RELAY }}
+          TIR_MIEDROLLION_RELAY: ${{ vars.TIR_MIEDROLLION_RELAY || vars.CARINGIE_RELAY }}
         run: |
           set -euo pipefail
           v="${TAG#v}"
@@ -49,10 +49,10 @@ jobs:
           fi
           sed -i "s|^config/version=.*|config/version=\"$v\"|" project.godot
           sed -i "s|^update/repo=.*|update/repo=\"${GITHUB_REPOSITORY}\"|" project.godot
-          # Online relay (host:port), from the repository variable CARINGIE_RELAY; empty = no relay.
-          relay="${CARINGIE_RELAY:-}"
+          # Online relay (host:port), from the repository variable TIR_MIEDROLLION_RELAY (CARINGIE_RELAY still read); empty = no relay.
+          relay="${TIR_MIEDROLLION_RELAY:-}"
           if [[ -n "$relay" && ! "$relay" =~ ^[A-Za-z0-9.:\[\]-]+$ ]]; then
-            echo "::error::CARINGIE_RELAY '$relay' is not host:port"; exit 1
+            echo "::error::TIR_MIEDROLLION_RELAY '$relay' is not host:port"; exit 1
           fi
           sed -i "s|^net/relay=.*|net/relay=\"${relay}\"|" project.godot
           short="${v%%[-+]*}"
@@ -67,20 +67,46 @@ jobs:
           set -euo pipefail
           out=$(grep -A12 "^name=\"${{ matrix.preset }}\"" export_presets.cfg | sed -n 's/^export_path="\(.*\)"/\1/p')
           mkdir -p "$(dirname "$out")"
-          godot --headless --path . --export-release "${{ matrix.preset }}" "$out" 2>&1 | tee export.log
+          # debug template: GDScript errors are reported with call stacks (CrashReport, ErrorWindow)
+          godot --headless --path . --export-debug "${{ matrix.preset }}" "$out" 2>&1 | tee export.log
           test -s "$out"
+
+      # The game icon must be in the build: exe resources (Windows), icon.icns (macOS).
+      - name: Check icon
+        if: matrix.dir != 'linux'
+        run: |
+          set -euo pipefail
+          cd build/${{ matrix.dir }}
+          if [ "${{ matrix.dir }}" = "windows" ]; then
+            pip install -q pefile
+            python3 - <<'PY'
+          import pefile, struct
+          pe = pefile.PE("Tir-Miedrollion.exe", fast_load=True)
+          pe.parse_data_directories(directories=[pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_RESOURCE"]])
+          groups = [e for e in getattr(pe, "DIRECTORY_ENTRY_RESOURCE").entries if e.id == 14] if hasattr(pe, "DIRECTORY_ENTRY_RESOURCE") else []
+          assert groups, "no icon in Tir-Miedrollion.exe"
+          leaf = groups[0].directory.entries[0].directory.entries[0].data.struct
+          d = pe.get_data(leaf.OffsetToData, leaf.Size)
+          sizes = sorted({d[6 + 14 * i] or 256 for i in range(struct.unpack_from("<H", d, 4)[0])})
+          print("exe icon sizes", sizes)
+          assert 256 in sizes and 16 in sizes, "exe icon sizes incomplete"
+          PY
+          else
+            unzip -l Tir-Miedrollion.zip | grep -q 'Contents/Resources/icon.icns' || { echo "::error::no icon.icns in the .app"; exit 1; }
+          fi
 
       - name: Package
         id: pkg
         run: |
           set -euo pipefail
-          name="Caringie-${TAG}-${{ matrix.dir }}"
-          # Licences (Alegreya OFL, Godot MIT): inside the game, menu Échap > Licences (scripts/licenses.gd).
+          name="Tir-Miedrollion-${TAG}-${{ matrix.dir }}"
+          # Licences (Alegreya OFL, Godot MIT): inside the game, menu Échap > Licences (scripts/app/licenses.gd).
           cd build/${{ matrix.dir }}
           if [ "${{ matrix.dir }}" = "macos" ]; then
-            mv Caringie.zip "../${name}.zip"     # Godot already zips the .app
+            mv Tir-Miedrollion.zip "../${name}.zip"     # Godot already zips the .app
           else
-            chmod +x Caringie.* || true
+            rm -f Tir-Miedrollion.sh Tir-Miedrollion.console.exe   # debug-export launchers, not needed
+            chmod +x Tir-Miedrollion.* || true
             zip -9 -r "../${name}.zip" .
           fi
           echo "file=build/${name}.zip" >> "$GITHUB_OUTPUT"
@@ -95,5 +121,5 @@ jobs:
         if: github.event_name != 'release'
         uses: actions/upload-artifact@v4
         with:
-          name: Caringie-${{ matrix.dir }}
+          name: Tir-Miedrollion-${{ matrix.dir }}
           path: ${{ steps.pkg.outputs.file }}

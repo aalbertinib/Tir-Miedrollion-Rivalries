@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Parallel test runner: one Godot process per mode, each with its own user data dir.
+# Usage: GODOT=<exe> tools/run_tests.sh [quick|full|net|<mode>...] [-j N]
+#   quick (default): headless modes + windowed UI tests, no screenshots
+#   full: quick + --shot* captures + net scenarios
+# A mode running longer than TEST_TIMEOUT s (default 600) fails. Imports the project first.
+# Logs: .test_logs/<mode>.log. Exit 1 if any mode fails.
+set -u
+cd "$(dirname "$0")/.." || exit 1
+GODOT="${GODOT:-godot}"
+JOBS="$(nproc 2>/dev/null || echo 2)"
+SEL=()
+while [ $# -gt 0 ]; do
+	case "$1" in
+		-j) JOBS="$2"; shift 2 ;;
+		*) SEL+=("$1"); shift ;;
+	esac
+done
+[ ${#SEL[@]} -eq 0 ] && SEL=(quick)
+
+HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest)
+WINDOWED=(followtest dottest toasttest stilltest clicktest edgetest focustest routetest animtest)
+NET=(net-lobby net-rejoin net-relay)
+SHOTS=(shot shot-sizes shot-panels shot-catalog shot-look shot-march shot-tuto shot-rules)
+
+MODES=()
+for s in "${SEL[@]}"; do
+	case "$s" in
+		quick) MODES+=("${HEADLESS[@]}" "${WINDOWED[@]}") ;;
+		full) MODES+=("${HEADLESS[@]}" "${WINDOWED[@]}" "${SHOTS[@]}" "${NET[@]}") ;;
+		net) MODES+=("${NET[@]}") ;;
+		*) MODES+=("$s") ;;
+	esac
+done
+
+OUT=.test_logs
+rm -rf "$OUT"; mkdir -p "$OUT"
+export GODOT_BIN="$GODOT" TEST_TIMEOUT="${TEST_TIMEOUT:-600}"
+
+run_one() {
+	m="$1"
+	d="$PWD/$OUT/home_$m"; mkdir -p "$d"
+	export XDG_DATA_HOME="$d" XDG_CONFIG_HOME="$d" XDG_CACHE_HOME="$d"
+	s=$(date +%s.%N)
+	case "$m" in
+		autotest|tutotest|lifetest|paneltest|savetest|unpacktest|cfgtest|watchtest) timeout "$TEST_TIMEOUT" "$GODOT_BIN" --headless --path . -- "--$m" ;;
+		net-lobby) bash tools/net_scenario.sh lobby 24680 ;;
+		net-rejoin) bash tools/net_scenario.sh rejoin 24690 ;;
+		net-relay) bash tools/net_scenario.sh relay 24700 ;;
+		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;
+	esac >"$OUT/$m.log" 2>&1
+	rc=$?
+	if [ $rc -eq 0 ] && grep -qE "SCRIPT ERROR|Parse Error" "$OUT/$m.log"; then rc=1; fi
+	e=$(date +%s.%N)
+	printf "%-12s %s %6.1fs\n" "$m" "$([ $rc -eq 0 ] && echo ok || echo FAIL)" "$(echo "$e - $s" | bc)"
+	[ $rc -eq 0 ]
+}
+export -f run_one
+export OUT
+
+START=$(date +%s)
+"$GODOT" --headless --path . --import >"$OUT/import.log" 2>&1
+RUN=()
+for m in "${MODES[@]}"; do
+	case "$m" in
+		net-*|shot*) RUN+=("$m") ;;
+		*) if grep -qs -- "\"--$m\"" scripts/dev/dev_modes.gd scripts/app/main.gd; then RUN+=("$m"); else echo "$m skipped (not in this tree)"; fi ;;
+	esac
+done
+printf "%s\n" "${RUN[@]}" | xargs -P "$JOBS" -I{} bash -c 'run_one {}' | tee "$OUT/summary.txt"
+FAILS=$(grep -c FAIL "$OUT/summary.txt")
+echo "total $(( $(date +%s) - START ))s, ${FAILS} failed (jobs $JOBS, logs in $OUT/)"
+rm -rf "$OUT"/home_*
+[ "$FAILS" -eq 0 ]

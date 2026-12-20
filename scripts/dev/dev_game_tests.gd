@@ -1,0 +1,686 @@
+class_name DevGameTests
+extends RefCounted
+## Headless game tests: --autotest (computer-only games), --tutotest (learning game),
+## --lifetest (screens built, left and rebuilt), --updatetest (self-update).
+
+## The main screen being driven.
+var main: Main
+
+
+func _init(m: Main) -> void:
+	main = m
+
+
+## Self-update unpack (godot --headless -- --unpacktest): an archive replaces the files of a
+## folder (old ones kept as .old, listed for cleanup); an unpack cut short (journal left, no
+## cleanup list) is rolled back at the next launch. Works in a test folder only. Exit 1 on a failure.
+func unpacktest() -> void:
+	var u: Updater = main.updater
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("unpacktest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	var root := ProjectSettings.globalize_path("user://test_unpack/game")
+	var put := func(path: String, text: String) -> void:
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string(text)
+		f.close()
+	put.call(root.path_join("game.pck"), "old pck")
+	put.call(root.path_join("keep.txt"), "untouched")
+	var zip := ProjectSettings.globalize_path("user://test_unpack/update.zip")
+	var zp := ZIPPacker.new()
+	zp.open(zip)
+	for e: Variant in [["game.pck", "new pck"], ["data/extra.txt", "new file"]]:
+		zp.start_file(e[0])
+		zp.write_file(e[1].to_utf8_buffer())
+		zp.close_file()
+	zp.close()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(Updater.DIR))
+	var mac := OS.get_name() == "macOS"   # archives hold a .app there: not this layout
+	if not mac:
+		check.call("déballage", u._unpack(zip, root) == "")
+		check.call("fichier remplacé", FileAccess.get_file_as_string(root.path_join("game.pck")) == "new pck")
+		check.call("nouveau fichier", FileAccess.get_file_as_string(root.path_join("data/extra.txt")) == "new file")
+		check.call("ancien gardé en .old", FileAccess.get_file_as_string(root.path_join("game.pck.old")) == "old pck")
+		check.call("journal effacé, liste de nettoyage écrite", not FileAccess.file_exists(Updater.JOURNAL) and FileAccess.file_exists(Updater.CLEANUP))
+		u._cleanup()
+		check.call("nettoyage : .old effacé", not FileAccess.file_exists(root.path_join("game.pck.old")))
+	# cut short: game.pck replaced (old aside), extra.txt written, no cleanup list
+	put.call(root.path_join("game.pck"), "new pck")
+	put.call(root.path_join("game.pck.old"), "old pck")
+	put.call(root.path_join("data/extra.txt"), "new file")
+	put.call(root.path_join("data/half.txt.new"), "half")
+	put.call(ProjectSettings.globalize_path(Updater.JOURNAL), "%s\t1\n%s\t0\n%s\t0" % [root.path_join("game.pck"), root.path_join("data/extra.txt"), root.path_join("data/half.txt")])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Updater.CLEANUP))
+	u._recover()
+	check.call("coupure : ancien fichier remis", FileAccess.get_file_as_string(root.path_join("game.pck")) == "old pck" and not FileAccess.file_exists(root.path_join("game.pck.old")))
+	check.call("coupure : fichier ajouté retiré", not FileAccess.file_exists(root.path_join("data/extra.txt")))
+	check.call("coupure : .new retiré", not FileAccess.file_exists(root.path_join("data/half.txt.new")))
+	check.call("coupure : fichier hors archive intact", FileAccess.get_file_as_string(root.path_join("keep.txt")) == "untouched")
+	check.call("coupure : journal effacé", not FileAccess.file_exists(Updater.JOURNAL))
+	_rm_tree(ProjectSettings.globalize_path("user://test_unpack"))
+	for f: Variant in fails:
+		print("unpacktest ÉCHEC : ", f)
+	print("unpacktest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+func _rm_tree(path: String) -> void:
+	for d in DirAccess.get_directories_at(path):
+		_rm_tree(path.path_join(d))
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(f))
+	DirAccess.remove_absolute(path)
+
+
+## Hand-edited settings and layout (godot --headless -- --cfgtest): a text setting outside its
+## choices is refused, a panel state with wrong types or out-of-range values keeps sane values.
+## Exit 1 on a failure.
+func cfgtest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("cfgtest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	check.call("disposition inconnue refusée", not SettingsController.allowed("layout", "nulle"))
+	check.call("disposition connue acceptée", SettingsController.allowed("layout", "tabs"))
+	check.call("palette inconnue refusée", not SettingsController.allowed("palette", "rose"))
+	check.call("réglage numérique laissé libre", SettingsController.allowed("scale", 1.33))
+	var p: HudPanel = main.journal_panel.panel
+	var was := p.visible
+	p.load_state({"open": "oui", "collapsed": 3, "w": "large", "h": -50, "fw": 7.0, "fh": "x", "sx": "gauche", "sy": 9, "mx": NAN, "my": [1]})
+	check.call("panneau : types faux ignorés", p.visible == was and p.collapsed == false)
+	check.call("panneau : tailles saines", p.psize.x >= 0.0 and p.psize.y >= 0.0 and p.pfrac.x <= 1.0 and p.pfrac.y == 0.0)
+	for f: Variant in fails:
+		print("cfgtest ÉCHEC : ", f)
+	print("cfgtest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+## Update trial (exported game: godot -- --updatetest): looks for the latest published version,
+## installs it if it is newer (like the « Mettre à jour » button), the game
+## restarts. Without a newer version, or outside an exported game, says why and stops.
+func updatetest() -> void:
+	print("updatetest : version %s, dépôt « %s », actif %s" % [Version.current(), main.updater.repo(), main.updater.enabled()])
+	await main.updater.check_latest()
+	if main.updater.offer.is_empty():
+		print("updatetest : aucune version plus récente")
+		main.get_tree().quit(2)
+		return
+	print("updatetest : proposée %s, archive %s, empreinte %s" % [main.updater.offer.v, main.updater.offer.zip, main.updater.offer.digest])
+	main.updater.changed.connect(func() -> void: print("updatetest : %s · %s" % [main.updater.state, main.updater.message]))
+	await main.updater.install()
+	if main.updater.state == "error":
+		main.get_tree().quit(1)
+
+
+## Frames with the result windows dismissed (they make the tutorial step aside).
+func _hide_popups(n: int) -> void:
+	for k in n:
+		if is_instance_valid(main.popup_dlg) and main.popup_dlg.visible:
+			main.popup_dlg.hide()
+		await main.get_tree().process_frame
+
+
+## Ends the player's turn in a learning game: the other houses pass, nothing of theirs moves.
+func _end_turn_idle(bad: Array, others_at: Dictionary) -> void:
+	var t0: int = main.game.turn
+	await main.turns.end_turn(true)
+	for k in 3000:
+		if main.my_turn() and main.game.turn != t0:
+			break
+		await _hide_popups(1)
+	if main.game.turn == t0 or not main.tutorial.running():
+		bad.append("fin du tour : tour %d, tutoriel %s" % [main.game.turn, "actif" if main.tutorial.running() else "fermé"])
+	for u: Dictionary in main.game.units:
+		if others_at.has(u.id) and u.fac != "routiers" and others_at[u.id] != u.prov:
+			bad.append("fin du tour : une compagnie de %s a bougé" % u.fac)
+			return
+
+
+## Screen lifecycle trial (godot --headless -- --lifetest): solo games started, left and
+## resumed in one run, left mid computer turn, palette and layout changed mid-game,
+## window resized. A stale node from an old screen crashes the run (exit != 0).
+func lifetest() -> void:
+	main.windows.layout_io = false
+	var fails := []
+	var to_title := func() -> void:
+		main.quit_action = "main"
+		main.do_quit()
+	for pass_n in 3:
+		main.setup.pick_house = GameData.PLAYERS[pass_n % GameData.PLAYERS.size()]
+		main.setup.pick_heroes = {"str": true, "cha": true}
+		main.start_game()
+		await main.dev.frames(5)
+		for i in 2:
+			var t0 := Time.get_ticks_msec()
+			while main.game != null and (not main.my_turn() or main.turns.ai_running) and Time.get_ticks_msec() - t0 < 20000:
+				if main.popup_dlg.visible:
+					main.popup_dlg.hide()
+					main.notifs.next_popup()
+				await main.dev.frames(1)
+			main.act("recruit", [main.my_capital(), "dhuir"])
+			main.refresh()
+			main.turns.end_turn(true)
+			await main.dev.frames(3)
+		main.prefs.set_value("layout", ["rail", "tabs", "float"][pass_n])
+		await main.dev.frames(3)
+		main.prefs.set_value("palette", "sombre" if pass_n % 2 == 0 else "parchemin")
+		await main.dev.frames(3)
+		for k: Variant in ["inf", "info", "stats", "rules", "journal"]:
+			main.windows.set_panel(k, true)
+			await main.dev.frames(1)
+		main.get_viewport().size_changed.emit()
+		main.get_window().size_changed.emit()
+		await main.dev.frames(3)
+		main.save_store.save_game()
+		main.turns.end_turn(false)   # left while the computer plays
+		await main.dev.frames(2)
+		to_title.call()
+		await main.dev.frames(5)
+		main.get_viewport().size_changed.emit()
+		await main.dev.frames(30)
+		if main.turns.ai_running:
+			fails.append("tour %d : ordinateur toujours « en cours » après retour au menu" % pass_n)
+		var saves: Array = main.save_store.list_all()
+		if saves.is_empty():
+			fails.append("tour %d : aucune sauvegarde" % pass_n)
+			break
+		main.save_store.resume(saves[0], "solo")
+		await main.dev.frames(30)
+		if main.game == null:
+			fails.append("tour %d : reprise sans partie" % pass_n)
+			continue
+		main.prefs.set_value("layout", "pinned")
+		await main.dev.frames(3)
+		to_title.call()
+		await main.dev.frames(10)
+	main.prefs.set_value("palette", "parchemin")
+	for f: Variant in fails:
+		print("lifetest ÉCHEC : ", f)
+	print("lifetest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+## Side panel settings (godot --headless -- --paneltest): « panel_open » and « panel_close » choices
+## on selection, deselection and right click. Exit 1 on a failure.
+## A game with no human house (every house to the computer, as a game master watching):
+## the computer plays to the end of turn 20 without stopping (run_ai had a 50-turn cap).
+func watchtest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.start_game()
+	await main.dev.frames(5)
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	var t0 := Time.get_ticks_msec()
+	while (main.turns.ai_running or not main.my_turn()) and Time.get_ticks_msec() - t0 < 20000:
+		if main.popup_dlg.visible:
+			main.popup_dlg.hide()
+			main.notifs.next_popup()
+		await main.dev.frames(1)
+	var g := main.game
+	for pid: String in g.order:
+		main.house_control[pid] = "ai"
+		g.humans[pid] = false
+	main.turns.ai_fast = true
+	var done := [false]
+	(func() -> void:
+		await main.turns.run_ai()
+		done[0] = true).call()
+	t0 = Time.get_ticks_msec()
+	while not done[0] and Time.get_ticks_msec() - t0 < 60000:
+		if main.popup_dlg.visible:
+			main.popup_dlg.hide()
+			main.notifs.next_popup()
+		await main.dev.frames(1)
+	var ok: bool = main.game == g and g.over and g.turn == GameData.MAX_TURN
+	print("watchtest : %s (tour %d, finie %s)" % ["ok" if ok else "ÉCHEC", g.turn, g.over])
+	main.get_tree().quit(0 if ok else 1)
+
+
+func paneltest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.start_game()
+	await main.dev.frames(5)
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	main.popup_dlg.hide()
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("paneltest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	var t0 := Time.get_ticks_msec()
+	while (not main.my_turn() or main.turns.ai_running) and Time.get_ticks_msec() - t0 < 20000:
+		if main.popup_dlg.visible:
+			main.popup_dlg.hide()
+			main.notifs.next_popup()
+		await main.dev.frames(1)
+	var cap: int = main.my_capital()
+	for pc: Variant in ["button", "right", "deselect"]:
+		main.prefs.set_value("panel_close", pc)
+		main.prefs.set_value("panel_open", "select")
+		main.select_province(cap, false)
+		await main.dev.frames(2)
+		check.call("%s : sélection ouvre" % pc, main.windows.is_panel_open("ctx"))
+		var closed: bool = main.shortcuts.close_top()
+		await main.dev.frames(2)
+		check.call("%s : clic droit %s" % [pc, "ferme" if pc == "right" else "ne ferme pas"], closed == (pc == "right") and main.windows.is_panel_open("ctx") == (pc != "right"))
+		main.windows.set_panel("ctx", true)
+		main.orders.cancel()
+		await main.dev.frames(2)
+		check.call("%s : désélection %s" % [pc, "ferme" if pc == "deselect" else "laisse ouvert"], main.windows.is_panel_open("ctx") == (pc != "deselect"))
+	main.prefs.set_value("panel_close", "button")
+	main.prefs.set_value("panel_open", "manual")
+	main.windows.set_panel("ctx", false)
+	main.select_province(cap, false)
+	await main.dev.frames(2)
+	check.call("manual : sélection n'ouvre pas", not main.windows.is_panel_open("ctx") and main.sel_prov == cap)
+	main.windows.set_panel("ctx", true)
+	check.call("manual : ouverture à la main", main.windows.is_panel_open("ctx"))
+	main.prefs.set_value("panel_open", "select")
+	main.prefs.set_value("panel_close", "button")
+	for f: Variant in fails:
+		print("paneltest ÉCHEC : ", f)
+	print("paneltest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+## Saves (godot --headless -- --savetest): written through a checked .tmp then swapped in, the
+## previous one kept as .bak and read when the save is cut short or gone; saves missing a key,
+## of a newer format, of another map or with a mistyped state are unreadable. Exit 1 on a failure.
+func savetest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	main.popup_dlg.hide()
+	var st := main.save_store
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("savetest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	var file: String = main.game_id + ".save"
+	var path := SaveStore.save_dir + file
+	check.call("première sauvegarde", st.save_game() == "" and not st.read_file(file).is_empty())
+	check.call("pas de .tmp restant", not FileAccess.file_exists(path + ".tmp"))
+	main.game.turn += 1
+	check.call("deuxième sauvegarde", st.save_game() == "" and FileAccess.file_exists(path + ".bak"))
+	check.call("la .bak est le tour précédent", st._read(file + ".bak").get("turn", -1) == main.game.turn - 1)
+	var bytes := FileAccess.get_file_as_bytes(path)
+	var w := FileAccess.open(path, FileAccess.WRITE)
+	w.store_buffer(bytes.slice(0, bytes.size() / 2))
+	w.close()
+	check.call("sauvegarde tronquée : la .bak prend le relais", st.read_file(file).get("turn", -1) == main.game.turn - 1)
+	check.call("sauvegarde tronquée : toujours dans la liste", st.list_all().any(func(d: Variant) -> bool: return d.id == main.game_id))
+	DirAccess.remove_absolute(path)
+	check.call("sauvegarde disparue : la .bak est listée", st.list_all().any(func(d: Variant) -> bool: return d.id == main.game_id and d.file == file))
+	var good: Dictionary = st._read(file + ".bak")
+	var bad := func(name: String, change: Callable) -> void:
+		var d: Dictionary = good.duplicate(true)
+		change.call(d)
+		var f := FileAccess.open_compressed(SaveStore.save_dir + "zz_bad.save", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+		f.store_var(d)
+		f.close()
+		check.call("illisible : " + name, st.read_file("zz_bad.save").is_empty())
+	bad.call("sans seed", func(d: Variant) -> void: d.erase("seed"))
+	bad.call("format plus récent", func(d: Variant) -> void: d.v = SaveStore.SAVE_V + 1)
+	bad.call("autre carte", func(d: Variant) -> void: d.state.provinces.pop_back())
+	bad.call("province inconnue", func(d: Variant) -> void: d.state.provinces[0].name = "Nulle-part")
+	bad.call("tour d'un autre type", func(d: Variant) -> void: d.state.turn = "3")
+	bad.call("sets d'un autre type", func(d: Variant) -> void: d.sets = [])
+	bad.call("noms d'un autre type", func(d: Variant) -> void: d.names = [])
+	bad.call("résumé d'un autre type", func(d: Variant) -> void: d.sum = "x")
+	bad.call("propriétaire d'un autre type", func(d: Variant) -> void: d.state.provinces[0].owner = 3)
+	bad.call("voisins d'un autre type", func(d: Variant) -> void: d.state.provinces[1].adj = {})
+	bad.call("compagnie hors carte", func(d: Variant) -> void: d.state.units[0].prov = 999)
+	bad.call("héros sans faction", func(d: Variant) -> void: d.state.heroes[0].erase("fac"))
+	st.delete_files([file, "zz_bad.save"])
+	check.call("suppression : .bak aussi", not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path))
+	for f: Variant in fails:
+		print("savetest ÉCHEC : ", f)
+	print("savetest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+## Tutorial trial (godot --headless -- --tutotest): the learning game (scenario, no save,
+## other houses idle, map cut), then each step subjected to what could break it (Escape
+## menu, centre windows, hide all, theme change, a dialog over it, a cancelled march,
+## Previous), gestures made out of order and early, a turn ended mid-tutorial, quit and
+## resume, Enter on a focused button, then Finish into a free game. Prints the failures.
+func tutotest() -> void:
+	main.windows.layout_io = false
+	var bad := []
+	await main.dev.frames(2)
+	main.setup.pick_house = GameData.PLAYERS[0]
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	main.dice.test = true
+	main.settings.dice = "manual"
+	# first-game offer, accepted: same house and heroes, the abandoned game's save gone
+	main.setup.build()
+	main.setup.pick_house = "contus"
+	main.setup.pick_heroes = {"dip": true, "cha": true}
+	main.start_game()
+	for k in 3000:
+		if main.game != null and main.my_turn() and not main.turns.ai_running and not main.dice_table.is_open():
+			break
+		if main.dice_table.is_open() and main.dice_table._waiting:
+			main.dice_table._throw_mine()
+		elif main.dice_table.is_open() and main.dice_table._done:
+			main.dice_table.close(true)
+		await _hide_popups(1)
+	var gid0: String = main.game_id
+	main.save_store.save_game()
+	main.learn.offer(true)
+	await main.dev.frames(2)
+	var od: ConfirmationDialog = null
+	for c in main.overlay_root.get_children():
+		if c is ConfirmationDialog and c.title == "Première partie ?" and c.visible:
+			od = c
+	if od == null:
+		bad.append("proposition de la partie d'apprentissage absente")
+	else:
+		od.get_ok_button().pressed.emit()
+		for k in 600:
+			if main.tutorial.running():
+				break
+			await main.get_tree().process_frame
+		var hs: Array = main.game.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house).map(func(h: Variant) -> Variant: return h.type)
+		hs.sort()
+		if not main.learning or main.acting_house != "contus" or hs != ["cha", "dip"]:
+			bad.append("proposition acceptée : apprentissage %s, maison %s, héros %s (attendu contus, dip + cha)" % [main.learning, main.acting_house, hs])
+		if FileAccess.file_exists(SaveStore.save_dir + gid0 + ".save"):
+			bad.append("proposition acceptée : la sauvegarde de la partie abandonnée reste")
+	main.setup.pick_house = GameData.PLAYERS[0]
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.title.build()
+	await main.dev.frames(2)
+	main.setup.build()
+	main.learn.start()
+	var dice_seen := false
+	for i in 600:
+		if main.tutorial.running():
+			break
+		dice_seen = dice_seen or main.dice_table.is_open()
+		await main.get_tree().process_frame
+	if not main.tutorial.running():
+		print("tutotest : ÉCHEC, le tutoriel ne démarre pas")
+		main.get_tree().quit(1)
+		return
+	var g: Game = main.game
+	var me: String = main.acting_house
+	var cap: int = g.capital_of(me)
+	var camp: int = main.learn_camp
+	# the scenario
+	if dice_seen:
+		bad.append("partie d'apprentissage : la table des dés s'ouvre")
+	if not main.learning or main.game_id != "":
+		bad.append("partie d'apprentissage : learning %s, game_id « %s » (attendu vide : pas de sauvegarde)" % [main.learning, main.game_id])
+	if main.save_store.save_game() == "":
+		bad.append("partie d'apprentissage : « Sauvegarder » écrit un fichier")
+	if g.order[0] != me or not main.my_turn():
+		bad.append("début : ce n'est pas le tour du joueur (ordre %s)" % [g.order])
+	if camp < 0 or not g.provinces[cap].adj.has(camp) or not g.units_in(camp).any(func(u: Variant) -> bool: return u.fac == "routiers"):
+		bad.append("Routiers absents de la province voisine de la capitale (%d)" % camp)
+	for pid: String in g.order:
+		if pid != me and main.house_control.get(pid, "") != "idle":
+			bad.append("maison %s jouée par « %s » (attendu inactive)" % [pid, main.house_control.get(pid, "")])
+	var sc: Dictionary = main.map.scope
+	if sc.is_empty() or not sc.has(cap) or not sc.has(camp) or sc.size() >= g.provinces.size():
+		bad.append("carte réduite : %d provinces sur %d" % [sc.size(), g.provinces.size()])
+	var others_at := {}
+	for u: Dictionary in g.units:
+		if u.fac != me:
+			others_at[u.id] = u.prov
+	for pid: String in GameData.PLAYERS:   # every house gets a camp it can reach on turn 1
+		var tg := Game.new()
+		var k := tg.setup_learning({pid: ["str", "cha"]}, pid, 7)
+		var ids: Array = tg.units.filter(func(u: Dictionary) -> bool: return u.fac == pid).map(func(u: Variant) -> Variant: return u.id)
+		if k < 0 or tg.provinces[k].owner != pid or not tg.unit_reach(pid, ids).has(k):
+			bad.append("apprentissage %s : camp %d mal placé ou hors de portée" % [pid, k])
+		elif ids.any(func(id: Variant) -> bool: return tg.move_units(pid, [id], k) and tg.battle_odds(pid, k, [id], "routiers", -1).win != 10):
+			bad.append("apprentissage %s : une compagnie seule n'est pas sûre de gagner contre les Routiers" % pid)
+	var tag0 := "étape 1"
+	# off script, before the steps ask: march on the Routiers and attack them
+	main.orders.on_province(cap)
+	main.sel_units.clear()
+	var mine: Array = g.units_in(cap).filter(func(u: Variant) -> bool: return u.fac == me).map(func(u: Variant) -> Variant: return u.id)
+	for id: Variant in mine:
+		main.sel_units[id] = true
+	main.orders.begin_move()   # cancelled march: the Action is given back, the tutorial unmoved
+	main.orders.cancel()
+	await main.dev.frames(2)
+	if main.tutorial.idx != 0 or g.players[me].acts != 3:
+		bad.append("%s : marche annulée → étape %d, %d Actions" % [tag0, main.tutorial.idx + 1, g.players[me].acts])
+	if not main.act("move_units", [mine, camp]):
+		bad.append("%s : marche vers les Routiers refusée (%s)" % [tag0, g.move_reason(me, mine, camp)])
+	main.refresh()
+	main.select_province(camp, true)
+	main.orders.attack("routiers")   # the battle window: the tutorial steps aside
+	await main.dev.frames(3)
+	var bd: ConfirmationDialog = null
+	for c in main.overlay_root.get_children():
+		if c is ConfirmationDialog and c.visible and not c.is_queued_for_deletion():
+			bd = c
+	if bd == null:
+		bad.append("%s : pas de fenêtre de bataille" % tag0)
+	elif main.tutorial._card.visible:
+		bad.append("%s : la fiche reste par-dessus la fenêtre de bataille" % tag0)
+	if bd != null:
+		bd.queue_free()
+	await main.dev.frames(2)
+	if not main.act("battle", [camp, [], "routiers", -1]):
+		bad.append("%s : attaque refusée (%s)" % [tag0, g.battle_reason(me, camp, "routiers")])
+	main.refresh()
+	await main.dev.frames(2)
+	if main.tutorial._card.visible and is_instance_valid(main.popup_dlg) and main.popup_dlg.visible:
+		bad.append("%s : la fiche reste par-dessus la fenêtre du résultat" % tag0)
+	if main.tutorial.idx != 0:
+		bad.append("%s : un geste fait en avance fait quitter l'accueil (étape %d)" % [tag0, main.tutorial.idx + 1])
+	var n: int = main.tutorial.steps.size()
+	var i := 0
+	while i < n and main.tutorial.running():
+		var s: Dictionary = main.tutorial.steps[i]
+		var tag := "étape %d « %s »" % [i + 1, s.t]
+		if main.tutorial.idx != i:
+			main.tutorial.go(i)
+		await _hide_popups(3)
+		if s.has("target") and not main.tutorial._hole.has_area():
+			bad.append("%s : élément montré introuvable" % tag)
+		if s.has("target") and main.tutorial._hole.has_area() and not main.tutorial._hole.intersects(main.get_viewport_rect()):
+			bad.append("%s : élément hors de l'écran" % tag)
+		var misfit := UITheme.fit_issue(main.tutorial._card, main.get_viewport_rect())
+		if misfit != "":
+			bad.append("%s : fiche %s" % [tag, misfit])
+		var early: bool = main.tutorial.done.has(i)
+		if not early:
+			# what could break the step: menu, centre windows, hide all, a dialog
+			main.shortcuts.open_menu()
+			await main.dev.frames(2)
+			if main.tutorial._card.visible:
+				bad.append("%s : la fiche reste visible sous le menu Échap" % tag)
+			main.menu.close()
+			for k: Variant in ["info", "stats", "rules", "settings", "keys"]:
+				main.windows.set_panel(k, true)
+				await main.dev.frames(2)
+				main.windows.set_panel(k, false)
+			if main.tutorial.done.has(i) != early:
+				bad.append("%s : ouvrir les fenêtres coche l'étape" % tag)
+			main.shortcuts.run_action("hide")
+			await main.dev.frames(2)
+			main.shortcuts.run_action("hide")
+			var dlg := ConfirmationDialog.new()
+			main.overlay_root.add_child(dlg)
+			dlg.popup_centered()
+			await main.dev.frames(2)
+			if main.tutorial._card.visible or main.tutorial._hole.has_area():
+				bad.append("%s : fiche ou cadre par-dessus une fenêtre" % tag)
+			dlg.queue_free()
+			await main.dev.frames(3)
+			if not main.tutorial.running() or main.tutorial.idx != i:
+				bad.append("%s : fenêtres ouvertes / fermées → tutoriel %s, étape %d" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1])
+				break
+			if s.has("target") and not main.tutorial._hole.has_area():
+				bad.append("%s : élément perdu après menus / fenêtres" % tag)
+		if i == 1:   # theme changed mid-step
+			main.prefs.set_value("palette", "sombre")
+			await main.dev.frames(6)
+			if not main.tutorial.running() or main.tutorial.idx != i or main.map.scope.is_empty():
+				bad.append("%s : changement de thème → tutoriel %s, étape %d, carte réduite %s" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1, not main.map.scope.is_empty()])
+				break
+			main.prefs.set_value("palette", "parchemin")
+			await main.dev.frames(6)
+		if s.has("wait"):
+			if not early:
+				match s.t:
+					"Recruter":
+						var ok := false
+						for t: Variant in GameData.RECRUITABLE:
+							if not ok and g.recruit_reason(me, cap, t) == "":
+								ok = main.act("recruit", [cap, t])
+						if not ok:
+							bad.append("%s : aucun recrutement possible (%s)" % [tag, g.recruit_reason(me, cap, "levee")])
+						main.refresh()
+					"Vos héros":
+						var hs: Array = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)
+						if not hs.is_empty():
+							main.show_hero(hs[0].id)
+					"Influence et Partie":
+						main.windows.open_center("inf")
+					"Finir le tour":
+						await _end_turn_idle(bad, others_at)
+					_:
+						bad.append("%s : pas encore fait alors que le geste a été fait plus tôt" % tag)
+			for k in 240:
+				if main.tutorial.idx != i:
+					break
+				await _hide_popups(1)
+			if main.tutorial.idx != i + 1:
+				bad.append("%s : %s ne fait pas avancer (étape %d)" % [tag, "le geste fait plus tôt" if early else "le geste", main.tutorial.idx + 1])
+				main.tutorial.go(i + 1)
+			# going back to a step already done: it waits for « Suivant »
+			main.tutorial.go(i)
+			await main.dev.wait_s(1.6)
+			if main.tutorial.idx != i:
+				bad.append("%s : Précédent puis repart seule à l'étape %d" % [tag, main.tutorial.idx + 1])
+		if i == 4 and main.tutorial.running():   # quit with ×, then « Reprendre le tutoriel »
+			main.tutorial.stop(false)
+			await main.dev.frames(2)
+			var qd: ConfirmationDialog = null
+			for c in main.overlay_root.get_children():
+				if c is ConfirmationDialog and c.title == "Tutoriel quitté" and not c.is_queued_for_deletion():
+					qd = c
+			if qd == null:
+				bad.append("%s : quitter le tutoriel ne propose rien" % tag)
+				main.learn.start_tutorial()
+			else:
+				qd.custom_action.emit("tuto")
+				await main.dev.frames(2)
+			if not main.tutorial.running() or main.tutorial.idx != main.tutorial.first_open():
+				bad.append("%s : reprise → %s, étape %d (attendu %d)" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1, main.tutorial.first_open() + 1])
+			main.tutorial.go(i)
+		i += 1
+	# Enter when an order button has focus: no second order
+	if main.tutorial.running():
+		main.select_province(cap, true)
+		await main.dev.frames(3)
+		if main.command_bar.order_buttons().any(func(b: Variant) -> bool: return b is Button and b.is_visible_in_tree() and b.focus_mode != Control.FOCUS_NONE):
+			bad.append("un ordre de la barre du bas prend le focus : Entrée pourrait le rejouer")
+	# Finish: the learning game becomes a free game
+	if main.tutorial.running():
+		main.tutorial.go(main.tutorial.steps.size())
+		await main.dev.frames(2)
+		if main.tutorial.running():
+			bad.append("Terminer ne ferme pas le tutoriel")
+		var fd: ConfirmationDialog = null
+		for c in main.overlay_root.get_children():
+			if c is ConfirmationDialog and c.title == "Tutoriel terminé" and not c.is_queued_for_deletion():
+				fd = c
+		if fd == null:
+			bad.append("Terminer : pas de choix partie libre / menu")
+		else:
+			fd.get_ok_button().pressed.emit()
+			await main.dev.frames(2)
+			if main.learning or main.game_id == "" or not main.map.scope.is_empty() or main.house_control.values().has("idle"):
+				bad.append("partie libre : learning %s, game_id « %s », carte réduite %s, contrôle %s" % [main.learning, main.game_id, not main.map.scope.is_empty(), main.house_control])
+		main.learn.start_tutorial()
+		await main.dev.frames(2)
+		if main.tutorial.running():
+			bad.append("le tutoriel démarre hors partie d'apprentissage")
+	if g.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers"):
+		bad.append("bataille d'apprentissage : les Routiers sont encore là")
+	# voices between turns: 100 house turns, rules kept, all three heard
+	var seq := []
+	for t in 100:
+		seq.append(main.feedback.voice_at(t))
+	var played := []
+	var last_at := -99
+	for t in seq.size():
+		if seq[t] >= 0:
+			if t - last_at < main.feedback.VOICE_GAP:
+				bad.append("voix : deux voix à moins de %d tours de maison (%d et %d)" % [main.feedback.VOICE_GAP, last_at, t])
+			if not played.is_empty() and played[-1] == seq[t]:
+				bad.append("voix : la même voix deux fois de suite (tour de maison %d)" % t)
+			played.append(seq[t])
+			last_at = t
+	for k in main.feedback.VOICE_FILES.size():
+		if not played.has(k):
+			bad.append("voix %d jamais tirée sur 100 tours de maison" % (k + 1))
+		if load(main.feedback.VOICE_FILES[k]) == null:
+			bad.append("voix %d : fichier illisible" % (k + 1))
+	print("tutotest : voix sur 100 tours de maison : %d jouées, %d silences" % [played.size(), seq.size() - played.size()])
+	print("tutotest : %d étapes, %s" % [n, "ok" if bad.is_empty() else "%d échec(s)" % bad.size()])
+	for b: Variant in bad:
+		print("  - " + b)
+	main.get_tree().quit(0 if bad.is_empty() else 1)
+
+
+func autotest() -> void:
+	var seeds := [11, 22, 33, 44, 55]
+	for a in OS.get_cmdline_user_args():   # --autotest-seeds=20: more games, to tune the AI profiles
+		if a.begins_with("--autotest-seeds="):
+			seeds = range(1, int(a.split("=")[1]) + 1).map(func(i: int) -> Variant: return i * 11)
+	var wins := {}    # profile -> games won
+	var seats := {}   # profile -> houses played
+	for s: Variant in seeds:
+		var t := Game.new()
+		t.setup({}, s)
+		AI.assign(t)
+		var guard := 0
+		while not t.over and guard < 200:
+			guard += 1
+			AI.play_turn(t, t.cur_pid())
+			t.end_turn()
+		var bat: int = t.logs.filter(func(l: Variant) -> bool: return l.m.contains("attaque")).size()
+		var duel: int = t.logs.filter(func(l: Variant) -> bool: return l.m.begins_with("Duel")).size()
+		var conq: int = t.logs.filter(func(l: Variant) -> bool: return l.m.contains(" prend ")).size()
+		var inf: int = t.logs.filter(func(l: Variant) -> bool: return l.m.contains("palier")).size()
+		var qu: int = t.logs.filter(func(l: Variant) -> bool: return l.m.contains("accomplit")).size()
+		print("seed %d | tour %d | %s | batailles %d, duels %d, conquêtes %d, paliers %d, quêtes %d, compagnies %d" % [s, t.turn, t.win_reason.split("\n")[0], bat, duel, conq, inf, qu, t.units.size()])
+		for pid: Variant in t.order:
+			var pk: String = t.players[pid].ai
+			seats[pk] = seats.get(pk, 0) + 1
+			if t.winner == pid:
+				wins[pk] = wins.get(pk, 0) + 1
+			print("   %s (%s): %d Prestige, %d R, %d capitales, %d compagnies" % [t.fname(pid), AI.PROFILES[pk].n, t.players[pid].pr, t.players[pid].r, t.owned_capitals(pid).size(), t.own_units(pid).size()])
+			print("      relevés %d · compteurs %s" % [t.hist.pr[pid].size(), t.tally.get(pid, {})])
+	print("profils (victoires / maisons jouées) : %s" % ", ".join(AI.PROFILES.keys().map(func(k: Variant) -> String: return "%s %d/%d" % [AI.PROFILES[k].n, wins.get(k, 0), seats.get(k, 0)])))
+	main.get_tree().quit()

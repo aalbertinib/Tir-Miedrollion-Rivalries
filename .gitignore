@@ -1,4 +1,5 @@
 .godot/
+.test_logs/
 
 # ICM: per-session stage marker and regenerable exports
 .ai_workspace/.active-stage
@@ -14,6 +15,36 @@
 build/
 
 # Local exports from the editor (the release builds go to build/)
-/Caringie.exe
-/Caringie.console.exe
-/Caringie.pck
+/Tir-Miedrollion.exe
+/Tir-Miedrollion.console.exe
+/Tir-Miedrollion.pck
+
+*.tmp
+
+# repowise (machine-specific)
+/.claude/CLAUDE.md
+/.github/copilot-instructions.md
+/.vscode/mcp.json
+/.vscode/extensions.json
+/.repowise/
+
+/opencode.json
+/AGENTS.md
+/.claude/skills/code-index/
+
+# local helpers (hardcoded Godot path) and worktrees
+/.claude/worktrees/
+/test_godot.bat
+/validate_syntax.bat
+/validate.py
+/CLAUDE.md.before-icm-adapt
+!.claude/skills/
+
+# temporary, written by tools/godot_quiet.sh
+/override.cfg
+
+# Python caches (tools/)
+__pycache__/
+
+# Archify working folders (candidate copy is in docs/)
+/.archify/

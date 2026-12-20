@@ -4,7 +4,7 @@ _Last verified: 2026-11-24._
 
 Layer 3 reference for `.ai_workspace/code-health/`. Stage contracts name which sections apply.
 
-**This file is a seed. Rewrite it for Caringie.** The sections below are the shape a
+**This file is a seed. Rewrite it for Tir-Miedrollion : Rivalries.** The sections below are the shape a
 useful yardstick has; the content has to come from what this project actually decided, not from
 generic best practice. A findings list generated against a yardstick the project never adopted is
 noise that costs a reviewer more than it saves.

@@ -1,4 +1,4 @@
-<title>Caringie Architecture Map</title>
+<title>Tir-Miedrollion : Rivalries Architecture Map</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -119,8 +119,8 @@ footer { color: var(--faint); font-size: .86rem; border-top: 1px solid var(--bor
 <div class="wrap">
 <header>
   <div class="eyebrow">Godot 4.7 · GDScript · architecture audit, 29 Nov 2026</div>
-  <h1>Caringie Architecture Map</h1>
-  <p class="lede">How the turn-based strategy prototype <i>Caringie — le trône vacant d'Almyr</i> is put together: which script owns what, how a turn runs, how online play stays in sync, and where the structure needs work. Click any module in the map.</p>
+  <h1>Tir-Miedrollion : Rivalries Architecture Map</h1>
+  <p class="lede">How the turn-based strategy prototype <i>Tir-Miedrollion : Rivalries — le trône vacant d'Almyr</i> is put together: which script owns what, how a turn runs, how online play stays in sync, and where the structure needs work. Click any module in the map.</p>
   <p class="meta">Source: <code>scripts/*.gd</code> at commit 778c36e plus the working tree. Companion docs in the repo: <code>docs/architecture.md</code>, <code>docs/audit/architecture-audit.md</code>.</p>
 </header>
 
@@ -147,7 +147,7 @@ footer { color: var(--faint); font-size: .86rem; border-top: 1px solid var(--bor
     <span><i class="ln rt"></i>runtime reference</span>
   </div>
   <div class="map-grid">
-    <div class="svgbox"><svg id="mods" viewBox="0 0 960 600" role="img" aria-label="Module dependency graph of the Caringie scripts"></svg></div>
+    <div class="svgbox"><svg id="mods" viewBox="0 0 960 600" role="img" aria-label="Module dependency graph of the Tir-Miedrollion : Rivalries scripts"></svg></div>
     <aside class="detail" id="detail" aria-live="polite"></aside>
   </div>
 </section>
@@ -283,7 +283,7 @@ flowchart LR
   var lanes = [["app", 70], ["view", 190], ["engine", 310], ["look", 430], ["data", 540]];
   var N = {
     main:      { k: "app", x: 120, n: 5445, t: "Control (root)", d: ["Setup screen, game UI, rules and settings windows", "Turn sequencing, AI pacing, undo, autosave", "Host validation and state deltas (online)", "Game master, tutorial, five test harnesses"] },
-    net:       { k: "app", x: 340, n: 904, t: "Node", d: ["ENet + UPnP, caringie:// links", "Lobby, chat, ready, seats", "Version auth, token, rate limit, size caps"] },
+    net:       { k: "app", x: 340, n: 904, t: "Node", d: ["ENet + UPnP, tir-miedrollion:// links", "Lobby, chat, ready, seats", "Version auth, token, rate limit, size caps"] },
     updater:   { k: "app", x: 540, n: 274, t: "Node", d: ["Checks GitHub releases (exports only)", "Downloads, verifies sha256, swaps, relaunches"] },
     version:   { k: "app", x: 740, n: 85, t: "RefCounted", d: ["Game version and protocol fingerprint", "Older side must upgrade"] },
     map_view:  { k: "view", x: 120, n: 630, t: "Control", d: ["Board + recolour shader, MSDF labels", "Units, heroes, reach and path, effects", "Signals: province_clicked, hovered, …"] },

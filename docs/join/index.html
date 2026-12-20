@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Rejoindre une partie · Caringie</title>
-<meta name="description" content="Invitation à une partie en ligne de Caringie, le trône vacant d'Almyr. Cliquez pour ouvrir le jeu.">
+<title>Rejoindre une partie · Tir-Miedrollion : Rivalries</title>
+<meta name="description" content="Invitation à une partie en ligne de Tir-Miedrollion : Rivalries, le trône vacant d'Almyr. Cliquez pour ouvrir le jeu.">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Caringie">
-<meta property="og:title" content="Rejoindre une partie de Caringie">
+<meta property="og:site_name" content="Tir-Miedrollion : Rivalries">
+<meta property="og:title" content="Rejoindre une partie de Tir-Miedrollion : Rivalries">
 <meta property="og:description" content="Le trône vacant d'Almyr. Cliquez pour ouvrir le jeu et rejoindre le salon.">
 <meta name="theme-color" content="#e3ad4e">
 <meta name="robots" content="noindex">
 <!--
   Page d'invitation, servie à la racine du site : https://<compte>.github.io/<dépôt>/#<code>
   Le code est après « # » : le navigateur ne l'envoie jamais au serveur (GitHub ne voit
-  ni l'adresse de l'hôte ni son jeton). La page ouvre caringie://join/<code>, que le jeu
+  ni l'adresse de l'hôte ni son jeton). La page ouvre tir-miedrollion://join/<code>, que le jeu
   installé reçoit (scripts/main.gd, _register_link). Aucun script ni ressource externe.
 -->
 <style>
@@ -57,13 +57,13 @@
 </head>
 <body>
 <main>
-  <p class="eyebrow">Caringie · le trône vacant d'Almyr</p>
+  <p class="eyebrow">Tir-Miedrollion : Rivalries · le trône vacant d'Almyr</p>
   <h1 id="title">Rejoindre une partie</h1>
 
   <div id="ok">
-    <p id="status">Ouverture du jeu… Si votre navigateur demande d'ouvrir Caringie, acceptez.</p>
+    <p id="status">Ouverture du jeu… Si votre navigateur demande d'ouvrir Tir-Miedrollion : Rivalries, acceptez.</p>
     <div class="actions">
-      <a class="btn primary" id="open" href="#">Ouvrir dans Caringie</a>
+      <a class="btn primary" id="open" href="#">Ouvrir dans Tir-Miedrollion : Rivalries</a>
       <a class="btn" id="get" href="#">Télécharger le jeu</a>
     </div>
     <p class="note">Le jeu ne s'ouvre pas ? Installez-le et lancez-le une fois, puis revenez sur ce lien. Ou copiez le code et collez-le dans « Jouer en ligne » → « Rejoindre ».</p>
@@ -88,7 +88,7 @@
     document.getElementById("get").href = dl;
     document.getElementById("get2").href = dl;
 
-    // code : seulement les caractères d'un code de Caringie (base64 d'URL, ou adresse en clair)
+    // code : seulement les caractères d'un code de Tir-Miedrollion (base64 d'URL, ou adresse en clair)
     var code = "";
     try { code = decodeURIComponent(location.hash.replace(/^#/, "")).trim(); } catch (e) { code = ""; }
     if (!code || code.length > 900 || !/^[A-Za-z0-9_\-.,:~@\[\]\/]+$/.test(code)) {
@@ -96,7 +96,7 @@
       document.getElementById("bad").hidden = false;
       return;
     }
-    var app = "caringie://join/" + encodeURIComponent(code);
+    var app = "tir-miedrollion://join/" + encodeURIComponent(code);
     var open = document.getElementById("open");
     open.href = app;
     document.getElementById("code").value = code;
@@ -109,7 +109,7 @@
     // ouvre le jeu tout de suite ; le bouton reste si le navigateur l'a bloqué
     setTimeout(function () { location.href = app; }, 150);
     setTimeout(function () {
-      document.getElementById("status").textContent = "Le jeu ne s'est pas ouvert ? Cliquez sur « Ouvrir dans Caringie ».";
+      document.getElementById("status").textContent = "Le jeu ne s'est pas ouvert ? Cliquez sur « Ouvrir dans Tir-Miedrollion : Rivalries ».";
     }, 2500);
   })();
 </script>
