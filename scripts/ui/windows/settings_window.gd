@@ -197,10 +197,10 @@ func _update_row(v: VBoxContainer) -> void:
 		return
 	var lbl := Widgets.label(u.status(), "MutedLabel")
 	v.add_child(lbl)
-	var cb := func(): if is_instance_valid(lbl): lbl.text = u.status()
+	var cb := func() -> void: if is_instance_valid(lbl): lbl.text = u.status()
 	u.changed.connect(cb)
-	lbl.tree_exiting.connect(func(): if u.changed.is_connected(cb): u.changed.disconnect(cb))
-	v.add_child(Widgets.btn("Vérifier maintenant", func(): u.check_latest(), "", "Cherche une nouvelle version sur GitHub"))
+	lbl.tree_exiting.connect(func() -> void: if u.changed.is_connected(cb): u.changed.disconnect(cb))
+	v.add_child(Widgets.btn("Vérifier maintenant", func() -> void: u.check_latest(), "", "Cherche une nouvelle version sur GitHub"))
 
 
 ## Left column of section names: one card shown at a time, as in a settings page.
