@@ -26,6 +26,8 @@ var _busy := false
 var _timer: Timer
 var _why_auto := ""   # reason for the last hand-started check (kept for the following ones)
 var beta := false     # setting « beta »: pre-releases (RC) offered too
+var failed := false   # last check got no answer (network, GitHub limit)
+var checked := false  # at least one check answered
 
 
 func _ready() -> void:
@@ -36,6 +38,17 @@ func _ready() -> void:
 	_timer.one_shot = true
 	_timer.timeout.connect(func(): check_latest(_why_auto))
 	add_child(_timer)
+
+
+## One line on the last check, for the title screen and settings.
+func status() -> String:
+	if state == "checking":
+		return "Recherche de mises à jour…"
+	if failed:
+		return "Vérification impossible (réseau ou limite GitHub). Nouvel essai automatique."
+	if not offer.is_empty():
+		return "Nouvelle version %s disponible." % offer.v
+	return "Le jeu est à jour." if checked else ""
 
 
 func repo() -> String:
@@ -78,10 +91,12 @@ func check_latest(why := "") -> void:
 	var r: Variant = await _get_json(LIST % repo())
 	_busy = false
 	state = ""
-	if not r is Array:
+	failed = not r is Array
+	if failed:
 		changed.emit()
 		_schedule(RETRY_S)
 		return
+	checked = true
 	var best := pick(r, Version.current(), _os_suffix(), _base(), beta_on())
 	if not best.is_empty() and (offer.is_empty() or Version.compare(str(best.v), str(offer.v)) >= 0):
 		best["why"] = why if why != "" else str(offer.get("why", ""))

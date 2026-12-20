@@ -168,6 +168,7 @@ func build(parent: Control, y := 0.0):
 	v.add_child(Widgets.btn("Réinitialiser la disposition des panneaux", main.windows.reset_layout, "", "Remet chaque panneau à sa place et à sa taille d'origine"))
 	v = card(root, "Mises à jour", "info")
 	v.add_child(Widgets.label("Version installée : %s" % Version.current(), "MutedLabel"))
+	_update_row(v)
 	_check(v, "beta", "Recevoir les versions bêta", "Le jeu propose aussi les versions de test (pré-versions, RC) dès leur sortie, avant la version finale. Elles peuvent contenir des erreurs. En ligne, on ne joue qu'avec la même version.\nDécoché : seulement les versions finales (une version de test installée reçoit quand même la suivante).")
 	v = card(root, "Raccourcis", "keys")
 	var kb := Widgets.btn("Changer les raccourcis…", main.keys_win.open, "", "Ouvre la fenêtre Raccourcis" + Keybinds.hint("p_keys"))
@@ -187,6 +188,19 @@ func build(parent: Control, y := 0.0):
 		return _heights.values().max() + foot.get_combined_minimum_size().y + float(UITheme.SP_3 + UITheme.SP_2)
 	panel = p
 	return p
+
+
+## Update status line and a button to check at once.
+func _update_row(v: VBoxContainer) -> void:
+	var u: Updater = main.updater
+	if not is_instance_valid(u) or not u.enabled():
+		return
+	var lbl := Widgets.label(u.status(), "MutedLabel")
+	v.add_child(lbl)
+	var cb := func(): if is_instance_valid(lbl): lbl.text = u.status()
+	u.changed.connect(cb)
+	lbl.tree_exiting.connect(func(): if u.changed.is_connected(cb): u.changed.disconnect(cb))
+	v.add_child(Widgets.btn("Vérifier maintenant", func(): u.check_latest(), "", "Cherche une nouvelle version sur GitHub"))
 
 
 ## Left column of section names: one card shown at a time, as in a settings page.

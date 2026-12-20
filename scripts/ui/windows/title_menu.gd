@@ -98,7 +98,7 @@ func _build_update(col: VBoxContainer) -> void:
 	lbl.custom_minimum_size = Vector2(380, 0)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(lbl)
-	var btn := Widgets.btn("Mettre à jour", func(): main.updater.install(), "", "Télécharge la nouvelle version, l'installe à la place de celle-ci et relance le jeu", "PrimaryButton")
+	var btn := Widgets.btn("Mettre à jour", func(): _up_click(), "", "Télécharge la nouvelle version, l'installe à la place de celle-ci et relance le jeu", "PrimaryButton")
 	btn.icon = Icons.tex("play", 22, Color.WHITE)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.custom_minimum_size = Vector2(380, 52)
@@ -114,12 +114,22 @@ func fill_update() -> void:
 		return
 	var o: Dictionary = main.updater.offer
 	var t: String = main.updater.message
+	var failed: bool = main.updater.failed and o.is_empty()
 	if t == "" and not o.is_empty():
 		t = "Nouvelle version %s disponible." % o.v
+	elif t == "" and failed:
+		t = main.updater.status()
 	_up.box.visible = t != ""
 	_up.lbl.text = t
-	_up.btn.visible = not o.is_empty() and main.updater.state in ["", "error"]
+	_up.btn.visible = (not o.is_empty() or failed) and main.updater.state in ["", "error"]
 	_up.btn.text = "Mettre à jour vers la %s" % o.v if main.updater.state == "" and not o.is_empty() else "Réessayer"
+
+
+func _up_click() -> void:
+	if main.updater.offer.is_empty():
+		main.updater.check_latest()
+	else:
+		main.updater.install()
 
 
 ## Latest save and save count, again after the saves window deleted some.
