@@ -44,7 +44,7 @@ Most work needs no stage: do not invent one.
 | `scripts/ui/components/`, `ui/map/`, `ui/theme/`, `ui/fx/` | `widgets.gd` (static label/btn/card…), `hud_panel.gd`, `panel_layout.gd` (side columns), `window_manager.gd` (panels, centre windows, interface.cfg), `notifications.gd` (popups, toasts, bell list), `rule_hints.gd` (rule-term tooltips, dotted rule links, rich text), `command_bar.gd` (bottom bar), `snackbar.gd` (short messages as closable notification cards), `players_table.gd`, `top_bar.gd`, `hero_bar.gd`, drawings `turn_bar.gd`, `prestige_chart.gd`, `influence_bar.gd`; `map_view.gd`; `ui_theme.gd` (`UITheme`), `look.gd`, `icons.gd`; `fx.gd`, `sfx.gd`, `turn_feedback.gd` (marches, bursts, voices, banners), `title_backdrop.gd` |
 | `scripts/dev/` | `dev_modes.gd` (flag table `MODES`, dispatch), `dev_shots.gd` (`--shot*`), `dev_ui_tests.gd` (windowed tests), `dev_game_tests.gd` (auto/tuto/life/update tests), `dev_net_tests.gd` (`--nettest-*`), `trailer.gd` (`--trailer*` presentation videos) |
 | `tools/` | Python generators, `bench.gd`, relay notes, trailer scripts, `refactor/` (split main.gd into components, check no string changed) (ignored by Godot, not exported) |
-| `docs/`, `.github/workflows/` | game aid, architecture, audits; CI (load + autotest), release, pages |
+| `docs/`, `.github/workflows/` | game aid, architecture, audits; CI (load + autotest), release, pages. Releases and the invite page go to the **public** repo `aalbertinib/Tir-Miedrollion-Releases` (var `RELEASES_REPO`, secret `RELEASES_TOKEN`); this code repo is meant to go private. Its README is `docs/releases-repo/README.md` |
 | `main.tscn`, `project.godot` | main scene, project settings |
 
 Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.

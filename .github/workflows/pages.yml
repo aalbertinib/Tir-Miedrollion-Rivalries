@@ -3,11 +3,12 @@ name: Pages
 # Invite page at the site root: https://<owner>.github.io/<repo>/#<code> (net.gd join_page).
 # Without RELEASES_REPO: deployed here (Settings → Pages → Source: GitHub Actions).
 # With RELEASES_REPO (code repo private, Pages needs a public repo on GitHub Free): pushed to
-# that repo's gh-pages branch with RELEASES_TOKEN (there: Pages → Deploy from a branch, gh-pages).
+# that repo's gh-pages branch with RELEASES_TOKEN (there: Pages → Deploy from a branch, gh-pages);
+# its README (docs/releases-repo/README.md) and LICENSE are kept in step on its default branch.
 on:
   push:
     branches: [develop]
-    paths: [docs/join/**, .github/workflows/pages.yml]
+    paths: [docs/join/**, docs/releases-repo/**, LICENSE, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -55,3 +56,21 @@ jobs:
           git add -A
           git commit -q -m "Invite page"
           git push -f "https://x-access-token:${TOKEN}@github.com/${DEST}.git" gh-pages
+
+      - name: Sync README and LICENSE to ${{ vars.RELEASES_REPO }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          DEST: ${{ vars.RELEASES_REPO }}
+        run: |
+          set -euo pipefail
+          sync() {
+            local src="$1" dst="$2" sha cur
+            sha=$(gh api "repos/$DEST/contents/$dst" --jq .sha 2>/dev/null || true)
+            cur=$(git hash-object "$src")
+            [ "$sha" = "$cur" ] && { echo "$dst up to date"; return; }
+            gh api -X PUT "repos/$DEST/contents/$dst" -f message="Update $dst" \
+              -f content="$(base64 -w0 "$src")" ${sha:+-f sha="$sha"} >/dev/null
+            echo "$dst updated"
+          }
+          sync docs/releases-repo/README.md README.md
+          sync LICENSE LICENSE

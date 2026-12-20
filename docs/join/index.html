@@ -81,7 +81,7 @@
 <script>
   window.addEventListener("hashchange", function () { location.reload(); });   // autre lien collé dans le même onglet
   (function () {
-    // dépôt : déduit de l'adresse de la page (<compte>.github.io/<dépôt>/join/)
+    // dépôt : déduit de l'adresse de la page (<compte>.github.io/<dépôt>/), le dépôt public des versions
     var owner = location.hostname.split(".")[0];
     var repo = location.pathname.split("/").filter(Boolean)[0] || "";
     var dl = "https://github.com/" + owner + "/" + repo + "/releases/latest";
