@@ -21,6 +21,7 @@ This file is a **router**. Conventions live in `.claude/rules/` and load with a 
 | Specs from the existing code, or are they still true | `/icm-extract` (`.ai_workspace/brownfield/`) |
 | What the rules are meant to be | `docs/Tir-Miedrollion, aide de jeu.html` (the game aid `data.gd` cites; `docs/tir-miedrollion-aide-de-jeu.html` is a shorter version, without Registre, Calculs, Table, Journal) |
 | How the code fits together, script by script | `docs/architecture.md` |
+| A diagram of the code (architecture, flow, PR walkthrough) | `archify` / `archify-pr` skills (`.claude/skills/`); Repowise stays the code index |
 | Unsure what to run next | `/icm-help` |
 | Context stale after a change | `/icm-verify` |
 | A correction that should become a rule | `/rule-capture` |
