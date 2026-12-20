@@ -616,6 +616,8 @@ func begin_turn() -> void:
 	for u: Dictionary in units:
 		if ctrl(u.fac) == pid:
 			u.moves = 0
+			if u.get("stuck", false) and not heroes_in(u.prov).filter(func(h: Variant) -> bool: return h.fac == pid).is_empty():
+				u.erase("stuck")
 	for h: Dictionary in heroes:
 		if h.fac == pid:
 			h.moves = 0
@@ -1058,6 +1060,8 @@ func move_reason(pid: String, ids: Array, dest: int) -> String:
 		var u := unit(id)
 		if u.is_empty() or ctrl(u.fac) != pid:
 			return "Cette compagnie n'est pas sous votre commandement."
+		if u.get("stuck", false):
+			return "%s est immobilisée : un héros doit la rejoindre." % GameData.UNITS[u.type].s
 		if unit_range(u) <= 0:
 			return "%s a déjà fait 2 déplacements ce tour." % GameData.UNITS[u.type].s
 	if dest >= 0 and not unit_reach(pid, ids).has(dest):
@@ -1164,18 +1168,26 @@ func battle_reason(pid: String, p: int, target: String) -> String:
 		return "Plus aucune Action d'Autorité."
 	if not battle_targets(pid, p).has(target):
 		return "Pas d'ennemi à combattre ici."
+	if _attackers(pid, p, []).is_empty():
+		return "Armée immobilisée : son héros doit la rejoindre."
 	return ""
 
 
 ## Attacks `target` in province p. Empty att_ids = all companies.
 ## hid: attacking hero who declares (-1 none, -2 the best one present).
+## Companies that fight for pid in p: the chosen ones, else all; immobilised ones never attack.
+func _attackers(pid: String, p: int, att_ids: Array) -> Array:
+	var free: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and not u.get("stuck", false))
+	var chosen: Array = free.filter(func(u: Variant) -> bool: return att_ids.has(u.id))
+	return chosen if not att_ids.is_empty() and not chosen.is_empty() else free
+
+
 func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> Dictionary:
 	if battle_reason(pid, p, target) != "":
 		return {}
 	_spend_act(pid)
-	var att: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and (att_ids.is_empty() or att_ids.has(u.id)))
-	if att.is_empty():
-		att = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid)
+	_drop_investments(target)
+	var att := _attackers(pid, p, att_ids)
 	var dfn: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == target)
 	var ha := hero_bonus(pid, p, hid)
 	var hd := hero_bonus(target, p)
@@ -1222,7 +1234,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 		_count(loser, "bl")
 		var lh: Dictionary = (ha if loser == pid else hd).h
 		if not lh.is_empty():
-			lines.append(_hurt_hero(lh, 1))
+			lines.append(_hurt_hero(lh, 1, left if loser == lh.fac else []))
 		if players.has(winner_c):
 			_gain_pr(winner_c, 2, "Batailles")
 			lines.append("%s gagne la bataille (+2 Prestige)." % fname(winner_c))
@@ -1241,9 +1253,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 ## Odds of a battle, without playing anything: same companies and bonuses as battle().
 ## {A, Df, n: {result read: rolls out of 10}, lose, draw, win, att_dis, def_dis}
 func battle_odds(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> Dictionary:
-	var att: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and (att_ids.is_empty() or att_ids.has(u.id)))
-	if att.is_empty():
-		att = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid)
+	var att := _attackers(pid, p, att_ids)
 	var dfn: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == target)
 	var ha := hero_bonus(pid, p, hid)
 	var hd := hero_bonus(target, p)
@@ -1295,6 +1305,21 @@ func duel_odds(hid: int, tid: int) -> Dictionary:
 			else:
 				out["lose1" if gap <= 6 else "lose2"] += 1
 	return out
+
+
+## An independent neutral house or the Curie is attacked: whoever invested Influence in it loses it.
+func _drop_investments(f: String) -> void:
+	if kind(f) != "neutral" and kind(f) != "curie":
+		return
+	for pid: String in players:
+		var n: int = players[pid].inf.get(f, 0)
+		if n <= 0:
+			continue
+		players[pid].inf[f] = 0
+		var t := "%s est attaquée : %s perd son Influence (%d/10)." % [fname(f), fname(pid), n]
+		log_msg(t, pid, capital_of(f), "influence")
+		if humans.get(pid, false):
+			popup("Influence perdue", t, "influence", capital_of(f), [pid])
 
 
 func _retreat(list: Array, c: String, from: int) -> String:
@@ -1774,10 +1799,11 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 	return {"txt": txt, "won": won}
 
 
-func _hurt_hero(h: Dictionary, n: int) -> String:
+func _hurt_hero(h: Dictionary, n: int, army: Array = []) -> String:
 	h.pv -= n
 	if h.pv > 0:
 		return ""
+	var lost := _strand_army(h, army)
 	var home := capital_of(h.fac)
 	if players.has(h.fac) and provinces[home].owner != h.fac:
 		var caps := owned_capitals(h.fac)
@@ -1785,7 +1811,25 @@ func _hurt_hero(h: Dictionary, n: int) -> String:
 			home = caps[0]
 	h.prov = home
 	h.pv = max_pv(h)  # at 0 HP: back to the capital; HP restored to max (prototype reading)
-	return "%s tombe à 0 PV et rentre à %s." % [h.name, provinces[home].name]
+	return "%s tombe à 0 PV et rentre à %s.%s" % [h.name, provinces[home].name, lost]
+
+
+## Hero at 0 HP: its army falls back to a nearby friendly province and stays there, immobile,
+## until a hero of the house joins it again. army: companies already retreated by a battle.
+func _strand_army(h: Dictionary, army: Array) -> String:
+	if not players.has(h.fac):
+		return ""
+	var list: Array = army.filter(func(u: Variant) -> bool: return units.has(u))
+	var text := ""
+	if army.is_empty():
+		list = units_in(h.prov).filter(func(u: Variant) -> bool: return ctrl(u.fac) == h.fac)
+		if list.is_empty():
+			return ""
+		text = _retreat(list, h.fac, h.prov)
+	for u: Variant in list:
+		if units.has(u):
+			u["stuck"] = true
+	return "" if text == "" else " " + text + " L'armée est immobilisée."
 
 
 ## Whether the Ether emanation still concerns pid (it is spent once per game per house).
