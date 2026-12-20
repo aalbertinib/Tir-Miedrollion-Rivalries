@@ -1,18 +1,63 @@
 name: Release builds
 
 # Publishing a GitHub release exports Windows, Linux and macOS builds and attaches them.
-# Run it by hand to get the same builds as workflow artifacts, without touching any release.
+# With the repository variable RELEASES_REPO (owner/name) and the secret RELEASES_TOKEN
+# (fine-grained, Contents read/write on that repo), the release is copied there (draft until
+# the 3 zips are in) and the game looks for updates there: the code repo can stay private.
+# Run it by hand with a tag to (re)publish that tag's builds; without one, builds only.
 on:
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build and publish (v1.2.3); empty = workflow artifacts only"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
+env:
+  TAG: ${{ github.event.release.tag_name || inputs.tag || format('dev-{0}', github.sha) }}
+  PUBLISH: ${{ github.event_name == 'release' || inputs.tag != '' }}
+  DEST: ${{ vars.RELEASES_REPO || github.repository }}
+
 jobs:
+  prepare:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'release' || inputs.tag != ''
+    env:
+      GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
+      SRC_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check token
+        if: vars.RELEASES_REPO != ''
+        env:
+          HAS: ${{ secrets.RELEASES_TOKEN != '' }}
+        run: '[ "$HAS" = "true" ] || { echo "::error::RELEASES_REPO is set but the secret RELEASES_TOKEN is missing"; exit 1; }'
+
+      # Same tag, title and notes as the code repo's release; draft until the zips are uploaded.
+      - name: Draft release in ${{ env.DEST }}
+        if: env.DEST != github.repository
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$DEST" >/dev/null 2>&1; then
+            echo "release $TAG already in $DEST"; exit 0
+          fi
+          title="$TAG"; notes=""; pre=""
+          if GH_TOKEN="$SRC_TOKEN" gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json name,body,isPrerelease > src.json 2>/dev/null; then
+            title=$(jq -r '.name // empty' src.json); title="${title:-$TAG}"
+            notes=$(jq -r '.body // ""' src.json)
+            [ "$(jq -r .isPrerelease src.json)" = "true" ] && pre="--prerelease"
+          fi
+          gh release create "$TAG" --repo "$DEST" --draft $pre --title "$title" --notes "$notes"
+
   export:
     name: Export ${{ matrix.preset }}
+    needs: prepare
+    if: always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -25,10 +70,10 @@ jobs:
             dir: linux
           - preset: macOS
             dir: macos
-    env:
-      TAG: ${{ github.event.release.tag_name || format('dev-{0}', github.sha) }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || '' }}
 
       - uses: ./.github/actions/setup-godot
         with:
@@ -42,13 +87,13 @@ jobs:
           set -euo pipefail
           v="${TAG#v}"
           if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            if [ "${{ github.event_name }}" = "release" ]; then
+            if [ "$PUBLISH" = "true" ]; then
               echo "::error::Release tag '$TAG' is not a version (expected v1.2.3 or 1.2.3)"; exit 1
             fi
             v="0.0.0-dev+${GITHUB_SHA::7}"
           fi
           sed -i "s|^config/version=.*|config/version=\"$v\"|" project.godot
-          sed -i "s|^update/repo=.*|update/repo=\"${GITHUB_REPOSITORY}\"|" project.godot
+          sed -i "s|^update/repo=.*|update/repo=\"${DEST}\"|" project.godot
           # Online relay (host:port), from the repository variable TIR_MIEDROLLION_RELAY (CARINGIE_RELAY still read); empty = no relay.
           relay="${TIR_MIEDROLLION_RELAY:-}"
           if [[ -n "$relay" && ! "$relay" =~ ^[A-Za-z0-9.:\[\]-]+$ ]]; then
@@ -112,14 +157,38 @@ jobs:
           echo "file=build/${name}.zip" >> "$GITHUB_OUTPUT"
 
       - name: Upload to release
-        if: github.event_name == 'release'
+        if: env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
+        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" --repo "$DEST" --clobber
+
+      # Also on the code repo's own release: builds before the move look for updates here.
+      - name: Upload to code repo release
+        if: env.PUBLISH == 'true' && env.DEST != github.repository && github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" --clobber
 
       - name: Upload artifact
-        if: github.event_name != 'release'
+        if: env.PUBLISH != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Tir-Miedrollion-${{ matrix.dir }}
           path: ${{ steps.pkg.outputs.file }}
+
+  # The updater only sees the release once all 3 zips are in.
+  finish:
+    name: Publish release
+    needs: export
+    if: (github.event_name == 'release' || inputs.tag != '') && vars.RELEASES_REPO != '' && vars.RELEASES_REPO != github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+    steps:
+      - run: |
+          set -euo pipefail
+          n=$(gh release view "$TAG" --repo "$DEST" --json assets --jq '[.assets[] | select(.name | endswith(".zip"))] | length')
+          [ "$n" -ge 3 ] || { echo "::error::only $n zips in $DEST $TAG, release left as draft"; exit 1; }
+          pre=$(gh release view "$TAG" --repo "$DEST" --json isPrerelease --jq .isPrerelease)
+          if [ "$pre" = "true" ]; then gh release edit "$TAG" --repo "$DEST" --draft=false
+          else gh release edit "$TAG" --repo "$DEST" --draft=false --latest; fi

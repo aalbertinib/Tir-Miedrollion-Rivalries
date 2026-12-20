@@ -1,11 +1,14 @@
 name: Pages
 
 # Invite page at the site root: https://<owner>.github.io/<repo>/#<code> (net.gd join_page).
-# Needs Settings → Pages → Source: GitHub Actions.
+# Without RELEASES_REPO: deployed here (Settings → Pages → Source: GitHub Actions).
+# With RELEASES_REPO (code repo private, Pages needs a public repo on GitHub Free): pushed to
+# that repo's gh-pages branch with RELEASES_TOKEN (there: Pages → Deploy from a branch, gh-pages);
+# its README (docs/releases-repo/README.md) and LICENSE are kept in step on its default branch.
 on:
   push:
     branches: [develop]
-    paths: [docs/join/**, .github/workflows/pages.yml]
+    paths: [docs/join/**, docs/releases-repo/**, LICENSE, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +22,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: vars.RELEASES_REPO == '' || vars.RELEASES_REPO == github.repository
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -31,3 +35,42 @@ jobs:
           path: docs/join
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  push-public:
+    if: vars.RELEASES_REPO != '' && vars.RELEASES_REPO != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Push docs/join to ${{ vars.RELEASES_REPO }} gh-pages
+        env:
+          TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          DEST: ${{ vars.RELEASES_REPO }}
+        run: |
+          set -euo pipefail
+          [ -n "$TOKEN" ] || { echo "::error::secret RELEASES_TOKEN missing"; exit 1; }
+          cd docs/join
+          touch .nojekyll
+          git init -q -b gh-pages
+          git config user.name "${GITHUB_ACTOR}"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Invite page"
+          git push -f "https://x-access-token:${TOKEN}@github.com/${DEST}.git" gh-pages
+
+      - name: Sync README and LICENSE to ${{ vars.RELEASES_REPO }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          DEST: ${{ vars.RELEASES_REPO }}
+        run: |
+          set -euo pipefail
+          sync() {
+            local src="$1" dst="$2" sha cur
+            sha=$(gh api "repos/$DEST/contents/$dst" --jq .sha 2>/dev/null || true)
+            cur=$(git hash-object "$src")
+            [ "$sha" = "$cur" ] && { echo "$dst up to date"; return; }
+            gh api -X PUT "repos/$DEST/contents/$dst" -f message="Update $dst" \
+              -f content="$(base64 -w0 "$src")" ${sha:+-f sha="$sha"} >/dev/null
+            echo "$dst updated"
+          }
+          sync docs/releases-repo/README.md README.md
+          sync LICENSE LICENSE
