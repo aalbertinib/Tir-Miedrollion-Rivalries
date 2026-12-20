@@ -157,11 +157,13 @@ func build(parent: Node) -> void:
 	code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	code.tooltip_text = "À coller dans la case « Lien de l'hôte » des autres joueurs, ou à cliquer (là où ce genre de lien est cliquable : le jeu s'ouvre et rejoint)"
 	lr.add_child(code)
-	var cp: Button
-	cp = Widgets.btn("  Copier le lien", func():
+	var cp_ref: Array = []   # lambdas capture locals by value: the button reaches its own callback through this
+	var cp := Widgets.btn("  Copier le lien", func():
+		var b: Button = cp_ref[0]
 		main.copy_text(main.net.link(), "Lien d'invitation copié : envoyez-le aux autres joueurs.")
-		cp.text = "  Lien copié ✓"   # the state, rather than reading the cut address
-		main.get_tree().create_timer(2.5).timeout.connect(func(): if is_instance_valid(cp): cp.text = "  Copier le lien"), "", "Copie le lien d'invitation : cliquable dans Discord et les autres messageries, il ouvre le jeu. L'adresse n'y est pas en clair ; sans son jeton, personne n'entre", "PrimaryButton")
+		b.text = "  Lien copié ✓"   # the state, rather than reading the cut address
+		main.get_tree().create_timer(2.5).timeout.connect(func(): if is_instance_valid(b): b.text = "  Copier le lien"), "", "Copie le lien d'invitation : cliquable dans Discord et les autres messageries, il ouvre le jeu. L'adresse n'y est pas en clair ; sans son jeton, personne n'entre", "PrimaryButton")
+	cp_ref.append(cp)
 	cp.icon = Icons.tex("copy", 18, UITheme.GOLD_INK)
 	lr.add_child(cp)
 	# rarely needed: other address, relay; folded so the salon and the start button fit
