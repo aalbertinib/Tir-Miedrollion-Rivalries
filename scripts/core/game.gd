@@ -58,28 +58,28 @@ func setup(human_heroes: Dictionary, seed_v: int = 0, dice_live := false) -> voi
 		rng.randomize()
 	_build_map()
 	order = GameData.PLAYERS.duplicate()
-	for f in GameData.FACTIONS:
+	for f: Variant in GameData.FACTIONS:
 		var k: String = GameData.FACTIONS[f].kind
 		if k == "neutral" or k == "curie":
 			allies[f] = ""
 			alive[f] = true
-	for pid in order:
+	for pid: Variant in order:
 		humans[pid] = human_heroes.has(pid)
 		var types: Array = human_heroes[pid] if human_heroes.has(pid) else _random_heroes()
 		var cap: int = capital_of(pid)
 		var P := {"r": 0, "pr": 0, "acts": 3, "activ": 1, "traded": false, "inf": {}, "rec": [],
 			"pending": [], "flags": {}, "cha_used": false, "ether_used": false}
-		for f in allies:
+		for f: Variant in allies:
 			P.inf[f] = 0
 		players[pid] = P
-		for t in GameData.PLAYER_START:
+		for t: Variant in GameData.PLAYER_START:
 			_spawn(t, pid, cap)
-		for t in types:
+		for t: Variant in types:
 			_spawn_hero("%s de %s" % [GameData.HERO_TYPES[t].n, fname(pid)], t, pid, cap)
-	for f in GameData.NEUTRAL_START:
+	for f: Variant in GameData.NEUTRAL_START:
 		var s: Dictionary = GameData.NEUTRAL_START[f]
 		var cap: int = capital_of(f)
-		for t in s.units:
+		for t: Variant in s.units:
 			_spawn(t, f, cap)
 		if s.hero.size() == 2:
 			_spawn_hero(s.hero[0], s.hero[1], f, cap)
@@ -143,14 +143,14 @@ func order_roll(pid: String) -> int:
 	faces.sort()
 	faces.reverse()
 	var parts := []
-	for f in faces:
-		var tied: Array = R.group.filter(func(p): return R.rolls[p] == f)
+	for f: Variant in faces:
+		var tied: Array = R.group.filter(func(p: Variant) -> bool: return R.rolls[p] == f)
 		if not parts.has(tied):
 			parts.append(tied)
 	dice_slots.remove_at(at)
 	for i in parts.size():
 		dice_slots.insert(at + i, parts[i])
-	for slot in dice_slots:
+	for slot: Variant in dice_slots:
 		if slot.size() > 1:   # next tie to re-roll
 			start_rolls.append({"group": slot.duplicate(), "rolls": {}, "dice": {}})
 			return v
@@ -163,7 +163,7 @@ func order_roll_all() -> void:
 	var guard := 0
 	while dice_wait and guard < 200:
 		guard += 1
-		for pid in order_dice_group():
+		for pid: Variant in order_dice_group():
 			order_roll(pid)
 
 
@@ -178,8 +178,8 @@ func setup_learning(human_heroes: Dictionary, pid: String, seed_v := 0) -> int:
 	order.push_front(pid)
 	cur = 0
 	var cap := capital_of(pid)
-	var near: Array = provinces[cap].adj.filter(func(p): return units_in(p).is_empty() and heroes_in(p).is_empty())
-	near.sort_custom(func(a, b): return int(provinces[a].owner != pid) * 10000 + a < int(provinces[b].owner != pid) * 10000 + b)
+	var near: Array = provinces[cap].adj.filter(func(p: Variant) -> Variant: return units_in(p).is_empty() and heroes_in(p).is_empty())
+	near.sort_custom(func(a: Variant, b: Variant) -> bool: return int(provinces[a].owner != pid) * 10000 + a < int(provinces[b].owner != pid) * 10000 + b)
 	var camp: int = near[0] if not near.is_empty() else -1
 	learn_camp = camp
 	if camp >= 0:
@@ -193,14 +193,14 @@ func setup_learning(human_heroes: Dictionary, pid: String, seed_v := 0) -> int:
 
 func _order_fixed() -> void:
 	order = []
-	for slot in dice_slots:
+	for slot: Variant in dice_slots:
 		order.append_array(slot)
 	dice_wait = false
 	dice_slots = []
 	var lines := []
 	for i in start_rolls.size():
 		var R: Dictionary = start_rolls[i]
-		lines.append(("Lancer : " if i == 0 else "Relance : ") + ", ".join(R.group.map(func(p): return _roll_text(R, p))))
+		lines.append(("Lancer : " if i == 0 else "Relance : ") + ", ".join(R.group.map(func(p: Variant) -> Variant: return _roll_text(R, p))))
 	log_msg("Ordre du tour : %s." % ", ".join(order.map(fname)), "", -1, "turn", "\n".join(lines))
 	begin_round()
 	begin_turn()
@@ -236,12 +236,12 @@ func _rank_by_dice(group: Array, lines: Array, depth: int) -> Array:
 	var rolls := {}
 	var dice := {}
 	var parts := []
-	for pid in group:
+	for pid: Variant in group:
 		dice[pid] = _two_dice()
 		rolls[pid] = _score(dice[pid])
 	var R := {"group": group.duplicate(), "rolls": rolls.duplicate(), "dice": dice}
 	start_rolls.append(R)
-	for pid in group:
+	for pid: Variant in group:
 		parts.append(_roll_text(R, pid))
 	lines.append(("Lancer : " if depth == 1 else "Relance : ") + ", ".join(parts))
 	var faces: Array = rolls.values()
@@ -249,11 +249,11 @@ func _rank_by_dice(group: Array, lines: Array, depth: int) -> Array:
 	faces.reverse()
 	var out := []
 	var seen := {}
-	for v in faces:
+	for v: Variant in faces:
 		if seen.has(v):
 			continue
 		seen[v] = true
-		var tied: Array = group.filter(func(pid): return rolls[pid] == v)
+		var tied: Array = group.filter(func(pid: String) -> bool: return rolls[pid] == v)
 		out.append_array(tied if tied.size() == 1 else _rank_by_dice(tied, lines, depth + 1))
 	return out
 
@@ -269,7 +269,7 @@ func _build_map() -> void:
 	for ri in GameData.REGIONS.size():
 		var R: Dictionary = GameData.REGIONS[ri]
 		var reg := {"id": R.id, "name": R.name, "fac": R.fac, "provs": [], "capital": -1}
-		for i in R.provs.size():
+		for i: Variant in R.provs.size():
 			var nm: String = R.provs[i]
 			var p := {"id": provinces.size(), "name": nm, "region": ri, "capital": i == 0,
 				"pos": MapData.PROV[nm].token, "owner": R.fac, "inc": 2 if (i == 0 or nm in GameData.RICH) else 1, "adj": []}
@@ -278,7 +278,7 @@ func _build_map() -> void:
 			by_name[nm] = p.id
 		reg.capital = reg.provs[0]
 		regions.append(reg)
-	for pair in MapData.ADJ:
+	for pair: Variant in MapData.ADJ:
 		_link(by_name[pair[0]], by_name[pair[1]])
 
 
@@ -327,21 +327,21 @@ func ctrl(f: String) -> String:
 
 
 func capital_of(f: String) -> int:
-	for r in regions:
+	for r: Variant in regions:
 		if r.fac == f:
 			return r.capital
 	return -1
 
 
 func unit(id: int) -> Dictionary:
-	for u in units:
+	for u: Variant in units:
 		if u.id == id:
 			return u
 	return {}
 
 
 func hero(id: int) -> Dictionary:
-	for h in heroes:
+	for h: Variant in heroes:
 		if h.id == id:
 			return h
 	return {}
@@ -377,32 +377,32 @@ func rename_hero(pid: String, hid: int, name: String) -> bool:
 
 
 func units_in(p: int) -> Array:
-	return units.filter(func(u): return u.prov == p)
+	return units.filter(func(u: Variant) -> bool: return u.prov == p)
 
 
 func heroes_in(p: int) -> Array:
-	return heroes.filter(func(h): return h.prov == p)
+	return heroes.filter(func(h: Variant) -> bool: return h.prov == p)
 
 
 func hostile_in(p: int, c: String) -> Array:
-	return units.filter(func(u): return u.prov == p and ctrl(u.fac) != c)
+	return units.filter(func(u: Variant) -> bool: return u.prov == p and ctrl(u.fac) != c)
 
 
 ## A hero activation is left to pid this turn (one left and a hero to spend it on).
 func hero_activation_left(pid: String) -> bool:
-	return players[pid].activ > 0 and heroes.any(func(h): return h.fac == pid)
+	return players[pid].activ > 0 and heroes.any(func(h: Variant) -> bool: return h.fac == pid)
 
 
 func own_units(c: String) -> Array:
-	return units.filter(func(u): return ctrl(u.fac) == c)
+	return units.filter(func(u: Variant) -> bool: return ctrl(u.fac) == c)
 
 
 func owned_capitals(pid: String) -> Array:
-	return provinces.filter(func(p): return p.capital and p.owner == pid).map(func(p): return p.id)
+	return provinces.filter(func(p: Variant) -> bool: return p.capital and p.owner == pid).map(func(p: Variant) -> Variant: return p.id)
 
 
 func owned_provinces(pid: String) -> Array:
-	return provinces.filter(func(p): return p.owner == pid).map(func(p): return p.id)
+	return provinces.filter(func(p: Variant) -> bool: return p.owner == pid).map(func(p: Variant) -> Variant: return p.id)
 
 
 func status(p: int, c: String) -> String:
@@ -427,7 +427,7 @@ func _gain_pr(pid: String, n: int, src: String) -> void:
 
 func income(pid: String) -> int:
 	var t := 0
-	for p in provinces:
+	for p: Variant in provinces:
 		if p.owner == pid and hostile_in(p.id, pid).is_empty():
 			t += p.inc
 	return t
@@ -435,7 +435,7 @@ func income(pid: String) -> int:
 
 func capitals_for_victory(pid: String) -> int:
 	var n := 0
-	for p in provinces:
+	for p: Variant in provinces:
 		if p.capital and (p.owner == pid or ((kind(p.owner) == "neutral" or kind(p.owner) == "curie") and allies.get(p.owner, "") == pid)):
 			n += 1
 	return n
@@ -443,7 +443,7 @@ func capitals_for_victory(pid: String) -> int:
 
 func allies_of(pid: String) -> int:
 	var n := 0
-	for f in allies:
+	for f: Variant in allies:
 		if allies[f] == pid:
 			n += 1
 	return n
@@ -459,7 +459,7 @@ func comb(h: Dictionary) -> int:
 
 func strength(list: Array, key: String) -> int:
 	var t := 0
-	for u in list:
+	for u: Variant in list:
 		t += GameData.UNITS[u.type][key]
 	return t
 
@@ -487,7 +487,7 @@ func involves_human(a: String, b: String = "") -> bool:
 
 ## Human houses among those given (recipients of a message).
 func humans_among(list: Array) -> Array:
-	return list.filter(func(f): return humans.get(f, false))
+	return list.filter(func(f: Variant) -> Variant: return humans.get(f, false))
 
 
 ## Is message p addressed to house pid?
@@ -517,8 +517,8 @@ const STATE_KEYS := ["turn", "order", "cur", "humans", "provinces", "regions", "
 ## Copy of the whole game state (plain types only: sendable over the network).
 func to_state() -> Dictionary:
 	var s := {}
-	for k in STATE_KEYS:
-		var v = get(k)
+	for k: Variant in STATE_KEYS:
+		var v: Variant = get(k)
 		s[k] = v.duplicate(true) if v is Array or v is Dictionary else v
 	return s
 
@@ -526,10 +526,10 @@ func to_state() -> Dictionary:
 ## Replaces the state with the one received from the host. The client plays no action
 ## on it: it uses it to display and to ask the *_reason() functions.
 func load_state(s: Dictionary) -> void:
-	for k in STATE_KEYS:
+	for k: Variant in STATE_KEYS:
 		if s.has(k):
 			set(k, s[k])
-	for p in provinces:   # token spots follow the current map, also in older saves
+	for p: Variant in provinces:   # token spots follow the current map, also in older saves
 		if MapData.PROV.has(p.name):
 			p.pos = MapData.PROV[p.name].token
 
@@ -537,13 +537,13 @@ func load_state(s: Dictionary) -> void:
 ## A saved state load_state can take: known keys of the right type, provinces of the current map.
 static func state_ok(s: Dictionary) -> bool:
 	var ref := Game.new()
-	for k in STATE_KEYS:
+	for k: Variant in STATE_KEYS:
 		if s.has(k) and typeof(s[k]) != typeof(ref.get(k)):
 			return false
-	var provs = s.get("provinces", [])
+	var provs: Variant = s.get("provinces", [])
 	if provs.size() != MapData.PROV.size():
 		return false
-	return provs.all(func(p): return p is Dictionary and MapData.PROV.has(p.get("name", "")))
+	return provs.all(func(p: Variant) -> Variant: return p is Dictionary and MapData.PROV.has(p.get("name", "")))
 
 
 ## Graph distances from `from`, ignoring troops.
@@ -552,7 +552,7 @@ func dist_map(from: int) -> Dictionary:
 	var q := [from]
 	while not q.is_empty():
 		var p: int = q.pop_front()
-		for n in provinces[p].adj:
+		for n: Variant in provinces[p].adj:
 			if not d.has(n):
 				d[n] = d[p] + 1
 				q.push_back(n)
@@ -564,13 +564,13 @@ func dist_map(from: int) -> Dictionary:
 func begin_round() -> void:
 	_note_prestige(turn - 1)
 	log_msg("— Tour %d —" % turn, "", -1, "turn")
-	quests = quests.filter(func(q): return not q.closed and turn < q.ann + 4)
+	quests = quests.filter(func(q: Variant) -> bool: return not q.closed and turn < q.ann + 4)
 	if turn % 3 == 0:
 		_new_quest()
 	if GameData.EVENTS.has(turn) and not fired.has(turn):
 		fire_event(turn)
-	for f in alive:
-		if alive[f] and kind(f) == "neutral" and units.filter(func(u): return u.fac == f).is_empty():
+	for f: Variant in alive:
+		if alive[f] and kind(f) == "neutral" and units.filter(func(u: Variant) -> bool: return u.fac == f).is_empty():
 			var cap := capital_of(f)
 			if provinces[cap].owner == f and hostile_in(cap, ctrl(f)).is_empty():
 				_spawn("dhuir", f, cap)
@@ -600,10 +600,10 @@ func begin_turn() -> void:
 	move_order = {}
 	active_hero = -1
 	hap = 0
-	for u in units:
+	for u: Variant in units:
 		if ctrl(u.fac) == pid:
 			u.moves = 0
-	for h in heroes:
+	for h: Variant in heroes:
 		if h.fac == pid:
 			h.moves = 0
 			h["did"] = []
@@ -611,7 +611,7 @@ func begin_turn() -> void:
 	P.r += inc
 	_deploy(pid)
 	var n := 0
-	for u in units:
+	for u: Variant in units:
 		if n < 3 and u.dis and u.fac != pid and ctrl(u.fac) == pid:
 			u.dis = false
 			n += 1
@@ -642,9 +642,9 @@ func end_turn() -> void:
 ## Also records each STATS statistic in hist (Statistics window); a
 ## game from before hist fills its first turns with the current value.
 func _note_prestige(at: int) -> void:
-	for pid in order:
+	for pid: Variant in order:
 		pr_hist[pid] = _put(pr_hist.get(pid, []), at, players[pid].pr, 0)
-		for k in STATS:
+		for k: Variant in STATS:
 			var by: Dictionary = hist.get(k, {})
 			var v := stat_now(pid, k)
 			by[pid] = _put(by.get(pid, []), at, v, v)
@@ -676,7 +676,7 @@ func stat_now(pid: String, k: String) -> int:
 		"allies": return allies_of(pid)
 		"inf":
 			var t := 0
-			for f in players[pid].inf:
+			for f: Variant in players[pid].inf:
 				t += int(players[pid].inf[f])
 			return t
 	return 0
@@ -703,7 +703,7 @@ func _win(pid: String, why: String) -> void:
 func _final_scoring() -> void:
 	turn = GameData.MAX_TURN
 	var ranked := order.duplicate()
-	ranked.sort_custom(func(a, b):
+	ranked.sort_custom(func(a: Variant, b: Variant) -> bool:
 		var pa: int = players[a].pr
 		var pb: int = players[b].pr
 		if pa != pb:
@@ -723,7 +723,7 @@ func _final_scoring() -> void:
 			return players[a].r > players[b].r
 		return order.find(a) < order.find(b))
 	var lines := []
-	for pid in ranked:
+	for pid: Variant in ranked:
 		lines.append("%s : %d Prestige" % [fname(pid), players[pid].pr])
 	_win(ranked[0], "Fin du tour 20. %s monte sur le trône d'Almyr.\n\n%s" % [fname(ranked[0]), "\n".join(lines)])
 
@@ -744,12 +744,12 @@ func _spend_act(pid: String) -> void:
 func _deploy(pid: String) -> void:
 	var P: Dictionary = players[pid]
 	var keep := []
-	for pd in P.pending:
+	for pd: Variant in P.pending:
 		var dest := -1
 		if provinces[pd.cap].owner == pid and hostile_in(pd.cap, pid).is_empty():
 			dest = pd.cap
 		else:
-			for c in owned_capitals(pid):
+			for c: Variant in owned_capitals(pid):
 				if hostile_in(c, pid).is_empty():
 					dest = c
 					break
@@ -764,7 +764,7 @@ func _deploy(pid: String) -> void:
 # --- Events and quests -------------------------------------------------------
 
 func _quest_pool() -> Array:
-	return provinces.filter(func(p): return not p.capital).map(func(p): return p.id)
+	return provinces.filter(func(p: Variant) -> bool: return not p.capital).map(func(p: Variant) -> Variant: return p.id)
 
 
 func _new_quest() -> void:
@@ -773,9 +773,9 @@ func _new_quest() -> void:
 	if q.kind == "prov":
 		# a named quest (GameData.QUESTS) in a province with no open quest; else a plain one
 		var named := []
-		for pr in provinces:
-			if GameData.QUESTS.has(pr.name) and not quests.any(func(o): return o.kind == "prov" and not o.closed and o.prov == pr.id):
-				for nq in GameData.QUESTS[pr.name]:
+		for pr: Variant in provinces:
+			if GameData.QUESTS.has(pr.name) and not quests.any(func(o: Variant) -> bool: return o.kind == "prov" and not o.closed and o.prov == pr.id):
+				for nq: Variant in GameData.QUESTS[pr.name]:
 					named.append([pr.id, nq])
 		if not named.is_empty():
 			var pick: Array = named[rng.randi_range(0, named.size() - 1)]
@@ -821,7 +821,7 @@ func _event_routiers() -> void:
 	for i in seats.size():
 		var target: String = seats[(i + 1) % seats.size()]
 		var reg: Dictionary = regions[provinces[capital_of(target)].region]
-		var free: Array = reg.provs.filter(func(prov): return not provinces[prov].capital and units_in(prov).is_empty())
+		var free: Array = reg.provs.filter(func(prov: Variant) -> bool: return not provinces[prov].capital and units_in(prov).is_empty())
 		if free.is_empty():
 			continue
 		var p: int = free[rng.randi_range(0, free.size() - 1)]
@@ -848,8 +848,8 @@ func type_limit(pid: String, t: String) -> int:
 
 
 func count_type(pid: String, t: String) -> int:
-	var n := units.filter(func(u): return u.fac == pid and u.type == t).size()
-	return n + players[pid].pending.filter(func(pd): return pd.type == t).size()
+	var n := units.filter(func(u: Variant) -> bool: return u.fac == pid and u.type == t).size()
+	return n + players[pid].pending.filter(func(pd: Variant) -> bool: return pd.type == t).size()
 
 
 func recruit_reason(pid: String, p: int, t: String) -> String:
@@ -892,7 +892,7 @@ func recruit(pid: String, p: int, t: String) -> bool:
 # --- Movement ----------------------------------------------------------------
 
 func blocks(p: int, c: String) -> bool:
-	for u in units:
+	for u: Variant in units:
 		if u.prov == p and ctrl(u.fac) != c:
 			if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3:
 				continue  # Curie tier 3: its troops can be crossed
@@ -909,7 +909,7 @@ func march_tree(start: int, rng_: int, c: String, ignore_units: bool) -> Diction
 		var p: int = q.pop_front()
 		if p != start and not ignore_units and blocks(p, c):
 			continue  # entering enemy territory stops the movement
-		for n in provinces[p].adj:
+		for n: Variant in provinces[p].adj:
 			if not dist.has(n) and dist[p] + 1 <= rng_:
 				dist[n] = dist[p] + 1
 				from[n] = p
@@ -919,7 +919,7 @@ func march_tree(start: int, rng_: int, c: String, ignore_units: bool) -> Diction
 
 func reach_from(start: int, rng_: int, c: String, ignore_units: bool) -> Dictionary:
 	var out := {}
-	for n in march_tree(start, rng_, c, ignore_units).from:
+	for n: Variant in march_tree(start, rng_, c, ignore_units).from:
 		out[n] = true
 	return out
 
@@ -941,11 +941,11 @@ func march_why(start: int, rng_: int, c: String, dest: int) -> Dictionary:
 	var bl := []
 	var names := []
 	var who := []
-	for p in free:
+	for p: Variant in free:
 		if p != start and p != dest and blocks(p, c) and free[p] + back.get(p, 99) <= rng_:
 			bl.append(p)
 			names.append(provinces[p].name)
-			for u in units_in(p):
+			for u: Variant in units_in(p):
 				if ctrl(u.fac) != c and not who.has(fname(u.fac)):
 					who.append(fname(u.fac))
 	return {"text": "passage barré par %s à %s" % [", ".join(who), " et ".join(names)], "blockers": bl}
@@ -954,7 +954,7 @@ func march_why(start: int, rng_: int, c: String, dest: int) -> Dictionary:
 ## march_why for the companies ids of pid: the first refusal, blockers of all of them.
 func move_why(pid: String, ids: Array, dest: int) -> Dictionary:
 	var out := {}
-	for id in ids:
+	for id: Variant in ids:
 		var u := unit(id)
 		if u.is_empty():
 			continue
@@ -965,7 +965,7 @@ func move_why(pid: String, ids: Array, dest: int) -> Dictionary:
 			out = w
 			if ids.size() > 1:
 				out.text = "%s à %s : %s" % [GameData.UNITS[u.type].s, provinces[u.prov].name, w.text]
-		for b in w.blockers:
+		for b: Variant in w.blockers:
 			if not out.blockers.has(b):
 				out.blockers.append(b)
 	return out
@@ -980,14 +980,14 @@ func unit_range(u: Dictionary) -> int:
 
 
 func unit_reach(c: String, ids: Array) -> Dictionary:
-	var res = null
-	for id in ids:
+	var res: Variant = null
+	for id: Variant in ids:
 		var u := unit(id)
 		var r := reach_from(u.prov, unit_range(u), c, false)
 		if res == null:
 			res = r
 		else:
-			for k in res.keys():
+			for k: Variant in res.keys():
 				if not r.has(k):
 					res.erase(k)
 	return res if res != null else {}
@@ -1022,7 +1022,7 @@ func start_move(pid: String) -> bool:
 func move_needs_new_order(ids: Array) -> bool:
 	if move_order.is_empty():
 		return true
-	return ids.any(func(id): return move_order.ids.has(id))
+	return ids.any(func(id: Variant) -> Variant: return move_order.ids.has(id))
 
 
 func move_reason(pid: String, ids: Array, dest: int) -> String:
@@ -1031,7 +1031,7 @@ func move_reason(pid: String, ids: Array, dest: int) -> String:
 	if ids.is_empty():
 		return "Aucune compagnie choisie."
 	var seen := {}
-	for id in ids:
+	for id: Variant in ids:
 		if seen.has(id):
 			return "Compagnie choisie deux fois."
 		seen[id] = true
@@ -1041,7 +1041,7 @@ func move_reason(pid: String, ids: Array, dest: int) -> String:
 	var room: int = 3 if new_order else 3 - move_order.ids.size()
 	if ids.size() > room:
 		return "Une action déplace 3 compagnies au plus."
-	for id in ids:
+	for id: Variant in ids:
 		var u := unit(id)
 		if u.is_empty() or ctrl(u.fac) != pid:
 			return "Cette compagnie n'est pas sous votre commandement."
@@ -1061,7 +1061,7 @@ func move_units(pid: String, ids: Array, dest: int) -> bool:
 	if not start_move(pid):
 		return false
 	var froms: Array = []
-	for id in ids:
+	for id: Variant in ids:
 		var u := unit(id)
 		if not froms.has(provinces[u.prov].name):
 			froms.append(provinces[u.prov].name)
@@ -1082,7 +1082,7 @@ func check_capture(p: int, c: String) -> void:
 	var pr: Dictionary = provinces[p]
 	if not players.has(c) or not pr.capital or pr.owner == c or ctrl(pr.owner) == c:
 		return
-	if units_in(p).filter(func(u): return ctrl(u.fac) == c).is_empty() or not hostile_in(p, c).is_empty():
+	if units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == c).is_empty() or not hostile_in(p, c).is_empty():
 		return
 	_conquer(pr.region, c)
 
@@ -1091,7 +1091,7 @@ func _conquer(ri: int, pid: String) -> void:
 	var reg: Dictionary = regions[ri]
 	var cap: int = reg.capital
 	var prev: String = provinces[cap].owner
-	for p in reg.provs:
+	for p: Variant in reg.provs:
 		provinces[p].owner = pid
 	var P: Dictionary = players[pid]
 	var key := "cap%d" % cap
@@ -1111,8 +1111,8 @@ func _conquer(ri: int, pid: String) -> void:
 		allies[prev] = ""
 		alive[prev] = false
 		fallen[prev] = pid
-		units = units.filter(func(u): return u.fac != prev)
-		heroes = heroes.filter(func(h): return h.fac != prev)
+		units = units.filter(func(u: Variant) -> bool: return u.fac != prev)
+		heroes = heroes.filter(func(h: Variant) -> bool: return h.fac != prev)
 	if involves_human(pid, prev):
 		popup("Conquête", t, "conquest", cap, humans_among([pid, prev]))
 
@@ -1120,10 +1120,10 @@ func _conquer(ri: int, pid: String) -> void:
 # --- Battles -----------------------------------------------------------------
 
 func battle_targets(c: String, p: int) -> Array:
-	if units_in(p).filter(func(u): return ctrl(u.fac) == c).is_empty():
+	if units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == c).is_empty():
 		return []
 	var out := []
-	for u in hostile_in(p, c):
+	for u: Variant in hostile_in(p, c):
 		var k := ctrl(u.fac)
 		if not out.has(k):
 			out.append(k)
@@ -1135,7 +1135,7 @@ func battle_targets(c: String, p: int) -> Array:
 func hero_bonus(c: String, p: int, hid := -2) -> Dictionary:
 	var best := {}
 	var bonus := 0
-	for h in heroes_in(p):
+	for h: Variant in heroes_in(p):
 		if h.fac == c and (hid == -2 or h.id == hid):
 			var b := 3 if h.type == "str" else 2
 			if b > bonus:
@@ -1160,10 +1160,10 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 	if battle_reason(pid, p, target) != "":
 		return {}
 	_spend_act(pid)
-	var att: Array = units_in(p).filter(func(u): return ctrl(u.fac) == pid and (att_ids.is_empty() or att_ids.has(u.id)))
+	var att: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and (att_ids.is_empty() or att_ids.has(u.id)))
 	if att.is_empty():
-		att = units_in(p).filter(func(u): return ctrl(u.fac) == pid)
-	var dfn: Array = units_in(p).filter(func(u): return ctrl(u.fac) == target)
+		att = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid)
+	var dfn: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == target)
 	var ha := hero_bonus(pid, p, hid)
 	var hd := hero_bonus(target, p)
 	var A: int = strength(att, "a") + ha.b
@@ -1172,7 +1172,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 	var total := roll + A - Df
 	var eff := clampi(total, 2, 10)  # outside the table: counts as 2 or 10 (game aid, « Choix de cette version »)
 	var pre_dis := {}
-	for u in att + dfn:
+	for u: Variant in att + dfn:
 		if u.dis:
 			pre_dis[u.id] = true
 		u.dis = true
@@ -1188,21 +1188,21 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 		loser = target; winner_c = pid; losers = dfn
 	if loser != "":
 		var dead := 0
-		for u in losers:
+		for u: Variant in losers:
 			if pre_dis.has(u.id):
 				units.erase(u)
 				dead += 1
 		if dead:
 			lines.append("%s : %s." % [fname(loser), nb(dead, "compagnie déjà désorganisée détruite")])
-		var left: Array = losers.filter(func(u): return units.has(u))
+		var left: Array = losers.filter(func(u: Variant) -> Variant: return units.has(u))
 		if (eff == 2 or eff == 10) and not left.is_empty():
-			left.sort_custom(func(a, b): return GameData.UNITS[a.type].c > GameData.UNITS[b.type].c)
+			left.sort_custom(func(a: Variant, b: Variant) -> bool: return GameData.UNITS[a.type].c > GameData.UNITS[b.type].c)
 			units.erase(left[0])
 			lines.append("%s perd sa compagnie %s." % [fname(loser), GameData.UNITS[left[0].type].s])
 			left.remove_at(0)
 		if not left.is_empty():
 			lines.append(_retreat(left, loser, p))
-		var gone: int = losers.filter(func(u): return not units.has(u)).size()   # also without a possible retreat
+		var gone: int = losers.filter(func(u: Variant) -> bool: return not units.has(u)).size()   # also without a possible retreat
 		_count(loser, "lost", gone)
 		_count(winner_c, "kill", gone)
 		_count(winner_c, "bw")
@@ -1228,22 +1228,22 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 ## Odds of a battle, without playing anything: same companies and bonuses as battle().
 ## {A, Df, n: {result read: rolls out of 10}, lose, draw, win, att_dis, def_dis}
 func battle_odds(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> Dictionary:
-	var att: Array = units_in(p).filter(func(u): return ctrl(u.fac) == pid and (att_ids.is_empty() or att_ids.has(u.id)))
+	var att: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and (att_ids.is_empty() or att_ids.has(u.id)))
 	if att.is_empty():
-		att = units_in(p).filter(func(u): return ctrl(u.fac) == pid)
-	var dfn: Array = units_in(p).filter(func(u): return ctrl(u.fac) == target)
+		att = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid)
+	var dfn: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == target)
 	var ha := hero_bonus(pid, p, hid)
 	var hd := hero_bonus(target, p)
 	var A: int = strength(att, "a") + ha.b
 	var Df: int = strength(dfn, "d") + hd.b
 	var n := {}
 	var out := {"A": A, "Df": Df, "n": n, "lose": 0, "draw": 0, "win": 0,
-		"att": att.map(func(u): return [u.type, GameData.UNITS[u.type].a]),   # calculation detail (display)
-		"def": dfn.map(func(u): return [u.type, GameData.UNITS[u.type].d]),
+		"att": att.map(func(u: Variant) -> Variant: return [u.type, GameData.UNITS[u.type].a]),   # calculation detail (display)
+		"def": dfn.map(func(u: Variant) -> Variant: return [u.type, GameData.UNITS[u.type].d]),
 		"att_hero": [ha.h.get("name", ""), ha.h.get("type", ""), ha.b], "def_hero": [hd.h.get("name", ""), hd.h.get("type", ""), hd.b],
 		"rolls": {},
-		"att_dis": att.filter(func(u): return u.dis).size(),
-		"def_dis": dfn.filter(func(u): return u.dis).size()}
+		"att_dis": att.filter(func(u: Variant) -> Variant: return u.dis).size(),
+		"def_dis": dfn.filter(func(u: Variant) -> Variant: return u.dis).size()}
 	for r in range(1, 11):
 		var roll := _learn_roll(p, target, r, A, Df)
 		var eff := clampi(roll + A - Df, 2, 10)
@@ -1287,7 +1287,7 @@ func duel_odds(hid: int, tid: int) -> Dictionary:
 func _retreat(list: Array, c: String, from: int) -> String:
 	var best := -1
 	var best_score := -1
-	for n in provinces[from].adj:
+	for n: Variant in provinces[from].adj:
 		if not hostile_in(n, c).is_empty():
 			continue
 		var s := 1
@@ -1299,10 +1299,10 @@ func _retreat(list: Array, c: String, from: int) -> String:
 			best_score = s
 			best = n
 	if best < 0:
-		for u in list:
+		for u: Variant in list:
 			units.erase(u)
 		return "Aucun repli possible : %s perd %s." % [fname(c), nb(list.size(), "compagnie")]
-	for u in list:
+	for u: Variant in list:
 		u.prov = best
 		u.abroad = false
 	return "%s se replie vers %s." % [fname(c), provinces[best].name]
@@ -1314,12 +1314,12 @@ func _retreat(list: Array, c: String, from: int) -> String:
 func resupply_targets(pid: String, p: int, ids: Array = []) -> Array:
 	if not _prov_ok(p) or not hostile_in(p, pid).is_empty():
 		return []
-	var dis: Array = units_in(p).filter(func(u): return ctrl(u.fac) == pid and u.dis and (ids.is_empty() or ids.has(u.id)))
+	var dis: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and u.dis and (ids.is_empty() or ids.has(u.id)))
 	var pr: Dictionary = provinces[p]
 	if pr.owner == pid and pr.capital:
 		return dis  # in a city: the whole capital
 	if pr.owner != pid:
-		dis = dis.filter(func(u): return not u.abroad)  # outside your provinces: once
+		dis = dis.filter(func(u: Variant) -> bool: return not u.abroad)  # outside your provinces: once
 	return dis.slice(0, 3)
 
 
@@ -1342,7 +1342,7 @@ func resupply(pid: String, p: int, ids: Array = []) -> bool:
 	var t := resupply_targets(pid, p, ids)
 	_spend_act(pid)
 	players[pid].r -= 2 * t.size()
-	for u in t:
+	for u: Variant in t:
 		u.dis = false
 		if provinces[p].owner != pid:
 			u.abroad = true
@@ -1356,7 +1356,7 @@ func infl_cost(pid: String, f: String) -> int:
 	var n: int = players[pid].inf[f]
 	var c := 2 if n < 5 else 3
 	var cap := capital_of(f)
-	for h in heroes:
+	for h: Variant in heroes:
 		if h.fac == pid and h.type == "dip" and h.prov == cap:
 			return c - 1
 	return c
@@ -1437,7 +1437,7 @@ func _note(pid: String, t: String) -> void:
 
 
 func _free_capital(pid: String) -> int:
-	for c in owned_capitals(pid):
+	for c: Variant in owned_capitals(pid):
 		if hostile_in(c, pid).is_empty():
 			return c
 	return -1
@@ -1445,12 +1445,12 @@ func _free_capital(pid: String) -> int:
 
 func _integrate(pid: String, f: String) -> void:
 	var reg: Dictionary = regions[provinces[capital_of(f)].region]
-	for p in reg.provs:
+	for p: Variant in reg.provs:
 		provinces[p].owner = pid
-	for u in units:
+	for u: Variant in units:
 		if u.fac == f:
 			u.fac = pid
-	heroes = heroes.filter(func(h): return h.fac != f)
+	heroes = heroes.filter(func(h: Variant) -> bool: return h.fac != f)
 	allies[f] = ""
 	alive[f] = false
 	fallen[f] = pid
@@ -1622,7 +1622,7 @@ func hero_move(pid: String, hid: int, dest: int) -> bool:
 
 
 func quest_here(h: Dictionary) -> Dictionary:
-	for q in quests:
+	for q: Variant in quests:
 		if q.kind == "prov" and not q.closed and q.prov == h.prov and quest_fits(q, h) and not q.done.has(h.fac):
 			return q
 	return {}
@@ -1675,7 +1675,7 @@ func _hero_bonus_gain(h: Dictionary, bonus: String) -> String:
 
 ## Heroes of another side in the same province (not an ally's).
 func duel_targets(h: Dictionary) -> Array:
-	return heroes_in(h.prov).filter(func(o): return ctrl(o.fac) != ctrl(h.fac))
+	return heroes_in(h.prov).filter(func(o: Variant) -> bool: return ctrl(o.fac) != ctrl(h.fac))
 
 
 func duel_reason(pid: String, hid: int, tid: int, free: bool) -> String:
@@ -1736,7 +1736,7 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 		if loss == 2 and heroes.has(l) and not knocked_out:
 			# Forced retreat: to a province without enemy, its own by preference.
 			var dest := -1
-			for n in provinces[l.prov].adj:
+			for n: Variant in provinces[l.prov].adj:
 				if not hostile_in(n, ctrl(l.fac)).is_empty():
 					continue
 				if dest < 0 or provinces[n].owner == l.fac:
@@ -1747,13 +1747,13 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 				l.prov = dest
 				lines.append("%s doit reculer vers %s." % [l.name, provinces[dest].name])
 	if victor != "" and loser_comb >= GameData.DUEL_QUEST_MIN_COMB:   # duel quest: to the first winner, challenger or not
-		for q in quests:
+		for q: Variant in quests:
 			if q.kind == "duel" and not q.closed:
 				q.closed = true
 				_gain_pr(victor, 2, "Quêtes")
 				lines.append("Quête %sremportée : +2 Prestige pour %s." % ["« %s » " % q.title if q.get("title", "") != "" else "de duel ", fname(victor)])
 				break
-	var txt := "\n".join(lines.filter(func(s): return s != ""))
+	var txt := "\n".join(lines.filter(func(s: Variant) -> bool: return s != ""))
 	# journal line: who and the outcome; the dice and the gap stay in its detail
 	log_msg("Duel à %s : %s contre %s. %s" % [provinces[where].name, h.name, o.name, lines[1].get_slice(" : ", 1)], pid, where, "duel", txt)
 	if involves_human(pid, o.fac):

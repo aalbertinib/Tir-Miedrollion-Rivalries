@@ -9,8 +9,8 @@ extends Control
 signal finished(completed: bool)
 signal step_changed(i: int)
 
-var fx                       # Node (scripts/ui/fx/fx.gd)
-var sfx                      # Node (scripts/ui/fx/sfx.gd)
+var fx: Fx                       # Node (scripts/ui/fx/fx.gd)
+var sfx: Sfx                      # Node (scripts/ui/fx/sfx.gd)
 var steps: Array = []        # [{t, b, target: Callable -> Rect2, wait: Callable -> bool, todo, prov}]
 var busy: Callable           # -> bool: a window over the game
 var safe: Callable           # -> Rect2: free map area (the card stays off side panels and bars when it fits)
@@ -52,7 +52,7 @@ func _ready() -> void:
 	x.theme_type_variation = "FlatButton"
 	x.tooltip_text = "Quitter le tutoriel (vous pourrez le relancer depuis Paramètres, section Aide)"
 	x.focus_mode = Control.FOCUS_NONE
-	x.pressed.connect(func(): stop(false))
+	x.pressed.connect(func() -> void: stop(false))
 	top.add_child(x)
 	_title = Label.new()
 	_title.theme_type_variation = "TitleLabel"
@@ -74,7 +74,7 @@ func _ready() -> void:
 	_prev.text = "Précédent"
 	_prev.icon = Icons.tex("prev", 16)
 	_prev.focus_mode = Control.FOCUS_NONE
-	_prev.pressed.connect(func(): go(idx - 1))
+	_prev.pressed.connect(func() -> void: go(idx - 1))
 	row.add_child(_prev)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -82,11 +82,11 @@ func _ready() -> void:
 	_next = Button.new()
 	_next.theme_type_variation = "PrimaryButton"
 	_next.focus_mode = Control.FOCUS_NONE
-	_next.pressed.connect(func(): go(idx + 1))
+	_next.pressed.connect(func() -> void: go(idx + 1))
 	row.add_child(_next)
 	# wrapping texts: width known from the first computation, then the card follows its content
 	var text_w := CARD_W - 36.0   # left + right margins of restyle()
-	for l in [_title, _body, _todo]:
+	for l: Variant in [_title, _body, _todo]:
 		l.custom_minimum_size.x = text_w
 	UITheme.keep_fitted(_card, _place_card)
 
@@ -175,7 +175,7 @@ func _target() -> Rect2:
 	var s: Dictionary = steps[idx]
 	if not s.has("target"):
 		return Rect2()
-	var r = s.target.call()
+	var r: Variant = s.target.call()
 	return r if r is Rect2 else Rect2()
 
 

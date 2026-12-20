@@ -11,22 +11,22 @@ static var _lore: Array = []
 ## Lore passages (quest texts, mood lines, quoted event text), longest first.
 static func _lore_list() -> Array:
 	if _lore.is_empty():
-		for prov in GameData.QUESTS:
-			for q in GameData.QUESTS[prov]:
+		for prov: Variant in GameData.QUESTS:
+			for q: Variant in GameData.QUESTS[prov]:
 				_lore.append(q[1])
-		for k in Flavour.PHRASES:
+		for k: Variant in Flavour.PHRASES:
 			_lore.append_array(Flavour.PHRASES[k])
 		var re := RegEx.create_from_string("«[^»]*»")
-		for t in GameData.EVENTS:
+		for t: Variant in GameData.EVENTS:
 			for m in re.search_all(GameData.EVENTS[t][1]):
 				_lore.append(m.get_string())
-		_lore.sort_custom(func(a, b): return a.length() > b.length())
+		_lore.sort_custom(func(a: Variant, b: Variant) -> bool: return a.length() > b.length())
 	return _lore
 
 
 ## BBCode text with its lore passages in italics.
 static func lore(t: String) -> String:
-	for p in _lore_list():
+	for p: Variant in _lore_list():
 		if t.contains(p) and not t.contains("[i]" + p):
 			t = t.replace(p, "[i]%s[/i]" % p)
 	return t
@@ -40,7 +40,7 @@ static func lore_rich(bb: String, fs := UITheme.FS_BODY, col: Color = UITheme.TE
 	r.scroll_active = false
 	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r.mouse_filter = Control.MOUSE_FILTER_PASS
-	for k in ["normal_font_size", "bold_font_size", "italics_font_size"]:
+	for k: Variant in ["normal_font_size", "bold_font_size", "italics_font_size"]:
 		r.add_theme_font_size_override(k, fs)
 	r.add_theme_color_override("default_color", col)
 	r.text = lore(bb)
@@ -56,7 +56,7 @@ static func color_if(condition: bool, col: Color) -> Variant:
 	return null
 
 
-static func label(t: String, variation := "BodyLabel", col = null) -> Label:
+static func label(t: String, variation := "BodyLabel", col: Variant = null) -> Label:
 	var l := Label.new()
 	l.text = t
 	l.theme_type_variation = variation
@@ -79,7 +79,7 @@ static func section(parent: Node, t: String) -> void:
 
 
 ## A card (rounded frame) and its vertical content.
-static func card(parent: Node, accent = null) -> VBoxContainer:
+static func card(parent: Node, accent: Variant = null) -> VBoxContainer:
 	var pc := PanelContainer.new()
 	pc.theme_type_variation = "Card"
 	if accent != null:
@@ -120,7 +120,7 @@ static func btn(t: String, cb: Callable, reason := "", tip := "", variation := "
 static func dialog_buttons(d: ConfirmationDialog, variation := "PrimaryButton") -> void:
 	d.get_ok_button().theme_type_variation = variation
 	d.get_cancel_button().theme_type_variation = "FlatButton"
-	d.window_input.connect(func(ev):   # right click: cancel
+	d.window_input.connect(func(ev: InputEvent) -> void:   # right click: cancel
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 			d.get_cancel_button().pressed.emit())
 
@@ -129,13 +129,13 @@ static func dialog_buttons(d: ConfirmationDialog, variation := "PrimaryButton") 
 ## reason; the button name first when the reasons differ).
 static func why(box: Node, buttons: Array) -> void:
 	var by := {}   # reason -> short labels
-	for b in buttons:
+	for b: Variant in buttons:
 		if b is Button and b.disabled and b.has_meta("reason"):
 			var r: String = b.get_meta("reason")
 			if not by.has(r):
 				by[r] = []
 			by[r].append(b.text.split("  ·  ")[0].split(" · ")[0])
-	for r in by:
+	for r: Variant in by:
 		var who := "" if by.size() == 1 else ", ".join(by[r]) + " : "
 		box.add_child(label("✕ " + who + r, "MutedLabel"))
 
@@ -169,9 +169,9 @@ static func set_outcomes(h: HBoxContainer, parts: Array) -> void:
 	for c in h.get_children():
 		c.queue_free()
 	var total := 0.0
-	for p in parts:
+	for p: Variant in parts:
 		total += float(p[0])
-	for p in parts:
+	for p: Variant in parts:
 		if float(p[0]) <= 0.0:
 			continue
 		var r := ColorRect.new()
@@ -205,7 +205,7 @@ static func scroll_fade(sc: ScrollContainer, holder: Container, col: Color) -> v
 	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.add_child(fade)
 	var bar := sc.get_v_scroll_bar()
-	var sync := func(_x = 0.0): fade.visible = bar.max_value - bar.page - bar.value > 1.0
+	var sync := func(_x: Variant = 0.0) -> void: fade.visible = bar.max_value - bar.page - bar.value > 1.0
 	bar.changed.connect(sync)
 	bar.value_changed.connect(sync)
 	sync.call()

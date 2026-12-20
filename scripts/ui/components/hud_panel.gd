@@ -98,8 +98,8 @@ func build(k: String, title: String, side: Vector2i, margin: Vector2, size_: Vec
 	extra = HBoxContainer.new()
 	extra.add_theme_constant_override("separation", UITheme.SP_1)
 	header.add_child(extra)
-	header.add_child(_tool("✕", "Fermer (la barre du bas le rouvre)", func(): set_open(false)))
-	_pin = _tool("", "", func(): pin_toggled.emit(not pinned()))
+	header.add_child(_tool("✕", "Fermer (la barre du bas le rouvre)", func() -> void: set_open(false)))
+	_pin = _tool("", "", func() -> void: pin_toggled.emit(not pinned()))
 	_pin.icon = Icons.tex("pin", 16, Color.WHITE)
 	_pin.visible = false
 	header.add_child(_pin)
@@ -121,7 +121,7 @@ func build(k: String, title: String, side: Vector2i, margin: Vector2, size_: Vec
 
 
 func _ready() -> void:
-	get_viewport().size_changed.connect(func(): place(true))
+	get_viewport().size_changed.connect(func() -> void: place(true))
 
 
 ## Background and border, from the common opacity of the panels.
@@ -217,13 +217,13 @@ func sync_fold() -> void:
 		_fold.text = ""
 		_fold.icon = Icons.tex("prev" if fold_side == "left" else "next", 14, UITheme.GOLD_HI)
 		_fold.tooltip_text = "Replier la colonne (double clic sur le titre aussi)"
-		for st in ["normal", "hover", "pressed"]:
+		for st: Variant in ["normal", "hover", "pressed"]:
 			_fold.add_theme_stylebox_override(st, UITheme.box(UITheme.RAISED_HI if st == "hover" else UITheme.CARD, UITheme.R_CTRL, Vector4(6, 4, 6, 4), UITheme.BORDER, 1))
 	else:
 		_fold.icon = null
 		_fold.text = "▸" if collapsed else "▾"
 		_fold.tooltip_text = "Replier ou déplier"
-		for st in ["normal", "hover", "pressed"]:
+		for st: Variant in ["normal", "hover", "pressed"]:
 			_fold.remove_theme_stylebox_override(st)
 
 
@@ -581,10 +581,10 @@ func save_state() -> Dictionary:
 
 func load_state(d: Dictionary) -> void:
 	var num := func(k: String, dflt: float) -> float:   # interface.cfg can be edited by hand: wrong types keep the default
-		var v = d.get(k, dflt)
+		var v: Variant = d.get(k, dflt)
 		return float(v) if (v is float or v is int) and is_finite(float(v)) else dflt
 	var flag := func(k: String, dflt: bool) -> bool:
-		var v = d.get(k, dflt)
+		var v: Variant = d.get(k, dflt)
 		return v if v is bool else dflt
 	visible = flag.call("open", visible)
 	collapsed = flag.call("collapsed", false)

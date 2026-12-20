@@ -97,7 +97,7 @@ func try_at_launch() -> void:
 	l.custom_minimum_size = Vector2(440, 0)
 	d.add_child(l)
 	main.overlay_root.add_child(d)
-	d.confirmed.connect(func():
+	d.confirmed.connect(func() -> void:
 		d.queue_free()
 		stop()
 		reconnect())

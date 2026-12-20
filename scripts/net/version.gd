@@ -85,13 +85,13 @@ static func protocol() -> String:
 	var s: Script = Net
 	var args := {}
 	for m in s.get_script_method_list():
-		args[m.name] = ",".join(m.args.map(func(a): return str(a.type)))
+		args[m.name] = ",".join(m.args.map(func(a: Variant) -> String: return str(a.type)))
 	var rpc: Dictionary = s.get_rpc_config()
-	var names: Array = rpc.keys().map(func(k): return str(k))
+	var names: Array = rpc.keys().map(func(k: Variant) -> String: return str(k))
 	names.sort()
 	var ev := Engine.get_version_info()
 	var parts := ["godot %d.%d" % [ev.major, ev.minor]]
-	for n in names:
+	for n: Variant in names:
 		parts.append("%s(%s)%s" % [n, args.get(StringName(n), args.get(n, "")), JSON.stringify(rpc[StringName(n)], "", true)])
 	return "%d-%s" % [NET_PROTOCOL, "|".join(parts).sha256_text().left(12)]
 

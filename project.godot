@@ -35,6 +35,7 @@ net/relay=""
 file_logging/max_log_files=20
 settings/crash_handler/message="Le jeu a planté. Au prochain lancement, un rapport sera préparé dans « Rapports de plantage », à côté du jeu."
 settings/gdscript/always_track_call_stacks=true
+gdscript/warnings/untyped_declaration=2
 
 [display]
 

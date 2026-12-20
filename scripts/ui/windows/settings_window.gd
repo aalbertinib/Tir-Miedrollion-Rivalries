@@ -35,7 +35,7 @@ func _option(parent: Node, k: String, title: String, tip: String, host_only := f
 	ob.custom_minimum_size = Vector2(150, 0)
 	ob.tooltip_text = tip
 	var best := 0
-	for i in main.prefs.OPT[k].size():
+	for i: Variant in main.prefs.OPT[k].size():
 		ob.add_item(main.prefs.OPT[k][i][1], i)
 		if main.settings[k] is String:
 			if main.prefs.OPT[k][i][0] == main.settings[k]:
@@ -43,7 +43,7 @@ func _option(parent: Node, k: String, title: String, tip: String, host_only := f
 		elif absf(float(main.prefs.OPT[k][i][0]) - float(main.settings[k])) < absf(float(main.prefs.OPT[k][best][0]) - float(main.settings[k])):
 			best = i
 	ob.select(best)
-	ob.item_selected.connect(func(i): main.prefs.set_value(k, type_convert(main.prefs.OPT[k][i][0], typeof(main.settings[k]))))
+	ob.item_selected.connect(func(i: int) -> void: main.prefs.set_value(k, type_convert(main.prefs.OPT[k][i][0], typeof(main.settings[k]))))
 	if host_only and main.net.role == "client":
 		ob.disabled = true
 		ob.tooltip_text = tip + "\n\nPartie en ligne : seul l'hôte règle ce paramètre."
@@ -72,18 +72,18 @@ func _slider(parent: Node, k: String, title: String, tip: String, live := Callab
 	var cur := Widgets.label("%d %%" % roundi(sl.value * 100))
 	cur.custom_minimum_size.x = 56
 	cur.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	sl.value_changed.connect(func(v): cur.text = "%d %%" % roundi(v * 100))
+	sl.value_changed.connect(func(v: Variant) -> void: cur.text = "%d %%" % roundi(v * 100))
 	var drag := [false]
-	sl.drag_started.connect(func(): drag[0] = true)
-	sl.drag_ended.connect(func(_changed): drag[0] = false; main.prefs.set_value(k, sl.value))
-	sl.value_changed.connect(func(v):
+	sl.drag_started.connect(func() -> void: drag[0] = true)
+	sl.drag_ended.connect(func(_changed: Variant) -> void: drag[0] = false; main.prefs.set_value(k, sl.value))
+	sl.value_changed.connect(func(v: Variant) -> void:
 		if live.is_valid():
 			live.call(v)   # the preview follows clicks and keys too
 		if not drag[0]:
 			main.prefs.set_value(k, v)
 		elif not live.is_valid() and main.sfx:
 			main.sfx.set(k, v))
-	for x in [sl, cur]:
+	for x: Variant in [sl, cur]:
 		row.add_child(x)
 	return sl
 
@@ -93,14 +93,14 @@ func _check(parent: Node, k: String, title: String, tip: String) -> void:
 	c.text = title
 	c.tooltip_text = tip
 	c.button_pressed = main.settings[k]
-	c.toggled.connect(func(on): main.prefs.set_value(k, on))
+	c.toggled.connect(func(on: bool) -> void: main.prefs.set_value(k, on))
 	parent.add_child(c)
 
 
 ## « Paramètres » window: display, pace of the game, panel layout.
 ## Settings apply at once and are kept in SETTINGS_FILE.
-func build(parent: Control, y := 0.0):
-	var p = HudPanel.new()
+func build(parent: Control, y := 0.0) -> Variant:
+	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)
 	p.build("settings", "Paramètres", Vector2i(0, 0), Vector2(0, y), Vector2(980, 760), Vector2(600, 260), UITheme.GOLD)
@@ -148,7 +148,7 @@ func build(parent: Control, y := 0.0):
 	var tb := Widgets.btn("Reprendre le tutoriel" if main.game != null else "Partie d'apprentissage (tutoriel)", main.learn.start_from_settings, why, "Partie solo guidée pas à pas, sur votre seul domaine : la carte, les ordres, les héros, la fin du tour")
 	tb.icon = Icons.tex("tutorial", 18)
 	v.add_child(tb)
-	var lb := Widgets.btn("Licences…", func(): main.shortcuts.on_menu("licences"), "", "Licences de la police Alegreya et du moteur Godot", "FlatButton")
+	var lb := Widgets.btn("Licences…", func() -> void: main.shortcuts.on_menu("licences"), "", "Licences de la police Alegreya et du moteur Godot", "FlatButton")
 	lb.icon = Icons.tex("info", 18)
 	v.add_child(lb)
 	var cr := Widgets.btn("Exporter un rapport d'erreur", _export_report, "", "Un fichier .zip avec le journal de cette session et de la précédente, la dernière sauvegarde et la configuration du PC, à envoyer au développeur", "FlatButton")
@@ -217,7 +217,7 @@ func _nav(p: HudPanel, root: VBoxContainer) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 40)
 		b.set_pressed_no_signal(i == section)
-		b.pressed.connect(func():
+		b.pressed.connect(func() -> void:
 			section = i
 			for j in cards.size():
 				cards[j].visible = j == i)
@@ -233,7 +233,7 @@ func _nav(p: HudPanel, root: VBoxContainer) -> void:
 
 ## The five « Carte » sliders and the preset buttons in parent; returns setting -> slider.
 func _look_sliders(parent: Node) -> Dictionary:
-	var live := func(k: String): return func(x: float):
+	var live := func(k: String) -> Variant: return func(x: float) -> void:
 		main.settings[k] = x
 		_apply_look()
 	var sl := {}
@@ -248,10 +248,10 @@ func _look_sliders(parent: Node) -> Dictionary:
 	var l := Widgets.nowrap(Widgets.label("Préréglages"))
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(l)
-	for key in MapView.LOOK_PRESETS:
+	for key: Variant in MapView.LOOK_PRESETS:
 		var pr: Array = MapView.LOOK_PRESETS[key]
-		row.add_child(Widgets.btn(pr[0], func():
-			for k in sl:
+		row.add_child(Widgets.btn(pr[0], func() -> void:
+			for k: Variant in sl:
 				sl[k].value = pr[2][k], "", pr[1], "FlatButton"))   # value_changed saves it
 	return sl
 
@@ -261,7 +261,7 @@ func _look_pal() -> Texture2D:
 	if main.map and main.map.pal_tex:
 		return main.map.pal_tex
 	var img := Image.create(64, 4, false, Image.FORMAT_RGBA8)
-	for n in MapData.PROV:
+	for n: Variant in MapData.PROV:
 		img.set_pixel(MapData.PROV[n].idx, 1, Look.map_col(MapData.PROV[n].fac))
 	return ImageTexture.create_from_image(img)
 
@@ -296,7 +296,7 @@ func _map_preview(parent: Node) -> void:
 
 ## The « Carte » settings on the previews and the map (live, not saved yet).
 func _apply_look() -> void:
-	for mat in look_mats:
+	for mat: Variant in look_mats:
 		MapView.set_look(mat, main.settings)
 	if main.map and main.map.board_mat:
 		MapView.set_look(main.map.board_mat, main.settings)
@@ -349,7 +349,7 @@ func _close_full_preview() -> void:
 	look_mats.erase(full_preview.get_meta("mat"))
 	full_preview.queue_free()
 	full_preview = null
-	for k in look_sliders:   # the card shows what was chosen in the full preview
+	for k: Variant in look_sliders:   # the card shows what was chosen in the full preview
 		look_sliders[k].set_value_no_signal(float(main.settings[k]))
 
 
@@ -383,8 +383,8 @@ func card(parent: Node, title: String, icon: String) -> VBoxContainer:
 
 
 ## « Licences » window (Escape menu): Alegreya font and Godot engine (scripts/app/licenses.gd).
-func build_licences(parent: Control, y := 0.0):
-	var p = HudPanel.new()
+func build_licences(parent: Control, y := 0.0) -> Variant:
+	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)
 	p.build("licences", "Licences", Vector2i(0, 0), Vector2(0, y), Vector2(760, 640), Vector2(420, 260), UITheme.GOLD)

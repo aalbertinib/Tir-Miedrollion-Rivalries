@@ -36,7 +36,7 @@ func _draw() -> void:
 	for t in range(3, last + 1, 3):
 		if t > turn and not marks.has(t):
 			_diamond(at.call(t), ty, 5.0, UITheme.GOLD_HI, false)
-	for t in marks:
+	for t: Variant in marks:
 		if t > turn and t % 3 == 0:
 			_diamond(at.call(t), ty, 9.0, UITheme.GOLD_HI, false)
 		_diamond(at.call(t), ty, 6.0, UITheme.ETHER if t >= turn else UITheme.FAINT, true)
@@ -46,7 +46,7 @@ func _draw() -> void:
 		return
 	# labels above the next event (right of its mark) and the next quest (left of it, or right if later)
 	var ev := -1
-	for t in marks:
+	for t: Variant in marks:
 		if t >= turn and (ev < 0 or t < ev):
 			ev = t
 	var q := turn + 1
@@ -83,7 +83,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(t1 - ew, lb), et, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.DANGER)
 		spans.append(Vector2(t1 - ew, t1))
 	# turn of every other event, above its mark
-	for t in marks:
+	for t: Variant in marks:
 		if t == ev:
 			continue
 		var mt := str(t)

@@ -39,18 +39,18 @@ func _init(m: Main) -> void:
 static func is_dev_run(args: PackedStringArray) -> bool:
 	if "--autotest" in args:
 		return true
-	return Array(args).any(func(a: String): return MODES.has(a) or a.begins_with("--nettest") or a.begins_with("--trailer"))
+	return Array(args).any(func(a: String) -> Variant: return MODES.has(a) or a.begins_with("--nettest") or a.begins_with("--trailer"))
 
 
 ## A run that drives the interface (test or capture, not online): no tir-miedrollion:// link
 ## registered, no automatic return to an online game.
 static func is_ui_run(args: PackedStringArray) -> bool:
-	return Array(args).any(func(a: String): return (MODES.has(a) and a != "--updatetest") or a.begins_with("--shot"))
+	return Array(args).any(func(a: String) -> bool: return (MODES.has(a) and a != "--updatetest") or a.begins_with("--shot"))
 
 
 ## Starts every mode named in args (MODES), in table order.
 func run(args: PackedStringArray) -> void:
-	for flag in MODES:
+	for flag: Variant in MODES:
 		if flag in args:
 			var target: Array = MODES[flag].split(".")
 			get(target[0]).call(target[1])

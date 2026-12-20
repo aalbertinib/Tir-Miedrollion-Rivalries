@@ -32,7 +32,7 @@ func unpacktest() -> void:
 	var zip := ProjectSettings.globalize_path("user://test_unpack/update.zip")
 	var zp := ZIPPacker.new()
 	zp.open(zip)
-	for e in [["game.pck", "new pck"], ["data/extra.txt", "new file"]]:
+	for e: Variant in [["game.pck", "new pck"], ["data/extra.txt", "new file"]]:
 		zp.start_file(e[0])
 		zp.write_file(e[1].to_utf8_buffer())
 		zp.close_file()
@@ -61,7 +61,7 @@ func unpacktest() -> void:
 	check.call("coupure : fichier hors archive intact", FileAccess.get_file_as_string(root.path_join("keep.txt")) == "untouched")
 	check.call("coupure : journal effacé", not FileAccess.file_exists(Updater.JOURNAL))
 	_rm_tree(ProjectSettings.globalize_path("user://test_unpack"))
-	for f in fails:
+	for f: Variant in fails:
 		print("unpacktest ÉCHEC : ", f)
 	print("unpacktest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
@@ -100,7 +100,7 @@ func cfgtest() -> void:
 	p.load_state({"open": "oui", "collapsed": 3, "w": "large", "h": -50, "fw": 7.0, "fh": "x", "sx": "gauche", "sy": 9, "mx": NAN, "my": [1]})
 	check.call("panneau : types faux ignorés", p.visible == was and p.collapsed == false)
 	check.call("panneau : tailles saines", p.psize.x >= 0.0 and p.psize.y >= 0.0 and p.pfrac.x <= 1.0 and p.pfrac.y == 0.0)
-	for f in fails:
+	for f: Variant in fails:
 		print("cfgtest ÉCHEC : ", f)
 	print("cfgtest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
@@ -117,7 +117,7 @@ func updatetest() -> void:
 		main.get_tree().quit(2)
 		return
 	print("updatetest : proposée %s, archive %s, empreinte %s" % [main.updater.offer.v, main.updater.offer.zip, main.updater.offer.digest])
-	main.updater.changed.connect(func(): print("updatetest : %s · %s" % [main.updater.state, main.updater.message]))
+	main.updater.changed.connect(func() -> void: print("updatetest : %s · %s" % [main.updater.state, main.updater.message]))
 	await main.updater.install()
 	if main.updater.state == "error":
 		main.get_tree().quit(1)
@@ -141,7 +141,7 @@ func _end_turn_idle(bad: Array, others_at: Dictionary) -> void:
 		await _hide_popups(1)
 	if main.game.turn == t0 or not main.tutorial.running():
 		bad.append("fin du tour : tour %d, tutoriel %s" % [main.game.turn, "actif" if main.tutorial.running() else "fermé"])
-	for u in main.game.units:
+	for u: Variant in main.game.units:
 		if others_at.has(u.id) and u.fac != "routiers" and others_at[u.id] != u.prov:
 			bad.append("fin du tour : une compagnie de %s a bougé" % u.fac)
 			return
@@ -153,7 +153,7 @@ func _end_turn_idle(bad: Array, others_at: Dictionary) -> void:
 func lifetest() -> void:
 	main.windows.layout_io = false
 	var fails := []
-	var to_title := func():
+	var to_title := func() -> void:
 		main.quit_action = "main"
 		main.do_quit()
 	for pass_n in 3:
@@ -176,7 +176,7 @@ func lifetest() -> void:
 		await main.dev.frames(3)
 		main.prefs.set_value("palette", "sombre" if pass_n % 2 == 0 else "parchemin")
 		await main.dev.frames(3)
-		for k in ["inf", "info", "stats", "rules", "journal"]:
+		for k: Variant in ["inf", "info", "stats", "rules", "journal"]:
 			main.windows.set_panel(k, true)
 			await main.dev.frames(1)
 		main.get_viewport().size_changed.emit()
@@ -205,7 +205,7 @@ func lifetest() -> void:
 		to_title.call()
 		await main.dev.frames(10)
 	main.prefs.set_value("palette", "parchemin")
-	for f in fails:
+	for f: Variant in fails:
 		print("lifetest ÉCHEC : ", f)
 	print("lifetest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
@@ -234,7 +234,7 @@ func paneltest() -> void:
 			main.notifs.next_popup()
 		await main.dev.frames(1)
 	var cap: int = main.my_capital()
-	for pc in ["button", "right", "deselect"]:
+	for pc: Variant in ["button", "right", "deselect"]:
 		main.prefs.set_value("panel_close", pc)
 		main.prefs.set_value("panel_open", "select")
 		main.select_province(cap, false)
@@ -257,7 +257,7 @@ func paneltest() -> void:
 	check.call("manual : ouverture à la main", main.windows.is_panel_open("ctx"))
 	main.prefs.set_value("panel_open", "select")
 	main.prefs.set_value("panel_close", "button")
-	for f in fails:
+	for f: Variant in fails:
 		print("paneltest ÉCHEC : ", f)
 	print("paneltest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
@@ -293,9 +293,9 @@ func savetest() -> void:
 	w.store_buffer(bytes.slice(0, bytes.size() / 2))
 	w.close()
 	check.call("sauvegarde tronquée : la .bak prend le relais", st.read_file(file).get("turn", -1) == main.game.turn - 1)
-	check.call("sauvegarde tronquée : toujours dans la liste", st.list_all().any(func(d): return d.id == main.game_id))
+	check.call("sauvegarde tronquée : toujours dans la liste", st.list_all().any(func(d: Variant) -> bool: return d.id == main.game_id))
 	DirAccess.remove_absolute(path)
-	check.call("sauvegarde disparue : la .bak est listée", st.list_all().any(func(d): return d.id == main.game_id and d.file == file))
+	check.call("sauvegarde disparue : la .bak est listée", st.list_all().any(func(d: Variant) -> bool: return d.id == main.game_id and d.file == file))
 	var good: Dictionary = st._read(file + ".bak")
 	var bad := func(name: String, change: Callable) -> void:
 		var d: Dictionary = good.duplicate(true)
@@ -304,15 +304,15 @@ func savetest() -> void:
 		f.store_var(d)
 		f.close()
 		check.call("illisible : " + name, st.read_file("zz_bad.save").is_empty())
-	bad.call("sans seed", func(d): d.erase("seed"))
-	bad.call("format plus récent", func(d): d.v = SaveStore.SAVE_V + 1)
-	bad.call("autre carte", func(d): d.state.provinces.pop_back())
-	bad.call("province inconnue", func(d): d.state.provinces[0].name = "Nulle-part")
-	bad.call("tour d'un autre type", func(d): d.state.turn = "3")
-	bad.call("sets d'un autre type", func(d): d.sets = [])
+	bad.call("sans seed", func(d: Variant) -> void: d.erase("seed"))
+	bad.call("format plus récent", func(d: Variant) -> void: d.v = SaveStore.SAVE_V + 1)
+	bad.call("autre carte", func(d: Variant) -> void: d.state.provinces.pop_back())
+	bad.call("province inconnue", func(d: Variant) -> void: d.state.provinces[0].name = "Nulle-part")
+	bad.call("tour d'un autre type", func(d: Variant) -> void: d.state.turn = "3")
+	bad.call("sets d'un autre type", func(d: Variant) -> void: d.sets = [])
 	st.delete_files([file, "zz_bad.save"])
 	check.call("suppression : .bak aussi", not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path))
-	for f in fails:
+	for f: Variant in fails:
 		print("savetest ÉCHEC : ", f)
 	print("savetest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
@@ -361,7 +361,7 @@ func tutotest() -> void:
 			if main.tutorial.running():
 				break
 			await main.get_tree().process_frame
-		var hs: Array = main.game.heroes.filter(func(h): return h.fac == main.acting_house).map(func(h): return h.type)
+		var hs: Array = main.game.heroes.filter(func(h: Variant) -> bool: return h.fac == main.acting_house).map(func(h: Variant) -> Variant: return h.type)
 		hs.sort()
 		if not main.learning or main.acting_house != "contus" or hs != ["cha", "dip"]:
 			bad.append("proposition acceptée : apprentissage %s, maison %s, héros %s (attendu contus, dip + cha)" % [main.learning, main.acting_house, hs])
@@ -396,32 +396,32 @@ func tutotest() -> void:
 		bad.append("partie d'apprentissage : « Sauvegarder » écrit un fichier")
 	if g.order[0] != me or not main.my_turn():
 		bad.append("début : ce n'est pas le tour du joueur (ordre %s)" % [g.order])
-	if camp < 0 or not g.provinces[cap].adj.has(camp) or not g.units_in(camp).any(func(u): return u.fac == "routiers"):
+	if camp < 0 or not g.provinces[cap].adj.has(camp) or not g.units_in(camp).any(func(u: Variant) -> bool: return u.fac == "routiers"):
 		bad.append("Routiers absents de la province voisine de la capitale (%d)" % camp)
-	for pid in g.order:
+	for pid: Variant in g.order:
 		if pid != me and main.house_control.get(pid, "") != "idle":
 			bad.append("maison %s jouée par « %s » (attendu inactive)" % [pid, main.house_control.get(pid, "")])
 	var sc: Dictionary = main.map.scope
 	if sc.is_empty() or not sc.has(cap) or not sc.has(camp) or sc.size() >= g.provinces.size():
 		bad.append("carte réduite : %d provinces sur %d" % [sc.size(), g.provinces.size()])
 	var others_at := {}
-	for u in g.units:
+	for u: Variant in g.units:
 		if u.fac != me:
 			others_at[u.id] = u.prov
-	for pid in GameData.PLAYERS:   # every house gets a camp it can reach on turn 1
+	for pid: Variant in GameData.PLAYERS:   # every house gets a camp it can reach on turn 1
 		var tg := Game.new()
 		var k := tg.setup_learning({pid: ["str", "cha"]}, pid, 7)
-		var ids: Array = tg.units.filter(func(u): return u.fac == pid).map(func(u): return u.id)
+		var ids: Array = tg.units.filter(func(u: Variant) -> bool: return u.fac == pid).map(func(u: Variant) -> Variant: return u.id)
 		if k < 0 or tg.provinces[k].owner != pid or not tg.unit_reach(pid, ids).has(k):
 			bad.append("apprentissage %s : camp %d mal placé ou hors de portée" % [pid, k])
-		elif ids.any(func(id): return tg.move_units(pid, [id], k) and tg.battle_odds(pid, k, [id], "routiers", -1).win != 10):
+		elif ids.any(func(id: Variant) -> bool: return tg.move_units(pid, [id], k) and tg.battle_odds(pid, k, [id], "routiers", -1).win != 10):
 			bad.append("apprentissage %s : une compagnie seule n'est pas sûre de gagner contre les Routiers" % pid)
 	var tag0 := "étape 1"
 	# off script, before the steps ask: march on the Routiers and attack them
 	main.orders.on_province(cap)
 	main.sel_units.clear()
-	var mine: Array = g.units_in(cap).filter(func(u): return u.fac == me).map(func(u): return u.id)
-	for id in mine:
+	var mine: Array = g.units_in(cap).filter(func(u: Variant) -> bool: return u.fac == me).map(func(u: Variant) -> Variant: return u.id)
+	for id: Variant in mine:
 		main.sel_units[id] = true
 	main.orders.begin_move()   # cancelled march: the Action is given back, the tutorial unmoved
 	main.orders.cancel()
@@ -476,7 +476,7 @@ func tutotest() -> void:
 			if main.tutorial._card.visible:
 				bad.append("%s : la fiche reste visible sous le menu Échap" % tag)
 			main.menu.close()
-			for k in ["info", "stats", "rules", "settings", "keys"]:
+			for k: Variant in ["info", "stats", "rules", "settings", "keys"]:
 				main.windows.set_panel(k, true)
 				await main.dev.frames(2)
 				main.windows.set_panel(k, false)
@@ -511,14 +511,14 @@ func tutotest() -> void:
 				match s.t:
 					"Recruter":
 						var ok := false
-						for t in GameData.RECRUITABLE:
+						for t: Variant in GameData.RECRUITABLE:
 							if not ok and g.recruit_reason(me, cap, t) == "":
 								ok = main.act("recruit", [cap, t])
 						if not ok:
 							bad.append("%s : aucun recrutement possible (%s)" % [tag, g.recruit_reason(me, cap, "levee")])
 						main.refresh()
 					"Vos héros":
-						var hs: Array = g.heroes.filter(func(h): return h.fac == me)
+						var hs: Array = g.heroes.filter(func(h: Variant) -> bool: return h.fac == me)
 						if not hs.is_empty():
 							main.show_hero(hs[0].id)
 					"Influence et Partie":
@@ -560,7 +560,7 @@ func tutotest() -> void:
 	if main.tutorial.running():
 		main.select_province(cap, true)
 		await main.dev.frames(3)
-		if main.command_bar.order_buttons().any(func(b): return b is Button and b.is_visible_in_tree() and b.focus_mode != Control.FOCUS_NONE):
+		if main.command_bar.order_buttons().any(func(b: Variant) -> bool: return b is Button and b.is_visible_in_tree() and b.focus_mode != Control.FOCUS_NONE):
 			bad.append("un ordre de la barre du bas prend le focus : Entrée pourrait le rejouer")
 	# Finish: the learning game becomes a free game
 	if main.tutorial.running():
@@ -583,7 +583,7 @@ func tutotest() -> void:
 		await main.dev.frames(2)
 		if main.tutorial.running():
 			bad.append("le tutoriel démarre hors partie d'apprentissage")
-	if g.units.any(func(u): return u.fac == "routiers"):
+	if g.units.any(func(u: Variant) -> bool: return u.fac == "routiers"):
 		bad.append("bataille d'apprentissage : les Routiers sont encore là")
 	# voices between turns: 100 house turns, rules kept, all three heard
 	var seq := []
@@ -606,7 +606,7 @@ func tutotest() -> void:
 			bad.append("voix %d : fichier illisible" % (k + 1))
 	print("tutotest : voix sur 100 tours de maison : %d jouées, %d silences" % [played.size(), seq.size() - played.size()])
 	print("tutotest : %d étapes, %s" % [n, "ok" if bad.is_empty() else "%d échec(s)" % bad.size()])
-	for b in bad:
+	for b: Variant in bad:
 		print("  - " + b)
 	main.get_tree().quit(0 if bad.is_empty() else 1)
 
@@ -615,11 +615,11 @@ func autotest() -> void:
 	var seeds := [11, 22, 33, 44, 55]
 	for a in OS.get_cmdline_user_args():   # --autotest-seeds=20: more games, to tune the AI profiles
 		if a.begins_with("--autotest-seeds="):
-			seeds = range(1, int(a.split("=")[1]) + 1).map(func(i): return i * 11)
+			seeds = range(1, int(a.split("=")[1]) + 1).map(func(i: int) -> Variant: return i * 11)
 	var wins := {}    # profile -> games won
 	var seats := {}   # profile -> houses played
-	for s in seeds:
-		var t = Game.new()
+	for s: Variant in seeds:
+		var t := Game.new()
 		t.setup({}, s)
 		AI.assign(t)
 		var guard := 0
@@ -627,18 +627,18 @@ func autotest() -> void:
 			guard += 1
 			AI.play_turn(t, t.cur_pid())
 			t.end_turn()
-		var bat: int = t.logs.filter(func(l): return l.m.contains("attaque")).size()
-		var duel: int = t.logs.filter(func(l): return l.m.begins_with("Duel")).size()
-		var conq: int = t.logs.filter(func(l): return l.m.contains(" prend ")).size()
-		var inf: int = t.logs.filter(func(l): return l.m.contains("palier")).size()
-		var qu: int = t.logs.filter(func(l): return l.m.contains("accomplit")).size()
+		var bat: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.contains("attaque")).size()
+		var duel: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.begins_with("Duel")).size()
+		var conq: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.contains(" prend ")).size()
+		var inf: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.contains("palier")).size()
+		var qu: int = t.logs.filter(func(l: Variant) -> Variant: return l.m.contains("accomplit")).size()
 		print("seed %d | tour %d | %s | batailles %d, duels %d, conquêtes %d, paliers %d, quêtes %d, compagnies %d" % [s, t.turn, t.win_reason.split("\n")[0], bat, duel, conq, inf, qu, t.units.size()])
-		for pid in t.order:
+		for pid: Variant in t.order:
 			var pk: String = t.players[pid].ai
 			seats[pk] = seats.get(pk, 0) + 1
 			if t.winner == pid:
 				wins[pk] = wins.get(pk, 0) + 1
 			print("   %s (%s): %d Prestige, %d R, %d capitales, %d compagnies" % [t.fname(pid), AI.PROFILES[pk].n, t.players[pid].pr, t.players[pid].r, t.owned_capitals(pid).size(), t.own_units(pid).size()])
 			print("      relevés %d · compteurs %s" % [t.hist.pr[pid].size(), t.tally.get(pid, {})])
-	print("profils (victoires / maisons jouées) : %s" % ", ".join(AI.PROFILES.keys().map(func(k): return "%s %d/%d" % [AI.PROFILES[k].n, wins.get(k, 0), seats.get(k, 0)])))
+	print("profils (victoires / maisons jouées) : %s" % ", ".join(AI.PROFILES.keys().map(func(k: Variant) -> Variant: return "%s %d/%d" % [AI.PROFILES[k].n, wins.get(k, 0), seats.get(k, 0)])))
 	main.get_tree().quit()

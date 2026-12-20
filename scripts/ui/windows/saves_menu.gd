@@ -10,7 +10,7 @@ signal load_host(d: Dictionary)
 signal delete_files(files: Array)
 signal closed
 
-var fx                  # Node (scripts/ui/fx/fx.gd)
+var fx: Fx                  # Node (scripts/ui/fx/fx.gd)
 
 ## Rows: {file, title, sub, over, bad, current, solo_reason, host_reason, d, details}
 ## (details: {facts: [[label, value]…], houses: [[house, played by, Prestige,
@@ -40,7 +40,7 @@ func _ready() -> void:
 	dim.color = UITheme.SCRIM
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	dim.gui_input.connect(func(ev):
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
 		if _open and ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			close())
 	add_child(dim)
@@ -81,7 +81,7 @@ func _ready() -> void:
 	var bar := HBoxContainer.new()
 	bar.add_theme_constant_override("separation", UITheme.SP_2)
 	var grp := ButtonGroup.new()
-	for f in [["all", "Toutes"], ["live", "En cours"], ["over", "Terminées"]]:
+	for f: Variant in [["all", "Toutes"], ["live", "En cours"], ["over", "Terminées"]]:
 		var c := Button.new()
 		c.toggle_mode = true
 		c.button_group = grp
@@ -89,7 +89,7 @@ func _ready() -> void:
 		c.focus_mode = Control.FOCUS_NONE
 		c.button_pressed = f[0] == _filter
 		var k: String = f[0]
-		c.pressed.connect(func(): _set_filter(k))
+		c.pressed.connect(func() -> void: _set_filter(k))
 		bar.add_child(c)
 		_chips[k] = [c, f[1]]
 	var sp := Control.new()
@@ -99,7 +99,7 @@ func _ready() -> void:
 	_all.text = "Tout cocher"
 	_all.tooltip_text = "Coche ou décoche toutes les parties affichées (Ctrl+A)"
 	_all.focus_mode = Control.FOCUS_NONE
-	_all.pressed.connect(func(): _check_all(_all.button_pressed))
+	_all.pressed.connect(func() -> void: _check_all(_all.button_pressed))
 	bar.add_child(_all)
 	v.add_child(bar)
 
@@ -116,7 +116,7 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", UITheme.SP_1)
 	_scroll.add_child(_list)
 	# wrapping labels: their height is only right once the width is known
-	_list.minimum_size_changed.connect(func(): if _open: _fit.call_deferred())
+	_list.minimum_size_changed.connect(func() -> void: if _open: _fit.call_deferred())
 
 	var hint := Label.new()
 	hint.text = "Clic : cocher · Maj+clic : une plage · Ctrl+A : tout · Suppr : effacer la sélection · Échap : fermer"
@@ -156,7 +156,7 @@ func _ready() -> void:
 	Widgets.dialog_buttons(_confirm, "DangerButton")
 	_confirm.dialog_autowrap = true
 	_confirm.min_size = Vector2i(480, 0)
-	_confirm.confirmed.connect(func(): delete_files.emit(_visible_sel()))
+	_confirm.confirmed.connect(func() -> void: delete_files.emit(_visible_sel()))
 	add_child(_confirm)
 	get_viewport().size_changed.connect(_fit)
 
@@ -194,8 +194,8 @@ func open(rows: Array) -> void:
 ## New rows (after a deletion): the selection keeps what still exists.
 func refresh(rows: Array) -> void:
 	_rows = rows
-	var files := rows.map(func(r): return r.file)
-	for f in _sel.keys():
+	var files := rows.map(func(r: Variant) -> Variant: return r.file)
+	for f: Variant in _sel.keys():
 		if not f in files:
 			_sel.erase(f)
 	if _open:
@@ -227,7 +227,7 @@ func _fit() -> void:
 
 
 func _shown() -> Array:
-	return _rows.filter(func(r):
+	return _rows.filter(func(r: Variant) -> Variant:
 		match _filter:
 			"live":
 				return not r.over and not r.bad
@@ -237,7 +237,7 @@ func _shown() -> Array:
 
 
 func _visible_sel() -> Array:
-	return _shown().filter(func(r): return _sel.has(r.file)).map(func(r): return r.file)
+	return _shown().filter(func(r: Variant) -> Variant: return _sel.has(r.file)).map(func(r: Variant) -> Variant: return r.file)
 
 
 func _set_filter(k: String) -> void:
@@ -250,10 +250,10 @@ func _fill(animate: bool) -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
-	var live := _rows.filter(func(r): return not r.over and not r.bad).size()
-	var over := _rows.filter(func(r): return r.over).size()
+	var live := _rows.filter(func(r: Variant) -> bool: return not r.over and not r.bad).size()
+	var over := _rows.filter(func(r: Variant) -> Variant: return r.over).size()
 	_sub.text = "Aucune sauvegarde sur cet ordinateur." if _rows.is_empty() else "%d partie%s · %d en cours · %d terminée%s" % [_rows.size(), "s" if _rows.size() > 1 else "", live, over, "s" if over > 1 else ""]
-	for k in _chips:
+	for k: Variant in _chips:
 		var n: int = {"all": _rows.size(), "live": live, "over": over}[k]
 		_chips[k][0].text = "%s · %d" % [_chips[k][1], n]
 	var shown := _shown()
@@ -269,11 +269,11 @@ func _fill(animate: bool) -> void:
 		_list.add_child(e)
 		made.append(e)
 	_primary_file = ""   # gold « Reprendre seul » on the first resumable row only, not on every row
-	for r in shown:
+	for r: Variant in shown:
 		if not r.bad and not r.over:
 			_primary_file = r.file
 			break
-	for r in shown:
+	for r: Variant in shown:
 		var row := _row(r)
 		_list.add_child(row)
 		made.append(row)
@@ -351,7 +351,7 @@ func _row(r: Dictionary) -> Control:
 		var box := _details(r.details)
 		box.visible = info.button_pressed
 		col.add_child(box)
-		info.toggled.connect(func(on: bool):
+		info.toggled.connect(func(on: bool) -> void:
 			if on:
 				_expanded[r.file] = true
 			else:
@@ -360,22 +360,22 @@ func _row(r: Dictionary) -> Control:
 			if on and fx:
 				fx.pop_in(box, 0.98, 0.14))
 	if not r.bad and not r.over:
-		h.add_child(_act("Reprendre seul", r.solo_reason, "Reprendre seul : les autres maisons passent à l'ordinateur", "PrimaryButton" if r.file == _primary_file else "", func(): load_solo.emit(r.d)))
-		h.add_child(_act("Héberger", r.host_reason, "Reprendre en ligne : chacun reprend sa maison dans le salon", "", func(): load_host.emit(r.d)))
+		h.add_child(_act("Reprendre seul", r.solo_reason, "Reprendre seul : les autres maisons passent à l'ordinateur", "PrimaryButton" if r.file == _primary_file else "", func() -> void: load_solo.emit(r.d)))
+		h.add_child(_act("Héberger", r.host_reason, "Reprendre en ligne : chacun reprend sa maison dans le salon", "", func() -> void: load_host.emit(r.d)))
 	else:   # invisible stand-ins: « Terminée » and « Détails » stay in the same columns as the other rows
-		for t in ["Reprendre seul", "Héberger"]:
-			var ghost := _act(t, "", "", "", func(): pass)
+		for t: Variant in ["Reprendre seul", "Héberger"]:
+			var ghost := _act(t, "", "", "", func() -> void: pass)
 			ghost.modulate.a = 0.0
 			ghost.disabled = true
 			ghost.focus_mode = Control.FOCUS_NONE
 			ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			h.add_child(ghost)
-	pc.gui_input.connect(func(ev):
+	pc.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			_click(r.file, ev.shift_pressed)
 			accept_event())
-	pc.mouse_entered.connect(func(): _style_row(pc, true))
-	pc.mouse_exited.connect(func(): _style_row(pc, false))
+	pc.mouse_entered.connect(func() -> void: _style_row(pc, true))
+	pc.mouse_exited.connect(func() -> void: _style_row(pc, false))
 	_style_row(pc, false)
 	return pc
 
@@ -392,7 +392,7 @@ func _act(t: String, reason: String, tip: String, variation: String, cb: Callabl
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if t == "Reprendre seul":   # gold (serif) on one row only: a fixed width keeps the columns aligned
 		b.custom_minimum_size.x = 150.0
-	b.pressed.connect(func(): if _open: cb.call())
+	b.pressed.connect(func() -> void: if _open: cb.call())
 	return b
 
 
@@ -421,7 +421,7 @@ func _details(det: Dictionary) -> Control:
 	facts.add_theme_constant_override("h_separation", UITheme.SP_4)
 	facts.add_theme_constant_override("v_separation", UITheme.SP_1)
 	facts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for f in det.get("facts", []):
+	for f: Variant in det.get("facts", []):
 		facts.add_child(_cell(f[0], "MutedLabel"))
 		var val := _cell(f[1], "BodyLabel")
 		val.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -436,16 +436,16 @@ func _details(det: Dictionary) -> Control:
 		t.add_theme_constant_override("h_separation", UITheme.SP_4)
 		t.add_theme_constant_override("v_separation", UITheme.SP_1)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for head in ["Maison", "Jouée par", "Prestige", "Capitales", "Richesses"]:
+		for head: Variant in ["Maison", "Jouée par", "Prestige", "Capitales", "Richesses"]:
 			t.add_child(_cell(head, "SectionLabel"))
-		for hr in houses:
+		for hr: Variant in houses:
 			var human: bool = hr[5]
 			t.add_child(_cell(hr[0], "BodyLabel"))
 			var who := _cell(hr[1], "BodyLabel" if human else "MutedLabel")
 			if human:
 				who.add_theme_color_override("font_color", UITheme.GOLD_HI)
 			t.add_child(who)
-			for k in [2, 3, 4]:
+			for k: Variant in [2, 3, 4]:
 				var n := _cell(hr[k], "BodyLabel")
 				n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 				t.add_child(n)
@@ -464,7 +464,7 @@ func _cell(text: String, variation: String) -> Label:
 ## Click on a row: checks or unchecks it; Shift: the whole range since the last click
 ## takes the state of the clicked row.
 func _click(file: String, shift: bool) -> void:
-	var shown := _shown().map(func(r): return r.file)
+	var shown := _shown().map(func(r: Variant) -> Variant: return r.file)
 	var on := not _sel.has(file)
 	if shift and _anchor in shown:
 		var a: int = shown.find(_anchor)
@@ -486,7 +486,7 @@ func _set_sel(file: String, on: bool) -> void:
 
 
 func _check_all(on: bool) -> void:
-	for r in _shown():
+	for r: Variant in _shown():
 		_set_sel(r.file, on)
 	_sync_rows()
 	_sync_bar()
@@ -527,7 +527,7 @@ func _ask_delete() -> void:
 		return
 	var names := []
 	var current := false
-	for r in _rows:
+	for r: Variant in _rows:
 		if r.file in files:
 			names.append("· " + r.title)
 			current = current or r.current

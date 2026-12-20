@@ -90,7 +90,7 @@ class Wire:
 		if b[0] == KIND_CTRL:
 			if b.size() > MAX_CTRL:
 				return []
-			var d = JSON.parse_string(b.slice(1).get_string_from_utf8())
+			var d: Variant = JSON.parse_string(b.slice(1).get_string_from_utf8())
 			return ["ctrl", d] if d is Dictionary else []
 		if b[0] == KIND_DATA and b.size() >= 7 and b.size() <= MAX_PACKET:
 			var mode := int(b[6])
@@ -188,7 +188,7 @@ class ClientPeer extends MultiplayerPeerExtension:
 		return true
 
 	func _poll() -> void:
-		for e in link.poll():
+		for e: Variant in link.poll():
 			match e[0]:
 				"up":
 					link.ctrl({"op": "join", "rp": RELAY_PROTOCOL, "room": room, "id": my})
@@ -308,10 +308,10 @@ class HostPeer extends MultiplayerPeerExtension:
 		if err != OK:
 			direct = null
 			return err
-		direct.peer_connected.connect(func(id: int):
+		direct.peer_connected.connect(func(id: int) -> void:
 			direct_ids[id] = true
 			peer_connected.emit(id))
-		direct.peer_disconnected.connect(func(id: int):
+		direct.peer_disconnected.connect(func(id: int) -> void:
 			if direct_ids.erase(id):
 				peer_disconnected.emit(id))
 		open = true
@@ -335,7 +335,7 @@ class HostPeer extends MultiplayerPeerExtension:
 				inbox.append([direct.get_packet(), from, ch, mode])
 		if link == null:
 			return
-		for e in link.poll():
+		for e: Variant in link.poll():
 			if link == null:
 				break   # relay lost by an earlier event of this batch
 			match e[0]:
@@ -368,7 +368,7 @@ class HostPeer extends MultiplayerPeerExtension:
 				relay_lost(str(d.get("why", "")))
 
 	func relay_lost(why: String) -> void:
-		for id in relay_ids.keys():
+		for id: Variant in relay_ids.keys():
 			peer_disconnected.emit(id)
 		relay_ids.clear()
 		room = ""
@@ -403,7 +403,7 @@ class HostPeer extends MultiplayerPeerExtension:
 				return _direct_put(target, buf)
 			return ERR_INVALID_PARAMETER
 		# 0: everyone; -n: everyone except n
-		for id in relay_ids:
+		for id: Variant in relay_ids:
 			if id != -target:
 				link.data(id, t_ch, t_mode, buf)
 		if not direct_ids.is_empty() and not (direct_ids.size() == 1 and direct_ids.has(-target)):
@@ -596,7 +596,7 @@ class Server extends RefCounted:
 			return
 		var r: Dictionary = rooms[w.room]
 		if w.id == 1:
-			for c in r.clients.values():
+			for c: Variant in r.clients.values():
 				(c as ENetPacketPeer).peer_disconnect_later()
 			rooms.erase(w.room)
 			print("relais : salon fermé (%d salon(s), %d connexion(s))" % [rooms.size(), who.size()])

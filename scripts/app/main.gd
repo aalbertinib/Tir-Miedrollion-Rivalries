@@ -50,7 +50,7 @@ var learn_camp := -1         # province of the Routiers to chase
 
 # --- Selection and map mode ------------------------------------------------------------------
 
-var map
+var map: MapView
 var sel_prov := -1
 var sel_units := {}
 var mode := ""          # "", "move", "hero_move"
@@ -59,7 +59,7 @@ var mode_hero := -1
 
 # --- Online state (the net node itself: net) -------------------------------------------------
 
-var net                   # Node (scripts/net/net.gd): online game, keeps its links from one screen to the next
+var net: Net                   # Node (scripts/net/net.gd): online game, keeps its links from one screen to the next
 var net_msg := ""         # last disconnection reason, shown at setup
 var player_name := ""     # name shown in the lobby
 var is_mj := false
@@ -87,16 +87,16 @@ var end_ask := true       # ask for confirmation if Actions remain
 
 var overlay: CanvasLayer
 var overlay_root: Control       # layer root, carries the theme
-var sfx
-var fx
-var snackbar
-var menu
-var saves_menu   # Control (scripts/ui/windows/saves_menu.gd)
-var tutorial
-var dice_table                # game-start dice table (scripts/ui/windows/dice_table.gd). Build/open/close/fill/save_state/load_state.
+var sfx: Sfx
+var fx: Fx
+var snackbar: Snackbar
+var menu: PauseMenu
+var saves_menu: SavesMenu   # Control (scripts/ui/windows/saves_menu.gd)
+var tutorial: Tutorial
+var dice_table: DiceTable                # game-start dice table (scripts/ui/windows/dice_table.gd). Build/open/close/fill/save_state/load_state.
 var quit_dlg: ConfirmationDialog
 var quit_action := ""     # "main", "quit" or "load" (see _pending_load): what quit_dlg confirms
-var updater               # Node (scripts/app/updater.gd): versions published on GitHub
+var updater: Updater               # Node (scripts/app/updater.gd): versions published on GitHub
 
 
 # --- Game screen nodes (rebuilt by build_game_ui) --------------------------------------------
@@ -201,8 +201,8 @@ func _ready() -> void:
 	net = Net.new()
 	net.name = "Net"
 	add_child(net)
-	net.lobby_changed.connect(func(): if game == null and not lobby_card.ui.is_empty(): setup.check())
-	net.status_changed.connect(func(): if game == null and not lobby_card.ui.is_empty(): setup.check())
+	net.lobby_changed.connect(func() -> void: if game == null and not lobby_card.ui.is_empty(): setup.check())
+	net.status_changed.connect(func() -> void: if game == null and not lobby_card.ui.is_empty(): setup.check())
 	net.started.connect(net_sync.on_started)
 	net.state_received.connect(net_sync.on_state)
 	net.act_received.connect(net_sync.on_act)
@@ -217,13 +217,13 @@ func _ready() -> void:
 	updater.name = "Updater"
 	updater.beta = settings.beta
 	add_child(updater)
-	updater.changed.connect(func(): if game == null: lobby_card.fill(); title.fill_update())
+	updater.changed.connect(func() -> void: if game == null: lobby_card.fill(); title.fill_update())
 	if settings_io:
 		updater.check_latest()   # not during the tests (--autotest, --nettest-*, --shot)
 	var args := OS.get_cmdline_user_args()
 	## Launched by a tir-miedrollion:// link: its text arrives in the arguments; a booby-trapped link
 	## must not be able to slip other options in there (open a game, tests…).
-	var link: Array = Array(args).filter(func(a: String): return a.begins_with("--join="))
+	var link: Array = Array(args).filter(func(a: String) -> Variant: return a.begins_with("--join="))
 	if not link.is_empty():
 		setup.build()
 		online.join_link(link[0].substr(7))
@@ -293,13 +293,13 @@ func _build_overlay() -> void:
 	fx.sfx = sfx
 	fx.layer = overlay_root
 	overlay.add_child(fx)
-	fx.denied.connect(func(_b, r): snack(r, "warn"))
+	fx.denied.connect(func(_b: Variant, r: Variant) -> void: snack(r, "warn"))
 	tutorial = Tutorial.new()
 	tutorial.fx = fx
 	tutorial.sfx = sfx
 	overlay_root.add_child(tutorial)
 	tutorial.busy = learn.tutorial_busy
-	tutorial.safe = func(): return map_safe() if game != null and map != null else get_viewport_rect()
+	tutorial.safe = func() -> Variant: return map_safe() if game != null and map != null else get_viewport_rect()
 	tutorial.finished.connect(learn.on_tutorial_end)
 	tutorial.step_changed.connect(learn.on_tutorial_step)
 	dice_table = DiceTable.new()
@@ -317,8 +317,8 @@ func _build_overlay() -> void:
 	saves_menu = SavesMenu.new()
 	saves_menu.fx = fx
 	overlay_root.add_child(saves_menu)
-	saves_menu.load_solo.connect(func(d): save_store.load_from_menu(d, "solo"))
-	saves_menu.load_host.connect(func(d): save_store.load_from_menu(d, "host"))
+	saves_menu.load_solo.connect(func(d: Variant) -> void: save_store.load_from_menu(d, "solo"))
+	saves_menu.load_host.connect(func(d: Variant) -> void: save_store.load_from_menu(d, "host"))
 	saves_menu.delete_files.connect(save_store.delete_files)
 	quit_dlg = ConfirmationDialog.new()
 	quit_dlg.min_size = Vector2i(460, 0)
@@ -342,7 +342,7 @@ func _crash_dialog(zip: String) -> void:
 	d.ok_button_text = "Ouvrir le dossier"
 	d.cancel_button_text = "Fermer"
 	Widgets.dialog_buttons(d)
-	d.confirmed.connect(func(): CrashReport.open_folder(zip))
+	d.confirmed.connect(func() -> void: CrashReport.open_folder(zip))
 	overlay_root.add_child(d)
 	d.popup_centered(Vector2i(520, 0))
 
@@ -498,7 +498,7 @@ func start_game() -> void:
 	var fresh := resume_data.is_empty()
 	var picks: Dictionary = net.lobby if net.role == "host" else {1: net_sync.pick()}
 	var claimed := {}
-	for id in picks:
+	for id: Variant in picks:
 		if picks[id].get("house", "") != "":
 			claimed[picks[id].house] = id
 	is_mj = picks[1].get("mj", false)
@@ -506,7 +506,7 @@ func start_game() -> void:
 	# player names, for the saves; a resume keeps those of the houses not taken over
 	seat_names = Dictionary(resume_data.get("names", {})).duplicate() if not resume_data.is_empty() else {}
 	mj_name = ""
-	for id in picks:
+	for id: Variant in picks:
 		var nm := str(picks[id].get("name", "")).strip_edges()
 		if picks[id].get("mj", false):
 			mj_name = nm if nm != "" else "sans nom"
@@ -515,13 +515,13 @@ func start_game() -> void:
 	if resume_data.is_empty():
 		var hh := {}
 		var sets := {}
-		for pid in claimed:
+		for pid: Variant in claimed:
 			var p: Dictionary = picks[claimed[pid]]
 			hh[pid] = p.heroes
 			if p.set != "":
 				sets[pid] = p.set
 		Look.reset()
-		for pid in sets:
+		for pid: Variant in sets:
 			Look.assign(pid, sets[pid])
 		game = Game.new()
 		learning = learn.next_game and net.role == "" and claimed.size() == 1
@@ -532,7 +532,7 @@ func start_game() -> void:
 		else:
 			game.setup(hh, 0, true)   # turn order: die by die, at the dice table (_show_dice)
 		AI.assign(game, net.ai_styles if net.role == "host" else setup.ai_styles)
-		for h in game.heroes:
+		for h: Variant in game.heroes:
 			if claimed.has(h.fac):
 				Look.genders[h.id] = picks[claimed[h.fac]].genders.get(h.type, "m")
 		game_id = "" if learning else new_game_id()
@@ -550,7 +550,7 @@ func start_game() -> void:
 		save_store.saved_turn = game.turn
 		game.log_msg("Partie reprise au tour %d." % game.turn, "", -1, "turn")
 	house_control = {}
-	for pid in game.order:
+	for pid: Variant in game.order:
 		var c := "ai"
 		if claimed.has(pid):
 			c = "player"
@@ -633,7 +633,7 @@ func build_game_ui() -> void:
 	map.hovered.connect(orders.on_map_hover)
 	map.cancel_requested.connect(orders.cancel)
 	map.home_requested.connect(go_capital)
-	map.mode_changed.connect(func(m): prefs.set_value("map_mode", m))
+	map.mode_changed.connect(func(m: Variant) -> void: prefs.set_value("map_mode", m))
 	add_child(map)
 	map.set_mode(settings.map_mode)
 	MapView.set_look(map.board_mat, settings)
@@ -695,14 +695,14 @@ func build_game_ui() -> void:
 	windows.center_windows["keys"].changed.connect(windows.on_panel_changed)
 	windows.center_windows["licences"] = settings_win.build_licences(center_host, TOP_H / 2.0)
 	windows.center_windows["licences"].changed.connect(windows.on_panel_changed)
-	for p in windows.panels():
+	for p: Variant in windows.panels():
 		p.top_min = TOP_H
 		windows.pop_on_show(p)
-	for p in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
+	for p: Variant in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
 		p.max_frac.x = 0.4   # side panels: the map stays visible
 		p.changed.connect(sync_view_offset.call_deferred)
 	sel_card.panel.max_frac.x = RAIL_FRAC
-	for p in windows.panels():
+	for p: Variant in windows.panels():
 		p.bottom_min = DOCK_H   # until the bar is built: then PanelLayout.apply, its real height
 	windows.build_dock(hud)
 	windows.load_layout()
@@ -753,7 +753,7 @@ func _build_dialogs() -> void:
 	popup_dlg.add_child(popup_rt)
 	popup_dlg.confirmed.connect(notifs.next_popup)
 	popup_dlg.canceled.connect(notifs.next_popup)
-	popup_dlg.window_input.connect(func(ev):   # right click: same as OK
+	popup_dlg.window_input.connect(func(ev: InputEvent) -> void:   # right click: same as OK
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 			popup_dlg.get_ok_button().pressed.emit())
 	add_child(popup_dlg)
@@ -765,7 +765,7 @@ func _build_dialogs() -> void:
 	dim.visible = false
 	add_child(dim)
 	move_child(dim, popup_dlg.get_index())
-	var sync := func(): dim.visible = is_instance_valid(popup_dlg) and popup_dlg.visible
+	var sync := func() -> void: dim.visible = is_instance_valid(popup_dlg) and popup_dlg.visible
 	popup_dlg.visibility_changed.connect(sync)
 
 
@@ -810,7 +810,7 @@ func go_capital() -> void:
 ## Chooses a province: selection card on it, map centred if focus.
 ## Ticked companies standing in the chosen province (ticks elsewhere count only for a march).
 func sel_here() -> Array:
-	return sel_units.keys().filter(func(id): return game.unit(id).get("prov", -1) == sel_prov)
+	return sel_units.keys().filter(func(id: Variant) -> bool: return game.unit(id).get("prov", -1) == sel_prov)
 
 
 ## Selects province p (-1: none); focus: also centres the map on it.
@@ -871,7 +871,7 @@ func focus_sel() -> void:
 ## part; the whole column if they are out of view.
 func ord_rect() -> Rect2:
 	var r := rect_of(command_bar.hub)
-	for c in [command_bar.orders_l, command_bar.orders_r]:
+	for c: Variant in [command_bar.orders_l, command_bar.orders_r]:
 		if rect_of(c).has_area():
 			r = rect_of(c) if not r.has_area() else r.merge(rect_of(c))
 	return r if r.has_area() else rect_of(windows.dock_pc)
@@ -914,7 +914,7 @@ func refresh() -> void:
 	fill_end()
 	if todo_menu.menu and is_instance_valid(todo_menu.menu):
 		todo_menu.open()   # « Actions possibles » menu open: updated (closed if it is no longer your turn)
-	for id in sel_units.keys():   # ticks on companies gone or no longer yours (battle, other turns)
+	for id: Variant in sel_units.keys():   # ticks on companies gone or no longer yours (battle, other turns)
 		if game.unit(id).is_empty() or game.ctrl(game.unit(id).fac) != acting_house:
 			sel_units.erase(id)
 	map.selected = sel_prov
@@ -927,7 +927,7 @@ func refresh() -> void:
 	if mode == "move":
 		map.reach = game.unit_reach(acting_house, sel_units.keys())
 		map.reach_col = UITheme.SUCCESS
-		for id in sel_units:
+		for id: Variant in sel_units:
 			if not game.unit(id).is_empty() and not map.reach_starts.has(game.unit(id).prov):
 				map.reach_starts.append(game.unit(id).prov)
 		map.reach_fac = acting_house
@@ -987,13 +987,13 @@ func fill_end() -> void:
 	feedback.turn_glow(not game.over and my_turn() and not turns.ai_running and left.is_empty())
 	var poss: Array = todo_menu.possible() if not left.is_empty() else []
 	# badge: orders still possible, idle heroes left out (a hero with nothing to do kept it from ever reaching 0)
-	var n_todo: int = todo_menu.items().filter(func(it): return it[2] != "heroes").size() if not left.is_empty() else 0
+	var n_todo: int = todo_menu.items().filter(func(it: Variant) -> bool: return it[2] != "heroes").size() if not left.is_empty() else 0
 	turn_badge.text = str(n_todo)
 	turn_badge.visible = n_todo > 0 and my_turn() and not turns.ai_running and not game.over
 	_fit_turn_btn()
 	var head := "Nouvelle partie" if game.over else ("Fin du tour · l'ordinateur joue…" if turns.ai_running else "Fin du tour")
 	if not turn_btn.disabled:   # greyed out: the « who is playing » tooltip set above stays
-		turn_btn.tooltip_text = head + Keybinds.hint("end_turn") + ("\nReste : " + " · ".join(left) if not left.is_empty() else "") + ("\nLa pastille %d : ordres encore possibles ce tour (héros sans ordre utile non comptés)." % n_todo if turn_badge.visible else "") + "".join(poss.map(func(it): return "\n• " + it[0]))
+		turn_btn.tooltip_text = head + Keybinds.hint("end_turn") + ("\nReste : " + " · ".join(left) if not left.is_empty() else "") + ("\nLa pastille %d : ordres encore possibles ce tour (héros sans ordre utile non comptés)." % n_todo if turn_badge.visible else "") + "".join(poss.map(func(it: Variant) -> Variant: return "\n• " + it[0]))
 	notifs.place_toasts.call_deferred()
 	if not get_viewport().size_changed.is_connected(_on_view_resized):
 		get_viewport().size_changed.connect(_on_view_resized)
@@ -1024,7 +1024,7 @@ func my_turn() -> bool:
 
 ## Player's order: applied here (solo or host), otherwise sent to the host.
 ## On the client, returns true if the order seems allowed: the host decides.
-func act(method: String, args: Array = []):
+func act(method: String, args: Array = []) -> Variant:
 	var why := refusal(method, args)
 	if why != "":   # refused: we say why (error sound and banner), nothing is played or sent
 		sfx.play("error")
@@ -1039,7 +1039,7 @@ func act(method: String, args: Array = []):
 		return true
 	var snap := undo.snap(method)
 	CrashReport.note("tour %d %s %s %s" % [game.turn, acting_house, method, JSON.stringify(args)])
-	var ok = game.callv(method, [acting_house] + args)
+	var ok: Variant = game.callv(method, [acting_house] + args)
 	if learning and ok:
 		learn.seen[method] = true
 	if snap and not ok:
@@ -1106,7 +1106,7 @@ func player_label(pid: String) -> String:
 	if house_control.get(pid, "") == "mj":
 		nm = "MJ"
 	else:
-		for id in net.lobby:
+		for id: Variant in net.lobby:
 			if net.lobby[id].get("house", "") == pid:
 				nm = net.name_of(id)
 		if nm == "":
@@ -1116,7 +1116,7 @@ func player_label(pid: String) -> String:
 
 ## Name of a house's player ("": no named human player).
 func seat_name(pid: String) -> String:
-	for id in net.lobby:
+	for id: Variant in net.lobby:
 		if net.lobby[id].get("house", "") == pid:
 			return net.name_of(id)
 	var nm: String = seat_names.get(pid, "")
@@ -1190,12 +1190,12 @@ func map_safe() -> Rect2:
 	var l := l0
 	var r := r0
 	if hud_layer.visible:
-		for p in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
+		for p: Variant in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
 			if p.pinned():
 				continue   # beside the map, not over it
 			if p.visible and p.position.x < vp.x * 0.3:
 				l = maxf(l, p.position.x + p.size.x)
-		for p in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
+		for p: Variant in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
 			if not p.pinned() and p.visible and p.position.x + p.size.x > vp.x * 0.7:
 				r = minf(r, p.position.x)
 	if r - l < (r0 - l0) * 0.35:   # panels too wide: the whole view
@@ -1219,7 +1219,7 @@ func sync_view_offset() -> void:
 
 
 ## Global rectangle of a control shown on screen; empty if it is gone or hidden.
-func rect_of(c) -> Rect2:
+func rect_of(c: Variant) -> Rect2:
 	return c.get_global_rect() if c is Control and is_instance_valid(c) and c.is_visible_in_tree() else Rect2()
 
 

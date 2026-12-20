@@ -133,7 +133,7 @@ func _music_level() -> void:
 
 ## A sound still playing at game shutdown would leak (audio server playback).
 func _exit_tree() -> void:
-	for p in _players:
+	for p: Variant in _players:
 		p.stop()
 		p.stream = null
 	_streams.clear()
@@ -186,7 +186,7 @@ func _note(b: PackedFloat32Array, at: float, dur: float, f0: float, f1: float, a
 	var start := int(at * RATE)
 	var n := int(dur * RATE)
 	var ph := []
-	for _p in partials:
+	for _p: Variant in partials:
 		ph.append(0.0)
 	for i in n:
 		var j := start + i
@@ -262,7 +262,7 @@ func _make(sound_name: String) -> AudioStreamWAV:
 			_note(b, 0.06, 0.32, 3136, 3136, 0.25, 12, [[1.0, 1.0], [1.5, 0.4]], 0.002)
 		"march":
 			b = _buf(0.34)
-			for t0 in [0.0, 0.15]:
+			for t0: Variant in [0.0, 0.15]:
 				_note(b, t0, 0.15, 120, 55, 0.9, 22)
 				_noise(b, t0, 0.07, 0.35, 50, 0.12, 0.05)
 		"battle":

@@ -43,7 +43,7 @@ func show_msg(text: String, kind := "info") -> void:
 		if c.get_meta("text", "") == text and not c.is_queued_for_deletion():
 			(c.get_meta("timer") as Timer).start(hold)
 			return
-	var live := _box.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	var live := _box.get_children().filter(func(c: Variant) -> bool: return not c.is_queued_for_deletion())
 	while live.size() >= MAX:
 		_close(live.pop_front(), false)
 	var kinds := _kinds()
@@ -56,7 +56,7 @@ func show_msg(text: String, kind := "info") -> void:
 	card.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	card.tooltip_text = "Clic ou clic droit : fermer"
 	var looks := {}
-	for st in ["normal", "hover"]:
+	for st: Variant in ["normal", "hover"]:
 		var sb := UITheme.box(Color(UITheme.BG, 0.94) if st == "normal" else UITheme.CARD, 6, Vector4(12, 8, 12, 8), UITheme.BORDER, 1)
 		sb.border_width_left = 4
 		sb.border_color = k[1]
@@ -94,13 +94,13 @@ func show_msg(text: String, kind := "info") -> void:
 	card.set_meta("timer", tm)
 	tm.timeout.connect(_close.bind(card))
 	x.pressed.connect(_close.bind(card))
-	card.mouse_entered.connect(func():
+	card.mouse_entered.connect(func() -> void:
 		card.add_theme_stylebox_override("panel", looks.hover)
 		tm.paused = true)
-	card.mouse_exited.connect(func():
+	card.mouse_exited.connect(func() -> void:
 		card.add_theme_stylebox_override("panel", looks.normal)
 		tm.paused = false)
-	card.gui_input.connect(func(ev):
+	card.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			_close(card))
 	_box.add_child(card)
@@ -109,7 +109,7 @@ func show_msg(text: String, kind := "info") -> void:
 	place()
 	if anim:
 		card.modulate.a = 0.0
-		(func():
+		(func() -> void:
 			if not is_instance_valid(card):
 				return
 			card.pivot_offset = Vector2(card.size.x, card.size.y / 2.0)

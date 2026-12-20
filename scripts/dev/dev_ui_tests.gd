@@ -28,7 +28,7 @@ func followtest() -> void:
 	main.turns.ai_fast = false
 	var dir := OS.get_user_data_dir()
 	var took := {}
-	for pace in [1.4, 0.7, 0.3, 0.0]:
+	for pace: Variant in [1.4, 0.7, 0.3, 0.0]:
 		while not main.game.is_human_turn():
 			await main.get_tree().process_frame
 		main.popup_dlg.hide()
@@ -69,16 +69,16 @@ func edgetest() -> void:
 	main.game.popups.clear()
 	var m: MapView = main.map
 	var ps: Array = main.game.provinces
-	var ends := {"ouest": ps.reduce(func(a, q): return q if q.pos.x < a.pos.x else a),
-		"est": ps.reduce(func(a, q): return q if q.pos.x > a.pos.x else a),
-		"nord": ps.reduce(func(a, q): return q if q.pos.y < a.pos.y else a),
-		"sud": ps.reduce(func(a, q): return q if q.pos.y > a.pos.y else a)}
+	var ends := {"ouest": ps.reduce(func(a: Variant, q: Variant) -> Variant: return q if q.pos.x < a.pos.x else a),
+		"est": ps.reduce(func(a: Variant, q: Variant) -> Variant: return q if q.pos.x > a.pos.x else a),
+		"nord": ps.reduce(func(a: Variant, q: Variant) -> Variant: return q if q.pos.y < a.pos.y else a),
+		"sud": ps.reduce(func(a: Variant, q: Variant) -> Variant: return q if q.pos.y > a.pos.y else a)}
 	var fails := 0
-	for lay in ["pinned", "tabs", "rail", "float"]:
+	for lay: Variant in ["pinned", "tabs", "rail", "float"]:
 		main.prefs.set_value("layout", lay)
 		await main.dev.frames(5)
-		for side in ends:
-			for z in [1.0, 2.5]:
+		for side: Variant in ends:
+			for z: Variant in [1.0, 2.5]:
 				m.reset_view()
 				m.zoom = z
 				m.focus(ends[side].id)
@@ -110,7 +110,7 @@ func animtest() -> void:
 	var win: Control = main.windows.center_windows["inf"]
 	var host: Node = win.get_parent()
 	var ghosts := func() -> int:
-		return host.get_children().filter(func(c): return c is TextureRect).size()
+		return host.get_children().filter(func(c: Variant) -> Variant: return c is TextureRect).size()
 	main.windows.set_panel("inf", true)
 	await main.get_tree().create_timer(0.1).timeout
 	if main.windows.scrim.modulate.a >= 1.0:
@@ -153,7 +153,7 @@ func animtest() -> void:
 	main.map._fade_hover(0.3)
 	if main.map._hov_k.has(id):
 		bad.append("survol : teinte jamais retirée")
-	for b in bad:
+	for b: Variant in bad:
 		print("animtest : ", b)
 	print("animtest : ", "ok" if bad.is_empty() else "%d échec(s)" % bad.size())
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
@@ -172,16 +172,16 @@ func stilltest() -> void:
 	main.game.popups.clear()
 	var m: MapView = main.map
 	var fails := 0
-	for lay in ["pinned", "tabs", "rail", "float"]:
+	for lay: Variant in ["pinned", "tabs", "rail", "float"]:
 		main.prefs.set_value("layout", lay)
-		for k in ["ctx", "heroes", "journal"]:
+		for k: Variant in ["ctx", "heroes", "journal"]:
 			main.windows.set_panel(k, false)
 		await main.dev.frames(5)
 		m.reset_view()
 		m.zoom = 1.7
 		m.focus(main.my_capital())
 		await main.dev.frames(40)
-		for k in ["ctx", "heroes", "journal"]:
+		for k: Variant in ["ctx", "heroes", "journal"]:
 			var before := [m.get_global_rect(), m.center, m.zoom, m.board.position]
 			main.windows.set_panel(k, true)
 			await main.dev.frames(30)
@@ -214,23 +214,23 @@ func toasttest() -> void:
 	var cb: CommandBar = main.command_bar
 	var bad := []
 	var menus := {
-		"recruter": func():
+		"recruter": func() -> void:
 			main.select_province(main.my_capital(), false)
 			await main.dev.frames(2)
-			var rb = cb.order_buttons().filter(func(c): return c is Button and (c.text + c.tooltip_text).begins_with("Recruter"))
+			var rb := cb.order_buttons().filter(func(c: Variant) -> Variant: return c is Button and (c.text + c.tooltip_text).begins_with("Recruter"))
 			if not rb.is_empty():
 				cb._recruit_menu(rb[0]),
-		"fenetres": func(): cb.above(main.windows.win_pop, main.windows.win_btn),
-		"cloche": func(): main.notifs.fill(),
-		"heros": func(): cb._open_ring(),
+		"fenetres": func() -> void: cb.above(main.windows.win_pop, main.windows.win_btn),
+		"cloche": func() -> void: main.notifs.fill(),
+		"heros": func() -> void: cb._open_ring(),
 	}
-	for f in [1.0, 1.5]:
+	for f: Variant in [1.0, 1.5]:
 		main.settings.scale = f
 		main.prefs.apply()
-		for sz in [Vector2i(1000, 600), Vector2i(1280, 720), Vector2i(1920, 1080)]:
+		for sz: Variant in [Vector2i(1000, 600), Vector2i(1280, 720), Vector2i(1920, 1080)]:
 			w.size = sz
 			await main.dev.frames(5)
-			for k in menus:
+			for k: Variant in menus:
 				main.snackbar.dismiss()
 				for t in main.notifs.toasts.get_children():
 					t.free()
@@ -246,7 +246,7 @@ func toasttest() -> void:
 				var hit := []
 				if open.is_empty():
 					hit.append("menu fermé")
-				for a in open:
+				for a: Variant in open:
 					for n in notes.size():
 						if notes[n].intersects(a.grow(-1)):
 							hit.append(["notifications", "message court"][n])
@@ -257,7 +257,7 @@ func toasttest() -> void:
 				if not hit.is_empty():
 					bad.append(tag)
 				main.get_viewport().get_texture().get_image().save_png(dir + "/shot_toasts_%s.png" % tag)
-				for p in [cb.popup, cb.ring, main.windows.win_pop]:
+				for p: Variant in [cb.popup, cb.ring, main.windows.win_pop]:
 					if is_instance_valid(p) and p.visible:
 						p.hide()
 				main.notifs.close()
@@ -271,11 +271,11 @@ func toasttest() -> void:
 	main.prefs.apply()
 	w.size = Vector2i(1600, 900)
 	await main.dev.frames(5)
-	var cards := func() -> Array: return main.snackbar._box.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	var cards := func() -> Array: return main.snackbar._box.get_children().filter(func(c: Variant) -> bool: return not c.is_queued_for_deletion())
 	main.snackbar.dismiss()
 	await main.dev.frames(2)
-	var ways := {"croix": func(c): return [c.get_child(0).get_child(2), MOUSE_BUTTON_LEFT], "clic droit": func(c): return [c, MOUSE_BUTTON_RIGHT], "clic": func(c): return [c, MOUSE_BUTTON_LEFT]}
-	for way in ways:
+	var ways := {"croix": func(c: Variant) -> Variant: return [c.get_child(0).get_child(2), MOUSE_BUTTON_LEFT], "clic droit": func(c: Variant) -> Variant: return [c, MOUSE_BUTTON_RIGHT], "clic": func(c: Variant) -> Variant: return [c, MOUSE_BUTTON_LEFT]}
+	for way: Variant in ways:
 		main.snack("Lien copié.", "copy")
 		main.snack("Lien copié.", "copy")
 		await main.get_tree().create_timer(0.3).timeout
@@ -311,13 +311,13 @@ func toasttest() -> void:
 	probe.size = rt.size
 	await main.dev.frames(3)
 	var hit := [false]
-	probe.meta_clicked.connect(func(_m): hit[0] = true)
+	probe.meta_clicked.connect(func(_m: Variant) -> void: hit[0] = true)
 	var spot := Vector2.INF
 	var y := 4.0
 	while y < probe.size.y and spot == Vector2.INF:
 		var x := 2.0
 		while x < probe.size.x and spot == Vector2.INF:
-			for pressed in [true, false]:
+			for pressed: Variant in [true, false]:
 				var ev := InputEventMouseButton.new()
 				ev.button_index = MOUSE_BUTTON_LEFT
 				ev.pressed = pressed
@@ -383,7 +383,7 @@ func focustest() -> void:
 	var keys: Array = RuleHints.HINTS.keys() + GameData.UNITS.keys() + main.hints.term_index().keys()
 	var bad := []
 	var n := 0
-	for key in keys:
+	for key: Variant in keys:
 		var sec: String = main.hints.tip_section(key)
 		if sec == "":
 			continue
@@ -392,8 +392,8 @@ func focustest() -> void:
 		await main.dev.frames(1)
 		var want: String = main.hints.tip_name(key).to_lower()
 		var got: String = main.rules_win.focus_line.to_lower()
-		var words: Array = Array(want.replace("'", " ").replace("(", " ").replace(")", " ").split(" ", false)).filter(func(w): return w.length() >= 4)
-		var ok := got != "" and (got.contains(want) or words.any(func(w): return got.contains(w)) or got.contains(RulesWindow.FOCUS_LINES.get(main.hints.tip_name(key), "~none~")))
+		var words: Array = Array(want.replace("'", " ").replace("(", " ").replace(")", " ").split(" ", false)).filter(func(w: Variant) -> bool: return w.length() >= 4)
+		var ok := got != "" and (got.contains(want) or words.any(func(w: Variant) -> Variant: return got.contains(w)) or got.contains(RulesWindow.FOCUS_LINES.get(main.hints.tip_name(key), "~none~")))
 		if not ok:
 			bad.append(key)
 			print("focustest : « %s » (section %s) : passage « %s »" % [key, sec, got.left(70)])
@@ -418,25 +418,25 @@ func dottest() -> void:
 	var dir := OS.get_user_data_dir()
 	var bad := []
 	var seen := {}
-	var hid: int = main.game.heroes.filter(func(h): return main.game.ctrl(h.fac) == main.acting_house)[0].id
+	var hid: int = main.game.heroes.filter(func(h: Variant) -> bool: return main.game.ctrl(h.fac) == main.acting_house)[0].id
 	var enemy: int = -1
-	for p in main.game.provinces:
+	for p: Variant in main.game.provinces:
 		if p.owner != main.acting_house and p.owner != "":
 			enemy = p.id
 			break
 	var states := {
-		"capitale": func(): main.select_province(main.my_capital(), false),
-		"héros": func(): main.show_hero(hid),
-		"province ennemie": func(): main.select_province(enemy, false),
-		"cloche": func():
+		"capitale": func() -> void: main.select_province(main.my_capital(), false),
+		"héros": func() -> void: main.show_hero(hid),
+		"province ennemie": func() -> void: main.select_province(enemy, false),
+		"cloche": func() -> void:
 			main.game.popup("Bataille à Exemple", "Le Stratège gagne la bataille (+2 Prestige). Une compagnie désorganisée recule.", "battle", -1)
 			main.notifs.show_popups()
 			main.notifs.fill(),
-		"règles": func(): main.rules_win.open("Héros"),
-		"partie": func(): main.windows.set_panel("info", true),
-		"influence": func(): main.windows.set_panel("inf", true),
+		"règles": func() -> void: main.rules_win.open("Héros"),
+		"partie": func() -> void: main.windows.set_panel("info", true),
+		"influence": func() -> void: main.windows.set_panel("inf", true),
 	}
-	for st in states:
+	for st: Variant in states:
 		main.notifs.close()
 		main.windows.close_center()
 		await states[st].call()
@@ -474,12 +474,12 @@ func dottest() -> void:
 			if not is_instance_valid(rt):
 				probe.queue_free()
 				continue
-			probe.meta_clicked.connect(func(m): wanted[str(m)] = true)
+			probe.meta_clicked.connect(func(m: Variant) -> void: wanted[str(m)] = true)
 			var y := 2.0
 			while y < probe.size.y:
 				var x := 2.0
 				while x < probe.size.x:
-					for pressed in [true, false]:
+					for pressed: Variant in [true, false]:
 						var ev := InputEventMouseButton.new()
 						ev.button_index = MOUSE_BUTTON_LEFT
 						ev.pressed = pressed
@@ -491,7 +491,7 @@ func dottest() -> void:
 				y += 4.0
 			probe.queue_free()
 			await main.dev.frames(1)
-			for u in wanted:
+			for u: Variant in wanted:
 				n_links += 1
 				if not wanted[u]:
 					bad.append("%s : lien %s sans clic possible dans « %s »" % [st, u, rt.get_parsed_text().substr(0, 50)])
@@ -502,7 +502,7 @@ func dottest() -> void:
 			if not is_instance_valid(node) or not node.has_meta("dotted") or not node.is_visible_in_tree():
 				continue
 			var labels: Array = [node] if node is Label else node.find_children("*", "Label", true, false)
-			for l in labels:
+			for l: Variant in labels:
 				if not is_instance_valid(l) or l.text == "" or not l.is_visible_in_tree() or l.mouse_filter == Control.MOUSE_FILTER_STOP:
 					continue
 				var mv := InputEventMouseMotion.new()
@@ -539,22 +539,22 @@ func routetest() -> void:
 	m.route([0, g.provinces[0].adj[0]])
 	var w := int(MapData.SIZE.x) / MapView.GRID
 	var paths := []
-	for p in g.provinces:
-		for n in p.adj:
+	for p: Variant in g.provinces:
+		for n: Variant in p.adj:
 			if n > p.id:
 				paths.append([p.id, n])
-			for n2 in g.provinces[n].adj:
+			for n2: Variant in g.provinces[n].adj:
 				if n2 > p.id and n2 != p.id and not p.adj.has(n2):
 					paths.append([p.id, n, n2])
 	var bad := []
 	var shown := []
 	var t0 := Time.get_ticks_msec()
-	for path in paths:
+	for path: Variant in paths:
 		m.route(path)
 	print("routetest : %d tracés en %d ms" % [paths.size(), Time.get_ticks_msec() - t0])
-	for path in paths:
+	for path: Variant in paths:
 		var ok := {}
-		for q in path:
+		for q: Variant in path:
 			ok[MapData.PROV[g.provinces[q].name].idx] = true
 		var line: PackedVector2Array = m.route(path).line
 		var off := 0
@@ -563,7 +563,7 @@ func routetest() -> void:
 			for k in int(seg.length() / 2.0) + 1:
 				var pt := line[i] + seg * minf(1.0, k * 2.0 / maxf(seg.length(), 0.01))
 				var deep := pt.distance_to(line[0]) > 6.0 and pt.distance_to(line[line.size() - 1]) > 6.0
-				for d in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:   # more than a pixel into a wrong cell
+				for d: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:   # more than a pixel into a wrong cell
 					var c := int(pt.y + d.y) / MapView.GRID * w + int(pt.x + d.x) / MapView.GRID
 					deep = deep and (not ok.has(m._cells[c]) or m._relief[c])
 				if deep:
@@ -577,32 +577,32 @@ func routetest() -> void:
 		for i in range(1, line.size() - 1):
 			if (line[i] - line[i - 1]).normalized().dot((line[i + 1] - line[i]).normalized()) < -0.2:
 				var r: Dictionary = m.route(path)
-				var turns: Array = r.stops + path.slice(1, -1).map(func(q): return g.provinces[q].pos)
-				if not turns.any(func(st): return st.distance_to(line[i]) < 24.0):   # turning inside a province crossed is fine
+				var turns: Array = r.stops + path.slice(1, -1).map(func(q: Variant) -> Variant: return g.provinces[q].pos)
+				if not turns.any(func(st: Variant) -> bool: return st.distance_to(line[i]) < 24.0):   # turning inside a province crossed is fine
 					back += 1
 		if m.get("climbs") != null and m.climbs.has(str(path)):
-			print("route col : %s (aucun passage hors montagne, %d pts sur la montagne)" % [" > ".join(path.map(func(q): return g.provinces[q].name)), off])
+			print("route col : %s (aucun passage hors montagne, %d pts sur la montagne)" % [" > ".join(path.map(func(q: Variant) -> Variant: return g.provinces[q].name)), off])
 			off = 0
 		if off or cross or back:
-			bad.append("%s : %d pts hors terre/montagne, %d croisements, %d demi-tours" % [" > ".join(path.map(func(q): return g.provinces[q].name)), off, cross, back])
-	for b in bad:
+			bad.append("%s : %d pts hors terre/montagne, %d croisements, %d demi-tours" % [" > ".join(path.map(func(q: Variant) -> Variant: return g.provinces[q].name)), off, cross, back])
+	for b: Variant in bad:
 		print("route ÉCHEC ", b)
 	print("routetest : %d marches, %d en échec" % [paths.size(), bad.size()])
 	main.orders.cancel_mode()
 	var by := {}
-	for p in g.provinces:
+	for p: Variant in g.provinces:
 		by[p.name] = p.id
-	for names in ["Barante Haguerue", "Kaldwyn Barante Mansle", "Veauce Rambures Barante", "Bruc Capèle", "Beliet Capèle", "Monrollet Kaldwyn Veauce",
+	for names: Variant in ["Barante Haguerue", "Kaldwyn Barante Mansle", "Veauce Rambures Barante", "Bruc Capèle", "Beliet Capèle", "Monrollet Kaldwyn Veauce",
 			"Aulps Argis Layre", "Montbrun Aulps", "Attres-bois Montalivet Pombarat", "Bassane Attres-bois Montalivet", "Coutras Castelblanc",
 			"Pombarat Montalivet Bricogne", "Clive Beliet Langon", "Kaldwyn Veauce Demetras", "Bandiat Vertcastel Hilaire", "Caunelat Mansle Beliet"]:
-		shown.append(Array(names.split(" ")).map(func(nm): return by[nm]))
-	var draw_shown := func():
-		for path in shown:
+		shown.append(Array(names.split(" ")).map(func(nm: Variant) -> Variant: return by[nm]))
+	var draw_shown := func() -> void:
+		for path: Variant in shown:
 			var r := m.route(path)
 			m._draw_arrow(r.line, r.stops)
 	m.marks.draw.connect(draw_shown)
 	var dir := OS.get_user_data_dir()
-	for view in [[Vector2(1000, 707), 1.0, "shot_routes.png"], [Vector2(560, 380), 2.6, "shot_routes_barante.png"], [Vector2(620, 1180), 2.2, "shot_routes_south.png"], [Vector2(1500, 800), 1.8, "shot_routes_east.png"]]:
+	for view: Variant in [[Vector2(1000, 707), 1.0, "shot_routes.png"], [Vector2(560, 380), 2.6, "shot_routes_barante.png"], [Vector2(620, 1180), 2.2, "shot_routes_south.png"], [Vector2(1500, 800), 1.8, "shot_routes_east.png"]]:
 		m._stop_tween()
 		m.zoom = view[1]
 		m.center = view[0]
@@ -621,24 +621,24 @@ func _barante_check(dir: String, bad: Array) -> void:
 	var g: Game = main.game
 	var m: MapView = main.map
 	var by := {}
-	for p in g.provinces:
+	for p: Variant in g.provinces:
 		by[p.name] = p.id
-	var nm := func(ps): return ", ".join(Array(ps).map(func(q): return g.provinces[q].name))
+	var nm := func(ps: Variant) -> Variant: return ", ".join(Array(ps).map(func(q: Variant) -> Variant: return g.provinces[q].name))
 	var me: String = main.acting_house
-	var foe: String = g.players.keys().filter(func(k): return k != me)[0]
+	var foe: String = g.players.keys().filter(func(k: Variant) -> bool: return k != me)[0]
 	var bar: int = by["Barante"]
 	print("Barante voisins : ", nm.call(g.provinces[bar].adj))
-	g.units = g.units.filter(func(x): return not [bar, by["Mansle"], by["Kaldwyn"], by["Haguerue"], by["Rambures"], by["Beliet"], by["Monrollet"]].has(x.prov))
+	g.units = g.units.filter(func(x: Variant) -> bool: return not [bar, by["Mansle"], by["Kaldwyn"], by["Haguerue"], by["Rambures"], by["Beliet"], by["Monrollet"]].has(x.prov))
 	var u: Dictionary = g._spawn(GameData.UNITS.keys()[0], me, bar)
 	g.players[me].acts = maxi(g.players[me].acts, 1)
-	var h: Dictionary = g.heroes.filter(func(x): return x.fac == me)[0]
+	var h: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == me)[0]
 	h.prov = bar
 	m._stop_tween()
 	m.zoom = 2.0
 	m.center = g.provinces[bar].pos + Vector2(-40, -20)
 	m.relayout()
 	var cases := [["compagnie", "Beliet"], ["compagnie", "Monrollet"], ["compagnie", "Calande"], ["héros", "Capèle"], ["héros", "Bruc"], ["compagnie Mansle tenue", "Beliet"], ["héros Mansle tenue", "Beliet"]]
-	for cs in cases:
+	for cs: Variant in cases:
 		var held: bool = cs[0].ends_with("tenue")
 		if held and g.units_in(by["Mansle"]).is_empty():
 			g._spawn(GameData.UNITS.keys()[0], foe, by["Mansle"])
@@ -705,7 +705,7 @@ func clicktest() -> void:
 	await _click(cb.hub, MOUSE_BUTTON_RIGHT, cb.hub.get_global_rect().get_center() + Vector2(0, -90))
 	check.call("roue fermée au clic droit", not ring_open.call())
 	await _click(cb.hub)
-	var medals: Array = cb.ring.get_child(0).get_children().filter(func(c): return c is Button) if ring_open.call() else []
+	var medals: Array = cb.ring.get_child(0).get_children().filter(func(c: Variant) -> Variant: return c is Button) if ring_open.call() else []
 	if not medals.is_empty():
 		await _click(medals[-1])
 		check.call("médaillon ouvre la fiche", main.sel_card.kind == "hero" and not ring_open.call(), "%s" % main.sel_card.kind)
@@ -745,7 +745,7 @@ func clicktest() -> void:
 	# Actions (todo menu): a click on the word and on the pips each open it
 	var todo_open := func() -> bool: return main.todo_menu.menu != null and is_instance_valid(main.todo_menu.menu)
 	var acts: RichTextLabel = cb.acts
-	for at in [Vector2(12, acts.size.y / 2.0), Vector2(acts.size.x - 30, acts.size.y / 2.0)]:
+	for at: Variant in [Vector2(12, acts.size.y / 2.0), Vector2(acts.size.x - 30, acts.size.y / 2.0)]:
 		await _click(acts, MOUSE_BUTTON_LEFT, acts.get_global_rect().position + at)
 		check.call("Actions ouvre le menu (x=%d)" % at.x, todo_open.call())
 		if todo_open.call():
@@ -756,7 +756,7 @@ func clicktest() -> void:
 	# capital: Recruter opens its menu on the bar's line; a second click closes it
 	main.select_province(main.my_capital(), false)
 	await main.dev.frames(3)
-	var rb: Array = cb.order_buttons().filter(func(c): return c is Button and c.text.begins_with("Recruter"))
+	var rb: Array = cb.order_buttons().filter(func(c: Variant) -> Variant: return c is Button and c.text.begins_with("Recruter"))
 	if rb.is_empty() or rb[0].disabled:
 		print("clic recruter : pas de bouton actif, sauté")
 	else:
@@ -765,7 +765,7 @@ func clicktest() -> void:
 		check.call("Recruter ouvert", po.call())
 		if po.call():
 			check.call("Recruter posé sur la barre", absf(cb.popup.position.y + cb.popup.size.y - bar_top) <= 1.0, "bas %d, barre %d" % [cb.popup.position.y + cb.popup.size.y, bar_top])
-		rb = cb.order_buttons().filter(func(c): return c is Button and c.text.begins_with("Recruter"))
+		rb = cb.order_buttons().filter(func(c: Variant) -> Variant: return c is Button and c.text.begins_with("Recruter"))
 		await _click(rb[0])
 		check.call("Recruter refermé par son bouton", not po.call())
 		await _click(rb[0])
@@ -776,7 +776,7 @@ func clicktest() -> void:
 	var chips: Array = []
 	for c in cb.sel_zone.get_children():
 		if c is HBoxContainer:
-			chips += c.get_children().filter(func(b): return b is Button and b.toggle_mode)
+			chips += c.get_children().filter(func(b: Variant) -> Variant: return b is Button and b.toggle_mode)
 	if not chips.is_empty():
 		main.sel_units.clear()
 		main.refresh()
@@ -784,14 +784,14 @@ func clicktest() -> void:
 		chips = []
 		for c in cb.sel_zone.get_children():
 			if c is HBoxContainer:
-				chips += c.get_children().filter(func(b): return b is Button and b.toggle_mode)
+				chips += c.get_children().filter(func(b: Variant) -> Variant: return b is Button and b.toggle_mode)
 		var n0: int = main.sel_units.size()
 		await _click(chips[0])
 		check.call("pastille cochée", main.sel_units.size() == n0 + 1, "%d → %d" % [n0, main.sel_units.size()])
 		chips = []
 		for c in cb.sel_zone.get_children():
 			if c is HBoxContainer:
-				chips += c.get_children().filter(func(b): return b is Button and b.toggle_mode)
+				chips += c.get_children().filter(func(b: Variant) -> Variant: return b is Button and b.toggle_mode)
 		await _click(chips[0])
 		check.call("pastille décochée", main.sel_units.size() == n0, "%d" % main.sel_units.size())
 	# bell: open, close by the bell
@@ -808,7 +808,7 @@ func clicktest() -> void:
 	await _click(main.map, MOUSE_BUTTON_RIGHT)
 	check.call("cloche fermée au clic droit", not main.notifs.is_open())
 	# right click closes the topmost menu or window, on it or on the map
-	for k in ["inf", "info", "stats", "rules", "settings"]:
+	for k: Variant in ["inf", "info", "stats", "rules", "settings"]:
 		main.windows.set_panel(k, true)
 		await main.dev.frames(3)
 		await _click(main.windows.center_windows[k], MOUSE_BUTTON_RIGHT)
@@ -828,8 +828,8 @@ func clicktest() -> void:
 	# every dotted label of the top bar chips opens a rule when clicked
 	main.windows.close_center()
 	await main.dev.frames(3)
-	for key in ["r", "pr", "cap"]:
-		for l in main.top_bar.stat_vals[key]:
+	for key: Variant in ["r", "pr", "cap"]:
+		for l: Variant in main.top_bar.stat_vals[key]:
 			if l.text == "" or not l.is_visible_in_tree():
 				continue
 			await _click(l)
@@ -850,7 +850,7 @@ func _click(c: Control, button := MOUSE_BUTTON_LEFT, at := Vector2.INF) -> void:
 	mv.global_position = pos
 	main.get_viewport().push_input(mv)
 	await main.dev.frames(1)
-	for pressed in [true, false]:
+	for pressed: Variant in [true, false]:
 		var ev := InputEventMouseButton.new()
 		ev.button_index = button
 		ev.pressed = pressed

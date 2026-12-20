@@ -113,7 +113,7 @@ const SERIF_ITALIC_FILE := "res://assets/fonts/Alegreya-Italic-Variable.ttf"
 
 ## Separate font file (its rendering settings are its own), or null.
 static func _font_file(path: String) -> FontFile:
-	var f = load(path) if ResourceLoader.exists(path) else null
+	var f := load(path) if ResourceLoader.exists(path) else null
 	return (f as FontFile).duplicate() if f is FontFile else null
 
 
@@ -158,7 +158,7 @@ static func apply_text(mode: String) -> void:
 	text_mode = mode
 	if serif == null:
 		return
-	for f in [sans, serif, serif_bold, serif_italic]:
+	for f: Variant in [sans, serif, serif_bold, serif_italic]:
 		f.set("multichannel_signed_distance_field", mode == "msdf")
 		f.set("msdf_pixel_range", 8)
 		f.set("generate_mipmaps", mode == "msdf")
@@ -244,7 +244,7 @@ static func box(bg: Color, radius := 6, pad := Vector4(12, 8, 12, 8), border := 
 ## given, at the next sort (before that, one word per line: very tall). Without this callback, the sheet
 ## keeps the height of that first computation. `placed` is called back after each adjustment.
 static func keep_fitted(c: Control, placed := Callable()) -> void:
-	var fit := func():
+	var fit := func() -> void:
 		if not is_instance_valid(c):
 			return
 		c.reset_size()
@@ -303,7 +303,7 @@ static func build() -> Theme:
 	th.set_color("font_disabled_color", "PrimaryButton", DISABLED)
 	# icon-only primary button (End turn): white icon tinted to the button's ink
 	th.set_type_variation("PrimaryIconButton", "PrimaryButton")
-	for st in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+	for st: Variant in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
 		th.set_color(st, "PrimaryIconButton", GOLD_INK)
 	th.set_color("icon_disabled_color", "PrimaryIconButton", DISABLED)
 	th.set_type_variation("DangerButton", "Button")
@@ -312,7 +312,7 @@ static func build() -> Theme:
 	_button(th, "FlatButton", Color(0, 0, 0, 0), Color(RAISED, 0.7), MUTED, TEXT, Color(0, 0, 0, 0))
 	th.set_type_variation("ChipButton", "Button")
 	_button(th, "ChipButton", RAISED, RAISED_HI, TEXT, Color.WHITE, BORDER)
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+	for st: Variant in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
 		var sb: StyleBoxFlat = th.get_stylebox(st, "ChipButton").duplicate()
 		sb.content_margin_left = 6
 		sb.content_margin_right = 6
@@ -323,7 +323,7 @@ static func build() -> Theme:
 	th.set_stylebox("hover_pressed", "ChipButton", box(CARD, R_CTRL, Vector4(6, 4, 6, 4), GOLD_HI, 3))
 
 	# checkboxes: discreet hover, light text
-	for t in ["CheckBox", "CheckButton"]:
+	for t: Variant in ["CheckBox", "CheckButton"]:
 		var clear := box(Color(0, 0, 0, 0), 4, Vector4(4, 4, 4, 4))
 		th.set_stylebox("normal", t, clear)
 		th.set_stylebox("pressed", t, clear)
@@ -365,7 +365,7 @@ static func build() -> Theme:
 
 	# thin scrollbars: a 4 px line, with a 4 px clear gap on the content side so nothing
 	# seems to run under it; the groove stays visible: the player sees at once that a panel scrolls
-	for t in ["VScrollBar", "HScrollBar"]:
+	for t: Variant in ["VScrollBar", "HScrollBar"]:
 		th.set_stylebox("scroll", t, _bar_box(Color(0, 0, 0, 0.3), t == "VScrollBar"))
 		th.set_stylebox("grabber", t, _bar_box(GOLD.darkened(0.45), t == "VScrollBar"))
 		th.set_stylebox("grabber_highlight", t, _bar_box(BORDER.lightened(0.25), t == "VScrollBar"))
@@ -404,7 +404,7 @@ static func build() -> Theme:
 	th.set_font_size("font_size", "TooltipLabel", FS_SMALL)
 
 	# default box separation: SP_2 (other separations are stated in place)
-	for t in ["BoxContainer", "VBoxContainer", "HBoxContainer"]:
+	for t: Variant in ["BoxContainer", "VBoxContainer", "HBoxContainer"]:
 		th.set_constant("separation", t, SP_2)
 	# rich text of the cards: small, secondary (underlined clickable terms)
 	th.set_type_variation("NoteRich", "RichTextLabel")
@@ -441,7 +441,7 @@ static func build() -> Theme:
 	th.set_font_size("font_size", "Badge", FS_SMALL)
 	th.set_stylebox("normal", "Badge", box(GOLD, R_CTRL, Vector4(6, 0, 6, 0)))
 	# bar dividers: bronze, as the docked panels' edges
-	for sep in ["VSeparator", "HSeparator"]:
+	for sep: Variant in ["VSeparator", "HSeparator"]:
 		var line := StyleBoxLine.new()
 		line.color = FRAME
 		line.thickness = 1
@@ -459,7 +459,7 @@ static func build() -> Theme:
 	# alert badge (strip under the top bar): round, gold icon
 	th.set_type_variation("AlertButton", "Button")
 	_button(th, "AlertButton", Color(SURFACE, 0.94), RAISED_HI, TEXT, Color.WHITE, GOLD.darkened(0.2))
-	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+	for st: Variant in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
 		var sb: StyleBoxFlat = th.get_stylebox(st, "AlertButton").duplicate()
 		sb.set_corner_radius_all(20)
 		sb.content_margin_left = 8

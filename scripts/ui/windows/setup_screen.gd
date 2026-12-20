@@ -69,7 +69,7 @@ func build() -> void:
 	var center := MarginContainer.new()
 	center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	center.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		center.add_theme_constant_override("margin_" + side, 48 if side in ["left", "right"] else 24)
 	sc.add_child(center)
 	var root := VBoxContainer.new()
@@ -97,9 +97,9 @@ func build() -> void:
 	tools.size_flags_vertical = Control.SIZE_SHRINK_END
 	head.add_child(tools)
 	# saves, tutorial and quit live on the title screen (TitleMenu); here only what helps to choose
-	for spec in [["rules", "Règles du jeu", "Toutes les règles, par section, avec recherche.", "F1", func(): main.rules_win.open()],
-			["settings", "Paramètres", "Affichage, texte, sons, animations, vitesse de l'ordinateur, notifications.", "@p_settings", func(): main.settings_win.panel.set_open(not main.settings_win.panel.visible)],
-			["keys", "Raccourcis", "Touches et boutons de la souris de chaque commande, à changer.", "@p_keys", func(): main.keys_win.panel.set_open(not main.keys_win.panel.visible)]]:
+	for spec: Variant in [["rules", "Règles du jeu", "Toutes les règles, par section, avec recherche.", "F1", func() -> void: main.rules_win.open()],
+			["settings", "Paramètres", "Affichage, texte, sons, animations, vitesse de l'ordinateur, notifications.", "@p_settings", func() -> void: main.settings_win.panel.set_open(not main.settings_win.panel.visible)],
+			["keys", "Raccourcis", "Touches et boutons de la souris de chaque commande, à changer.", "@p_keys", func() -> void: main.keys_win.panel.set_open(not main.keys_win.panel.visible)]]:
 		var ib := main.icon_btn(spec[0], spec[1], spec[2], spec[3])
 		ib.pressed.connect(spec[4])
 		ib.text = {"rules": "Règles", "settings": "Paramètres", "keys": "Raccourcis"}[spec[0]]   # named: found without hovering
@@ -123,7 +123,7 @@ func build() -> void:
 	hb.add_theme_constant_override("separation", UITheme.SP_2)
 	var grp := ButtonGroup.new()
 	grp.allow_unpress = true
-	for pid in GameData.PLAYERS:
+	for pid: Variant in GameData.PLAYERS:
 		var b := Button.new()
 		b.text = GameData.FACTIONS[pid].n
 		b.toggle_mode = true
@@ -132,7 +132,7 @@ func build() -> void:
 		b.custom_minimum_size = Vector2(0, 96)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		b.toggled.connect(func(on):
+		b.toggled.connect(func(on: bool) -> void:
 			if on:
 				pick_house = pid
 				pick_set = ""
@@ -150,7 +150,7 @@ func build() -> void:
 	sets.add_theme_constant_override("separation", 6)
 	sets.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var sgrp := ButtonGroup.new()
-	for s in Look.SETS:
+	for s: Variant in Look.SETS:
 		var b := Button.new()
 		b.toggle_mode = true
 		b.button_group = sgrp
@@ -162,12 +162,12 @@ func build() -> void:
 		var p := UITheme.box(c, 16, Vector4.ZERO, UITheme.GOLD, 2)
 		p.set_expand_margin_all(3)
 		var d := UITheme.box(Color(c, 0.25), 13, Vector4.ZERO)
-		for st in ["normal", "hover", "focus"]:
+		for st: Variant in ["normal", "hover", "focus"]:
 			b.add_theme_stylebox_override(st, n)
 		b.add_theme_stylebox_override("pressed", p)
 		b.add_theme_stylebox_override("hover_pressed", p)
 		b.add_theme_stylebox_override("disabled", d)
-		b.toggled.connect(func(on): if on: pick_set = s; check())
+		b.toggled.connect(func(on: bool) -> void: if on: pick_set = s; check())
 		sets.add_child(b)
 		set_btns[s] = b
 	crow.add_child(sets)
@@ -190,7 +190,7 @@ func build() -> void:
 	hrow.add_theme_constant_override("separation", UITheme.SP_2)
 	v.add_child(hrow)
 	hero_cards = {}
-	for k in ["dip", "str", "cha"]:
+	for k: Variant in ["dip", "str", "cha"]:
 		var ht: Dictionary = GameData.HERO_TYPES[k]
 		var hc := PanelContainer.new()
 		hc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -207,7 +207,7 @@ func build() -> void:
 		cb.toggle_mode = true
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.custom_minimum_size = Vector2(150, 92)
-		for st in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
+		for st: Variant in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 			cb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 		cb.tooltip_text = Widgets.wrap_tip("%s\nCombativité %d, 3 PV. %s.\n\n%s" % [ht.n, ht.c, ht.tal, main.hints.term_index().get("Combativité", [""])[0]])
 		var tv := VBoxContainer.new()
@@ -215,7 +215,7 @@ func build() -> void:
 		tv.add_theme_constant_override("separation", 2)
 		tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cb.add_child(tv)
-		for spec in [[ht.n, "HeadingLabel"], ["", ""], [ht.tal, "BodyLabel"]]:
+		for spec: Variant in [[ht.n, "HeadingLabel"], ["", ""], [ht.tal, "BodyLabel"]]:
 			if spec[0] == "":   # its icon with the word: the icon used in the game
 				var st: Control = main.hints.stat_chip("comb", "Combativité %d" % ht.c, UITheme.MUTED)
 				st.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -225,7 +225,7 @@ func build() -> void:
 			l.custom_minimum_size = Vector2(140, 0)
 			l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tv.add_child(l)
-		cb.toggled.connect(func(on):
+		cb.toggled.connect(func(on: bool) -> void:
 			if on:
 				if pick_heroes.size() >= 2:
 					var first: String = pick_heroes.keys()[0]
@@ -239,7 +239,7 @@ func build() -> void:
 		stack.add_child(row)
 		main.setup.hero_cbs[k] = cb
 		var ggrp := ButtonGroup.new()
-		for gd in ["m", "f"]:
+		for gd: Variant in ["m", "f"]:
 			var b := Button.new()
 			b.toggle_mode = true
 			b.button_group = ggrp
@@ -247,11 +247,11 @@ func build() -> void:
 			b.button_pressed = pick_gender[k] == gd
 			b.expand_icon = true
 			b.custom_minimum_size = Vector2(60, 60)
-			for st in ["normal", "hover"]:   # lighter ground: the dark figures stand out
+			for st: Variant in ["normal", "hover"]:   # lighter ground: the dark figures stand out
 				b.add_theme_stylebox_override(st, UITheme.box(UITheme.RAISED_HI, UITheme.R_CTRL, Vector4(4, 4, 4, 4), UITheme.MUTED if st == "normal" else UITheme.TEXT, 1))
 			b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			b.tooltip_text = "Homme" if gd == "m" else "Femme"
-			b.toggled.connect(func(on):
+			b.toggled.connect(func(on: bool) -> void:
 				if not on:
 					return
 				pick_gender[k] = gd
@@ -271,8 +271,8 @@ func build() -> void:
 	ai_head.add_child(ahn)
 	ai_head.add_child(Widgets.nowrap(Widgets.label("Tout mettre à :", "MutedLabel")))
 	ai_btns = {}
-	ai_btns["*"] = ai_style_button(common_ai_style(ai_styles), func(k):
-		for f in GameData.PLAYERS:
+	ai_btns["*"] = ai_style_button(common_ai_style(ai_styles), func(k: Variant) -> void:
+		for f: Variant in GameData.PLAYERS:
 			ai_styles[f] = k
 			ai_btns[f].select(ai_btns["*"].selected))
 	ai_btns["*"].tooltip_text = "Donne ce style à toutes les maisons de l'ordinateur."
@@ -284,7 +284,7 @@ func build() -> void:
 	ai_grid.add_theme_constant_override("v_separation", UITheme.SP_2)
 	ai_rows = {}
 	ai_shields = {}
-	for f in GameData.PLAYERS:
+	for f: Variant in GameData.PLAYERS:
 		var pc := PanelContainer.new()
 		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pc.add_theme_stylebox_override("panel", UITheme.box(UITheme.RAISED, UITheme.R_CARD, Vector4(12, 8, 12, 8), UITheme.BORDER, 1))
@@ -299,7 +299,7 @@ func build() -> void:
 		var al := Widgets.nowrap(Widgets.label(GameData.FACTIONS[f].n, "BodyLabel"))
 		al.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ar.add_child(al)
-		ai_btns[f] = ai_style_button(str(ai_styles.get(f, "")), func(k):
+		ai_btns[f] = ai_style_button(str(ai_styles.get(f, "")), func(k: Variant) -> void:
 			ai_styles[f] = k
 			ai_btns["*"].select(style_index(common_ai_style(ai_styles))))
 		ar.add_child(ai_btns[f])
@@ -375,7 +375,7 @@ func _back() -> void:
 ## comparison, case included; the first to arrive keeps their name, the host refuses to
 ## start while two names are identical: net.problems)
 func _name_clash() -> bool:
-	for id in main.net.lobby:
+	for id: Variant in main.net.lobby:
 		if id == main.net.my_id():
 			return false
 		if str(main.net.lobby[id].get("name", "")) == main.player_name:
@@ -393,7 +393,7 @@ func check() -> void:
 		lb.visible = not online and main.resume_data.is_empty()
 	if is_instance_valid(ai_box):   # online, the lobby table holds the styles
 		ai_box.visible = not online and main.resume_data.is_empty()
-		for f in ai_rows:
+		for f: Variant in ai_rows:
 			ai_rows[f].visible = f != pick_house
 	var rh := main.online.resume_houses()
 	var resuming := not rh.is_empty()
@@ -438,7 +438,7 @@ func check() -> void:
 		else:
 			var others: int = main.net.lobby.size() - 1
 			var ready_n := 0
-			for id in main.net.lobby:
+			for id: Variant in main.net.lobby:
 				if id != 1 and main.net.lobby[id].get("ready", false):
 					ready_n += 1
 			b.text = "%s la partie (%s)" % ["Reprendre" if resuming else "Lancer",
@@ -453,55 +453,55 @@ func check() -> void:
 	hint_lbl.visible = online and hint != "" and main.lobby_card.ui.foot.visible
 	leave_btn.visible = online
 	# look of an unchosen hero: faded, so it does not seem selected
-	for key in gender_btns:
+	for key: Variant in gender_btns:
 		gender_btns[key].modulate.a = 1.0 if pick_heroes.has(key.get_slice("_", 0)) else 0.45
 	var ts: Array = main.net.taken("set") if online else []
-	for pid in house_btns:
+	for pid: Variant in house_btns:
 		var holder: int = main.net.peer_of(pid) if online else 0
 		var other: bool = holder != 0 and holder != main.net.my_id()
 		var lk: bool = online and main.net.is_locked(pid)
 		house_btns[pid].disabled = other or lk or (resuming and not pid in rh)
 		house_btns[pid].text = GameData.FACTIONS[pid].n + (" · " + main.net.name_of(holder) if other else (" · réservée" if lk else ""))
 		house_btns[pid].tooltip_text = ("Prise par %s" % main.net.name_of(holder)) if other else ("Réservée par le meneur du salon" if lk else ("Pas jouée dans la partie sauvegardée" if resuming and not pid in rh else ""))
-	for k in set_btns:
+	for k: Variant in set_btns:
 		set_btns[k].disabled = (k in ts and k != pick_set) or resuming
 	main.lobby_card.fill()
 	# preview: chosen colours, otherwise those of the house
 	var s: String = pick_set if pick_set != "" else Look.DEFAULT.get(pick_house, "gray")
 	# set_pressed_no_signal does not release the other buttons of the group: done here
-	for k in set_btns:
+	for k: Variant in set_btns:
 		set_btns[k].set_pressed_no_signal(k == s)
-	for key in gender_btns:
+	for key: Variant in gender_btns:
 		gender_btns[key].icon = Look.set_tex(s, key)
 	set_lbl.text = Look.SET_NAMES.get(s, "")
 	var swapped := ""
-	for pid in house_btns:
+	for pid: Variant in house_btns:
 		if pid != pick_house and pick_set != "" and Look.DEFAULT.get(pid, "") == pick_set:
 			swapped = pid
 	swap_lbl.text = ("%s portait cette couleur : elle prend la vôtre." % GameData.FACTIONS[swapped].n) if swapped != "" else "La couleur ne change que l'apparence."
 	# hero cards: gold edge when chosen
-	for k in hero_cards:
+	for k: Variant in hero_cards:
 		var on: bool = pick_heroes.has(k)
 		hero_cards[k].add_theme_stylebox_override("panel", UITheme.box(UITheme.RAISED if on else UITheme.CARD, UITheme.R_CARD, Vector4(12, 10, 12, 10), UITheme.GOLD if on else UITheme.BORDER, 2 if on else 1))
 		# the chosen look of a hero not picked: a neutral edge, gold would read as « chosen »
-		for gd in ["m", "f"]:
+		for gd: Variant in ["m", "f"]:
 			var gb: Button = gender_btns[k + "_" + gd]
-			for st in ["pressed", "hover_pressed"]:
+			for st: Variant in ["pressed", "hover_pressed"]:
 				if on:
 					gb.remove_theme_stylebox_override(st)
 				else:
 					gb.add_theme_stylebox_override(st, UITheme.box(UITheme.CARD, UITheme.R_CTRL, Vector4(6, 4, 6, 4), UITheme.MUTED, 2))
 	var shown := {}
-	for pid in house_btns:
+	for pid: Variant in house_btns:
 		shown[pid] = Look.col(pid)
 	if swapped != "":
 		shown[swapped] = Color(Look.SETS[Look.DEFAULT.get(pick_house, "gray")])
 	shown[pick_house] = Color(Look.SETS[s])
-	for f in ai_shields:
+	for f: Variant in ai_shields:
 		ai_shields[f].texture = Icons.crest(f, 22, shown.get(f, Look.col(f)))
 	# house cards: shield and edging in their colour; the chosen one framed in gold on a
 	# lighter ground (a fill in its colour looked disabled with grey or dark sets)
-	for pid in house_btns:
+	for pid: Variant in house_btns:
 		var hb: Button = house_btns[pid]
 		var c: Color = shown[pid]
 		hb.icon = Icons.crest(pid, 44, c)
@@ -530,11 +530,11 @@ static func ai_style_button(cur: String, on_pick: Callable) -> OptionButton:
 	ob.tooltip_text = "Comment joue cette maison de l'ordinateur. Au hasard : tiré au début de la partie."
 	ob.add_item(ai_style_name(""))
 	ob.set_item_metadata(0, "")
-	for k in AI.PROFILES:
+	for k: Variant in AI.PROFILES:
 		ob.add_item(AI.PROFILES[k].n)
 		ob.set_item_metadata(ob.item_count - 1, k)
 	ob.select(style_index(cur))
-	ob.item_selected.connect(func(i): on_pick.call(str(ob.get_item_metadata(i))))
+	ob.item_selected.connect(func(i: int) -> void: on_pick.call(str(ob.get_item_metadata(i))))
 	return ob
 
 
@@ -548,7 +548,7 @@ static func style_index(k: String) -> int:
 ## The style every house has (house -> key, missing = ""), or "mixed".
 static func common_ai_style(styles: Dictionary) -> String:
 	var first := str(styles.get(GameData.PLAYERS[0], ""))
-	for f in GameData.PLAYERS:
+	for f: Variant in GameData.PLAYERS:
 		if str(styles.get(f, "")) != first:
 			return "mixed"
 	return first

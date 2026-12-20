@@ -32,8 +32,8 @@ func _init(m: Main) -> void:
 
 ## Rules window (game aid): sections on the left with search, text on the
 ## right; one section or all. Opened from the setup and in game.
-func build(parent: Control, y := 0.0):
-	var p = HudPanel.new()
+func build(parent: Control, y := 0.0) -> Variant:
+	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)
 	p.build("rules", "Règles", Vector2i(0, 0), Vector2(0, y), Vector2(1120, 780), Vector2(560, 300), UITheme.GOLD)
@@ -49,7 +49,7 @@ func build(parent: Control, y := 0.0):
 	search = LineEdit.new()
 	search.placeholder_text = "Chercher : ravitailler, palier…"
 	search.clear_button_enabled = true
-	search.text_changed.connect(func(_t): selected = -1; focus_term = ""; fill())   # new search: all the sections found
+	search.text_changed.connect(func(_t: Variant) -> void: selected = -1; focus_term = ""; fill())   # new search: all the sections found
 	left.add_child(search)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -87,7 +87,7 @@ func build(parent: Control, y := 0.0):
 		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		b.text = "Toutes les règles" if i < 0 else secs[i].t
 		b.tooltip_text = "Toutes les sections à la suite" if i < 0 else secs[i].t + " — " + secs[i].sub
-		b.pressed.connect(func(): selected = i; focus_term = ""; fill())   # the search stays, highlighted in the section
+		b.pressed.connect(func() -> void: selected = i; focus_term = ""; fill())   # the search stays, highlighted in the section
 		list.add_child(b)
 		section_btns.append(b)
 	var right := VBoxContainer.new()
@@ -107,7 +107,7 @@ func build(parent: Control, y := 0.0):
 	view.add_theme_constant_override("paragraph_separation", 7)
 	view.add_theme_font_override("bold_font", _wide_space(UITheme.serif_bold))
 	view.add_theme_font_override("italics_font", _wide_space(UITheme.serif_italic))
-	view.meta_clicked.connect(func(m):   # « sec:N »: links of the overview
+	view.meta_clicked.connect(func(m: Variant) -> void:   # « sec:N »: links of the overview
 		var s := str(m)
 		if s.begins_with("sec:"):
 			selected = int(s.substr(4)); focus_term = ""; fill())
@@ -116,7 +116,7 @@ func build(parent: Control, y := 0.0):
 	nav = HBoxContainer.new()
 	nav.add_theme_constant_override("separation", UITheme.SP_2)
 	right.add_child(nav)
-	for d in [-1, 1]:
+	for d: Variant in [-1, 1]:
 		var nb := Button.new()
 		nb.theme_type_variation = "FlatButton"
 		nb.focus_mode = Control.FOCUS_NONE
@@ -124,7 +124,7 @@ func build(parent: Control, y := 0.0):
 		nb.alignment = HORIZONTAL_ALIGNMENT_LEFT if d < 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		nb.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT if d < 0 else HORIZONTAL_ALIGNMENT_RIGHT
 		nb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nb.pressed.connect(func():
+		nb.pressed.connect(func() -> void:
 			var n := main.hints.rule_sections().size()
 			selected = clampi(selected + d, 0, n - 1); focus_term = ""; fill())
 		nav.add_child(nb)
@@ -231,7 +231,7 @@ func fill() -> void:
 		var b: Button = section_btns[i + 1]
 		b.add_theme_color_override("font_color", col)
 		b.add_theme_color_override("font_hover_color", UITheme.GOLD_HI if hit or q == "" else UITheme.MUTED)
-		for st in ["font_pressed_color", "font_hover_pressed_color"]:
+		for st: Variant in ["font_pressed_color", "font_hover_pressed_color"]:
 			b.add_theme_color_override(st, UITheme.GOLD_HI)
 		b.icon = Icons.tex(main.hints.RULE_ICONS.get(s.t, "rules"), 18, col)
 		b.text = s.t + ("  (%d)" % n if hit else "")
@@ -274,7 +274,7 @@ func fill() -> void:
 			nb.tooltip_text = "" if nb.disabled else ("Section précédente" if k == 0 else "Section suivante")
 	view.scroll_to_line(0)
 	if focus_par > 0:   # the targeted passage, a little below the top of the view
-		(func(): if is_instance_valid(view): view.scroll_to_paragraph(maxi(0, focus_par - 1))).call_deferred()
+		(func() -> void: if is_instance_valid(view): view.scroll_to_paragraph(maxi(0, focus_par - 1))).call_deferred()
 
 
 ## Rules opened from a term: its line (« • [b]term[/b] : … », otherwise the first
@@ -300,9 +300,9 @@ func _focus_rule(body: String) -> Array:
 	var desc: String = main.hints.term_index().get(focus_term, [""])[0]   # its definition (tooltip), if the section repeats it
 	if desc.length() >= 12:
 		tries.append(desc.left(28).to_lower())
-	var words: Array = Array(want.replace("'", " ").replace("(", " ").replace(")", " ").split(" ", false)).filter(func(w): return w.length() >= 5)
+	var words: Array = Array(want.replace("'", " ").replace("(", " ").replace(")", " ").split(" ", false)).filter(func(w: Variant) -> bool: return w.length() >= 5)
 	tries.append_array(words)   # in the order of the term: « palier » before « influence »
-	for w in tries:
+	for w: Variant in tries:
 		if at >= 0:
 			break
 		for i in lines.size():
@@ -329,7 +329,7 @@ func open(title := "", focus := "") -> void:
 	_focus_gen += 1
 	if focus != "":   # the glow of the targeted passage fades, the marker stays
 		var gen := _focus_gen
-		main.get_tree().create_timer(3.0).timeout.connect(func():
+		main.get_tree().create_timer(3.0).timeout.connect(func() -> void:
 			if gen == _focus_gen and focus_term != "":
 				focus_hot = false
 				fill())

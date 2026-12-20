@@ -170,9 +170,9 @@ static func _latest_save() -> String:
 
 
 static func _trim(dir: String) -> void:
-	var zips := Array(DirAccess.get_files_at(dir)).filter(func(f): return f.ends_with(".zip"))
-	zips.sort_custom(func(a, b): return a.substr(a.find("_")) > b.substr(b.find("_")))
-	for f in zips.slice(KEEP):
+	var zips := Array(DirAccess.get_files_at(dir)).filter(func(f: Variant) -> Variant: return f.ends_with(".zip"))
+	zips.sort_custom(func(a: Variant, b: Variant) -> bool: return a.substr(a.find("_")) > b.substr(b.find("_")))
+	for f: Variant in zips.slice(KEEP):
 		DirAccess.remove_absolute(dir.path_join(f))
 
 

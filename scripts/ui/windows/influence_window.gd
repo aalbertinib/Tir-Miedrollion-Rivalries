@@ -19,7 +19,7 @@ func _focus_btn(f: String) -> Button:
 	b.icon = Icons.tex("target", 18, UITheme.MUTED)
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = "Voir %s sur la carte" % main.game.fname(f)
-	b.pressed.connect(func(): main.select_province(main.game.capital_of(f), true))
+	b.pressed.connect(func() -> void: main.select_province(main.game.capital_of(f), true))
 	return b
 
 
@@ -39,7 +39,7 @@ func fill() -> void:
 	box.add_child(Widgets.label("Factions neutres et Curie", "HeadingLabel"))
 	box.add_child(grid)
 	var fallen := []
-	for f in main.game.alive:
+	for f: Variant in main.game.alive:
 		if not main.game.alive[f]:
 			fallen.append(f)
 			continue
@@ -57,7 +57,7 @@ func fill() -> void:
 		top.add_child(_focus_btn(f))
 		# bar: your tier, notches 3 · 5 · 10, and the other houses (triangles)
 		var rivals := []
-		for pid in main.game.order:
+		for pid: Variant in main.game.order:
 			if pid != main.acting_house and main.game.players[pid].inf.get(f, 0) > 0:
 				rivals.append([main.game.players[pid].inf[f], Look.col(pid), main.game.fname(pid)])
 		var bar := InfluenceBar.new()
@@ -65,15 +65,15 @@ func fill() -> void:
 		bar.fill = Look.col(f)
 		bar.rivals = rivals
 		bar.custom_minimum_size = Vector2(0, 22)
-		bar.tooltip_text = "Votre palier : %d / 10" % n + "".join(rivals.map(func(r): return "\n%s : %d" % [r[2], r[0]]))
+		bar.tooltip_text = "Votre palier : %d / 10" % n + "".join(rivals.map(func(r: Variant) -> Variant: return "\n%s : %d" % [r[2], r[0]]))
 		card.add_child(bar)
 		var txt := "%d / 10" % n
 		var star := TextureRect.new()   # tier: the Influence star, as in the journal
 		star.texture = Icons.tex("influence_fill", 16, Icons.res_col("palier"))
 		star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		if not rivals.is_empty():
-			rivals.sort_custom(func(x, y): return x[0] > y[0])
-			txt += "  ·  " + ", ".join(rivals.map(func(r): return "%s %d" % [r[2], r[0]]))
+			rivals.sort_custom(func(x: Variant, y: Variant) -> bool: return x[0] > y[0])
+			txt += "  ·  " + ", ".join(rivals.map(func(r: Variant) -> Variant: return "%s %d" % [r[2], r[0]]))
 		var lead: bool = not rivals.is_empty() and rivals[0][0] > n
 		var rival_row := HBoxContainer.new()
 		rival_row.add_theme_constant_override("separation", UITheme.SP_1)
@@ -89,12 +89,12 @@ func fill() -> void:
 		var row := main.flow()
 		card.add_child(row)
 		var taken: bool = ally != "" and ally != main.acting_house
-		row.add_child(Widgets.btn("+1 palier (%d R)%s" % [main.game.infl_cost(main.acting_house, f), " · sans effet pour l'instant" if taken else ""], func(): main.act("influence", [f]); main.refresh(), main.game.influence_reason(main.acting_house, f),
+		row.add_child(Widgets.btn("+1 palier (%d R)%s" % [main.game.infl_cost(main.acting_house, f), " · sans effet pour l'instant" if taken else ""], func() -> void: main.act("influence", [f]); main.refresh(), main.game.influence_reason(main.acting_house, f),
 			"Alliée à %s : vos paliers restent, sans effet tant que l'alliance dure." % main.game.fname(ally) if taken else ""))
 		if ally == main.acting_house and main.game.kind(f) == "neutral":
-			row.add_child(Widgets.btn("Lever", func(): main.act("levy", [f]); main.refresh(), main.game.levy_reason(main.acting_house, f), "1 action + 1 palier : la maison recrute 1 Clan Dhuir dans sa capitale."))
+			row.add_child(Widgets.btn("Lever", func() -> void: main.act("levy", [f]); main.refresh(), main.game.levy_reason(main.acting_house, f), "1 action + 1 palier : la maison recrute 1 Clan Dhuir dans sa capitale."))
 		if f == "curie" and n >= 5:
-			row.add_child(Widgets.btn("Dhuir Curie", func(): main.act("curie_dhuir"); main.refresh(), main.game.curie_reason(main.acting_house), "1 action + 3 paliers : un Dhuir de la Curie dans votre capitale, qui vous appartient."))
+			row.add_child(Widgets.btn("Dhuir Curie", func() -> void: main.act("curie_dhuir"); main.refresh(), main.game.curie_reason(main.acting_house), "1 action + 3 paliers : un Dhuir de la Curie dans votre capitale, qui vous appartient."))
 		Widgets.why(card, row.get_children())
 		for l in card.get_children():   # « ✕ reason » lines: wrap at the card's width, never letter by letter
 			if l is Label:
@@ -106,7 +106,7 @@ func fill() -> void:
 		var flow := main.flow()
 		flow.add_theme_constant_override("h_separation", UITheme.SP_5)
 		box.add_child(flow)
-		for f in fallen:
+		for f: Variant in fallen:
 			var row := HBoxContainer.new()
 			row.add_theme_constant_override("separation", UITheme.SP_1)
 			flow.add_child(row)

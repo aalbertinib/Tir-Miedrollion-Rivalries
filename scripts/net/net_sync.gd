@@ -78,21 +78,21 @@ func push(force := false) -> void:
 	s["mj_name"] = main.mj_name
 	var raw := var_to_bytes(s)
 	var out := {}
-	for id in main.net.lobby:
+	for id: Variant in main.net.lobby:
 		if id != 1:
 			var e: Dictionary = main.net.lobby[id]
 			var pid: String = e.get("house", "")
 			var all: bool = e.get("mj", false)
 			var lead: bool = id == main.lead_peer
-			out[id] = main.game.popups.filter(func(p): return all or Game.popup_for(p, pid) or (lead and main.online.to_mj(p)))
+			out[id] = main.game.popups.filter(func(p: Variant) -> Variant: return all or Game.popup_for(p, pid) or (lead and main.online.to_mj(p)))
 	main.game.popups = main.game.popups.filter(main.online.popup_mine)
-	var any_pop: bool = out.values().any(func(a): return not a.is_empty())
+	var any_pop: bool = out.values().any(func(a: Variant) -> bool: return not a.is_empty())
 	if not force and not any_pop and raw == _last_sent:
 		return
 	_last_sent = raw
 	var all_logs: Array = s.logs
-	var owners: Array = main.game.provinces.map(func(p): return p.owner)
-	for id in out:
+	var owners: Array = main.game.provinces.map(func(p: Variant) -> Variant: return p.owner)
+	for id: Variant in out:
 		var c := s.duplicate()   # shallow: only the keys specific to the client change
 		c["popups"] = out[id]
 		c["ack"] = _acks.get(id, 0)
@@ -161,14 +161,14 @@ func _args_ok(method: String, args: Array) -> bool:
 	if not NET_ACTS.has(method):
 		return false
 	var fits := false
-	for sig in NET_ACTS[method]:
+	for sig: Variant in NET_ACTS[method]:
 		if sig.size() != args.size():
 			continue
 		fits = true
-		for i in sig.size():
+		for i: Variant in sig.size():
 			if typeof(args[i]) != sig[i]:
 				fits = false
-			elif sig[i] == TYPE_ARRAY and not args[i].all(func(x): return typeof(x) == TYPE_INT):
+			elif sig[i] == TYPE_ARRAY and not args[i].all(func(x: Variant) -> bool: return typeof(x) == TYPE_INT):
 				fits = false
 		if fits:
 			break
@@ -188,7 +188,7 @@ func on_started(cfg: Dictionary) -> void:
 	main.game_id = cfg.get("id", "")
 	main.paused = false
 	Look.load_state(cfg)
-	var st = cfg.get("state", {})
+	var st: Variant = cfg.get("state", {})
 	if not (st is Dictionary and st.get("order") is Array and not st.order.is_empty()):
 		main.net.fail("État de partie reçu invalide.")
 		return
@@ -221,7 +221,7 @@ func on_state(s: Dictionary) -> void:
 		return
 	waiting_host = s.get("ack", 0) < sent_count
 	var keep: Array = main.game.popups
-	var add = s.get("logs_add")
+	var add: Variant = s.get("logs_add")
 	if add is Array:   # new journal entries, on top of the one already received
 		if int(s.get("logs_from", -2)) == log_seq:
 			main.game.logs = add + main.game.logs
@@ -234,10 +234,10 @@ func on_state(s: Dictionary) -> void:
 	elif s.get("logs") is Array:
 		log_seq = int(s.get("logs_seq", -1))
 		_resync = false
-	var owners = s.get("owners")
+	var owners: Variant = s.get("owners")
 	if owners is Array:   # map known: only the owners change
-		if owners.size() == main.game.provinces.size() and owners.all(func(o): return o is String):
-			for i in owners.size():
+		if owners.size() == main.game.provinces.size() and owners.all(func(o: Variant) -> Variant: return o is String):
+			for i: Variant in owners.size():
 				main.game.provinces[i].owner = owners[i]
 		elif not _resync:
 			_resync = true

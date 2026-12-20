@@ -52,11 +52,11 @@ func _init(m: Main) -> void:
 ## « Réinitialiser la disposition »: every panel back to its default place and size.
 func reset_layout() -> void:
 	if main.game == null or main.sel_card.panel == null:
-		for p in [main.rules_win.panel, main.settings_win.panel, main.keys_win.panel, main.settings_win.licences_panel]:
+		for p: Variant in [main.rules_win.panel, main.settings_win.panel, main.keys_win.panel, main.settings_win.licences_panel]:
 			if p:
 				p.reset()
 		return
-	for p in panels():
+	for p: Variant in panels():
 		p.reset()
 	main.sel_card.panel.visible = true
 	main.hero_bar.panel.visible = false   # the medallions of the bottom bar stand for it
@@ -71,7 +71,7 @@ func reset_layout() -> void:
 
 ## A panel that opens fades in; one that closes leaves a fading copy.
 func pop_on_show(p: Control) -> void:
-	p.visibility_changed.connect(func():
+	p.visibility_changed.connect(func() -> void:
 		if not main.fx:
 			return
 		if p.visible:
@@ -83,7 +83,7 @@ func pop_on_show(p: Control) -> void:
 ## Central window (Influence, « Partie »): only one open at a time, Escape closes,
 ## resizable by its bottom right corner.
 func build_center_window(parent: Control, key: String, title: String, sz := Vector2(1040, 760)) -> VBoxContainer:
-	var p = HudPanel.new()
+	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)
 	p.build(key, title, Vector2i(0, 0), Vector2(0, main.TOP_H / 2.0), sz, Vector2(420, 260), UITheme.GOLD)
@@ -96,7 +96,7 @@ func build_center_window(parent: Control, key: String, title: String, sz := Vect
 
 ## Scrolling content of a central window, which takes its height at first opening
 ## (HudPanel.grow_fit): nothing hidden as long as the screen allows it.
-func fit_scroll(p) -> VBoxContainer:
+func fit_scroll(p: Variant) -> VBoxContainer:
 	var v := main.scroll(p.body)
 	p.grow_fit = true
 	p.fit = func() -> float:
@@ -152,7 +152,7 @@ func build_dock(hud: Control) -> void:
 	h.add_theme_constant_override("separation", 2)
 	win_pop.add_child(h)
 	main.command_bar.hook(win_pop, "win")
-	main.command_bar.toggler(win_btn, "win", func(): main.command_bar.above(win_pop, win_btn))
+	main.command_bar.toggler(win_btn, "win", func() -> void: main.command_bar.above(win_pop, win_btn))
 	var row := func(b: Button, name: String) -> void:
 		b.text = name
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -162,29 +162,29 @@ func build_dock(hud: Control) -> void:
 		b.custom_minimum_size = Vector2(220, 36)
 		h.add_child(b)
 	var all_btn := main.icon_btn("map", "Toute la carte", "Vue d'ensemble : toute la carte, sans zoom.", "@view_all")
-	all_btn.pressed.connect(func(): main.map.reset_view())
+	all_btn.pressed.connect(func() -> void: main.map.reset_view())
 	all_btn.pressed.connect(win_pop.hide)
 	row.call(all_btn, "Toute la carte")
 	h.add_child(HSeparator.new())
-	for spec in DOCK + main.mj_panel.dock():
+	for spec: Variant in DOCK + main.mj_panel.dock():
 		if spec[0] in DOCK_MENU_ONLY:
 			continue   # settings and shortcuts: keys and menu (Escape)
 		var b := main.icon_btn(spec[1], spec[2], spec[3], spec[4])
 		b.toggle_mode = true
-		b.toggled.connect(func(on): set_panel(spec[0], on))
+		b.toggled.connect(func(on: bool) -> void: set_panel(spec[0], on))
 		if spec[0] == "notifs":   # beside « Fin du tour »: its list and the toasts open there
 			b.custom_minimum_size = Vector2(34, 44)
 			main.end_row.add_child(b)
 			main.end_row.move_child(b, 0)
 		else:
-			b.toggled.connect(func(_on): win_pop.hide())
+			b.toggled.connect(func(_on: Variant) -> void: win_pop.hide())
 			row.call(b, spec[2])
 		b.visible = spec[0] != "heroes"   # the medallions of the bar open the heroes
 		dock_btns[spec[0]] = b
 	h.add_child(HSeparator.new())
 	var hide_btn := main.icon_btn("hide", "Masquer les panneaux", "Masque ou réaffiche tous les panneaux : la carte seule.", "@hide")
 	hide_btn.toggle_mode = true
-	hide_btn.toggled.connect(func(on): main.hud_layer.visible = not on; sync_dock(); main.panel_layout.apply(); win_pop.hide())
+	hide_btn.toggled.connect(func(on: bool) -> void: main.hud_layer.visible = not on; sync_dock(); main.panel_layout.apply(); win_pop.hide())
 	row.call(hide_btn, "Masquer les panneaux")
 	dock_btns["hide"] = hide_btn
 	# « Fin du tour » and the bell end the row
@@ -202,7 +202,7 @@ func set_panel(k: String, on: bool) -> void:
 	if on and main.panel_layout.in_folded(k):
 		main.panel_layout.unfold(k)
 	if on and main.settings.layout == "tabs" and k in ["ctx", "heroes", "journal"]:
-		for o in [main.sel_card.panel, main.hero_bar.panel, main.journal_panel.panel]:
+		for o: Variant in [main.sel_card.panel, main.hero_bar.panel, main.journal_panel.panel]:
 			o.visible = o.key == k   # one tab of the column at a time
 	match k:
 		"ctx":
@@ -246,7 +246,7 @@ func is_panel_open(k: String) -> bool:
 
 ## Bottom-bar toggles and rail buttons follow what is open.
 func sync_dock() -> void:
-	for k in dock_btns:
+	for k: Variant in dock_btns:
 		dock_btns[k].set_pressed_no_signal(is_panel_open(k))
 	main.panel_layout.sync_buttons()
 
@@ -254,7 +254,7 @@ func sync_dock() -> void:
 ## A panel opened, closed or moved: open_key, veil, bar, columns and layout file follow.
 func on_panel_changed() -> void:
 	open_key = ""
-	for k in center_windows:
+	for k: Variant in center_windows:
 		if center_windows[k].visible:
 			open_key = k
 	if open_key == "":
@@ -273,7 +273,7 @@ func save_layout() -> void:
 	if not layout_io or main.sel_card.panel == null:
 		return
 	var cf := ConfigFile.new()
-	for p in panels():
+	for p: Variant in panels():
 		var st: Dictionary = p.save_state()
 		if (p == main.sel_card.panel and ctx_hidden) or p in hidden_by_center:
 			st.open = true   # only hidden by a central window
@@ -292,17 +292,17 @@ func load_layout() -> void:
 		# layout from before the selection column (v1): the selection was at the bottom
 		# left and the journal at the top right; they go back to their original place
 		var old: bool = int(cf.get_value("meta", "version", 1)) < LAYOUT_VERSION
-		var pins = cf.get_value("meta", "pins", {})
+		var pins: Variant = cf.get_value("meta", "pins", {})
 		if not old and cf.get_value("meta", "layout", "") == main.settings.layout and pins is Dictionary:
 			main.panel_layout.pins = pins   # pins chosen by hand, for this same mode
-			var fo = cf.get_value("meta", "folded", {})
+			var fo: Variant = cf.get_value("meta", "folded", {})
 			main.panel_layout.folded = fo if fo is Dictionary else {}
 		if old and main.settings.layout == "pinned":
 			main.journal_panel.panel.visible = true   # older layout: back to the two default columns
-		for p in panels():
+		for p: Variant in panels():
 			if old:
 				continue
-			var d = cf.get_value("panels", p.key, {})
+			var d: Variant = cf.get_value("panels", p.key, {})
 			if d is Dictionary and not d.is_empty():
 				p.load_state(d)
 			elif d is bool:   # old format: the hero bar only kept "open"
@@ -312,7 +312,7 @@ func load_layout() -> void:
 	elif main.settings.layout == "pinned":
 		main.journal_panel.panel.visible = true   # first game: the left column holds Héros and Journal
 	main.hero_bar.panel.visible = false   # the bottom bar's medallions stand for it
-	for p in center_windows.values():
+	for p: Variant in center_windows.values():
 		p.visible = false
 	sync_dock()
 
@@ -324,7 +324,7 @@ func open_center(key: String) -> void:
 	if main.sel_card.panel.visible and not main.sel_card.panel.pinned():   # a pinned column stays beside the window
 		ctx_hidden = true
 		main.sel_card.panel.visible = false
-	for k in center_windows:
+	for k: Variant in center_windows:
 		center_windows[k].visible = k == key
 	sync_scrim()
 	sync_dock()
@@ -338,7 +338,7 @@ func hide_covered(key: String) -> void:
 	if open_key != key or not center_windows.has(key):
 		return
 	var r: Rect2 = center_windows[key].get_global_rect().grow(-4)
-	for p in [main.journal_panel.panel, main.hero_bar.panel]:
+	for p: Variant in [main.journal_panel.panel, main.hero_bar.panel]:
 		# a pinned column beside the window area stays (the window's first, wider size would hide it)
 		if is_instance_valid(p) and p.pinned() and not p.get_global_rect().intersects(main.center_host.get_global_rect().grow(-4)):
 			continue
@@ -351,7 +351,7 @@ func hide_covered(key: String) -> void:
 ## Closes the centre window; the panels it hid come back.
 func close_center() -> void:
 	open_key = ""
-	for k in center_windows:
+	for k: Variant in center_windows:
 		center_windows[k].visible = false
 	sync_scrim()
 	restore_selection()
@@ -365,7 +365,7 @@ func build_scrim(parent: Control) -> void:
 	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	scrim.mouse_filter = Control.MOUSE_FILTER_STOP
 	scrim.visible = false
-	scrim.gui_input.connect(func(ev):
+	scrim.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and open_key != "end":
 			close_center())
 	parent.add_child(scrim)
@@ -402,7 +402,7 @@ func restore_selection() -> void:
 	if ctx_hidden and main.sel_card.panel != null:
 		ctx_hidden = false
 		main.sel_card.panel.visible = true
-	for p in hidden_by_center:
+	for p: Variant in hidden_by_center:
 		if is_instance_valid(p):
 			p.visible = true
 	hidden_by_center.clear()
@@ -424,6 +424,6 @@ func queue_fit() -> void:
 func fit_panels() -> void:
 	await main.get_tree().process_frame   # sizes of the new content (wrapped text) computed
 	fit_queued = false
-	for p in [main.sel_card.panel, main.journal_panel.panel] + center_windows.values():
+	for p: Variant in [main.sel_card.panel, main.journal_panel.panel] + center_windows.values():
 		if is_instance_valid(p) and p.visible:
 			p.place()

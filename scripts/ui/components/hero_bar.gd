@@ -36,11 +36,11 @@ func build(parent: Control) -> void:
 func fill() -> void:
 	main.clear_children(grid)
 	var g: Game = main.game
-	var mine: Array = g.heroes.filter(func(x): return x.fac == main.acting_house)
+	var mine: Array = g.heroes.filter(func(x: Variant) -> bool: return x.fac == main.acting_house)
 	var recount := mine.size() != shown_count
 	shown_count = mine.size()
 	var pt: float = clampf(main.settings.portrait * 0.7, 36.0, 60.0)
-	for h in mine:
+	for h: Variant in mine:
 		var act: bool = g.active_hero == h.id and g.hap > 0
 		var shown: bool = main.sel_card.panel.visible and main.sel_card.kind == "hero" and main.sel_card.hero_id == h.id
 		var mx: int = g.max_pv(h)
@@ -52,7 +52,7 @@ func fill() -> void:
 		pc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		pc.tooltip_text = "%s · Combativité %d · Points de vie %d/%d · à %s%s\nClic : sa fiche et ses actions." % [h.name, g.comb(h), h.pv, mx, g.provinces[h.prov].name, "\nACTIVÉ : %s" % Game.nb(g.hap, "action") if act else ""]
 		var hid: int = h.id
-		pc.gui_input.connect(func(ev):
+		pc.gui_input.connect(func(ev: InputEvent) -> void:
 			if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 				main.show_hero(hid))
 		grid.add_child(pc)
@@ -103,7 +103,7 @@ func fill() -> void:
 		pr.add_child(pv)
 		var ready: bool = g.hero_ready_reason(main.acting_house, h.id) == ""
 		var stt := "Activé · %d act." % g.hap if act else ("Blessé" if hurt else ("Prêt" if ready else "Attend"))
-		var col = UITheme.GOLD_HI if act else (UITheme.DANGER if hurt else (UITheme.SUCCESS if ready else UITheme.MUTED))
+		var col := UITheme.GOLD_HI if act else (UITheme.DANGER if hurt else (UITheme.SUCCESS if ready else UITheme.MUTED))
 		var sl := Widgets.label("%s · %s" % [stt, g.provinces[h.prov].name], "MutedLabel", col)
 		sl.autowrap_mode = TextServer.AUTOWRAP_OFF
 		sl.clip_text = true

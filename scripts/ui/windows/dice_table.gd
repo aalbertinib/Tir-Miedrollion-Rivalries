@@ -51,9 +51,9 @@ class Die extends Control:
 			queue_redraw()
 
 	func thrown() -> bool:
-		return faces.any(func(f): return f > 0)
+		return faces.any(func(f: Variant) -> bool: return f > 0)
 
-	func set_value(v) -> void:
+	func set_value(v: Variant) -> void:
 		if v is Array:
 			faces = v.duplicate()
 		else:
@@ -89,13 +89,13 @@ class Die extends Control:
 			var f: Font = UITheme.serif_bold if UITheme.serif_bold != null else get_theme_default_font()
 			draw_string(f, Vector2(-r.size.x / 2.0, r.size.y * 0.2), "?", HORIZONTAL_ALIGNMENT_CENTER, r.size.x, int(r.size.y * 0.55), ink)
 		else:
-			for q in PIPS[clampi(face, 1, 6)]:
+			for q: Variant in PIPS[clampi(face, 1, 6)]:
 				draw_circle(Vector2(q[0], q[1]) * r.size.x * 0.25, r.size.x * 0.085, ink)
 		draw_set_transform(Vector2.ZERO)
 
 
-var fx                         # Node (scripts/ui/fx/fx.gd)
-var sfx                        # Node (scripts/ui/fx/sfx.gd)
+var fx: Fx                         # Node (scripts/ui/fx/fx.gd)
+var sfx: Sfx                        # Node (scripts/ui/fx/sfx.gd)
 var _houses: Array = []        # seats around the table, clockwise
 var _src: Callable             # -> {rounds: Game.start_rolls, wait: Game.dice_wait, order: Game.order}
 var _mine := ""                # house of this screen's player ("": none)
@@ -166,7 +166,7 @@ func _ready() -> void:
 	row.add_child(_throw)
 	_pass = _button("Passer", "FlatButton", "Montre tout de suite le résultat (Échap)", skip)
 	row.add_child(_pass)
-	_start = _button("Commencer la partie", "PrimaryButton", "Ferme la table des dés (Entrée)", func(): close(true))
+	_start = _button("Commencer la partie", "PrimaryButton", "Ferme la table des dés (Entrée)", func() -> void: close(true))
 	row.add_child(_start)
 	resized.connect(_layout)
 
@@ -189,7 +189,7 @@ func is_open() -> bool:
 ## houses: the seats, in table order; src: the source of the rolls (see _src),
 ## re-read every frame; mine: this screen's house; manual: its die waits for the click.
 func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Callable, online := false) -> void:
-	for n in _dice.values() + _names.values() + _ranks.values():
+	for n: Variant in _dice.values() + _names.values() + _ranks.values():
 		n.queue_free()
 	_dice = {}
 	_names = {}
@@ -207,7 +207,7 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 	_fname = fname
 	_done = false
 	_waiting = false
-	for pid in houses:
+	for pid: Variant in houses:
 		var d := Die.new()
 		d.rim = Look.col(pid)
 		d.clicked.connect(_throw_mine)
@@ -244,7 +244,7 @@ func skip() -> void:
 		return
 	_run_id += 1
 	skip_requested.emit()
-	for pid in _dice:
+	for pid: Variant in _dice:
 		var d: Die = _dice[pid]
 		if d.has_meta("tw") and d.get_meta("tw") is Tween and d.get_meta("tw").is_valid():
 			d.get_meta("tw").kill()
@@ -336,7 +336,7 @@ func _draw() -> void:
 	var rim := _ellipse(_c, _rx, _ry)
 	rim.append(rim[0])
 	draw_polyline(rim, UITheme.GOLD, 2.0, true)
-	for pid in _houses:
+	for pid: Variant in _houses:
 		if _seat.has(pid):
 			if Look.has_crest(pid):
 				draw_texture_rect(Icons.crest(pid, 44, Look.col(pid)), Rect2(_seat[pid] - Vector2(22, 22), Vector2(44, 44)), false)
@@ -379,9 +379,9 @@ func _run() -> void:
 			continue
 		var group: Array = rounds[r].group
 		if r > 0:
-			for pid in _dice:
+			for pid: Variant in _dice:
 				_dice[pid].mark = group.has(pid)
-			_base = "Égalité : %s ont fait %s. Ils relancent." % [_list(group), " puis ".join(_dice[group[0]].faces.map(func(f): return str(f)))]
+			_base = "Égalité : %s ont fait %s. Ils relancent." % [_list(group), " puis ".join(_dice[group[0]].faces.map(func(f: Variant) -> String: return str(f)))]
 			_status.text = _base
 			if sfx:
 				sfx.play("notify")
@@ -390,7 +390,7 @@ func _run() -> void:
 				return
 		else:
 			_base = "Chaque maison lance deux dés : le premier dé le plus haut joue en premier ; à égalité, le petit dé départage ; sinon, on relance."
-		for pid in _dice:
+		for pid: Variant in _dice:
 			var d: Die = _dice[pid]
 			d.mark = false
 			d.dim = not group.has(pid)
@@ -411,7 +411,7 @@ func _run() -> void:
 				var rolls: Dictionary = S.rounds[r].rolls
 				var dice: Dictionary = S.rounds[r].get("dice", {})
 				var k := 0
-				for pid in _houses:
+				for pid: Variant in _houses:
 					if group.has(pid) and rolls.has(pid) and not _thrown.has(pid):
 						if pid == _mine and _waiting:   # drawn without their click (the house changed hands)
 							_waiting = false
@@ -450,14 +450,14 @@ func _show_pending(group: Array, rolls: Dictionary) -> void:
 	var lines := [_base]
 	if _waiting:
 		lines.append("À vous : cliquez sur vos dés (ou Entrée).")
-	var others: Array = group.filter(func(p): return not rolls.has(p) and not (p == _mine and _waiting))
-	for pid in _dice:
+	var others: Array = group.filter(func(p: Variant) -> bool: return not rolls.has(p) and not (p == _mine and _waiting))
+	for pid: Variant in _dice:
 		var d: Die = _dice[pid]
 		var m: bool = others.has(pid) and pid != _mine
 		if d.mark != m and _round >= 0:
 			d.mark = m
 			d.queue_redraw()
-	others = others.filter(func(p): return p != _mine)
+	others = others.filter(func(p: Variant) -> bool: return p != _mine)
 	if not others.is_empty():
 		lines.append("En attente des dés de %s…" % _list(others))
 	if _esc_note:
@@ -468,7 +468,7 @@ func _show_pending(group: Array, rolls: Dictionary) -> void:
 		_layout()
 
 
-func _throw_die(pid: String, value, delay: float) -> void:
+func _throw_die(pid: String, value: Variant, delay: float) -> void:
 	_thrown[pid] = true
 	_dice[pid].mark = false
 	var d: Die = _dice[pid]
@@ -481,22 +481,22 @@ func _throw_die(pid: String, value, delay: float) -> void:
 	var tw := d.create_tween()
 	d.set_meta("tw", tw)
 	tw.tween_interval(delay)
-	tw.tween_callback(func():
+	tw.tween_callback(func() -> void:
 		if sfx:
 			sfx.play("dice", _rng.randf_range(0.9, 1.1)))
-	tw.tween_method(func(t: float):
+	tw.tween_method(func(t: float) -> void:
 		var e := 1.0 - pow(1.0 - t, 2.2)
 		d.rotation = spin * (1.0 - e) + tilt * e
 		d.position = home + back * (1.0 - e) + Vector2(0, -42.0 * sin(PI * minf(1.0, t * 1.5)) * (1.0 - t))
 		d.scale = Vector2.ONE * (1.0 + 0.25 * sin(PI * t))
 		if t - last[0] > 0.05 + 0.14 * t and t < 0.9:
 			last[0] = t
-			d.faces = d.faces.map(func(_f): return _rng.randi_range(1, 6))
+			d.faces = d.faces.map(func(_f: Variant) -> Variant: return _rng.randi_range(1, 6))
 			d.queue_redraw(), 0.0, 1.0, dur)
-	tw.tween_callback(func(): _land(pid, value))
+	tw.tween_callback(func() -> void: _land(pid, value))
 
 
-func _land(pid: String, value) -> void:
+func _land(pid: String, value: Variant) -> void:
 	var d: Die = _dice[pid]
 	d.set_value(value)
 	d.position = _home[pid]
@@ -518,7 +518,7 @@ func _show_result() -> void:
 	_waiting = false
 	_throw.visible = false
 	_pass.visible = false
-	for pid in _dice:
+	for pid: Variant in _dice:
 		var d: Die = _dice[pid]
 		d.hot = false
 		d.mark = false
@@ -552,14 +552,14 @@ func _show_result() -> void:
 ## Last dice drawn for this house (its last roll): [d6, d6], or the total alone (old save).
 func _last_face(pid: String) -> Variant:
 	var v: Variant = [0, 0]
-	for R in _src.call().rounds:
+	for R: Variant in _src.call().rounds:
 		if R.rolls.has(pid):
 			v = R.get("dice", {}).get(pid, R.rolls[pid])
 	return v
 
 
 func _list(group: Array) -> String:
-	var names := group.map(func(p): return _fname.call(p))
+	var names := group.map(func(p: Variant) -> Variant: return _fname.call(p))
 	if names.size() <= 1:
 		return "".join(names)
 	return ", ".join(names.slice(0, names.size() - 1)) + " et " + names[-1]

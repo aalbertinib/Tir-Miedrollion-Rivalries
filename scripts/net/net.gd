@@ -94,7 +94,7 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_conn_failed)
-	multiplayer.server_disconnected.connect(func(): fail.call_deferred("L'hôte a quitté la partie."))
+	multiplayer.server_disconnected.connect(func() -> void: fail.call_deferred("L'hôte a quitté la partie."))
 
 
 func _exit_tree() -> void:
@@ -155,7 +155,7 @@ static func relay_host_port() -> String:
 
 
 static func _testing() -> bool:
-	return Array(OS.get_cmdline_user_args()).any(func(x: String): return x.begins_with("--nettest") or x == "--autotest" or x.begins_with("--shot"))
+	return Array(OS.get_cmdline_user_args()).any(func(x: String) -> bool: return x.begins_with("--nettest") or x == "--autotest" or x.begins_with("--shot"))
 
 
 ## The relay written by the host in the lobby; "": none.
@@ -208,7 +208,7 @@ func _relay_connect() -> void:
 		return
 	_relay_state = "wait"
 	_relay_at = Relay.Wire.join_addr(hp[0], hp[1])
-	get_tree().create_timer(RELAY_WAIT).timeout.connect(func():
+	get_tree().create_timer(RELAY_WAIT).timeout.connect(func() -> void:
 		if role == "host" and _relay_state == "wait" and multiplayer.multiplayer_peer == peer:
 			peer.relay_lost("timeout"))
 
@@ -225,7 +225,7 @@ func _on_relay(room: String, _why: String) -> void:
 		_relay_state = "fail"
 		var peer := multiplayer.multiplayer_peer as Relay.HostPeer
 		if had != "" and peer != null:   # relay lost along the way: new try, same lobby
-			get_tree().create_timer(5.0).timeout.connect(func():
+			get_tree().create_timer(5.0).timeout.connect(func() -> void:
 				if role == "host" and multiplayer.multiplayer_peer == peer and _relay_state == "fail":
 					_relay_connect()
 					_refresh_status())
@@ -278,7 +278,7 @@ func _rebuild_code() -> void:
 	var v6 := NetLink.global_v6()
 	if not v6.is_empty():
 		c.append(Relay.Wire.join_addr(v6[0], _port))
-	for a in NetLink.local_addresses().slice(0, 2):
+	for a: Variant in NetLink.local_addresses().slice(0, 2):
 		c.append(Relay.Wire.join_addr(a, _port))
 	if c.is_empty():
 		c.append("127.0.0.1:%d" % _port)
@@ -313,7 +313,7 @@ func probe(addr: String) -> bool:
 	addr = NetLink.parse_link(addr)
 	var slash := addr.rfind("/")
 	var cands := _order(Array((addr.substr(0, slash) if slash >= 0 else addr).split(",", false)))
-	for c in cands:
+	for c: Variant in cands:
 		var peer: MultiplayerPeer
 		var wait := PROBE_WAIT
 		if str(c).begins_with("~"):
@@ -388,7 +388,7 @@ func _order(cands: Array) -> Array:
 	var far := []
 	var relay := []
 	var other := []
-	for x in cands:
+	for x: Variant in cands:
 		var c := str(x).strip_edges()
 		if c.begins_with("~"):
 			relay.append(c)
@@ -401,7 +401,7 @@ func _order(cands: Array) -> Array:
 			near.append(c)
 		elif NetLink.is_private_v4(h):
 			var pre := h.substr(0, h.rfind(".") + 1)
-			if mine.any(func(m: String): return m.begins_with(pre)):
+			if mine.any(func(m: String) -> Variant: return m.begins_with(pre)):
 				near.append(c)
 			else:
 				other.append(c)
@@ -445,7 +445,7 @@ func _try_next() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = peer   # before the state: main.gd reacts to it by talking to the peer
 	_set_status("Connexion à l'hôte par le relais…" if peer is Relay.ClientPeer else "Connexion à l'hôte (adresse %d sur %d)…" % [n, _try_total])
-	get_tree().create_timer(wait).timeout.connect(func():
+	get_tree().create_timer(wait).timeout.connect(func() -> void:
 		if gen == _try_gen and role == "client" and multiplayer.multiplayer_peer == peer \
 				and peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
 			_next_or_fail())
@@ -460,7 +460,7 @@ func _next_or_fail() -> void:
 
 func _on_conn_failed() -> void:
 	var gen := _try_gen
-	(func():
+	(func() -> void:
 		if gen == _try_gen and role == "client":
 			_next_or_fail()).call_deferred()
 
@@ -552,7 +552,7 @@ func _on_authenticating(id: int) -> void:
 ## Authentication message received (host: the introduction; client: the reply).
 func _on_auth(id: int, data: PackedByteArray) -> void:
 	var sm := multiplayer as SceneMultiplayer
-	var m = JSON.parse_string(data.get_string_from_utf8()) if data.size() <= MAX_AUTH else null
+	var m: Variant = JSON.parse_string(data.get_string_from_utf8()) if data.size() <= MAX_AUTH else null
 	if not m is Dictionary or not Version.valid(str(m.get("v", ""))):
 		if role == "host":
 			multiplayer.multiplayer_peer.disconnect_peer(id)
@@ -618,7 +618,7 @@ func _flood(id: int) -> bool:
 
 ## Host: cuts off a peer, after letting any reason go out first (_s_refuse).
 func _kick(id: int, delay := 0.0) -> void:
-	var cut := func():
+	var cut := func() -> void:
 		if role == "host" and multiplayer.get_peers().has(id):
 			multiplayer.multiplayer_peer.disconnect_peer(id)
 	if delay > 0.0:
@@ -704,7 +704,7 @@ func _refresh_status() -> void:
 func _on_peer_connected(id: int) -> void:
 	if role != "host":
 		return
-	get_tree().create_timer(REJOIN_WAIT).timeout.connect(func():
+	get_tree().create_timer(REJOIN_WAIT).timeout.connect(func() -> void:
 		if role == "host" and not lobby.has(id) and multiplayer.get_peers().has(id):
 			if in_game and _known.has(id):  # right link, but no seat to take back
 				_refuse(id, "La partie a déjà commencé : seuls ses joueurs peuvent y revenir.")
@@ -755,14 +755,14 @@ static func _clean(p: Dictionary) -> Dictionary:
 	var house := str(p.get("house", ""))
 	var s := str(p.get("set", ""))
 	var heroes: Array = []
-	var hl = p.get("heroes", [])
-	for t in (hl if hl is Array and hl.size() <= MAX_LIST else []):
+	var hl: Variant = p.get("heroes", [])
+	for t: Variant in (hl if hl is Array and hl.size() <= MAX_LIST else []):
 		if GameData.HERO_TYPES.has(str(t)) and not heroes.has(str(t)) and heroes.size() < 2:
 			heroes.append(str(t))
 	var genders := {}
-	var gd = p.get("genders", {})
+	var gd: Variant = p.get("genders", {})
 	if gd is Dictionary:
-		for k in GameData.HERO_TYPES:
+		for k: Variant in GameData.HERO_TYPES:
 			genders[k] = "f" if str(gd.get(k, "m")) == "f" else "m"
 	return {"mj": p.get("mj", false) == true, "name": nm, "ready": is_ready, "house": house if house in GameData.PLAYERS else "", "heroes": heroes,
 		"set": s if Look.SETS.has(s) else "", "genders": genders}
@@ -777,7 +777,7 @@ func _push_lobby() -> void:
 ## Houses and colours already taken by the other players.
 func taken(key: String) -> Array:
 	var out := []
-	for id in lobby:
+	for id: Variant in lobby:
 		if id != my_id() and lobby[id].get(key, "") != "":
 			out.append(lobby[id][key])
 	return out
@@ -790,7 +790,7 @@ func problems() -> Array:
 	var sets := []
 	var mjs := 0
 	var names := {}
-	for id in lobby:
+	for id: Variant in lobby:
 		var p: Dictionary = lobby[id]
 		var who := name_of(id)
 		# every player has a name, and no two players have exactly the same
@@ -898,7 +898,7 @@ func set_ai_style(pid: String, v: String) -> void:
 
 
 func _apply_ai_style(pid: String, v: String) -> void:
-	for f in (GameData.PLAYERS if pid == "*" else [pid]):
+	for f: Variant in (GameData.PLAYERS if pid == "*" else [pid]):
 		if v == "":
 			ai_styles.erase(f)
 		else:
@@ -941,14 +941,14 @@ func exclude(id: int) -> void:
 
 
 func mj_peer() -> int:
-	for id in lobby:
+	for id: Variant in lobby:
 		if lobby[id].get("mj", false):
 			return id
 	return 0
 
 
 func peer_of(pid: String) -> int:
-	for id in lobby:
+	for id: Variant in lobby:
 		if lobby[id].get("house", "") == pid:
 			return id
 	return 0
@@ -960,7 +960,7 @@ func start(cfg: Dictionary) -> void:
 	in_game = true
 	keys = {}
 	var crypto := Crypto.new()
-	for id in lobby:
+	for id: Variant in lobby:
 		if id != 1:
 			var k := crypto.generate_random_bytes(16).hex_encode()
 			lobby[id]["key"] = k
@@ -1038,7 +1038,7 @@ func _c_rejoin(key: String) -> void:
 		_refuse(id, "Cette partie ne vous reconnaît pas : elle a peut-être été relancée.")
 		return
 	var entry: Dictionary = keys[key]
-	for old in lobby.keys():
+	for old: Variant in lobby.keys():
 		if old != 1 and lobby[old].get("key", "") == key:
 			lobby.erase(old)  # before the disconnection: it does not count as a departure
 			multiplayer.multiplayer_peer.disconnect_peer(old)
@@ -1089,7 +1089,7 @@ func _c_chat(text: String) -> void:
 
 
 ## Client: chat line received, reduced to two short texts.
-static func _chat_line(e) -> Dictionary:
+static func _chat_line(e: Variant) -> Dictionary:
 	if not e is Dictionary:
 		return {}
 	return {"who": str(e.get("who", "")).left(40), "text": str(e.get("text", "")).left(400)}
@@ -1109,7 +1109,7 @@ func _s_chat(e: Dictionary) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _s_chat_log(entries: Array) -> void:
 	chat = []
-	for e in entries.slice(-100):
+	for e: Variant in entries.slice(-100):
 		var l := _chat_line(e)
 		if not l.is_empty():
 			chat.append(l)
@@ -1123,7 +1123,7 @@ func _c_act(method: String, args: Array) -> void:
 		return
 	if method.length() > 32 or args.size() > 8:
 		return
-	for a in args:
+	for a: Variant in args:
 		if a is Array and a.size() > MAX_LIST:
 			return
 	act_received.emit(id, method, args)
@@ -1158,7 +1158,7 @@ func _s_state(data: PackedByteArray, size: int) -> void:
 	var raw := data.decompress(size, FileAccess.COMPRESSION_ZSTD)
 	if raw.size() != size:
 		return
-	var s = bytes_to_var(raw)  # without objects: bytes_to_var never decodes them
+	var s: Variant = bytes_to_var(raw)  # without objects: bytes_to_var never decodes them
 	if s is Dictionary:
 		state_received.emit(s)
 

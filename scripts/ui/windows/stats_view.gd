@@ -42,7 +42,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	chips.add_theme_constant_override("h_separation", UITheme.SP_1)
 	chips.add_theme_constant_override("v_separation", UITheme.SP_1)
 	box.add_child(chips)
-	for s in STATS:
+	for s: Variant in STATS:
 		var b := Button.new()
 		b.text = s[1]
 		b.tooltip_text = s[2]
@@ -51,16 +51,16 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 		b.toggle_mode = true
 		b.focus_mode = Control.FOCUS_NONE
 		b.set_pressed_no_signal(s[0] == stat)
-		b.pressed.connect(func(): stat = s[0]; fill(m, box, game, me))
+		b.pressed.connect(func() -> void: stat = s[0]; fill(m, box, game, me))
 		chips.add_child(b)
-	var readings: int = Dictionary(game.hist.get("pr", {})).values().reduce(func(a, v): return maxi(a, v.size()), 0)
+	var readings: int = Dictionary(game.hist.get("pr", {})).values().reduce(func(a: Variant, v: Variant) -> Variant: return maxi(a, v.size()), 0)
 	if readings < 2 and not game.over:   # start of turn 1 and « now »: a straight line that reads as a trend
 		box.add_child(Widgets.label("Premier tour : la courbe relie le début du tour à maintenant ; elle prend forme dès le tour 2.", "MutedLabel"))
 	var ch := LineChart.new()
 	ch.custom_minimum_size = Vector2(0, 260)
 	ch.over = game.over
 	ch.first_turn = 1
-	for pid in game.order:
+	for pid: Variant in game.order:
 		if not hidden.has(pid):
 			ch.series.append({"v": _values(game, stat, pid), "col": Look.col(pid), "me": pid == me, "name": game.fname(pid)})
 	ch.name_of = _stat_name(stat)
@@ -68,14 +68,14 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	var legend := HFlowContainer.new()
 	legend.add_theme_constant_override("h_separation", UITheme.SP_2)
 	box.add_child(legend)
-	for pid in game.order:
+	for pid: Variant in game.order:
 		var b := Button.new()
 		b.text = ("● " if not hidden.has(pid) else "○ ") + game.fname(pid) + (" (vous)" if pid == me else "")
 		b.theme_type_variation = "FlatButton"
 		b.focus_mode = Control.FOCUS_NONE
 		b.tooltip_text = "Clic : montrer ou masquer sa courbe"
 		b.add_theme_color_override("font_color", m.faction_color(pid) if not hidden.has(pid) else UITheme.FAINT)
-		b.pressed.connect(func():
+		b.pressed.connect(func() -> void:
 			if hidden.has(pid): hidden.erase(pid)
 			else: hidden[pid] = true
 			fill(m, box, game, me))
@@ -88,7 +88,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	grid.add_theme_constant_override("h_separation", UITheme.SP_3)
 	grid.add_theme_constant_override("v_separation", UITheme.SP_3)
 	box.add_child(grid)
-	for s in STATS:
+	for s: Variant in STATS:
 		var card := PanelContainer.new()
 		card.theme_type_variation = "Card"
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -99,7 +99,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 		card.add_child(v)
 		v.add_child(Widgets.nowrap(Widgets.label(s[1], "HeadingLabel")))
 		var bars := BarChart.new()
-		for pid in game.order:
+		for pid: Variant in game.order:
 			bars.rows.append({"v": game.stat_now(pid, s[0]), "col": Look.col(pid), "me": pid == me})
 		bars.custom_minimum_size = Vector2(150, bars.rows.size() * 22)
 		bars.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -112,19 +112,19 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	tb.add_theme_constant_override("v_separation", 4)
 	box.add_child(tb)
 	tb.add_child(Widgets.nowrap(Widgets.label("Maison", "SectionLabel")))
-	for c in TALLY_COLS:
+	for c: Variant in TALLY_COLS:
 		var hl: Label = Widgets.nowrap(Widgets.label(c[1], "SectionLabel"))
 		hl.tooltip_text = c[2]
 		hl.mouse_filter = Control.MOUSE_FILTER_PASS
 		tb.add_child(hl)
-	for pid in game.order:
+	for pid: Variant in game.order:
 		var t: Dictionary = game.tally.get(pid, {})
 		var you: bool = pid == me
 		var nm: Label = Widgets.nowrap(Widgets.label(game.fname(pid) + (" (vous)" if you else ""), "BodyLabel", m.faction_color(pid)))   # same face as the other rows; your row stands out by its gold values
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tb.add_child(nm)
-		for c in TALLY_COLS:
-			var txt := " / ".join(c[0].map(func(k): return str(int(t.get(k, 0)))))
+		for c: Variant in TALLY_COLS:
+			var txt := " / ".join(c[0].map(func(k: Variant) -> Variant: return str(int(t.get(k, 0)))))
 			var l: Label = Widgets.nowrap(Widgets.label(txt, "BodyLabel", Widgets.color_if(you, UITheme.GOLD_HI)))
 			l.tooltip_text = c[2]
 			l.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -135,20 +135,20 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	Widgets.section(box, "Territoire")
 	var share := ShareBar.new()
 	var other := 0
-	for pid in game.order:
+	for pid: Variant in game.order:
 		share.parts.append({"n": game.owned_provinces(pid).size(), "col": Look.col(pid), "name": game.fname(pid)})
-	for p in game.provinces:
+	for p: Variant in game.provinces:
 		if not game.order.has(p.owner):
 			other += 1
 	share.parts.append({"n": other, "col": UITheme.RAISED, "name": "Neutres et Curie"})
 	share.custom_minimum_size = Vector2(0, 28)
-	share.tooltip_text = "\n".join(share.parts.map(func(q): return "%s : %s" % [q.name, Game.nb(q.n, "province")]))
+	share.tooltip_text = "\n".join(share.parts.map(func(q: Variant) -> Variant: return "%s : %s" % [q.name, Game.nb(q.n, "province")]))
 	box.add_child(share)
-	box.add_child(Widgets.label("  ·  ".join(share.parts.map(func(q): return "%s %d" % [q.name, q.n])), "MutedLabel"))
+	box.add_child(Widgets.label("  ·  ".join(share.parts.map(func(q: Variant) -> Variant: return "%s %d" % [q.name, q.n])), "MutedLabel"))
 
 
 static func _stat_name(k: String) -> String:
-	for s in STATS:
+	for s: Variant in STATS:
 		if s[0] == k:
 			return s[1]
 	return k
@@ -157,7 +157,7 @@ static func _stat_name(k: String) -> String:
 ## Houses that have at least one reading.
 static func _stat_rows(game: Game) -> Array:
 	var by: Dictionary = game.hist.get("pr", {})
-	return game.order.filter(func(pid): return not by.get(pid, []).is_empty())
+	return game.order.filter(func(pid: String) -> bool: return not by.get(pid, []).is_empty())
 
 
 ## Readings of a statistic, plus the current value while the game lasts
@@ -182,11 +182,11 @@ class LineChart extends Control:
 	func _ready() -> void:
 		mouse_filter = Control.MOUSE_FILTER_STOP
 		tooltip_text = name_of
-		mouse_exited.connect(func(): _hover = -1; queue_redraw())
+		mouse_exited.connect(func() -> void: _hover = -1; queue_redraw())
 
 	func _n() -> int:
 		var n := 0
-		for s in series:
+		for s: Variant in series:
 			n = maxi(n, s.v.size())
 		return n
 
@@ -218,12 +218,12 @@ class LineChart extends Control:
 			return name_of
 		var n := _n()
 		var lines: Array = []
-		for s in series:
+		for s: Variant in series:
 			if i < s.v.size():
 				lines.append([int(s.v[i]), "%s : %d" % [s.name, int(s.v[i])]])
-		lines.sort_custom(func(a, b): return a[0] > b[0])
+		lines.sort_custom(func(a: Variant, b: Variant) -> bool: return a[0] > b[0])
 		var when: String = ("Fin de partie" if over else "Maintenant") if i == n - 1 else "Début du tour %d" % (i + first_turn)
-		return "%s · %s\n%s" % [name_of, when, "\n".join(lines.map(func(l): return l[1]))]
+		return "%s · %s\n%s" % [name_of, when, "\n".join(lines.map(func(l: Variant) -> Variant: return l[1]))]
 
 	func _draw() -> void:
 		var n := _n()
@@ -235,8 +235,8 @@ class LineChart extends Control:
 			return
 		var lo := 0
 		var hi := 1
-		for s in series:
-			for x in s.v:
+		for s: Variant in series:
+			for x: Variant in s.v:
 				hi = maxi(hi, int(x))
 				lo = mini(lo, int(x))
 		# round ticks (steps of 1, 2 or 5 × 10^k, about 4 intervals), bounds snapped to them
@@ -264,10 +264,10 @@ class LineChart extends Control:
 			var hx: float = px.call(_hover)
 			draw_line(Vector2(hx, a.position.y), Vector2(hx, a.end.y), UITheme.MUTED, 1.0)
 		var order := series.duplicate()
-		order.sort_custom(func(x, y): return not x.me and y.me)   # yours on top
-		for s in order:
+		order.sort_custom(func(x: Variant, y: Variant) -> bool: return not x.me and y.me)   # yours on top
+		for s: Variant in order:
 			var pts := PackedVector2Array()
-			for i in s.v.size():
+			for i: Variant in s.v.size():
 				pts.append(Vector2(px.call(i), py.call(float(s.v[i]))))
 			if pts.size() >= 2:
 				draw_polyline(pts, s.col, 3.5 if s.me else 2.0, true)
@@ -284,7 +284,7 @@ class BarChart extends Control:
 		var font := get_theme_default_font()
 		var fs := UITheme.FS_SMALL
 		var hi := 1
-		for r in rows:
+		for r: Variant in rows:
 			hi = maxi(hi, absi(int(r.v)))
 		var lab_w := 40.0
 		var w: float = maxf(0.0, size.x - lab_w - 4)
@@ -306,13 +306,13 @@ class ShareBar extends Control:
 
 	func _draw() -> void:
 		var total := 0
-		for q in parts:
+		for q: Variant in parts:
 			total += int(q.n)
 		draw_rect(Rect2(Vector2.ZERO, size), UITheme.SUNKEN)
 		if total <= 0:
 			return
 		var x := 0.0
-		for q in parts:
+		for q: Variant in parts:
 			var w: float = size.x * int(q.n) / float(total)
 			draw_rect(Rect2(x, 0, w, size.y), q.col)
 			draw_line(Vector2(x + w, 0), Vector2(x + w, size.y), UITheme.BG, 1.0)

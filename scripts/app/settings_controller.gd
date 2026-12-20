@@ -48,16 +48,16 @@ func peek_palette(targs: PackedStringArray) -> String:
 			return a.get_slice("=", 1)
 	var cf := ConfigFile.new()
 	if not ("--shot" in targs or "--shot-sizes" in targs or "--shot-panels" in targs) and cf.load(SETTINGS_FILE) == OK:
-		var p = cf.get_value("ui", "palette", "parchemin")
+		var p: Variant = cf.get_value("ui", "palette", "parchemin")
 		main.settings.palette = p if p is String and allowed("palette", p) else "parchemin"
 	return main.settings.palette
 
 
 ## A text setting must be one of its choices (OPT); a hand-edited or older file keeps the default.
-static func allowed(k: String, v) -> bool:
+static func allowed(k: String, v: Variant) -> bool:
 	if not (v is String and OPT.has(k)):
 		return true
-	return OPT[k].any(func(o): return o[0] == v)
+	return OPT[k].any(func(o: Variant) -> bool: return o[0] == v)
 
 
 ## Changes the theme in game: new theme, then the current screen rebuilt
@@ -92,8 +92,8 @@ func apply_palette() -> void:
 func load_file() -> void:
 	var cf := ConfigFile.new()
 	if main.settings_io and cf.load(SETTINGS_FILE) == OK:
-		for k in main.settings:
-			var v = cf.get_value("ui", k, main.settings[k])
+		for k: Variant in main.settings:
+			var v: Variant = cf.get_value("ui", k, main.settings[k])
 			if (typeof(v) == typeof(main.settings[k]) or (v is float and main.settings[k] is int) or (v is int and main.settings[k] is float)) and allowed(k, v):
 				main.settings[k] = type_convert(v, typeof(main.settings[k]))
 		if not cf.has_section_key("ui", "sound_volume") and cf.has_section_key("ui", "volume"):
@@ -113,10 +113,10 @@ func save_file() -> void:
 	if not main.settings_io:
 		return
 	var cf := ConfigFile.new()
-	for k in main.settings:
+	for k: Variant in main.settings:
 		cf.set_value("ui", k, main.settings[k])
 	var keys := Keybinds.changed()
-	for id in keys:
+	for id: Variant in keys:
 		cf.set_value("keys", id, keys[id])
 	cf.save(SETTINGS_FILE)
 
@@ -156,7 +156,7 @@ func apply() -> void:
 		main.map.anim = main.settings.anim
 		MapView.set_look(main.map.board_mat, main.settings)
 	if main.game != null and main.sel_card.panel != null:
-		for p in main.windows.panels():
+		for p: Variant in main.windows.panels():
 			p.restyle()
 		main.hero_bar.shown_count = -1   # the portrait size may have changed
 		main.hero_bar.fill()
@@ -195,7 +195,7 @@ func fit_scale() -> void:
 
 
 ## One setting changed by the player: kept, applied and saved, with its side effects.
-func set_value(k: String, v) -> void:
+func set_value(k: String, v: Variant) -> void:
 	main.settings[k] = v
 	if k == "palette":
 		save_file()
@@ -230,7 +230,7 @@ func sounds_muted() -> bool:
 ## Background music of a game (new, resumed or online); keeps going if it is already
 ## playing. Not in the videos (--trailer): their music is added at editing.
 func play_music() -> void:
-	if not Array(OS.get_cmdline_user_args()).any(func(x): return x.begins_with("--trailer")):
+	if not Array(OS.get_cmdline_user_args()).any(func(x: Variant) -> Variant: return x.begins_with("--trailer")):
 		main.sfx.play_music(music_tracks())
 
 
