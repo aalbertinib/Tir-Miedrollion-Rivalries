@@ -1,0 +1,77 @@
+Tir-Miedrollion : Rivalries
+Copyright (c) 2026 Adrien Albertini. All rights reserved.
+
+PROPRIETARY LICENCE. THIS IS NOT OPEN SOURCE SOFTWARE.
+
+This software, its source code, game rules text, lore, data, maps, artwork,
+names, icons, build scripts and all other original content in this
+repository and in its published builds (the "Work") are the exclusive
+property of the copyright holder. Publication of the Work, including on
+GitHub, does not grant any right other than those listed under
+"Permitted use".
+
+PERMITTED USE (the only rights granted, revocable at any time)
+
+1. Run an official build published by the copyright holder, for personal,
+   non-commercial play.
+2. Read the source code on its official GitHub page, for personal
+   reference only.
+3. Use the features of GitHub that its Terms of Service give to every user
+   of a public repository (viewing, and forking solely to view the code
+   inside GitHub). Such a fork carries no further right and remains bound
+   by this licence.
+
+PROHIBITED WITHOUT PRIOR WRITTEN PERMISSION
+
+You may not, in whole or in part, by any means:
+
+- copy, reproduce, download for reuse, mirror, archive or redistribute the
+  Work, its source code or any build of it;
+- modify, adapt, translate, port, fork for development, or create
+  derivative works, including mods, patches, clones, and games reusing its
+  rules, text, maps, characters, houses, lore or art;
+- compile, package, export or distribute your own build;
+- sell, sublicense, rent, lend, host, stream as a service, or publish it;
+- use it for any commercial purpose, including monetised video, stream or
+  content, advertising, or inclusion in a paid product or service;
+- decompile, disassemble, reverse engineer, or extract assets from a build,
+  except where the law forbids this restriction;
+- use it, its content or its outputs to train, fine-tune, evaluate or
+  build a dataset or index for machine learning or AI models, or scrape or
+  crawl it for such purposes;
+- run unofficial servers, relays, cheats, or bots that interact with
+  official builds or the official update channel;
+- remove or alter any copyright, licence or attribution notice;
+- use the name "Tir-Miedrollion", its logo or its house emblems as a name,
+  mark or branding for any other work.
+
+No licence is granted by implication, estoppel, course of dealing, or
+contribution. Anything not expressly permitted is prohibited. A
+contribution to this repository transfers no right to its author and is
+accepted only under a separate written agreement.
+
+TERMINATION
+
+Any breach ends all rights granted here at once, without notice. You must
+then stop using the Work and delete every copy. The copyright holder may
+enforce these terms by every legal means, including takedown notices
+(for example DMCA) to hosting platforms.
+
+THIRD-PARTY COMPONENTS
+
+These keep their own licences and are NOT covered by the terms above, and
+nothing here restricts rights those licences give you:
+
+- Alegreya fonts (assets/fonts): SIL Open Font License 1.1, see
+  assets/fonts/OFL.txt.
+- Music in assets/musics: sourced from Pixabay, subject to the Pixabay
+  content licence.
+- Godot Engine: MIT licence, see https://godotengine.org/license.
+
+NO WARRANTY, LIMITED LIABILITY
+
+THE WORK IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER IS
+NOT LIABLE FOR ANY CLAIM OR DAMAGES ARISING FROM ITS USE.
+
+Contact for permissions: adrien.albertinib@gmail.com
