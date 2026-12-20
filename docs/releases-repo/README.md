@@ -6,7 +6,7 @@ Ce dépôt ne contient que les versions publiées du jeu et la page d'invitation
 
 ## Télécharger
 
-**[Dernière version](https://github.com/aalbertinib/Tir-Miedrollion-Releases/releases/latest)** : prenez le zip de votre système, puis décompressez-le et lancez le jeu.
+**[Dernière version](https://github.com/aalbertinib/Tir-Miedrollion-Rivalries-Releases/releases/latest)** : prenez le zip de votre système, puis décompressez-le et lancez le jeu.
 
 | Système | Fichier |
 |---|---|
@@ -18,7 +18,7 @@ Le jeu cherche lui-même les nouvelles versions au lancement et propose de se me
 
 ## Jouer en ligne
 
-L'hôte d'une partie partage un lien d'invitation. Il ouvre la page https://aalbertinib.github.io/Tir-Miedrollion-Releases/, qui lance le jeu, ou propose de le télécharger.
+L'hôte d'une partie partage un lien d'invitation. Il ouvre la page https://aalbertinib.github.io/Tir-Miedrollion-Rivalries-Releases/, qui lance le jeu, ou propose de le télécharger.
 
 ## Licence
 

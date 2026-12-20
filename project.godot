@@ -27,7 +27,7 @@ config/windows_native_icon="res://icon.ico"
 
 [tir_miedrollion]
 
-update/repo="aalbertinib/Tir-Miedrollion-Releases"
+update/repo="aalbertinib/Tir-Miedrollion-Rivalries-Releases"
 net/relay=""
 
 [debug]

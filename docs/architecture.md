@@ -243,7 +243,7 @@ sequenceDiagram
 | `user://engine.cfg` | `SettingsController.write_engine_cfg` | tooltip delay (read by the engine only at launch, `project_settings_override`) |
 | `user://interface.cfg` | `WindowManager` (`save_layout`, from each `HudPanel.save_state`) | panel positions and sizes, as a share of the canvas |
 | `user://saves/*.save` | `SaveStore.save_game` | `{v, id, at, turn, state (to_state), seed, rng, sets, genders, ctrl}` |
-| `user://update/` | `updater.gd` | downloaded release zip, cleanup list (releases read from `tir_miedrollion/update/repo`, the public `aalbertinib/Tir-Miedrollion-Releases`; the invite page `net.gd` `join_page` is that repo's Pages site) |
+| `user://update/` | `updater.gd` | downloaded release zip, cleanup list (releases read from `tir_miedrollion/update/repo`, the public `aalbertinib/Tir-Miedrollion-Rivalries-Releases`; the invite page `net.gd` `join_page` is that repo's Pages site) |
 | `user://logs/running.cfg` | `CrashReport` | present while the game runs (version, start, last orders, error count); found at launch, the report is made only if the previous log holds « Program crashed » |
 | `<exe dir>/Rapports de plantage/*.zip` (fallback `user://crash_reports/`) | `CrashReport._pack` | rapport.txt, session log, erreurs.txt, latest save; 10 kept |
 
