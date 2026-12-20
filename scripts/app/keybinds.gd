@@ -62,7 +62,7 @@ static func action(id: String) -> StringName:
 
 
 static func defaults(id: String) -> Array:
-	for a in ACTIONS:
+	for a: Variant in ACTIONS:
 		if a[0] == id:
 			return a[3]
 	return []
@@ -70,10 +70,10 @@ static func defaults(id: String) -> Array:
 
 ## Creates the actions with the saved bindings (id -> [bindings]) or the default ones.
 static func install(saved: Dictionary) -> void:
-	for a in ACTIONS:
-		var saved_specs = saved.get(a[0], null)
+	for a: Variant in ACTIONS:
+		var saved_specs: Variant = saved.get(a[0], null)
 		if saved_specs is Array:   # settings.cfg written by hand: keep only readable bindings
-			saved_specs = saved_specs.filter(func(s): return s is Dictionary)
+			saved_specs = saved_specs.filter(func(s: Variant) -> bool: return s is Dictionary)
 		set_specs(a[0], (saved_specs if saved_specs is Array else a[3]).slice(0, MAX_BINDS))
 
 
@@ -82,7 +82,7 @@ static func set_specs(id: String, new_specs: Array) -> void:
 	if InputMap.has_action(name):
 		InputMap.erase_action(name)
 	InputMap.add_action(name, 0.2)
-	for s in new_specs.slice(0, MAX_BINDS):
+	for s: Variant in new_specs.slice(0, MAX_BINDS):
 		var ev := to_event(s)
 		if ev:
 			InputMap.action_add_event(name, ev)
@@ -92,13 +92,13 @@ static func specs(id: String) -> Array:
 	var name := action(id)
 	if not InputMap.has_action(name):
 		return []
-	return InputMap.action_get_events(name).map(func(e): return to_spec(e)).filter(func(s): return not s.is_empty())
+	return InputMap.action_get_events(name).map(func(e: Variant) -> Variant: return to_spec(e)).filter(func(s: Variant) -> bool: return not s.is_empty())
 
 
 ## Bindings that differ from the default ones: id -> [bindings] (to be saved).
 static func changed() -> Dictionary:
 	var out := {}
-	for a in ACTIONS:
+	for a: Variant in ACTIONS:
 		var s := specs(a[0])
 		if s != a[3]:
 			out[a[0]] = s
@@ -144,7 +144,7 @@ static func to_spec(ev: InputEvent) -> Dictionary:
 			return {}
 	else:
 		return {}
-	for m in ["shift", "ctrl", "alt", "meta"]:
+	for m: Variant in ["shift", "ctrl", "alt", "meta"]:
 		if ev.get(m + "_pressed"):
 			s[m] = true
 	return s
@@ -178,8 +178,8 @@ static func spec_of(ev: InputEvent) -> Dictionary:
 static func find(ev: InputEvent) -> String:
 	if not ev.is_pressed() or ev.is_echo():
 		return ""
-	for exact in [true, false]:
-		for a in ACTIONS:
+	for exact: Variant in [true, false]:
+		for a: Variant in ACTIONS:
 			var nm := action(a[0])
 			if InputMap.has_action(nm) and InputMap.event_is_action(ev, nm, exact):
 				return a[0]
@@ -192,14 +192,14 @@ static func held(id: String) -> bool:
 
 ## Action bound to exactly this binding (other than id), "" if none.
 static func owner_of(s: Dictionary, except := "") -> String:
-	for a in ACTIONS:
+	for a: Variant in ACTIONS:
 		if a[0] != except and specs(a[0]).has(s):
 			return a[0]
 	return ""
 
 
 static func title(id: String) -> String:
-	for a in ACTIONS:
+	for a: Variant in ACTIONS:
 		if a[0] == id:
 			return a[1]
 	return id
@@ -207,7 +207,7 @@ static func title(id: String) -> String:
 
 ## "5, P": the action's bindings, readable; "" if none.
 static func text(id: String, sep := ", ") -> String:
-	return sep.join(specs(id).map(func(s): return label(s)))
+	return sep.join(specs(id).map(func(s: Variant) -> Variant: return label(s)))
 
 
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "Clic gauche", MOUSE_BUTTON_RIGHT: "Clic droit",

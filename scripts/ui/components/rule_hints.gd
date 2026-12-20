@@ -109,12 +109,12 @@ func rich(t: String) -> RichTextLabel:
 
 ## Tooltip-only words ([url=tip:key], no underline): the label shows their tooltip while the mouse is over one.
 func wire_tips(r: RichTextLabel) -> void:
-	r.meta_hover_started.connect(func(m):
+	r.meta_hover_started.connect(func(m: Variant) -> void:
 		if str(m).begins_with("tip:"):
 			if not r.has_meta("tip0"):
 				r.set_meta("tip0", r.tooltip_text)
 			r.tooltip_text = tip_text(str(m).substr(4)))
-	r.meta_hover_ended.connect(func(_m):
+	r.meta_hover_ended.connect(func(_m: Variant) -> void:
 		if r.has_meta("tip0"):
 			r.tooltip_text = r.get_meta("tip0")
 			r.remove_meta("tip0"))
@@ -129,16 +129,16 @@ func tip_text(key: String) -> String:
 func rule_sections() -> Array:
 	var all: Array = RulesData.SECTIONS + [PROTO]
 	var out := []
-	for g in RULE_GROUPS:
-		for t in g[1]:
-			out.append_array(all.filter(func(s): return s.t == t))
-	out.append_array(all.filter(func(s): return not out.has(s)))
+	for g: Variant in RULE_GROUPS:
+		for t: Variant in g[1]:
+			out.append_array(all.filter(func(s: Variant) -> bool: return s.t == t))
+	out.append_array(all.filter(func(s: Variant) -> bool: return not out.has(s)))
 	return out
 
 
 ## Theme of a rules section (RULE_GROUPS).
 func rule_group(title: String) -> String:
-	for g in RULE_GROUPS:
+	for g: Variant in RULE_GROUPS:
 		if title in g[1]:
 			return g[0]
 	return RULE_GROUPS[-1][0]
@@ -150,12 +150,12 @@ func term_index() -> Dictionary:
 		return terms
 	var bb := RegEx.create_from_string("\\[/?[a-z_]+(=[^\\]]*)?\\]")
 	var line_re := RegEx.create_from_string("^(?:• )?\\[b\\]([^\\[]+)\\[/b\\] : (.+)$")
-	for s in rule_sections():
-		for line in s.body.split("\n"):
+	for s: Variant in rule_sections():
+		for line: Variant in s.body.split("\n"):
 			var m := line_re.search(line)
 			if m and not terms.has(m.get_string(1)):
 				terms[m.get_string(1)] = [bb.sub(m.get_string(2), "", true), s.t]
-	for k in RulesData.TIPS:
+	for k: Variant in RulesData.TIPS:
 		terms[k] = [RulesData.TIPS[k], terms.get(k, ["", ""])[1]]
 	return terms
 
@@ -213,7 +213,7 @@ func hintify(c: Control, key: String, dots := true) -> Control:
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
 	c.mouse_default_cursor_shape = Control.CURSOR_HELP
 	var sec := tip_section(key)
-	c.gui_input.connect(func(ev):
+	c.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and sec != "":
 			main.rules_win.open(sec, tip_name(key)))
 	if sec != "" and dots:
@@ -224,9 +224,9 @@ func hintify(c: Control, key: String, dots := true) -> Control:
 ## Dotted line under the text of the labels inside c (c itself, or its children): the control opens a rule.
 func _dot_under(c: Control) -> void:
 	c.set_meta("dotted", true)   # dottest finds the controls that draw dots
-	c.draw.connect(func():
+	c.draw.connect(func() -> void:
 		var labels: Array = [c] if c is Label else c.find_children("*", "Label", true, false)
-		for n in labels:
+		for n: Variant in labels:
 			var l: Label = n
 			if l.text == "" or not l.is_visible_in_tree() or l.mouse_filter == Control.MOUSE_FILTER_STOP:   # a label that keeps the click is not a link
 				continue
@@ -257,12 +257,12 @@ func bbh(text: String, key: String) -> String:
 func link_terms(bb: String) -> String:
 	if _term_re == null:
 		var words := TERM_WORDS.duplicate()
-		for t in GameData.UNITS:
+		for t: String in GameData.UNITS:
 			words[GameData.UNITS[t].n] = t
 		_term_keys = words
 		var alts: Array = words.keys()
-		alts.sort_custom(func(a, b): return a.length() > b.length())
-		_term_re = RegEx.create_from_string("(?<![\\p{L}\\x{00A0}])(%s)(?![\\p{L}])" % "|".join(PackedStringArray(alts.map(func(w): return _re_escape(w)))))
+		alts.sort_custom(func(a: Variant, b: Variant) -> bool: return a.length() > b.length())
+		_term_re = RegEx.create_from_string("(?<![\\p{L}\\x{00A0}])(%s)(?![\\p{L}])" % "|".join(PackedStringArray(alts.map(func(w: Variant) -> Variant: return _re_escape(w)))))
 	var tag := RegEx.create_from_string("\\[[^\\]]*\\]")
 	var out := ""
 	var depth := 0
@@ -353,7 +353,7 @@ func check_row(bb: String, col: Color, min_w := 0.0) -> Array:
 	row.add_child(hb)
 	var cb := CheckBox.new()
 	cb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	for st in ["normal", "pressed", "hover", "hover_pressed", "disabled"]:
+	for st: Variant in ["normal", "pressed", "hover", "hover_pressed", "disabled"]:
 		cb.add_theme_stylebox_override(st, StyleBoxEmpty.new())   # the row draws the band and its padding
 	hb.add_child(cb)
 	var r := line_rich(bb, col)
@@ -361,13 +361,13 @@ func check_row(bb: String, col: Color, min_w := 0.0) -> Array:
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	r.gui_input.connect(func(ev):
+	r.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not cb.disabled:
 			cb.button_pressed = not cb.button_pressed)
 	hb.add_child(r)
 	var inside := {}   # the box or the text under the mouse: moving from one to the other keeps it lit
-	for c in [cb, r]:
-		var hl := func(on: bool):
+	for c: Variant in [cb, r]:
+		var hl := func(on: bool) -> void:
 			if on: inside[c] = true
 			else: inside.erase(c)
 			row.add_theme_stylebox_override("panel", lit if not inside.is_empty() and not cb.disabled else calm)
@@ -377,7 +377,7 @@ func check_row(bb: String, col: Color, min_w := 0.0) -> Array:
 
 
 ## Click on an underlined term of a rich text (bbh): the rule section; hero:<id>: his sheet.
-func on_rule_meta(meta) -> void:
+func on_rule_meta(meta: Variant) -> void:
 	var m := str(meta)
 	if m.begins_with("hero:"):
 		main.show_hero(int(m.substr(5)))

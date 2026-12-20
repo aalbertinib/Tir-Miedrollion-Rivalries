@@ -117,7 +117,7 @@ static func load_state(d: Dictionary) -> void:
 ## Gives set s to house f; the house that had it takes f's old set.
 static func assign(f: String, s: String) -> void:
 	var old: String = sets[f]
-	for k in sets:
+	for k: Variant in sets:
 		if sets[k] == s:
 			sets[k] = old
 	sets[f] = s
@@ -164,7 +164,7 @@ static func unit_tex(f: String, t: String) -> Texture2D:
 
 
 static func hero_tex(h: Dictionary) -> Texture2D:
-	for nm in NAMED:
+	for nm: Variant in NAMED:
 		if String(h.name).begins_with(nm):
 			return tex("res://assets/units/pnj/%s.png" % NAMED[nm])
 	var gd: String = genders.get(h.id, "f" if int(h.id) % 2 == 0 else "m")

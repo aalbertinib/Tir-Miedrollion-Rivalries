@@ -33,7 +33,7 @@ static func encode_code(raw: String) -> String:
 	var host_part := addr.substr(0, addr.rfind(":")) if addr.count(":") == 1 else ""
 	var port := addr.substr(addr.rfind(":") + 1).to_int() if addr.count(":") == 1 else 0
 	var parts := host_part.split(".")
-	var v4 := parts.size() == 4 and Array(parts).all(func(x): return x.is_valid_int() and x.to_int() >= 0 and x.to_int() <= 255)
+	var v4 := parts.size() == 4 and Array(parts).all(func(x: Variant) -> bool: return x.is_valid_int() and x.to_int() >= 0 and x.to_int() <= 255)
 	if v4 and port > 0 and port <= 65535 and tk.length() % 2 == 0 and tk.is_valid_hex_number() and tk.length() <= 64:
 		b.append(1)
 		for x in parts:
@@ -257,9 +257,9 @@ static func _v6_bytes(s: String) -> PackedByteArray:
 	var fill := 8 - head.size() - tail.size()
 	if (s.contains("::") and fill < 1) or (not s.contains("::") and head.size() != 8):
 		return PackedByteArray()
-	var groups := head + (Array(range(fill)).map(func(_x): return "0") if s.contains("::") else []) + tail
+	var groups := head + (Array(range(fill)).map(func(_x: Variant) -> String: return "0") if s.contains("::") else []) + tail
 	var out := PackedByteArray()
-	for g in groups:
+	for g: Variant in groups:
 		if g == "" or g.length() > 4 or not g.is_valid_hex_number():
 			return PackedByteArray()
 		var n: int = String(g).hex_to_int()
@@ -326,22 +326,22 @@ static func parse_link(t: String) -> String:
 
 ## This PC's IPv4 addresses on its networks (no loopback, no link-local).
 static func local_addresses() -> Array:
-	return Array(IP.get_local_addresses()).filter(func(a: String):
+	return Array(IP.get_local_addresses()).filter(func(a: String) -> bool:
 		return a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254."))
 
 
 ## Public IPv6 addresses of this PC (2000::/3: neither link-local nor private).
 static func global_v6() -> Array:
-	return Array(IP.get_local_addresses()).filter(func(a: String):
+	return Array(IP.get_local_addresses()).filter(func(a: String) -> Variant:
 		return a.contains(":") and not a.contains("%") and (a.begins_with("2") or a.begins_with("3")))
 
 
 ## The 4 numbers of an IPv4 address; [] if it is not one.
 static func _octets(a: String) -> Array:
 	var p := a.split(".")
-	if p.size() != 4 or not Array(p).all(func(x: String): return x.is_valid_int() and x.to_int() >= 0 and x.to_int() <= 255):
+	if p.size() != 4 or not Array(p).all(func(x: String) -> bool: return x.is_valid_int() and x.to_int() >= 0 and x.to_int() <= 255):
 		return []
-	return Array(p).map(func(x: String): return x.to_int())
+	return Array(p).map(func(x: String) -> int: return x.to_int())
 
 
 ## Private networks 10/8, 172.16/12, 192.168/16.

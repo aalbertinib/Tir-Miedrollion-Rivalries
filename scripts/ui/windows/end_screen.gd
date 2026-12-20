@@ -38,7 +38,7 @@ func fill() -> void:
 	t.custom_minimum_size = Vector2(420, 0)
 	tv.add_child(t)
 	# what to do next: map, statistics, new game
-	for spec in [["Voir la carte", main.windows.close_center, "Rouvrir : bouton « Nouvelle partie » en bas à droite, ou P pour la Partie", "FlatButton"],
+	for spec: Variant in [["Voir la carte", main.windows.close_center, "Rouvrir : bouton « Nouvelle partie » en bas à droite, ou P pour la Partie", "FlatButton"],
 			["Statistiques", main.windows.open_center.bind("stats"), "Courbes de chaque statistique, comparaison, bilan des combats" + Keybinds.hint("p_stats"), "FlatButton"],
 			["Nouvelle partie", main.turns.on_turn_button, "", "PrimaryButton"]]:
 		var b := Widgets.btn(spec[0], spec[1], "", spec[2], spec[3])
@@ -57,10 +57,10 @@ func fill() -> void:
 		lv.add_child(Widgets.label("Prestige tour par tour", "HeadingLabel"))
 		var ch := PrestigeChart.new()
 		ch.series = []
-		for pid in g.order:
+		for pid: String in g.order:
 			ch.series.append([g.pr_hist.get(pid, []), Look.col(pid), pid == main.acting_house, g.fname(pid)])
 		ch.custom_minimum_size = Vector2(0, 220)
-		ch.tooltip_text = "\n".join(g.order.map(func(pid): return "%s : %s" % [g.fname(pid), " · ".join(g.pr_hist.get(pid, []).map(func(x): return str(x)))]))
+		ch.tooltip_text = "\n".join(g.order.map(func(pid: String) -> String: return "%s : %s" % [g.fname(pid), " · ".join(g.pr_hist.get(pid, []).map(func(x: Variant) -> String: return str(x)))]))
 		lv.add_child(ch)
 	var rv := Widgets.card(cols)
 	rv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -72,12 +72,12 @@ func fill() -> void:
 	pw.custom_minimum_size = Vector2(300, 0)
 	rv.add_child(pw)
 	rv.add_child(Widgets.label("Moments clés", "HeadingLabel"))
-	var keys: Array = g.logs.filter(func(l): return l.k in ["conquest", "end"] or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
+	var keys: Array = g.logs.filter(func(l: Dictionary) -> Variant: return l.k in ["conquest", "end"] or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
 	keys = keys.slice(0, 14)
 	keys.reverse()
 	if keys.is_empty():
 		rv.add_child(Widgets.label("Aucune conquête.", "MutedLabel"))
-	for l in keys:
+	for l: Variant in keys:
 		var b := Widgets.btn("T%d  %s" % [l.t, l.m], main.sel_card.recap_go.bind(int(l.p)), "", "Clic : la province sur la carte" if l.p >= 0 else "", "FlatButton")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -95,12 +95,12 @@ func fill() -> void:
 func ranking(parent: Node) -> void:
 	var g: Game = main.game
 	var ranked: Array = g.order.duplicate()
-	ranked.sort_custom(func(a, b): return g.players[a].pr > g.players[b].pr)
+	ranked.sort_custom(func(a: Variant, b: Variant) -> bool: return g.players[a].pr > g.players[b].pr)
 	var top_pr: int = maxi(1, g.players[ranked[0]].pr) if not ranked.is_empty() else 1
 	var hr := HBoxContainer.new()
 	hr.add_theme_constant_override("separation", UITheme.SP_2)
 	parent.add_child(hr)
-	for spec in [["", 24], ["Maison", 150], ["", 0], ["Prestige", 64], ["Capitales", 70], ["Richesses", 70]]:
+	for spec: Variant in [["", 24], ["Maison", 150], ["", 0], ["Prestige", 64], ["Capitales", 70], ["Richesses", 70]]:
 		var l := Widgets.nowrap(Widgets.label(spec[0], "MutedLabel"))
 		l.custom_minimum_size = Vector2(spec[1], 0)
 		if spec[1] == 0:
@@ -137,7 +137,7 @@ func ranking(parent: Node) -> void:
 		bar.add_theme_stylebox_override("background", UITheme.box(UITheme.SUNKEN, 4, Vector4.ZERO))
 		bar.add_theme_stylebox_override("fill", UITheme.box(Look.col(pid), 4, Vector4.ZERO))
 		r.add_child(bar)
-		for spec in [[str(Q.pr), 64, Icons.res_col("Prestige")], [str(g.capitals_for_victory(pid)), 70, null], [str(Q.r), 70, Icons.res_col("R")]]:
+		for spec: Variant in [[str(Q.pr), 64, Icons.res_col("Prestige")], [str(g.capitals_for_victory(pid)), 70, null], [str(Q.r), 70, Icons.res_col("R")]]:
 			var l := Widgets.nowrap(Widgets.label(spec[0], "BodyLabel", spec[2]))
 			l.custom_minimum_size = Vector2(spec[1], 0)
 			r.add_child(l)
@@ -150,13 +150,13 @@ func house_table(parent_box: Node) -> void:
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 4)
 	parent_box.add_child(grid)
-	for h in [["Maison", ""], ["Pour gagner", "cap"], ["Compagnies", ""]]:
+	for h: Variant in [["Maison", ""], ["Pour gagner", "cap"], ["Compagnies", ""]]:
 		var hl := Widgets.nowrap(Widgets.label(h[0], "SectionLabel"))
 		grid.add_child(main.hints.hintify(hl, h[1]) if h[1] != "" else hl)
 	var ranked: Array = main.game.order.duplicate()
-	ranked.sort_custom(func(a, b): return main.game.players[a].pr > main.game.players[b].pr)
+	ranked.sort_custom(func(a: Variant, b: Variant) -> bool: return main.game.players[a].pr > main.game.players[b].pr)
 	var top_pr: int = main.game.players[ranked[0]].pr if not ranked.is_empty() else 0
-	for pid in ranked:
+	for pid: Variant in ranked:
 		var Q: Dictionary = main.game.players[pid]
 		var you: bool = pid == main.acting_house
 		var first: bool = Q.pr == top_pr
@@ -168,7 +168,7 @@ func house_table(parent_box: Node) -> void:
 		var need: int = maxi(0, GameData.CAPITAL_MAJORITY - main.game.capitals_for_victory(pid))
 		var vals := [Game.nb(need, "capitale"), main.game.own_units(pid).size()]
 		for i in vals.size():
-			var col = Widgets.color_if(you, UITheme.GOLD_HI)
+			var col: Variant = Widgets.color_if(you, UITheme.GOLD_HI)
 			if i == 0 and need <= 2 and not you:
 				col = UITheme.DANGER   # close to military victory
 			grid.add_child(Widgets.nowrap(Widgets.label(str(vals[i]), "BodyLabel", col)))

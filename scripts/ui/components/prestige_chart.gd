@@ -9,8 +9,8 @@ var series: Array = []   # [values, colour, is it me, name]
 func _draw() -> void:
 	var top := 0
 	var n := 0
-	for s in series:
-		for v in s[0]:
+	for s: Variant in series:
+		for v: Variant in s[0]:
 			top = maxi(top, int(v))
 		n = maxi(n, s[0].size())
 	if n < 2:
@@ -31,9 +31,9 @@ func _draw() -> void:
 		var x := pad.x + w * t / float(n - 1)
 		# point t: Prestige at the start of turn t + 1; the last one: at the end of the game
 		draw_string(font, Vector2(x - 18, pad.y + h + 16), "Fin" if t == n - 1 else "T%d" % (t + 1), HORIZONTAL_ALIGNMENT_CENTER, 36, UITheme.FS_SMALL, UITheme.FAINT)
-	for s in series:
+	for s: Variant in series:
 		var pts := PackedVector2Array()
-		for i in s[0].size():
+		for i: int in s[0].size():
 			pts.append(Vector2(pad.x + w * i / float(n - 1), pad.y + h - h * float(s[0][i]) / top))
 		if pts.size() >= 2:
 			draw_polyline(pts, s[1], 3.5 if s[2] else 2.0, true)

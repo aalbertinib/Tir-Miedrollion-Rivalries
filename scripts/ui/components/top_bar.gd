@@ -57,7 +57,7 @@ func build(hud: Control) -> void:
 	whose_lbl.mouse_filter = Control.MOUSE_FILTER_PASS   # tooltip: who still has to play
 	wv.add_child(whose_lbl)
 	# Richesses, Prestige, capitals: one chip each (icon, figure, precision)
-	for key in ["r", "pr", "cap"]:
+	for key: Variant in ["r", "pr", "cap"]:
 		var chip := _chip(h)
 		main.hints.hintify(chip, key, false)
 		var row: HBoxContainer = chip.get_child(0)
@@ -87,7 +87,7 @@ func build(hud: Control) -> void:
 	scores.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	scores.mouse_filter = Control.MOUSE_FILTER_STOP
 	scores.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	scores.gui_input.connect(func(ev):
+	scores.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			main.windows.set_panel("inf", main.windows.open_key != "inf"))
 	h.add_child(scores)
@@ -112,7 +112,7 @@ func _chip(parent: Node, border := UITheme.BORDER) -> PanelContainer:
 
 
 func _set_tip(pair: Array, t: String) -> void:
-	for l in pair:
+	for l: Variant in pair:
 		l.tooltip_text = t
 		l.mouse_filter = Control.MOUSE_FILTER_PASS   # tooltip here, the chip's click still reaches the chip
 
@@ -123,7 +123,7 @@ func income_detail() -> String:
 	var lines := ["Revenu par tour : +%d R (encaissé au début de votre tour)" % g.income(main.acting_house)]
 	var by := {}
 	var blocked := []
-	for p in g.provinces:
+	for p: Dictionary in g.provinces:
 		if p.owner != main.acting_house:
 			continue
 		if not g.hostile_in(p.id, main.acting_house).is_empty():
@@ -132,7 +132,7 @@ func income_detail() -> String:
 		var k := "capitale" if p.capital else "province"
 		var key := "%s|%d" % [k, p.inc]
 		by[key] = by.get(key, 0) + 1
-	for key in by:
+	for key: Variant in by:
 		var kv: PackedStringArray = key.split("|")
 		lines.append("• %d %s%s × %s R = %d R" % [by[key], kv[0], "s" if by[key] > 1 else "", kv[1], by[key] * int(kv[1])])
 	if not blocked.is_empty():
@@ -146,7 +146,7 @@ func prestige_detail(P: Dictionary) -> String:
 	var lines := ["Prestige : %d" % P.pr]
 	var src: Dictionary = P.get("pr_src", {})
 	var known := 0
-	for k in src:
+	for k: Variant in src:
 		lines.append("• %s : %+d" % [k, src[k]])
 		known += src[k]
 	if P.pr != known:
@@ -178,7 +178,7 @@ func fill() -> void:
 	var tied := 0
 	var lead := ""
 	var second := -1
-	for pid in main.game.order:
+	for pid: String in main.game.order:
 		var q: int = main.game.players[pid].pr
 		if q > P.pr:
 			rank += 1
@@ -199,7 +199,7 @@ func fill() -> void:
 	# Capitals: the threat closest to a military victory
 	stat_vals.cap[0].text = "%d" % main.game.capitals_for_victory(main.acting_house)
 	var best := ""
-	for pid in main.game.order:
+	for pid: String in main.game.order:
 		if pid != main.acting_house and main.game.alive.get(pid, true) != false and (best == "" or main.game.capitals_for_victory(pid) > main.game.capitals_for_victory(best)):
 			best = pid
 	var capsub := "/ %d pour gagner" % GameData.CAPITAL_MAJORITY
@@ -233,8 +233,8 @@ func _fill_scores() -> void:
 	main.clear_children(scores)
 	var g: Game = main.game
 	var ranked: Array = g.order.duplicate()
-	ranked.sort_custom(func(a, b): return g.players[a].pr > g.players[b].pr)
-	scores.tooltip_text = "Prestige de chaque maison, de la première à la dernière :\n" + "\n".join(ranked.map(func(pid): return "%s : %d" % [g.fname(pid), g.players[pid].pr])) + "\nClic : fenêtre Influence."
+	ranked.sort_custom(func(a: Variant, b: Variant) -> bool: return g.players[a].pr > g.players[b].pr)
+	scores.tooltip_text = "Prestige de chaque maison, de la première à la dernière :\n" + "\n".join(ranked.map(func(pid: String) -> String: return "%s : %d" % [g.fname(pid), g.players[pid].pr])) + "\nClic : fenêtre Influence."
 	var lead := TextureRect.new()   # names the row: these figures are Prestige
 	lead.texture = Icons.tex("prestige", 16, Icons.res_col("Prestige"))
 	lead.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -243,7 +243,7 @@ func _fill_scores() -> void:
 	_pr_word = Widgets.nowrap(Widgets.label("Prestige", "MutedLabel"))
 	_pr_word.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	scores.add_child(_pr_word)
-	for pid in ranked:
+	for pid: Variant in ranked:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", UITheme.SP_1)
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -316,7 +316,7 @@ func now_text(P: Dictionary) -> String:
 func next_events() -> String:
 	var lines := []
 	var ev_t := -1
-	for t in GameData.EVENTS.keys():
+	for t: Variant in GameData.EVENTS.keys():
 		if t >= main.game.turn and (ev_t < 0 or t < ev_t):
 			ev_t = t
 	if ev_t >= 0:

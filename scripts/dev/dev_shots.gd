@@ -30,7 +30,7 @@ func shot_mine() -> void:
 	while main.game == null:
 		await main.get_tree().process_frame
 	await main.dev.frames(6)
-	for k in ["ctx", "heroes", "journal"]:
+	for k: Variant in ["ctx", "heroes", "journal"]:
 		var p: HudPanel = main.panel_layout._panel(k)
 		print("panneau %s : visible %s, épinglé %s, rect %s, index %d" % [k, p.visible, p.pinned(), p.get_global_rect(), p.get_index()])
 	print("carte : rect %s, échelle %.3f, pions dessinés dans %s" % [main.map.get_global_rect(), main.map._scale(), main.map.marks.get_global_rect()])
@@ -49,7 +49,7 @@ func shot() -> void:
 	# check: a colour chosen then a change of house leaves a single pressed set
 	main.setup.set_btns["red"].button_pressed = true
 	main.setup.house_btns["contus"].button_pressed = true
-	print("setup: jeux enfoncés ", main.setup.set_btns.keys().filter(func(k): return main.setup.set_btns[k].button_pressed))
+	print("setup: jeux enfoncés ", main.setup.set_btns.keys().filter(func(k: Variant) -> Variant: return main.setup.set_btns[k].button_pressed))
 	main.setup.house_btns["ceste"].button_pressed = true
 	await main.get_tree().process_frame
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_setup.png")
@@ -62,7 +62,7 @@ func shot() -> void:
 	main.lobby_card.tab = "new"
 	main.lobby_card.fill()
 	# heroes: a third pick drops the first one
-	for k in ["dip", "str", "cha"]:
+	for k: Variant in ["dip", "str", "cha"]:
 		main.setup.hero_cbs[k].button_pressed = true
 	print("setup: héros choisis ", main.setup.pick_heroes.keys())
 	main.setup.set_btns["blue"].button_pressed = true
@@ -94,22 +94,22 @@ func shot() -> void:
 	print("sauvegardes : %d lignes, cochées %s" % [demo.size(), main.saves_menu._visible_sel()])
 	main.saves_menu.close()
 	await main.dev.frames(12)
-	for k in ["r", "cap", "acts", "dis", "garde", "arch", "Disputée", "palier"]:
+	for k: Variant in ["r", "cap", "acts", "dis", "garde", "arch", "Disputée", "palier"]:
 		print("infobulle %s : %s" % [k, main.hints.tip(k).replace("\n", " | ")])
 	main.setup.pick_heroes = {"str": true, "cha": true}
 	main.turns.ai_fast = true
 	await main.start_game()
 	# dice table (trial rolls, with a tie): in progress, tie, result
 	# the faces only arrive when your die is clicked, as Game.order_roll would draw them
-	var rival: String = GameData.PLAYERS.filter(func(p): return p != main.acting_house)[0]
+	var rival: String = GameData.PLAYERS.filter(func(p: String) -> bool: return p != main.acting_house)[0]
 	var first_rolls := {}
 	var first_dice := {}
-	for p in GameData.PLAYERS:
+	for p: String in GameData.PLAYERS:
 		if p != main.acting_house:
 			first_dice[p] = [5, 6] if p == rival else [[3, 4], [1, 2], [4, 4]][first_dice.size() % 3]
 			first_rolls[p] = Game._score(first_dice[p])
 	var dsrc := {"rounds": [{"group": GameData.PLAYERS, "rolls": first_rolls, "dice": first_dice}], "wait": true, "order": []}
-	main.dice_table.open(GameData.PLAYERS, func(): return dsrc, main.acting_house, true, main.game.fname)
+	main.dice_table.open(GameData.PLAYERS, func() -> Variant: return dsrc, main.acting_house, true, main.game.fname)
 	await main.dev.wait_s(1.3)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_dice_roll.png")
 	var wait_mine: bool = main.dice_table._waiting
@@ -125,8 +125,8 @@ func shot() -> void:
 	await main.dev.wait_s(1.2)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_dice_tie.png")
 	var rival_waited: bool = main.dice_table._waiting   # the rival rerolled, your die still waits for your click
-	var rest: Array = GameData.PLAYERS.filter(func(p): return p != main.acting_house and p != rival)
-	rest.sort_custom(func(a, b): return first_rolls[a] > first_rolls[b])
+	var rest: Array = GameData.PLAYERS.filter(func(p: String) -> bool: return p != main.acting_house and p != rival)
+	rest.sort_custom(func(a: Variant, b: Variant) -> bool: return first_rolls[a] > first_rolls[b])
 	for k in 600:
 		if main.dice_table._done:
 			break
@@ -158,14 +158,14 @@ func shot() -> void:
 	main.map.center = main.game.provinces[main.sel_prov].pos
 	main.map.relayout()
 	# preview of a move: range, tints and path to a province
-	for u in main.game.units_in(main.sel_prov):
+	for u: Variant in main.game.units_in(main.sel_prov):
 		if main.game.ctrl(u.fac) == main.acting_house and main.sel_units.size() < 3:
 			main.sel_units[u.id] = true
 	if not main.sel_units.is_empty():
 		main.orders.begin_move()
 		main.map._compute_paths()
 		var far := -1
-		for p in main.map._dist:
+		for p: Variant in main.map._dist:
 			if far < 0 or main.map._dist[p] > main.map._dist[far]:
 				far = p
 		main.map.hover = far
@@ -200,16 +200,16 @@ func shot() -> void:
 	# map modes (Influence, Menaces), then back to the houses
 	var reach: Dictionary = main.map.reach
 	main.map.reach = {}   # the move range would cover the tints
-	for m in ["inf", "threat"]:
+	for m: Variant in ["inf", "threat"]:
 		main.map.set_mode(m)
 		await main.dev.frames(3)
 		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_mode_%s.png" % m)
 	main.map.reach = reach
 	var me: String = main.map.viewer
-	for pid in main.game.players:   # every house's view: the shot's own house may hold nothing
+	for pid: String in main.game.players:   # every house's view: the shot's own house may hold nothing
 		main.map.viewer = pid
 		var threats := {}
-		for p in main.game.provinces:
+		for p: Dictionary in main.game.provinces:
 			if p.owner != "" and main.game.ctrl(p.owner) == pid and main.map.threat(p.id) > 0.0:
 				threats[p.name] = main.map.threat(p.id)
 		print("menaces (%s) : %s" % [pid, threats])
@@ -222,7 +222,7 @@ func shot() -> void:
 	Look.cb = false
 	main.map.queue_redraw()
 	# the other panel layouts (Paramètres › Disposition), then back to the default one
-	for lay in ["tabs", "rail", "float", "pinned"]:
+	for lay: Variant in ["tabs", "rail", "float", "pinned"]:
 		main.prefs.set_value("layout", lay)
 		await main.dev.frames(4)
 		if lay != "pinned":
@@ -232,23 +232,23 @@ func shot() -> void:
 	main.orders.cancel_mode()
 	main.sel_units.clear()   # ticks now survive a change of province: start from none
 	var ids0: Array = []
-	for u in main.game.units:
+	for u: Dictionary in main.game.units:
 		if ids0.is_empty() and main.game.ctrl(u.fac) == main.acting_house and main.game.move_reason(main.acting_house, [u.id], -1) == "":
 			ids0.append(u.id)
 			main.select_province(u.prov, false)
 			main.sel_units[u.id] = true
 	var acts0: int = main.game.players[main.acting_house].acts
-	var pos0 := ids0.map(func(id): return main.game.unit(id).prov)
+	var pos0 := ids0.map(func(id: Variant) -> Variant: return main.game.unit(id).prov)
 	var moved := false
 	if not ids0.is_empty():
 		main.orders.begin_move()
-		var dests: Array = main.map.reach.keys().filter(func(p): return p != main.sel_prov)
+		var dests: Array = main.map.reach.keys().filter(func(p: Variant) -> bool: return p != main.sel_prov)
 		if not dests.is_empty():
 			main.orders.on_province(dests[0])
-			moved = ids0.map(func(id): return main.game.unit(id).prov) != pos0
+			moved = ids0.map(func(id: Variant) -> Variant: return main.game.unit(id).prov) != pos0
 	var mid := "Actions %d, bouton %s « %s »" % [main.game.players[main.acting_house].acts, main.undo_btn.visible, main.undo_btn.tooltip_text.get_slice("\n", 0)]
 	main.undo.undo_last()
-	print("annuler : déplacé %s (%s) ; après Ctrl+Z Actions %d (avant %d), positions %s (avant %s), pile %d" % [moved, mid, main.game.players[main.acting_house].acts, acts0, ids0.map(func(id): return main.game.unit(id).prov), pos0, main.undo.stack.size()])
+	print("annuler : déplacé %s (%s) ; après Ctrl+Z Actions %d (avant %d), positions %s (avant %s), pile %d" % [moved, mid, main.game.players[main.acting_house].acts, acts0, ids0.map(func(id: Variant) -> Variant: return main.game.unit(id).prov), pos0, main.undo.stack.size()])
 	main.orders.cancel_mode()
 	# journal: the first battle, chosen as by a click; sheet of a hero not activated
 	for i in main.journal_panel.shown.size():
@@ -256,7 +256,7 @@ func shot() -> void:
 			main.journal_panel._on_meta(str(i))
 			break
 	var hid := -1
-	for h in main.game.heroes:
+	for h: Dictionary in main.game.heroes:
 		if h.fac == main.acting_house:
 			hid = h.id
 			break
@@ -267,12 +267,12 @@ func shot() -> void:
 	await main.dev.frames(3)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_ring.png")
 	main.command_bar.ring.hide()
-	var bar_txt := func() -> Array: return main.command_bar.order_buttons().map(func(c): return c.text if c is Button or c is Label else "?")
+	var bar_txt := func() -> Array: return main.command_bar.order_buttons().map(func(c: Variant) -> Variant: return c.text if c is Button or c is Label else "?")
 	print("barre, héros : ", bar_txt.call())
 	main.select_province(main.my_capital(), false)
 	await main.dev.frames(2)
 	print("barre, capitale : ", bar_txt.call())
-	var rb = main.command_bar.order_buttons().filter(func(c): return c is Button and c.text.begins_with("Recruter"))
+	var rb := main.command_bar.order_buttons().filter(func(c: Variant) -> Variant: return c is Button and c.text.begins_with("Recruter"))
 	if not rb.is_empty():
 		main.command_bar._recruit_menu(rb[0])
 		await main.dev.frames(3)
@@ -286,7 +286,7 @@ func shot() -> void:
 	main.show_hero(hid)
 	await main.dev.frames(2)
 	# renaming: refused when empty, too long or not yours; accepted otherwise
-	var other: Dictionary = main.game.heroes.filter(func(x): return main.game.ctrl(x.fac) != main.acting_house)[0]
+	var other: Dictionary = main.game.heroes.filter(func(x: Dictionary) -> bool: return main.game.ctrl(x.fac) != main.acting_house)[0]
 	assert(main.game.rename_hero_reason(main.acting_house, hid, "  ") != "")
 	assert(main.game.rename_hero_reason(main.acting_house, hid, "x".repeat(Game.HERO_NAME_MAX + 1)) != "")
 	assert(main.game.rename_hero_reason(main.acting_house, other.id, "Intrus") != "")
@@ -336,7 +336,7 @@ func shot() -> void:
 	await main.dev.frames(2)
 	var from: Vector2 = main.journal_panel.panel.title_lbl.get_global_rect().get_center()
 	var to := Vector2(800, 600)
-	for e in [[true, from], [null, from.lerp(to, 0.5)], [null, to], [false, to]]:
+	for e: Variant in [[true, from], [null, from.lerp(to, 0.5)], [null, to], [false, to]]:
 		var ev: InputEvent
 		if e[0] == null:
 			ev = InputEventMouseMotion.new()
@@ -357,7 +357,7 @@ func shot() -> void:
 	main.refresh()
 	await main.dev.frames(3)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_moved.png")
-	var zp: int = main.game.provinces.filter(func(q): return q.name == "Caunelat")[0].id
+	var zp: int = main.game.provinces.filter(func(q: Dictionary) -> bool: return q.name == "Caunelat")[0].id
 	main.map.focus(zp, 4.5)   # house edges up close (smooth borders, glow)
 	await main.dev.frames(30)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_map_zoom.png")
@@ -384,7 +384,7 @@ func shot() -> void:
 	main.prefs.set_value("scale_mode", "fit")
 	await main.dev.frames(4)
 	main.journal_panel.panel.reset()
-	for k in ["inf", "info"]:
+	for k: Variant in ["inf", "info"]:
 		main.windows.open_center(k)
 		await main.dev.wait_s(0.5)   # after the fade-in
 		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_%s.png" % k)
@@ -417,20 +417,20 @@ func shot() -> void:
 	main.windows.close_center()
 	# battle: choice of the engaged companies (a province of mine, at least 2 companies, an enemy)
 	var bp := -1
-	for pr in main.game.provinces:
-		if main.game.units_in(pr.id).filter(func(u): return main.game.ctrl(u.fac) == main.acting_house).size() >= 2:
+	for pr: Dictionary in main.game.provinces:
+		if main.game.units_in(pr.id).filter(func(u: Variant) -> bool: return main.game.ctrl(u.fac) == main.acting_house).size() >= 2:
 			bp = pr.id
 			break
 	var tmp_own := {}
 	if bp < 0:   # no province with 2 companies: one more trial one next to one of mine
-		for u in main.game.units:
+		for u: Dictionary in main.game.units:
 			if main.game.ctrl(u.fac) == main.acting_house:
 				bp = u.prov
 				tmp_own = main.game._spawn("dhuir", main.acting_house, bp)
 				break
 	if bp >= 0:
 		var foe := ""
-		for f in main.game.order:
+		for f: String in main.game.order:
 			if f != main.acting_house:
 				foe = f
 				break
@@ -456,7 +456,7 @@ func shot() -> void:
 				print("bataille, grande pile : fenêtre %s dans l'écran %s" % [r, Rect2(Vector2.ZERO, main.get_viewport_rect().size).encloses(r)])
 				main.get_viewport().get_texture().get_image().save_png(dir + "/shot_battle_big.png")
 				c.queue_free()
-		for u in big:
+		for u: Variant in big:
 			main.game.units.erase(u)
 		main.game.units.erase(tmp)
 		if not tmp_own.is_empty():
@@ -471,7 +471,7 @@ func shot() -> void:
 	main.tutorial.reset()
 	main.learn.start_tutorial()
 	var found := []
-	for i in main.tutorial.steps.size():
+	for i: int in main.tutorial.steps.size():
 		main.tutorial.go(i)
 		await main.dev.frames(2)
 		found.append("%d:%s" % [i + 1, "cadre" if main.tutorial._hole.has_area() else ("—" if not main.tutorial.steps[i].has("target") else "MANQUE")])
@@ -531,14 +531,14 @@ func shot() -> void:
 func march_shot(dir: String) -> void:
 	var g: Game = main.game
 	var by := {}
-	for p in g.provinces:
+	for p: Dictionary in g.provinces:
 		by[p.name] = p.id
 	var bar: int = by["Barante"]
 	var cal: int = by["Calande"]
 	var me: String = main.acting_house
-	var foe: String = g.players.keys().filter(func(k): return k != me)[0]
-	for nm in ["Barante", "Haguerue", "Rambures", "Calande"]:
-		g.units = g.units.filter(func(u): return u.prov != by[nm])
+	var foe: String = g.players.keys().filter(func(k: Variant) -> bool: return k != me)[0]
+	for nm: Variant in ["Barante", "Haguerue", "Rambures", "Calande"]:
+		g.units = g.units.filter(func(u: Dictionary) -> bool: return u.prov != by[nm])
 	var u: Dictionary = g._spawn(GameData.UNITS.keys()[0], me, bar)
 	g.players[me].acts = maxi(g.players[me].acts, 1)
 	main.orders.cancel_mode()
@@ -548,7 +548,7 @@ func march_shot(dir: String) -> void:
 	main.orders.begin_move()
 	main.map.center = (g.provinces[bar].pos + g.provinces[cal].pos) / 2.0
 	main.map._zoom_at(main.map.size / 2.0, 1.6)
-	var names := func(path: Array): return path.map(func(p): return g.provinces[p].name)
+	var names := func(path: Array) -> Variant: return path.map(func(p: Variant) -> Variant: return g.provinces[p].name)
 	for k in 2:
 		main.map._compute_paths()
 		main.map.hover = cal
@@ -577,7 +577,7 @@ func march_shot(dir: String) -> void:
 	await main.dev.frames(3)
 	print("trop loin : bandeau « %s »" % main.map.banner_label.text)
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_march_far.png")
-	g.units = g.units.filter(func(x): return x.fac != foe or (x.prov != by["Haguerue"] and x.prov != by["Rambures"]))
+	g.units = g.units.filter(func(x: Dictionary) -> bool: return x.fac != foe or (x.prov != by["Haguerue"] and x.prov != by["Rambures"]))
 	main.orders.cancel_mode()
 	main.map.travel(bar, cal, Look.unit_tex(me, u.type), Look.col(me), false, me)
 	await main.get_tree().create_timer(0.45).timeout
@@ -621,7 +621,7 @@ func shot_tuto() -> void:
 		await main.get_tree().process_frame
 	await main.dev.wait_s(1.0)   # the map's glide onto the domain
 	var dir := OS.get_user_data_dir()
-	for i in main.tutorial.steps.size():
+	for i: int in main.tutorial.steps.size():
 		main.tutorial.go(i)
 		await main.dev.wait_s(0.4)
 		var misfit := UITheme.fit_issue(main.tutorial._card, main.get_viewport_rect())
@@ -630,14 +630,14 @@ func shot_tuto() -> void:
 	# every step at other window sizes and interface scales: card fits, element on screen, card beside it
 	var w := main.get_window()
 	var issues := 0
-	for f in [1.0, 1.5]:
+	for f: Variant in [1.0, 1.5]:
 		main.settings.scale = f
 		main.prefs.apply()
-		for sz in [Vector2i(1000, 600), Vector2i(1280, 720), Vector2i(1900, 640), Vector2i(1280, 1000), Vector2i(2560, 1440)]:
+		for sz: Variant in [Vector2i(1000, 600), Vector2i(1280, 720), Vector2i(1900, 640), Vector2i(1280, 1000), Vector2i(2560, 1440)]:
 			w.size = sz
 			await main.dev.frames(5)
 			print("tuto ×%.1f fenêtre %s : canevas %s" % [f, w.size, main.get_viewport_rect().size.round()])
-			for i in main.tutorial.steps.size():
+			for i: int in main.tutorial.steps.size():
 				main.tutorial.go(i)
 				await main.dev.frames(3)
 				var vp := main.get_viewport_rect()
@@ -678,10 +678,10 @@ func shot_look() -> void:
 	main.hud_layer.visible = false
 	main.notifs.toasts.visible = false
 	var m: MapView = main.map
-	var cal: int = main.game.provinces.filter(func(q): return q.name == "Calande")[0].id
-	for k in MapView.LOOK_PRESETS:
+	var cal: int = main.game.provinces.filter(func(q: Dictionary) -> bool: return q.name == "Calande")[0].id
+	for k: Variant in MapView.LOOK_PRESETS:
 		MapView.set_look(m.board_mat, MapView.LOOK_PRESETS[k][2])
-		for view in ["all", "near"]:
+		for view: Variant in ["all", "near"]:
 			m.reset_view()
 			if view == "near":
 				m.focus(cal, 2.6)
@@ -703,7 +703,7 @@ func shot_sizes() -> void:
 	var w := main.get_window()
 	print("écran utilisable : %s · taille mini de la fenêtre %s" % [DisplayServer.screen_get_usable_rect(), w.min_size])
 	var sizes := [Vector2i(1000, 600), Vector2i(1280, 720), Vector2i(1366, 768), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160), Vector2i(1280, 1000), Vector2i(1900, 640)]
-	for sz in sizes:
+	for sz: Variant in sizes:
 		w.size = sz
 		await main.dev.frames(5)
 		print("mise en place, fenêtre %s → %s : canevas %s" % [sz, w.size, main.get_viewport_rect().size.round()])
@@ -719,18 +719,18 @@ func shot_sizes() -> void:
 	main.turns.ai_fast = true
 	await main.start_game()
 	main.go_capital()
-	for f in [0.5, 1.0, 1.5]:
+	for f: Variant in [0.5, 1.0, 1.5]:
 		main.settings.scale = f
 		main.prefs.apply()
-		for sz in sizes:
+		for sz: Variant in sizes:
 			w.size = sz
 			await main.dev.frames(5)
 			var dock: Rect2 = main.windows.dock_pc.get_global_rect()
 			var bad := []
-			for p in main.windows.panels():
+			for p: Variant in main.windows.panels():
 				if p.visible and not main.get_viewport_rect().encloses(p.get_global_rect().grow(-1)):
 					bad.append(p.key)
-			for p in [main.sel_card.panel, main.journal_panel.panel, main.hero_bar.panel]:
+			for p: Variant in [main.sel_card.panel, main.journal_panel.panel, main.hero_bar.panel]:
 				if p.visible and p.get_global_rect().intersects(dock):
 					bad.append("%s sous la barre du bas" % p.key)
 			if not main.windows.dock_pc.is_ancestor_of(main.turn_btn) and dock.end.x > main.turn_btn.get_global_rect().position.x and dock.end.y > main.turn_btn.get_global_rect().position.y:
@@ -752,9 +752,9 @@ func shot_sizes() -> void:
 func _wheel_check(at: Vector2, still_open: Callable) -> String:
 	var z0: float = main.map.zoom
 	var c0: Vector2 = main.map.center
-	for dir in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
+	for dir: Variant in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_UP]:
 		for i in 5:
-			for pressed in [true, false]:
+			for pressed: Variant in [true, false]:
 				var ev := InputEventMouseButton.new()
 				ev.button_index = dir
 				ev.pressed = pressed
@@ -785,10 +785,10 @@ func shot_panels() -> void:
 	await main.start_game()
 	var lay0: String = main.settings.layout
 	var runs := []   # every layout (Paramètres › Disposition); the default one at every size
-	for lay in ["pinned", "tabs", "rail", "float"]:
-		for f in ([0.5, 1.0, 1.5] if lay == lay0 else [1.0, 1.5]):
+	for lay: Variant in ["pinned", "tabs", "rail", "float"]:
+		for f: Variant in ([0.5, 1.0, 1.5] if lay == lay0 else [1.0, 1.5]):
 			runs.append([lay, f])
-	for run in runs:
+	for run: Variant in runs:
 		var f: float = run[1]
 		main.prefs.set_value("layout", run[0])
 		main.settings.scale = f
@@ -796,16 +796,16 @@ func shot_panels() -> void:
 		await main.dev.frames(5)
 		if run[0] == "pinned":
 			await _hero_column_check(f)
-		var views := [["province", func(): main.go_capital()],
-			["héros", func(): main.show_hero(main.game.heroes.filter(func(h): return h.fac == main.acting_house)[0].id)],
-			["résumé", func(): main.sel_card.kind = "recap"; main.refresh()]]
-		for k in main.windows.center_windows:
-			views.append([k, func(): main.windows.set_panel(k, true)])
-		for vw in views:
+		var views := [["province", func() -> void: main.go_capital()],
+			["héros", func() -> void: main.show_hero(main.game.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house)[0].id)],
+			["résumé", func() -> void: main.sel_card.kind = "recap"; main.refresh()]]
+		for k: Variant in main.windows.center_windows:
+			views.append([k, func() -> void: main.windows.set_panel(k, true)])
+		for vw: Variant in views:
 			vw[1].call()
 			await main.dev.frames(6)
 			var bad := []
-			for p in main.windows.panels():
+			for p: Variant in main.windows.panels():
 				if not p.visible:
 					continue
 				var r: Rect2 = p.get_global_rect()
@@ -813,7 +813,7 @@ func shot_panels() -> void:
 				if not main.get_viewport_rect().encloses(r.grow(-1)):
 					bad.append("%s hors de l'écran %s" % [p.key, r])
 				if not p.collapsed and not p.pinned() and (r.size.x > e.x + 1 or r.size.y > e.y + 1):
-					bad.append("%s %s au lieu de %s (min %s : %s)" % [p.key, r.size.round(), e.round(), p.get_combined_minimum_size(), p.body.get_children().map(func(c): return "%s %s" % [c.get_class(), c.get_combined_minimum_size()])])
+					bad.append("%s %s au lieu de %s (min %s : %s)" % [p.key, r.size.round(), e.round(), p.get_combined_minimum_size(), p.body.get_children().map(func(c: Variant) -> String: return "%s %s" % [c.get_class(), c.get_combined_minimum_size()])])
 			print("%s ×%.2f %s : %s" % [run[0], f, vw[0], ", ".join(bad) if not bad.is_empty() else "ok"])
 			main.get_viewport().get_texture().get_image().save_png(dir + "/shot_panel_%s_%d_%s.png" % [run[0], int(f * 100), vw[0]])
 			if main.windows.open_key != "":
@@ -845,21 +845,21 @@ func shot_panels() -> void:
 		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_panel_stats_t9_bas.png")
 	main.windows.close_center()
 	# wheel on a window: neither map zoom nor window closed
-	for k in main.windows.center_windows:
+	for k: Variant in main.windows.center_windows:
 		if k == "end" and not main.game.over:
 			continue   # end window: only a finished game
 		main.windows.open_center(k)
 		await main.dev.frames(4)
 		var r: Rect2 = main.windows.center_windows[k].get_global_rect()
 		var res := []
-		for at in [r.get_center(), r.position + Vector2(r.size.x / 2.0, 20), r.end - Vector2(20, 20)]:   # body, title, corner
-			res.append(await _wheel_check(at, func(): return main.windows.open_key == k))
+		for at: Variant in [r.get_center(), r.position + Vector2(r.size.x / 2.0, 20), r.end - Vector2(20, 20)]:   # body, title, corner
+			res.append(await _wheel_check(at, func() -> bool: return main.windows.open_key == k))
 		print("molette sur %s : %s" % [k, ", ".join(res)])
 		main.windows.close_center()
-	for p in [main.sel_card.panel, main.hero_bar.panel, main.journal_panel.panel]:
+	for p: Variant in [main.sel_card.panel, main.hero_bar.panel, main.journal_panel.panel]:
 		p.visible = true
 		await main.dev.frames(2)
-		print("molette sur %s : %s" % [p.key, await _wheel_check(p.get_global_rect().get_center(), func(): return p.visible)])
+		print("molette sur %s : %s" % [p.key, await _wheel_check(p.get_global_rect().get_center(), func() -> bool: return p.visible)])
 	# « Actions possibles » menu by its key (A)
 	var aev := InputEventKey.new()
 	aev.keycode = KEY_A
@@ -869,7 +869,7 @@ func shot_panels() -> void:
 	if main.todo_menu.menu and is_instance_valid(main.todo_menu.menu):
 		var tc: Control = main.todo_menu.menu.get_child(0)
 		var issue := UITheme.fit_issue(tc, main.get_viewport_rect())
-		print("molette sur le menu des actions : %s" % await _wheel_check(tc.get_global_rect().get_center(), func(): return main.todo_menu.menu != null and is_instance_valid(main.todo_menu.menu)))
+		print("molette sur le menu des actions : %s" % await _wheel_check(tc.get_global_rect().get_center(), func() -> bool: return main.todo_menu.menu != null and is_instance_valid(main.todo_menu.menu)))
 		if not (main.todo_menu.menu and is_instance_valid(main.todo_menu.menu)):
 			main.todo_menu.open()
 			await main.dev.frames(4)
@@ -921,7 +921,7 @@ func _hero_column_check(f: float) -> void:
 	var sc := main.hero_bar.grid.get_parent() as ScrollContainer
 	var span := pl._col_span.y - pl._col_span.x
 	var bad := []
-	for sp in [0.0, 1.0]:   # natural height, then the handle dragged to the bottom
+	for sp: Variant in [0.0, 1.0]:   # natural height, then the handle dragged to the bottom
 		pl.split = sp
 		pl.apply()
 		await main.dev.frames(6)
@@ -941,7 +941,7 @@ func _hero_column_check(f: float) -> void:
 func shot_catalog() -> void:
 	var dir := OS.get_user_data_dir()
 	main.get_window().size = Vector2i(1600, 900)
-	for pal in UITheme.PALETTES:
+	for pal: Variant in UITheme.PALETTES:
 		UITheme.use_palette(pal)
 		var th := UITheme.build()
 		main.get_window().theme = th
@@ -956,7 +956,7 @@ func shot_catalog() -> void:
 		v.add_child(Widgets.label("Catalogue · %s" % UITheme.PALETTE_NAMES[pal], "TitleLabel"))
 		var sw := HFlowContainer.new()
 		v.add_child(sw)
-		for k in ["BG", "SURFACE", "CARD", "RAISED", "RAISED_HI", "SUNKEN", "BORDER", "TEXT", "MUTED", "FAINT", "DISABLED", "DANGER", "SUCCESS", "ETHER"]:
+		for k: Variant in ["BG", "SURFACE", "CARD", "RAISED", "RAISED_HI", "SUNKEN", "BORDER", "TEXT", "MUTED", "FAINT", "DISABLED", "DANGER", "SUCCESS", "ETHER"]:
 			var c := Color(UITheme.PALETTES[pal][k])
 			var pc := PanelContainer.new()
 			pc.add_theme_stylebox_override("panel", UITheme.box(c, UITheme.R_CTRL, Vector4(8, 26, 8, 4), UITheme.BORDER, 1))
@@ -967,13 +967,13 @@ func shot_catalog() -> void:
 		var ty := HBoxContainer.new()
 		ty.add_theme_constant_override("separation", UITheme.SP_5)
 		v.add_child(ty)
-		for vr in ["TitleLabel", "HeadingLabel", "StatValue", "BodyLabel", "MutedLabel", "SectionLabel"]:
+		for vr: Variant in ["TitleLabel", "HeadingLabel", "StatValue", "BodyLabel", "MutedLabel", "SectionLabel"]:
 			ty.add_child(Widgets.nowrap(Widgets.label(vr, vr)))
 		var bt := HBoxContainer.new()
 		v.add_child(bt)
-		for vr in ["", "PrimaryButton", "DangerButton", "FlatButton", "ChipButton"]:
-			bt.add_child(Widgets.btn(vr if vr != "" else "Button", func(): pass, "", "", vr))
-		bt.add_child(Widgets.btn("Inactif", func(): pass, "Raison du refus"))
+		for vr: Variant in ["", "PrimaryButton", "DangerButton", "FlatButton", "ChipButton"]:
+			bt.add_child(Widgets.btn(vr if vr != "" else "Button", func() -> void: pass, "", "", vr))
+		bt.add_child(Widgets.btn("Inactif", func() -> void: pass, "Raison du refus"))
 		var ib := main.icon_btn("sound", "IconButton", "")
 		bt.add_child(ib)
 		var al := Button.new()
@@ -1001,7 +1001,7 @@ func shot_catalog() -> void:
 		pp.add_child(pv)
 		pv.add_child(Widgets.nowrap(Widgets.label("ParchmentCard", "ParchmentHeading")))
 		pv.add_child(Widgets.nowrap(Widgets.label("Lecture longue, encre brune.", "ParchmentLabel")))
-		pv.add_child(Widgets.btn("ParchmentButton", func(): pass, "", "", "ParchmentButton"))
+		pv.add_child(Widgets.btn("ParchmentButton", func() -> void: pass, "", "", "ParchmentButton"))
 		var sk := PanelContainer.new()
 		sk.theme_type_variation = "Sunken"
 		sk.add_child(Widgets.nowrap(Widgets.label("Sunken", "MutedLabel")))
@@ -1012,7 +1012,7 @@ func shot_catalog() -> void:
 		cards.add_child(le)
 		var sp := HBoxContainer.new()
 		v.add_child(sp)
-		for n in [UITheme.SP_1, UITheme.SP_2, UITheme.SP_3, UITheme.SP_4, UITheme.SP_5, UITheme.SP_6]:
+		for n: Variant in [UITheme.SP_1, UITheme.SP_2, UITheme.SP_3, UITheme.SP_4, UITheme.SP_5, UITheme.SP_6]:
 			var r := ColorRect.new()
 			r.color = UITheme.GOLD
 			r.custom_minimum_size = Vector2(n, 16)
@@ -1038,11 +1038,11 @@ func shot_rules() -> void:
 	await main.start_game()
 	await main.dev.frames(5)
 	var rw: RulesWindow = main.rules_win
-	var shots := [["overview", func(): rw.open()],
-		["section", func(): rw.open("Bataille")],
-		["search", func(): rw.open(); rw.search.text = "ravitaill"; rw.fill()],
-		["focus", func(): rw.open(main.hints.tip_section("palier"), main.hints.tip_name("palier"))]]
-	for s in shots:
+	var shots := [["overview", func() -> void: rw.open()],
+		["section", func() -> void: rw.open("Bataille")],
+		["search", func() -> void: rw.open(); rw.search.text = "ravitaill"; rw.fill()],
+		["focus", func() -> void: rw.open(main.hints.tip_section("palier"), main.hints.tip_name("palier"))]]
+	for s: Variant in shots:
 		s[1].call()
 		await main.dev.frames(6)
 		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_rules_%s.png" % s[0])

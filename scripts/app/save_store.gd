@@ -28,7 +28,7 @@ func open_window() -> void:
 ## Rows of the window: all the saves, with what prevents resuming them.
 func _rows() -> Array:
 	var out := []
-	for d in list_all(true):
+	for d: Variant in list_all(true):
 		if d.get("bad", false):
 			out.append({"file": d.file, "title": "Fichier illisible · " + d.file,
 				"sub": "modifié %s · abîmé ou d'un format inconnu : on ne peut que le supprimer" % main.lobby_card.save_when(d.at),
@@ -76,11 +76,11 @@ func resume(d: Dictionary, how: String) -> void:
 func delete_files(files: Array) -> void:
 	var n := 0
 	var fail := 0
-	for file in files:
+	for file: Variant in files:
 		if not (file is String and file.is_valid_filename() and file.ends_with(".save")):
 			continue
 		var path := ProjectSettings.globalize_path(save_dir + file)
-		for extra in [".bak", ".tmp"]:
+		for extra: Variant in [".bak", ".tmp"]:
 			if FileAccess.file_exists(path + extra):
 				DirAccess.remove_absolute(path + extra)
 		if not FileAccess.file_exists(path) or DirAccess.remove_absolute(path) == OK:
@@ -142,7 +142,7 @@ func save_game() -> String:
 ## the game): per house, Prestige, Richesses, capitals and companies.
 func summary() -> Dictionary:
 	var out := {}
-	for pid in main.game.order:
+	for pid: String in main.game.order:
 		var P: Dictionary = main.game.players[pid]
 		out[pid] = {"pr": P.pr, "r": P.r, "caps": main.game.owned_capitals(pid).size(), "units": main.game.own_units(pid).size()}
 	return out
@@ -193,17 +193,17 @@ func _read(file: String) -> Dictionary:
 	var f := FileAccess.open_compressed(save_dir + file, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return {}
-	var d = f.get_var()
+	var d: Variant = f.get_var()
 	return d if valid(d) else {}
 
 
 ## Everything resuming and the saves window read unchecked; otherwise "illisible".
-static func valid(d) -> bool:
+static func valid(d: Variant) -> bool:
 	if not (d is Dictionary and d.get("v", 0) is int and d.get("v", 0) <= SAVE_V and d.get("state") is Dictionary
 			and d.get("id") is String and d.get("turn") is int and d.get("ctrl") is Dictionary and d.get("at") is String
 			and d.get("seed") is int and d.get("rng") is int and d.get("sets") is Dictionary and d.get("genders") is Dictionary):
 		return false
-	var known := func(fac): return fac is String and GameData.FACTIONS.has(fac)
+	var known := func(fac: Variant) -> Variant: return fac is String and GameData.FACTIONS.has(fac)
 	if not (d.state.get("order") is Array and Array(d.state.order).all(known) and d.ctrl.keys().all(known)):
 		return false
 	return Game.state_ok(d.state)
@@ -216,10 +216,10 @@ func list_all(every := false) -> Array:
 	if not DirAccess.dir_exists_absolute(save_dir):
 		return out
 	var files := Array(DirAccess.get_files_at(save_dir))
-	for bak in files.filter(func(x: String): return x.ends_with(".save.bak")):
+	for bak: Variant in files.filter(func(x: String) -> bool: return x.ends_with(".save.bak")):
 		if not files.has(bak.trim_suffix(".bak")):   # cut short between the two renames
 			files.append(bak.trim_suffix(".bak"))
-	for file in files:
+	for file: Variant in files:
 		if file.ends_with(".save"):
 			var d := read_file(file)
 			if d.is_empty():
@@ -229,5 +229,5 @@ func list_all(every := false) -> Array:
 			elif every or not d.state.get("over", false):
 				d["file"] = file
 				out.append(d)
-	out.sort_custom(func(a, b): return str(a.at) > str(b.at))
+	out.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a.at) > str(b.at))
 	return out

@@ -69,36 +69,36 @@ func fill() -> void:
 	Widgets.section(box, "Partie")
 	box.add_child(Widgets.label("Tour %d · %s joue%s" % [main.game.turn, main.game.fname(main.game.cur_pid()), " · en pause" if main.paused else ""], "BodyLabel"))
 	var row := main.flow()
-	row.add_child(Widgets.btn("Reprendre" if main.paused else "Pause", func(): send("mj_pause", [not main.paused]), "", "En pause, personne ne joue, ni l'ordinateur.", "PrimaryButton"))
-	row.add_child(Widgets.btn("Finir le tour de %s" % main.game.fname(main.game.cur_pid()), func(): send("mj_end_turn"), "L'ordinateur joue en ce moment." if main.turns.ai_running else "", "La maison perd ce qui lui reste ce tour."))
-	for t in GameData.EVENTS:
+	row.add_child(Widgets.btn("Reprendre" if main.paused else "Pause", func() -> void: send("mj_pause", [not main.paused]), "", "En pause, personne ne joue, ni l'ordinateur.", "PrimaryButton"))
+	row.add_child(Widgets.btn("Finir le tour de %s" % main.game.fname(main.game.cur_pid()), func() -> void: send("mj_end_turn"), "L'ordinateur joue en ce moment." if main.turns.ai_running else "", "La maison perd ce qui lui reste ce tour."))
+	for t: Variant in GameData.EVENTS:
 		if not main.game.fired.has(t):
-			row.add_child(Widgets.btn("Déclencher : %s" % GameData.EVENTS[t][0], func(): send("mj_edit", ["event", [t]]), "", "Prévu au tour %d ; il n'aura pas lieu une seconde fois." % t))
+			row.add_child(Widgets.btn("Déclencher : %s" % GameData.EVENTS[t][0], func() -> void: send("mj_edit", ["event", [t]]), "", "Prévu au tour %d ; il n'aura pas lieu une seconde fois." % t))
 	box.add_child(row)
 
 	Widgets.section(box, "Maisons")
 	box.add_child(Widgets.label("Clic sur un nom : voir la partie comme cette maison. IA / Joueur / MJ : qui la joue.", "MutedLabel"))
-	for pid in main.game.order:
+	for pid: String in main.game.order:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", UITheme.SP_1)
-		var nb := Widgets.btn(("▶ " if pid == main.acting_house else "") + main.game.fname(pid) + (" (vous)" if pid == main.player_house else ""), func(): main.acting_house = pid; main.refresh(), "", "Voir la partie comme cette maison", "FlatButton")
+		var nb := Widgets.btn(("▶ " if pid == main.acting_house else "") + main.game.fname(pid) + (" (vous)" if pid == main.player_house else ""), func() -> void: main.acting_house = pid; main.refresh(), "", "Voir la partie comme cette maison", "FlatButton")
 		nb.add_theme_color_override("font_color", main.faction_color(pid))
 		nb.custom_minimum_size = Vector2(140, 0)
 		nb.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		r.add_child(nb)
-		for c in [["ai", "IA"], ["player", "Joueur"], ["mj", "MJ"], ["idle", "Inactive"]]:
+		for c: Variant in [["ai", "IA"], ["player", "Joueur"], ["mj", "MJ"], ["idle", "Inactive"]]:
 			var why := "Aucun joueur connecté n'a pris cette maison." if c[0] == "player" and main.net.peer_of(pid) == 0 else ""
-			var cb := Widgets.btn(c[1], func(): send("mj_control", [pid, c[0]]), why, "", "ChipButton")
+			var cb := Widgets.btn(c[1], func() -> void: send("mj_control", [pid, c[0]]), why, "", "ChipButton")
 			cb.toggle_mode = true
 			cb.set_pressed_no_signal(main.house_control.get(pid, "") == c[0])
 			r.add_child(cb)
 		var P: Dictionary = main.game.players[pid]
 		r.add_child(Widgets.nowrap(Widgets.label("   %d R" % P.r)))
-		for d in [-5, 5]:
-			r.add_child(Widgets.btn("%+d" % d, func(): send("mj_edit", ["res", [pid, "r", d]])))
+		for d: Variant in [-5, 5]:
+			r.add_child(Widgets.btn("%+d" % d, func() -> void: send("mj_edit", ["res", [pid, "r", d]])))
 		r.add_child(Widgets.nowrap(Widgets.label("   %d Prestige" % P.pr)))
-		for d in [-1, 1]:
-			r.add_child(Widgets.btn("%+d" % d, func(): send("mj_edit", ["res", [pid, "pr", d]])))
+		for d: Variant in [-1, 1]:
+			r.add_child(Widgets.btn("%+d" % d, func() -> void: send("mj_edit", ["res", [pid, "pr", d]])))
 		box.add_child(r)
 
 	Widgets.section(box, "Province choisie")
@@ -111,40 +111,40 @@ func fill() -> void:
 	var orow := HBoxContainer.new()
 	orow.add_child(Widgets.nowrap(Widgets.label("Donner à", "MutedLabel")))
 	var ob := OptionButton.new()
-	for f in facs:
+	for f: Variant in facs:
 		ob.add_item(GameData.FACTIONS[f].n)
 	ob.select(facs.find(pr.owner))
-	ob.item_selected.connect(func(i): send("mj_edit", ["owner", [main.sel_prov, facs[i]]]))
+	ob.item_selected.connect(func(i: int) -> void: send("mj_edit", ["owner", [main.sel_prov, facs[i]]]))
 	orow.add_child(ob)
 	box.add_child(orow)
 	var arow := main.flow()
 	arow.add_child(Widgets.nowrap(Widgets.label("Ajouter pour", "MutedLabel")))
 	var fb := OptionButton.new()
-	for f in facs:
+	for f: Variant in facs:
 		fb.add_item(GameData.FACTIONS[f].n)
 	var fac: String = faction if faction != "" else pr.owner
 	fb.select(facs.find(fac))
-	fb.item_selected.connect(func(i): faction = facs[i])
+	fb.item_selected.connect(func(i: int) -> void: faction = facs[i])
 	arow.add_child(fb)
-	for t in GameData.UNITS:
-		arow.add_child(Widgets.btn(GameData.UNITS[t].s, func(): send("mj_edit", ["add_unit", [t, faction if faction != "" else pr.owner, main.sel_prov]]), "", GameData.UNITS[t].n))
+	for t: String in GameData.UNITS:
+		arow.add_child(Widgets.btn(GameData.UNITS[t].s, func() -> void: send("mj_edit", ["add_unit", [t, faction if faction != "" else pr.owner, main.sel_prov]]), "", GameData.UNITS[t].n))
 	box.add_child(arow)
-	for u in main.game.units_in(main.sel_prov):
+	for u: Variant in main.game.units_in(main.sel_prov):
 		var ur := HBoxContainer.new()
 		var ul := Widgets.label("%s · %s%s" % [GameData.UNITS[u.type].s, main.game.fname(u.fac), " · désorganisée" if u.dis else ""], "BodyLabel", main.faction_color(u.fac))
 		ul.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ur.add_child(ul)
-		ur.add_child(Widgets.btn("Placer ailleurs", func(): start_placing("unit", u.id)))
-		ur.add_child(Widgets.btn("Retirer", func(): send("mj_edit", ["del_unit", [u.id]]), "", "", "DangerButton"))
+		ur.add_child(Widgets.btn("Placer ailleurs", func() -> void: start_placing("unit", u.id)))
+		ur.add_child(Widgets.btn("Retirer", func() -> void: send("mj_edit", ["del_unit", [u.id]]), "", "", "DangerButton"))
 		box.add_child(ur)
-	for h in main.game.heroes_in(main.sel_prov):
+	for h: Variant in main.game.heroes_in(main.sel_prov):
 		var hr := HBoxContainer.new()
 		var hl := Widgets.label("%s · %d/%d PV" % [h.name, h.pv, main.game.max_pv(h)], "BodyLabel", main.faction_color(h.fac))
 		hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hr.add_child(hl)
-		for d in [-1, 1]:
-			hr.add_child(Widgets.btn("%+d PV" % d, func(): send("mj_edit", ["hero_pv", [h.id, d]])))
-		hr.add_child(Widgets.btn("Placer ailleurs", func(): start_placing("hero", h.id)))
+		for d: Variant in [-1, 1]:
+			hr.add_child(Widgets.btn("%+d PV" % d, func() -> void: send("mj_edit", ["hero_pv", [h.id, d]])))
+		hr.add_child(Widgets.btn("Placer ailleurs", func() -> void: start_placing("hero", h.id)))
 		box.add_child(hr)
 
 

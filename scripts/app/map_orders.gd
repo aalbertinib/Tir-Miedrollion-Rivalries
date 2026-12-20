@@ -26,8 +26,8 @@ func begin_move() -> void:
 ## Only one company there: no question.
 func attack(t: String) -> void:
 	var p := main.sel_prov
-	var own: Array = main.game.units_in(p).filter(func(u): return main.game.ctrl(u.fac) == main.acting_house)
-	var my_heroes: Array = main.game.heroes_in(p).filter(func(h): return h.fac == main.acting_house)
+	var own: Array = main.game.units_in(p).filter(func(u: Variant) -> bool: return main.game.ctrl(u.fac) == main.acting_house)
+	var my_heroes: Array = main.game.heroes_in(p).filter(func(h: Variant) -> bool: return h.fac == main.acting_house)
 	# no choice to make: attack at once, unless it cannot be won (the dialog then shows the odds before anything happens)
 	if own.size() <= 1 and my_heroes.is_empty() and main.game.battle_odds(main.acting_house, p, [], t, -1).win > 0:
 		do_attack(p, [], t, -1)
@@ -35,7 +35,7 @@ func attack(t: String) -> void:
 	var hero := [-1]   # hero who declares: none unless chosen
 	var picked := {}
 	var here := main.sel_here()
-	for u in own:
+	for u: Variant in own:
 		if here.is_empty() or here.has(u.id):
 			picked[u.id] = true
 	var d := ConfirmationDialog.new()
@@ -55,8 +55,8 @@ func attack(t: String) -> void:
 	detail.custom_minimum_size = Vector2(520, 0)
 	detail.visible = false
 	var obar := Widgets.outcome_bar([])
-	var foes: Array = main.game.units_in(p).filter(func(u): return main.game.ctrl(u.fac) == t)
-	var upd := func():
+	var foes: Array = main.game.units_in(p).filter(func(u: Variant) -> bool: return main.game.ctrl(u.fac) == t)
+	var upd := func() -> void:
 		var ids: Array = picked.keys()
 		d.get_ok_button().disabled = ids.is_empty()
 		if ids.is_empty():
@@ -73,11 +73,11 @@ func attack(t: String) -> void:
 	var lst := VBoxContainer.new()
 	lst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(lst)
-	for u in own:
+	for u: Variant in own:
 		var crow: Array = main.hints.check_row(main.sel_card.unit_line(u), UITheme.TEXT, 460.0)
 		var cb: CheckBox = crow[1]
 		cb.button_pressed = picked.has(u.id)
-		cb.toggled.connect(func(on):
+		cb.toggled.connect(func(on: bool) -> void:
 			if on:
 				picked[u.id] = true
 			else:
@@ -89,22 +89,22 @@ func attack(t: String) -> void:
 		hl.custom_minimum_size.x = 500   # its wrapped height is known before the list is measured
 		lst.add_child(hl)
 		var grp := ButtonGroup.new()
-		for hid in [-1] + my_heroes.map(func(h): return h.id):
+		for hid: Variant in [-1] + my_heroes.map(func(h: Variant) -> Variant: return h.id):
 			var rb := CheckBox.new()
 			rb.button_group = grp
 			rb.text = "Aucun héros" if hid < 0 else "%s · %s · +%d" % [main.game.hero(hid).name, GameData.HERO_TYPES[main.game.hero(hid).type].n, 3 if main.game.hero(hid).type == "str" else 2]
 			rb.button_pressed = hid == -1
-			rb.toggled.connect(func(on):
+			rb.toggled.connect(func(on: bool) -> void:
 				if on:
 					hero[0] = hid
 					upd.call())
 			lst.add_child(rb)
-	v.add_child(main.hints.rich("En face : " + ", ".join(foes.map(func(u): return "%s %s" % [GameData.UNITS[u.type].s, main.hints.stat_bb("def", str(GameData.UNITS[u.type].d), UITheme.MUTED)]))))
+	v.add_child(main.hints.rich("En face : " + ", ".join(foes.map(func(u: Variant) -> String: return "%s %s" % [GameData.UNITS[u.type].s, main.hints.stat_bb("def", str(GameData.UNITS[u.type].d), UITheme.MUTED)]))))
 	v.add_child(obar)
 	v.add_child(odds)
-	var fold := Widgets.btn("▸ Détail du calcul", func(): pass, "", "Forces engagées, écart, jets du D10 pour chaque issue", "FlatButton")
+	var fold := Widgets.btn("▸ Détail du calcul", func() -> void: pass, "", "Forces engagées, écart, jets du D10 pour chaque issue", "FlatButton")
 	fold.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	fold.pressed.connect(func():
+	fold.pressed.connect(func() -> void:
 		detail.visible = not detail.visible
 		fold.text = ("▾ " if detail.visible else "▸ ") + "Détail du calcul"
 		d.reset_size()
@@ -113,14 +113,14 @@ func attack(t: String) -> void:
 	v.add_child(detail)
 	upd.call()
 	main.overlay_root.add_child(d)
-	d.confirmed.connect(func():
+	d.confirmed.connect(func() -> void:
 		d.queue_free()
 		if main.game != null and not picked.is_empty():
 			do_attack(p, picked.keys(), t, hero[0]))
 	d.canceled.connect(d.queue_free)
 	d.popup_centered(Vector2i(580, 0))
 	# exact height: rich text only knows it after a layout pass; the list at most 40 % of the screen
-	(func():
+	(func() -> void:
 		if is_instance_valid(d):
 			sc.custom_minimum_size.y = minf(lst.get_combined_minimum_size().y, main.get_viewport_rect().size.y * 0.4)
 			d.reset_size()
@@ -153,7 +153,7 @@ func on_province(id: int) -> void:
 			main.mode = ""
 			main.sel_prov = id
 			main.sel_units.clear()
-			for u in ids:
+			for u: Variant in ids:
 				main.sel_units[u] = true
 		main.refresh()
 		return
@@ -186,15 +186,15 @@ func on_map_hover(id: int) -> void:
 		return
 	var p: Dictionary = main.game.provinces[id]
 	var lines := [p.name]
-	for q in main.game.quests:   # the map's golden circle: what it asks for
+	for q: Dictionary in main.game.quests:   # the map's golden circle: what it asks for
 		if q.kind == "prov" and not q.closed and q.prov == id:
-			var by: Array = q.done.map(func(f): return main.game.fname(f))
+			var by: Array = q.done.map(func(f: Variant) -> String: return main.game.fname(f))
 			lines.append("Quête%s (cercle doré) : %s doit venir ici et y faire 2 actions de héros. 1er : +3 Prestige, 2e : +2.%s" % [
 				" « %s »" % q.title if q.get("title", "") != "" else "", main.game.quest_who(q.req),("\n  Déjà faite par " + ", ".join(by) + ".") if not by.is_empty() else ""])
 	if main.game.ether_prov == id and main.game.ether_open(main.acting_house):
 		lines.append("Émanation d'Éther (cercle violet) : un de vos héros présent ici peut y puiser, une fois par partie : +3 R ou +2 paliers auprès d'une maison neutre.")
 	var ids: Array = main.sel_here() if id == main.sel_prov else []
-	for t in main.game.battle_targets(main.acting_house, id):
+	for t: Variant in main.game.battle_targets(main.acting_house, id):
 		var od: Dictionary = main.game.battle_odds(main.acting_house, id, ids, t, -1)
 		lines.append("Attaquer %s : %d %% de victoire · statu quo %d %% · repli %d %%\n  Attaque %d contre Défense %d : 1D10 %+d, chaque face vaut 10 %% (détail au survol du bouton Attaquer)" % [main.game.fname(t), od.win * 10, od.draw * 10, od.lose * 10, od.A, od.Df, od.A - od.Df])
 	main.map.tooltip_text = "\n".join(lines) if lines.size() > 1 else ""
@@ -245,9 +245,9 @@ func step_province(dir: int, everything: bool) -> void:
 	if main.game == null or main.mode != "":
 		return
 	var ids := []
-	for p in main.game.provinces:
-		if everything or p.owner == main.acting_house or not main.game.units_in(p.id).filter(func(u): return main.game.ctrl(u.fac) == main.acting_house).is_empty() \
-				or main.game.heroes_in(p.id).any(func(h): return h.fac == main.acting_house):
+	for p: Dictionary in main.game.provinces:
+		if everything or p.owner == main.acting_house or not main.game.units_in(p.id).filter(func(u: Variant) -> bool: return main.game.ctrl(u.fac) == main.acting_house).is_empty() \
+				or main.game.heroes_in(p.id).any(func(h: Variant) -> bool: return h.fac == main.acting_house):
 			ids.append(p.id)
 	if ids.is_empty():
 		return
@@ -263,7 +263,7 @@ func next_ready() -> void:
 	if not main.my_turn() or main.turns.ai_running or main.mode != "":
 		return
 	var ps := {}
-	for u in main.game.units:
+	for u: Dictionary in main.game.units:
 		if main.game.ctrl(u.fac) == main.acting_house and main.game.move_reason(main.acting_house, [u.id], -1) == "":
 			ps[u.prov] = true
 	if ps.is_empty():
@@ -272,7 +272,7 @@ func next_ready() -> void:
 	var ids: Array = ps.keys()
 	ids.sort()
 	var nxt: int = ids[0]
-	for p in ids:
+	for p: Variant in ids:
 		if p > main.sel_prov:
 			nxt = p
 			break

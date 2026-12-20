@@ -66,7 +66,7 @@ func _bande() -> void:
 	m.settings.ai_pause = 0.0
 	m.turns.ai_fast = true
 	m.start_game()
-	await _until(func(): return m.game != null and m.game.is_human_turn() and not m.turns.ai_running)
+	await _until(func() -> bool: return m.game != null and m.game.is_human_turn() and not m.turns.ai_running)
 	m.game.humans[m.acting_house] = false   # all the houses played by the computer
 	_fast_turns(4)
 	_ui(false)
@@ -111,7 +111,7 @@ func _bande() -> void:
 	# 7 · build-up: short shots, cut sharp
 	_fast_turns(3)
 	_ui(false)
-	for z in [3.0, 2.2, 2.7, 3.3]:
+	for z: Variant in [3.0, 2.2, 2.7, 3.3]:
 		await _film(["battle", "conquest"], z, 1.5, "", false)
 	# 8 · statistics
 	_cut()
@@ -149,7 +149,7 @@ func _demo() -> void:
 	_chapter("Tir-Miedrollion : Rivalries · présentation du jeu")
 	await _wait(1.2)
 	_lower("Choisissez votre maison : cinq maisons jouables.", 3.6)
-	for pid in ["pertuisane", "contus", "framee", HOUSE]:
+	for pid: Variant in ["pertuisane", "contus", "framee", HOUSE]:
 		m.setup.house_btns[pid].button_pressed = true
 		await _wait(0.9)
 	await _wait(0.6)
@@ -166,12 +166,12 @@ func _demo() -> void:
 	m.start_game()
 	_chapter("L'ordre du tour")
 	_lower("Chaque maison lance un dé : la plus haute commence.", 4.0)
-	await _until(func(): return m.dice_table.is_open())
-	await _until(func(): return m.dice_table._done)
+	await _until(func() -> Variant: return m.dice_table.is_open())
+	await _until(func() -> Variant: return m.dice_table._done)
 	await _wait(2.0)
 	m.dice_table.close(true)
 	_lower("Les maisons sans joueur sont jouées par l'ordinateur.", 3.0)
-	await _until(func(): return m.game != null and m.game.is_human_turn() and not m.turns.ai_running)
+	await _until(func() -> bool: return m.game != null and m.game.is_human_turn() and not m.turns.ai_running)
 	m.popup_dlg.hide()
 	m.game.popups.clear()
 	m.refresh()
@@ -197,7 +197,7 @@ func _demo() -> void:
 	_lower("Cliquez une province : ses troupes, vos ordres.", 3.6)
 	await _wait(4.0)
 	var rec := ""
-	for t in ["dhuir", "arch", "levee"]:
+	for t: Variant in ["dhuir", "arch", "levee"]:
 		if m.game.recruit_reason(m.acting_house, cap, t) == "":
 			rec = t
 			break
@@ -309,15 +309,15 @@ func _film_at(p: int, z: float, hold: float) -> void:
 
 ## Plays the current house on screen (marches, bursts, shakes of main.gd).
 func _play_house() -> void:
-	var game = m.game
+	var game := m.game
 	var pid: String = game.cur_pid()
 	var before: Dictionary = m.turns.snapshot()
 	AI.play_turn(game, pid)
 	var touched: Dictionary = m.turns.touched(before)
 	game.end_turn()
-	game.popups = game.popups.filter(func(p): return not m.notifs.MODAL_KINDS.has(p.kind))
+	game.popups = game.popups.filter(func(p: Dictionary) -> bool: return not m.notifs.MODAL_KINDS.has(p.kind))
 	m.map.flash = {}
-	for p in touched:
+	for p: Variant in touched:
 		m.map.flash[p] = Look.col(pid)
 	m.refresh()
 
@@ -325,16 +325,16 @@ func _play_house() -> void:
 ## Plays off screen up to the house turn where one of `kinds` arrives; restores the state to the
 ## start of that turn (rng included) and returns the province, or -1.
 func _next(kinds: Array, limit := 80) -> int:
-	var game = m.game
+	var game := m.game
 	for i in limit:
 		if game.over:
 			break
 		var s: Dictionary = game.to_state()
 		var r: int = game.rng.state
-		var top = game.logs[0] if not game.logs.is_empty() else null
+		var top: Variant = game.logs[0] if not game.logs.is_empty() else null
 		AI.play_turn(game, game.cur_pid())
 		var hit := -1
-		for l in game.logs:
+		for l: Dictionary in game.logs:
 			if top != null and l == top:
 				break
 			if l.k in kinds and l.p >= 0:
@@ -351,7 +351,7 @@ func _next(kinds: Array, limit := 80) -> int:
 
 ## Off screen, up to the turn of your house (its orders become possible).
 func _to_me() -> void:
-	var game = m.game
+	var game := m.game
 	var guard := 0
 	while not game.over and game.cur_pid() != m.acting_house and guard < 20:
 		guard += 1
@@ -362,7 +362,7 @@ func _to_me() -> void:
 
 ## Rounds of the table played off screen.
 func _fast_turns(n: int) -> void:
-	var game = m.game
+	var game := m.game
 	var stop: int = game.turn + n
 	var guard := 0
 	while not game.over and game.turn < stop and guard < 400:
@@ -386,9 +386,9 @@ func _sync() -> void:
 ## Preview of a move from a province of mine: range and path; returns a
 ## free reachable province (or -1), the move mode left open.
 func _move_preview(hold: float, label: String) -> int:
-	var game = m.game
+	var game := m.game
 	var from := -1
-	for u in game.units:
+	for u: Dictionary in game.units:
 		if game.ctrl(u.fac) == m.acting_house and game.move_reason(m.acting_house, [u.id], -1) == "":
 			from = u.prov
 			break
@@ -396,20 +396,20 @@ func _move_preview(hold: float, label: String) -> int:
 		return -1
 	m.select_province(from, true)
 	m.sel_units.clear()
-	for u in game.units_in(from):
+	for u: Variant in game.units_in(from):
 		if game.ctrl(u.fac) == m.acting_house and m.sel_units.size() < 2 and game.move_reason(m.acting_house, [u.id], -1) == "":
 			m.sel_units[u.id] = true
 	m.orders.begin_move()
 	m.map._compute_paths()
 	var far := -1
-	for p in m.map._dist:
+	for p: Variant in m.map._dist:
 		if far < 0 or m.map._dist[p] > m.map._dist[far]:
 			far = p
 	m.map.hover = far
 	m.map.queue_redraw()
 	_lower(label, hold - 0.4)
 	await _wait(hold)
-	for p in m.map.reach.keys():
+	for p: Variant in m.map.reach.keys():
 		if p != from and game.provinces[p].owner != m.acting_house and game.units_in(p).is_empty():
 			m.map.hover = p
 			m.map.queue_redraw()
@@ -420,16 +420,16 @@ func _move_preview(hold: float, label: String) -> int:
 ## Battle window (choice of the companies) on a province of mine, against a
 ## trial company removed afterwards.
 func _battle_pick(hold: float, label: String) -> void:
-	var game = m.game
+	var game := m.game
 	var bp := -1
-	for p in game.provinces:
-		if game.units_in(p.id).filter(func(u): return game.ctrl(u.fac) == m.acting_house).size() >= 2:
+	for p: Dictionary in game.provinces:
+		if game.units_in(p.id).filter(func(u: Variant) -> bool: return game.ctrl(u.fac) == m.acting_house).size() >= 2:
 			bp = p.id
 			break
 	if bp < 0:
 		return
 	var foe := ""
-	for f in game.order:
+	for f: String in game.order:
 		if f != m.acting_house:
 			foe = f
 			break
@@ -447,7 +447,7 @@ func _battle_pick(hold: float, label: String) -> void:
 
 
 func _my_hero() -> int:
-	for h in m.game.heroes:
+	for h: Variant in m.game.heroes:
 		if h.fac == m.acting_house:
 			return h.id
 	return -1
@@ -474,7 +474,7 @@ func _at(p: int, z: float, off := Vector2.ZERO) -> void:
 
 
 func _at_point(c: Vector2, z: float) -> void:
-	var map = m.map
+	var map := m.map
 	map._stop_tween()
 	if _drift_tw:
 		_drift_tw.kill()
@@ -485,13 +485,13 @@ func _at_point(c: Vector2, z: float) -> void:
 
 ## Slow drift of the camera during a shot (zoom × dz, centre + dc).
 func _drift(dz: float, dc: Vector2, dur: float) -> void:
-	var map = m.map
+	var map := m.map
 	if _drift_tw:
 		_drift_tw.kill()
 	var z0: float = map.zoom
 	var c0: Vector2 = map.center
 	_drift_tw = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_drift_tw.tween_method(func(t: float):
+	_drift_tw.tween_method(func(t: float) -> void:
 		map.zoom = z0 * pow(dz, t)
 		map.center = c0 + dc * t
 		map.relayout(), 0.0, 1.0, dur)
@@ -507,7 +507,7 @@ func _cut(dur := 0.0) -> void:
 	snap.visible = true
 	var tw := create_tween()
 	tw.tween_property(snap, "modulate:a", 0.0, dur)
-	tw.tween_callback(func(): snap.visible = false)
+	tw.tween_callback(func() -> void: snap.visible = false)
 
 
 # --- Texts ---------------------------------------------------------------------
@@ -554,7 +554,7 @@ func _build_overlay() -> void:
 	title_lbl = _text(UITheme.serif_bold, 104, UITheme.GOLD_HI, 10)
 	sub_lbl = _text(UITheme.serif, 40, Color(0.95, 0.93, 0.88), 6)
 	small_lbl = _text(UITheme.serif, 24, Color(0.85, 0.83, 0.78), 5)
-	for l in [title_lbl, sub_lbl, small_lbl]:
+	for l: Variant in [title_lbl, sub_lbl, small_lbl]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
 	# bottom caption: text on a gold rule, no frame

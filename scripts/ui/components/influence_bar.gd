@@ -15,11 +15,11 @@ func _draw() -> void:
 	draw_rect(Rect2(0, y0, w, h), UITheme.SUNKEN)
 	draw_rect(Rect2(0, y0, w * n / 10.0, h), fill)
 	draw_rect(Rect2(0, y0, w, h), UITheme.BORDER, false, 1.0)
-	for k in [3, 5, 10]:
+	for k: Variant in [3, 5, 10]:
 		var x: float = w * k / 10.0 - (1.0 if k == 10 else 0.0)
 		draw_line(Vector2(x, y0 - 3), Vector2(x, y0 + h + 3), UITheme.TEXT, 2.0)
 	var seen := {}
-	for r in rivals:
+	for r: Variant in rivals:
 		var x: float = w * r[0] / 10.0
 		var dy: float = seen.get(r[0], 0) * 6.0
 		seen[r[0]] = seen.get(r[0], 0) + 1

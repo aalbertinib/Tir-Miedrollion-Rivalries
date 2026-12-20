@@ -77,9 +77,9 @@ func build(parent: Control) -> void:
 	_rail_btns = {}
 	if pins.is_empty():
 		reset_pins()
-	for k in ["ctx", "heroes", "journal"]:
+	for k: Variant in ["ctx", "heroes", "journal"]:
 		var p := _panel(k)
-		p.pin_toggled.connect(func(on):
+		p.pin_toggled.connect(func(on: bool) -> void:
 			pins[k] = on
 			apply()
 			main.windows.save_layout())
@@ -89,12 +89,12 @@ func build(parent: Control) -> void:
 	parent.add_child(_tabs_pc)
 	_tabs = TabBar.new()
 	_tabs.focus_mode = Control.FOCUS_NONE
-	for t in ["Sélection", "Héros", "Journal"]:
+	for t: Variant in ["Sélection", "Héros", "Journal"]:
 		_tabs.add_tab(t)
 	_tabs.set_tab_icon(0, Icons.tex("target", 16))
 	_tabs.set_tab_icon(1, Icons.tex("heroes", 16))
 	_tabs.set_tab_icon(2, Icons.tex("journal", 16))
-	_tabs.tab_clicked.connect(func(i): main.windows.set_panel(["ctx", "heroes", "journal"][i], true))
+	_tabs.tab_clicked.connect(func(i: int) -> void: main.windows.set_panel(["ctx", "heroes", "journal"][i], true))
 	_tabs_pc.add_child(_tabs)
 	# handle between Héros and Journal when both are pinned: drag to share the column
 	_split = PanelContainer.new()
@@ -108,18 +108,18 @@ func build(parent: Control) -> void:
 	grip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	grip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_split.add_child(grip)
-	_split.mouse_entered.connect(func(): grip.color = UITheme.GOLD_HI)
-	_split.mouse_exited.connect(func(): grip.color = UITheme.GOLD.darkened(0.3))
+	_split.mouse_entered.connect(func() -> void: grip.color = UITheme.GOLD_HI)
+	_split.mouse_exited.connect(func() -> void: grip.color = UITheme.GOLD.darkened(0.3))
 	_split.gui_input.connect(_on_split)
 	_split.visible = false
 	parent.add_child(_split)
-	for side in ["left", "right"]:
+	for side: Variant in ["left", "right"]:
 		var e := Button.new()
 		e.focus_mode = Control.FOCUS_NONE
 		e.theme_type_variation = "FlatButton"
 		e.custom_minimum_size = Vector2(EDGE_W, 44)
 		var r := UITheme.R_CARD
-		for st in ["normal", "hover", "pressed"]:
+		for st: Variant in ["normal", "hover", "pressed"]:
 			var sb := UITheme.box(UITheme.RAISED_HI if st == "hover" else UITheme.SURFACE, r, Vector4(0, 0, 0, 0), UITheme.GOLD if st == "hover" else UITheme.BORDER, 1)
 			if side == "left":   # flush with the screen edge
 				sb.corner_radius_top_left = 0
@@ -150,7 +150,7 @@ func build(parent: Control) -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		holder.add_child(l)
 		e.set_meta("label", l)
-		e.pressed.connect(func():
+		e.pressed.connect(func() -> void:
 			folded[side] = not folded.get(side, false)
 			apply()
 			main.windows.save_layout())
@@ -168,10 +168,10 @@ func build(parent: Control) -> void:
 	_rail_heroes.add_theme_constant_override("separation", UITheme.SP_1)
 	v.add_child(_rail_heroes)
 	v.add_child(HSeparator.new())
-	for spec in RAIL_PANELS:
+	for spec: Variant in RAIL_PANELS:
 		var b: Button = main.icon_btn(spec[1], spec[2], "Ouvre ou ferme le panneau " + spec[2] + ".")
 		b.toggle_mode = true
-		b.toggled.connect(func(on): main.windows.set_panel(spec[0], on))
+		b.toggled.connect(func(on: bool) -> void: main.windows.set_panel(spec[0], on))
 		v.add_child(b)
 		_rail_btns[spec[0]] = b
 	apply()
@@ -182,7 +182,7 @@ func fill_rail() -> void:
 	if not is_instance_valid(_rail) or not _rail.visible:
 		return
 	main.clear_children(_rail_heroes)
-	for h in main.game.heroes.filter(func(x): return x.fac == main.acting_house):
+	for h: Variant in main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house):
 		var b := Button.new()
 		b.theme_type_variation = "FlatButton"
 		b.icon = Look.hero_tex(h)
@@ -198,7 +198,7 @@ func fill_rail() -> void:
 
 
 func sync_buttons() -> void:
-	for k in _rail_btns:
+	for k: Variant in _rail_btns:
 		if is_instance_valid(_rail_btns[k]):   # _load_layout runs before build: the previous game's buttons may be gone
 			_rail_btns[k].set_pressed_no_signal(main.windows.is_panel_open(k))
 
@@ -216,11 +216,11 @@ func apply() -> void:
 	var hp := _panel("heroes")
 	var jp := _panel("journal")
 	var m := mode()
-	for k in ["ctx", "heroes", "journal"]:
+	for k: Variant in ["ctx", "heroes", "journal"]:
 		_panel(k).set_pinnable(m == "float" or m == "pinned" or (m == "rail" and k == "ctx"))
 	_tabs_pc.visible = false
 	_rail.visible = m == "rail" and on
-	for p in [sp, hp, jp]:
+	for p: Variant in [sp, hp, jp]:
 		p.left_min = RAIL_W if m == "rail" and on else 0.0
 		if not p.pinned():
 			p.place()
@@ -229,7 +229,7 @@ func apply() -> void:
 	if is_instance_valid(main.windows.dock_pc):
 		dh = main.windows.dock_pc.get_combined_minimum_size().y if main.windows.dock_pc.visible else 0.0
 	_columns(m, vp, on, cw, top, vp.y - dh)
-	for spec in RAIL_PANELS:   # rail: its buttons leave the bottom bar
+	for spec: Variant in RAIL_PANELS:   # rail: its buttons leave the bottom bar
 		if main.windows.dock_btns.has(spec[0]):
 			main.windows.dock_btns[spec[0]].visible = m != "rail" and spec[0] != "heroes"
 	if is_instance_valid(main.center_host):
@@ -244,7 +244,7 @@ func apply() -> void:
 		main.windows.dock_pc.offset_right = 0.0
 		main.windows.dock_pc.offset_top = -dh
 		main.windows.dock_pc.offset_bottom = 0.0
-		for p in main.windows.center_windows.values() + [sp, hp, jp]:   # the bottom bar never covers their last lines
+		for p: Variant in main.windows.center_windows.values() + [sp, hp, jp]:   # the bottom bar never covers their last lines
 			p.bottom_min = dh + UITheme.SP_2
 			if p.visible and not p.pinned():
 				p.place()
@@ -269,10 +269,10 @@ func _columns(m: String, vp: Vector2, on: bool, cw: float, top: float, bot: floa
 	_col_span = Vector2(top, bot)
 	match m:
 		"tabs":
-			var shown := [sp, hp, jp].filter(func(p): return p.visible)
+			var shown := [sp, hp, jp].filter(func(p: Variant) -> bool: return p.visible)
 			cw = _fit_w(cw, [sp, hp, jp])
 			var r := Rect2(vp.x - cw, top + TAB_H, cw, bot - top - TAB_H)
-			for p in [sp, hp, jp]:
+			for p: Variant in [sp, hp, jp]:
 				p.set_pin(r)
 			if on and not shown.is_empty():
 				right = cw
@@ -299,12 +299,12 @@ func _columns(m: String, vp: Vector2, on: bool, cw: float, top: float, bot: floa
 			if on and sp.visible and sp.pinned() and not rf:
 				right = rw
 			# left column: Héros on top (its natural height, at most half), Journal below
-			var col := [hp, jp].filter(func(p): return pins.get(p.key, false))
-			var shown := col.filter(func(p): return p.visible)
+			var col := [hp, jp].filter(func(p: Variant) -> Variant: return pins.get(p.key, false))
+			var shown := col.filter(func(p: Variant) -> bool: return p.visible)
 			cw = _fit_w(cw, col)
 			var lf: bool = folded.get("left", false) and not shown.is_empty()
 			var y := top
-			for p in col:
+			for p: Variant in col:
 				var h := bot - y
 				if p == hp and shown.size() == 2:
 					var want: float = (bot - top) * split if split > 0.0 else minf(main.hero_bar.want_h(), (bot - top) * MAX_FRAC)
@@ -318,7 +318,7 @@ func _columns(m: String, vp: Vector2, on: bool, cw: float, top: float, bot: floa
 				p.set_pin(Rect2(-cw - 4.0 if lf else 0.0, y, cw, h))   # folded: just off screen
 				if p.visible:
 					y += h
-			for p in [hp, jp]:
+			for p: Variant in [hp, jp]:
 				if not pins.get(p.key, false):
 					p.set_pin(Rect2())
 			if on and not shown.is_empty() and not lf:
@@ -331,16 +331,16 @@ func _columns(m: String, vp: Vector2, on: bool, cw: float, top: float, bot: floa
 ## it), on the screen edge of a folded one (unfolds it, named after its panels).
 func _place_edges(vp: Vector2, top: float, on: bool) -> void:
 	var m := mode()
-	var lp: Array = [_panel("heroes"), _panel("journal")].filter(func(p): return p.pinned() and p.visible)
-	var rp: Array = [_panel("ctx")].filter(func(p): return p.pinned() and p.visible)
+	var lp: Array = [_panel("heroes"), _panel("journal")].filter(func(p: Variant) -> Variant: return p.pinned() and p.visible)
+	var rp: Array = [_panel("ctx")].filter(func(p: Variant) -> Variant: return p.pinned() and p.visible)
 	var specs := {"left": [lp, left], "right": [rp, right]}
-	for side in _edge:
+	for side: Variant in _edge:
 		var e: Button = _edge[side]
 		var ps: Array = specs[side][0]
 		var col_mode := m == "pinned" or m == "float"
-		for p in ps:   # open column: its title bar's ‹ / › folds it
+		for p: Variant in ps:   # open column: its title bar's ‹ / › folds it
 			p.fold_side = side if col_mode else ""
-			p.fold_column = func():
+			p.fold_column = func() -> void:
 				folded[side] = true
 				apply()
 				main.windows.save_layout()
@@ -349,7 +349,7 @@ func _place_edges(vp: Vector2, top: float, on: bool) -> void:
 		e.visible = on and not ps.is_empty() and col_mode and f   # only a folded column has a tab
 		if not e.visible:
 			continue
-		var names := " · ".join(ps.map(func(p): return p.title_lbl.text))
+		var names := " · ".join(ps.map(func(p: Variant) -> Variant: return p.title_lbl.text))
 		e.tooltip_text = "Ouvrir la colonne : " + names
 		var l: Label = e.get_meta("label")
 		l.text = names
@@ -362,7 +362,7 @@ func _place_edges(vp: Vector2, top: float, on: bool) -> void:
 		e.size = Vector2(w, 12.0 + 14.0 + UITheme.SP_2 + ls.x + 8.0)
 		e.position = Vector2(0.0 if side == "left" else vp.x - w, top + 8.0)
 		e.move_to_front()
-	for p in [_panel("heroes"), _panel("journal"), _panel("ctx")]:   # unpinned: the panel's own fold again
+	for p: Variant in [_panel("heroes"), _panel("journal"), _panel("ctx")]:   # unpinned: the panel's own fold again
 		if not p.pinned() and p.fold_side != "":
 			p.fold_side = ""
 			p.sync_fold()
@@ -412,7 +412,7 @@ func _split_range(span: float) -> Vector2:
 
 ## Column width: the chosen one, or more if a panel's content cannot be narrower.
 func _fit_w(w: float, panels: Array) -> float:
-	for p in panels:
+	for p: Variant in panels:
 		w = maxf(w, p.get_combined_minimum_size().x)
 	return w
 

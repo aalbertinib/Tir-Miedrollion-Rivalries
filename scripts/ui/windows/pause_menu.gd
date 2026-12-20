@@ -5,7 +5,7 @@ extends Control
 ## supplies the entries (open) and receives the choice (chosen). Display only.
 signal chosen(id: String)
 
-var fx                  # Node (scripts/ui/fx/fx.gd), for the fade-in
+var fx: Fx                  # Node (scripts/ui/fx/fx.gd), for the fade-in
 var _panel: PanelContainer
 var _box: VBoxContainer
 var _sub: Label
@@ -21,7 +21,7 @@ func _ready() -> void:
 	dim.color = UITheme.SCRIM
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	dim.gui_input.connect(func(ev):
+	dim.gui_input.connect(func(ev: InputEvent) -> void:
 		if _open and ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			chosen.emit("resume"))
 	add_child(dim)
@@ -78,7 +78,7 @@ func open(subtitle: String, items: Array) -> void:
 	_sub.visible = subtitle != ""
 	var first: Button = null
 	var rows := []
-	for it in items:
+	for it: Variant in items:
 		if it is String and it == "-":
 			var sep := HSeparator.new()
 			_box.add_child(sep)
@@ -93,7 +93,7 @@ func open(subtitle: String, items: Array) -> void:
 		if it[4] != "":
 			b.theme_type_variation = it[4]
 		var id: String = it[0]
-		b.pressed.connect(func(): if _open: chosen.emit(id))
+		b.pressed.connect(func() -> void: if _open: chosen.emit(id))
 		_box.add_child(b)
 		rows.append(b)
 		if first == null:

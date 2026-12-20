@@ -20,7 +20,7 @@ var main: Main
 
 var seen := {}           # last state seen by update: positions, owners, resources
 var followed := false    # follow moved the camera since the caller last cleared it
-var cue_top = null       # most recent journal entry already handled by log_cues
+var cue_top: Variant = null       # most recent journal entry already handled by log_cues
 var voices: Array = []   # VOICE_FILES, loaded on first use
 var voice_n := -1        # last house turn already handled
 var glow: Tween          # the end-of-turn button breathing (turn_glow)
@@ -37,11 +37,11 @@ func _init(m: Main) -> void:
 func update() -> void:
 	var P: Dictionary = main.game.players[main.acting_house]
 	var now := {"u": {}, "h": {}, "own": [], "r": P.r, "pr": P.pr, "me": main.acting_house, "cur": "" if main.game.over else main.game.cur_pid()}
-	for u in main.game.units:
+	for u: Dictionary in main.game.units:
 		now.u[u.id] = [u.prov, u.fac, u.type]
-	for h in main.game.heroes:
+	for h: Dictionary in main.game.heroes:
 		now.h[h.id] = h.prov
-	for p in main.game.provinces:
+	for p: Dictionary in main.game.provinces:
 		now.own.append(p.owner)
 	var old := seen
 	seen = now
@@ -53,7 +53,7 @@ func update() -> void:
 	main.map.anim = main.settings.anim and not quiet
 	var moves := 0
 	var spots := {}   # provinces where something happened
-	for id in now.u:
+	for id: Variant in now.u:
 		if not old.u.has(id):
 			spots[now.u[id][0]] = true
 		elif old.u[id][0] != now.u[id][0]:
@@ -62,7 +62,7 @@ func update() -> void:
 			if moves < 16:
 				main.map.travel(old.u[id][0], now.u[id][0], Look.unit_tex(now.u[id][1], now.u[id][2]), Look.col(now.u[id][1]), false, main.game.ctrl(now.u[id][1]))
 				moves += 1
-	for id in now.h:
+	for id: Variant in now.h:
 		if old.h.has(id) and old.h[id] != now.h[id]:
 			var h: Dictionary = main.game.hero(id)
 			main.map.travel(old.h[id], now.h[id], Look.hero_tex(h), Look.col(h.fac), true)
@@ -72,13 +72,13 @@ func update() -> void:
 	main.map.chosen = {}
 	if moves > 0 and not quiet:
 		main.sfx.play("march")
-	var lost: Array = old.u.keys().filter(func(id): return not now.u.has(id))
-	for id in lost:
+	var lost: Array = old.u.keys().filter(func(id: Variant) -> bool: return not now.u.has(id))
+	for id: Variant in lost:
 		spots[old.u[id][0]] = true
-	for id in lost.slice(0, 8):
+	for id: Variant in lost.slice(0, 8):
 		main.map.burst(old.u[id][0], UITheme.DANGER)
 	var taken := false
-	for i in now.own.size():
+	for i: int in now.own.size():
 		if old.own[i] != now.own[i]:
 			main.map.burst(i, Look.col(now.own[i]) if now.own[i] != "" else UITheme.GOLD, true)
 			spots[i] = true
@@ -114,20 +114,20 @@ func pace_k() -> float:
 ## New combats in the journal (the same on every screen: the host sends it to all): sound
 ## and burst on the map for everyone, not only the houses involved.
 func log_cues() -> void:
-	var top = main.game.logs[0] if not main.game.logs.is_empty() else null
-	var old = cue_top
+	var top: Variant = main.game.logs[0] if not main.game.logs.is_empty() else null
+	var old: Variant = cue_top
 	cue_top = top
 	if old == null or top == null or old == top or main.turns.ai_fast or main.map == null or (main.turns.ai_running and main.settings.ai_pause <= 0.0):
 		return
 	var fresh := []
-	for l in main.game.logs:
+	for l: Dictionary in main.game.logs:
 		if l == old:
 			break
 		fresh.append(l)
 		if fresh.size() > 40:
 			return   # journal sent back in full (resume): nothing to replay
 	var loud := false
-	for l in fresh:
+	for l: Variant in fresh:
 		if l.k in ["battle", "duel"] and l.p >= 0:
 			main.map.burst(l.p, UITheme.DANGER, l.k == "battle")
 			loud = true
@@ -186,7 +186,7 @@ func maybe_voice() -> void:
 	if v < 0:
 		return
 	if voices.is_empty():
-		for f in VOICE_FILES:
+		for f: Variant in VOICE_FILES:
 			voices.append(load(f))
 	main.sfx.play_voice(voices[v])
 
@@ -228,7 +228,7 @@ func banner(text: String, sub: String, col: Color, sound := "turn") -> void:
 	turn_banner = pc
 	main.sfx.play(sound)
 	if not main.settings.anim:
-		main.get_tree().create_timer(1.6).timeout.connect(func(): if is_instance_valid(pc): pc.queue_free())
+		main.get_tree().create_timer(1.6).timeout.connect(func() -> void: if is_instance_valid(pc): pc.queue_free())
 		return
 	var y := pc.position.y
 	pc.modulate.a = 0.0

@@ -20,7 +20,7 @@ const PROFILES := {
 ## styles: house -> PROFILES key; a house missing or "" gets one at random.
 static func assign(game: Game, styles := {}) -> void:
 	var keys := PROFILES.keys()
-	for pid in game.order:
+	for pid: String in game.order:
 		var s: String = str(styles.get(pid, ""))
 		game.players[pid].ai = s if PROFILES.has(s) else keys[game.rng.randi_range(0, keys.size() - 1)]
 
@@ -54,13 +54,13 @@ static func finish(game: Game, pid: String) -> void:
 
 static func _try_battle(game: Game, pid: String) -> bool:
 	var seen := {}
-	for u in game.own_units(pid):
+	for u: Variant in game.own_units(pid):
 		if seen.has(u.prov):
 			continue
 		seen[u.prov] = true
-		for t in game.battle_targets(pid, u.prov):
-			var mine: Array = game.units_in(u.prov).filter(func(x): return game.ctrl(x.fac) == pid)
-			var theirs: Array = game.units_in(u.prov).filter(func(x): return game.ctrl(x.fac) == t)
+		for t: Variant in game.battle_targets(pid, u.prov):
+			var mine: Array = game.units_in(u.prov).filter(func(x: Variant) -> bool: return game.ctrl(x.fac) == pid)
+			var theirs: Array = game.units_in(u.prov).filter(func(x: Variant) -> bool: return game.ctrl(x.fac) == t)
 			var edge: int = game.strength(mine, "a") + game.hero_bonus(pid, u.prov).b - game.strength(theirs, "d") - game.hero_bonus(t, u.prov).b
 			if edge >= prof(game, pid).edge and game.battle_reason(pid, u.prov, t) == "":
 				game.battle(pid, u.prov, [], t)
@@ -73,8 +73,8 @@ static func _try_recruit(game: Game, pid: String) -> bool:
 	if game.own_units(pid).size() >= prof(game, pid).units or P.r < 3:
 		return false
 	var prefs := ["varh", "garde", "arch", "dhuir", "levee"] if game.rng.randf() < 0.6 else ["dhuir", "arch", "garde", "levee"]
-	for c in game.owned_capitals(pid):
-		for t in prefs:
+	for c: Variant in game.owned_capitals(pid):
+		for t: Variant in prefs:
 			if game.recruit_reason(pid, c, t) == "":
 				return game.recruit(pid, c, t)
 	return false
@@ -84,7 +84,7 @@ static func _target_capital(game: Game, pid: String, from: int) -> int:
 	var dist: Dictionary = game.dist_map(from)
 	var best := -1
 	var best_score := 1e9
-	for p in game.provinces:
+	for p: Dictionary in game.provinces:
 		if not p.capital or p.owner == pid or game.ctrl(p.owner) == pid or not dist.has(p.id):
 			continue
 		var def: int = game.strength(game.hostile_in(p.id, pid), "d")
@@ -97,17 +97,17 @@ static func _target_capital(game: Game, pid: String, from: int) -> int:
 
 static func _try_move(game: Game, pid: String) -> bool:
 	var stacks := {}
-	for u in game.own_units(pid):
+	for u: Variant in game.own_units(pid):
 		if game.unit_range(u) > 0:
 			stacks[u.prov] = stacks.get(u.prov, []) + [u]
 	var provs := stacks.keys()
-	provs.sort_custom(func(a, b): return stacks[a].size() > stacks[b].size())
-	for p in provs:
+	provs.sort_custom(func(a: Variant, b: Variant) -> bool: return stacks[a].size() > stacks[b].size())
+	for p: Variant in provs:
 		if not game.battle_targets(pid, p).is_empty():
 			continue  # stay put to fight
 		var movable: Array = stacks[p]
 		if game.provinces[p].capital and game.provinces[p].owner == pid:
-			var here: int = game.units_in(p).filter(func(x): return game.ctrl(x.fac) == pid).size()
+			var here: int = game.units_in(p).filter(func(x: Variant) -> bool: return game.ctrl(x.fac) == pid).size()
 			if here <= 1:
 				continue
 			movable = movable.slice(0, mini(movable.size(), here - 1))  # leave a garrison
@@ -118,12 +118,12 @@ static func _try_move(game: Game, pid: String) -> bool:
 		if target < 0:
 			continue
 		var to_t: Dictionary = game.dist_map(target)
-		var ids := movable.map(func(x): return x.id)
+		var ids := movable.map(func(x: Variant) -> Variant: return x.id)
 		var reach: Dictionary = game.unit_reach(pid, ids)
 		var atk: int = game.strength(movable, "a")
 		var best := -1
 		var best_d: int = to_t.get(p, 99)
-		for d in reach:
+		for d: Variant in reach:
 			var hostile: Array = game.hostile_in(d, pid)
 			if not hostile.is_empty() and atk + 1 < game.strength(hostile, "d"):
 				continue
@@ -142,7 +142,7 @@ static func _try_influence(game: Game, pid: String) -> bool:
 		return false
 	var best := ""
 	var best_n := -1
-	for f in game.alive:
+	for f: String in game.alive:
 		if game.allies[f] != "" and game.allies[f] != pid:
 			continue
 		if game.influence_reason(pid, f) == "" and P.inf[f] > best_n:
@@ -154,19 +154,19 @@ static func _try_influence(game: Game, pid: String) -> bool:
 
 
 static func _try_resupply(game: Game, pid: String) -> bool:
-	for u in game.own_units(pid):
+	for u: Variant in game.own_units(pid):
 		if u.dis and game.resupply_reason(pid, u.prov) == "":
 			return game.resupply(pid, u.prov)
 	return false
 
 
 static func _hero_turn(game: Game, pid: String) -> void:
-	var mine: Array = game.heroes.filter(func(hero): return hero.fac == pid)
+	var mine: Array = game.heroes.filter(func(hero: Dictionary) -> bool: return hero.fac == pid)
 	if mine.is_empty():
 		return
-	for h in mine:
+	for h: Variant in mine:
 		if h.type == "cha":
-			for o in game.duel_targets(h):
+			for o: Variant in game.duel_targets(h):
 				var bold: bool = prof(game, pid).duel
 				if (game.comb(h) >= game.comb(o) if bold else game.comb(h) > game.comb(o)) and game.duel_reason(pid, h.id, o.id, true) == "":
 					game.duel(pid, h.id, o.id, true)
@@ -175,7 +175,7 @@ static func _hero_turn(game: Game, pid: String) -> void:
 	if not game.activate(pid, h.id):
 		return
 	var goal := -1
-	for q in game.quests:
+	for q: Dictionary in game.quests:
 		if q.kind == "prov" and not q.closed and game.quest_fits(q, h) and not q.done.has(pid):
 			goal = q.prov
 	if goal < 0 and game.ether_prov >= 0 and game.turn >= 10 and not game.players[pid].ether_used:
@@ -203,7 +203,7 @@ static func _hero_turn(game: Game, pid: String) -> void:
 		var to_goal: Dictionary = game.dist_map(goal)
 		var best := -1
 		var best_d: int = to_goal.get(h.prov, 99)
-		for d in game.hero_reach(h):
+		for d: Variant in game.hero_reach(h):
 			if to_goal.get(d, 99) < best_d:
 				best_d = to_goal[d]
 				best = d

@@ -23,7 +23,7 @@ func show() -> bool:
 	if main.game == null or main.game.start_rolls.is_empty() or (not main.settings_io and not test):
 		finish()
 		return true
-	var seats: Array = GameData.PLAYERS.filter(func(p): return main.game.order.has(p))
+	var seats: Array = GameData.PLAYERS.filter(func(p: String) -> bool: return main.game.order.has(p))
 	var mine := main.player_house if main.house_control.get(main.player_house, "") == "player" else ""
 	var online: bool = main.net.is_online()
 	# same table everywhere: each player rolls their die on their screen, the others see it roll
@@ -60,7 +60,7 @@ func is_clicker(pid: String) -> bool:
 func drive() -> void:
 	while main.game != null and main.game.dice_wait and main.dice_table.is_open():
 		var rolled := false
-		for pid in main.game.order_dice_group():
+		for pid: Variant in main.game.order_dice_group():
 			if main.game.order_roll_reason(pid) == "" and not is_clicker(pid):
 				main.game.order_roll(pid)
 				rolled = true
@@ -85,7 +85,7 @@ func wait_all() -> void:
 	var t0 := Time.get_ticks_msec()
 	var told := false
 	while main.game != null and main.is_inside_tree() and (Time.get_ticks_msec() - t0) < DICE_WAIT * 1000.0:
-		var left: Array = main.net.lobby.keys().filter(func(id): return id != 1 and not done_peers.has(id))
+		var left: Array = main.net.lobby.keys().filter(func(id: Variant) -> bool: return id != 1 and not done_peers.has(id))
 		if left.is_empty():
 			return
 		if not told:

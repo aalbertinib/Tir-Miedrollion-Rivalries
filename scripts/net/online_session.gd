@@ -24,7 +24,7 @@ func popup_mine(p: Dictionary) -> bool:
 
 ## Message p is addressed to a house the game master plays.
 func to_mj(p: Dictionary) -> bool:
-	return p.get("to", []).any(func(f): return main.house_control.get(f, "") == "mj")
+	return p.get("to", []).any(func(f: Variant) -> bool: return main.house_control.get(f, "") == "mj")
 
 
 ## Houses that can be taken in a resumed game ([]: new game).
@@ -38,7 +38,7 @@ func resume_houses() -> Array:
 func save_seats(d: Dictionary) -> Dictionary:
 	var out := {}
 	var c: Dictionary = d.get("ctrl", {})
-	for pid in c:
+	for pid: Variant in c:
 		if c[pid] in ["mj", "idle"]:
 			out[pid] = c[pid]
 	return out
@@ -47,7 +47,7 @@ func save_seats(d: Dictionary) -> Dictionary:
 ## Houses played by players in a save; all of them if none.
 func save_houses(d: Dictionary) -> Array:
 	var c: Dictionary = d.get("ctrl", {})
-	var hs: Array = c.keys().filter(func(k): return c[k] == "player")
+	var hs: Array = c.keys().filter(func(k: Variant) -> bool: return c[k] == "player")
 	return hs if not hs.is_empty() else Array(d.state.order).duplicate()
 
 
@@ -181,15 +181,15 @@ func fill_away() -> void:
 		return
 	main.clear_children(main.away_box)
 	main.away_box.add_child(Widgets.label("Partie suspendue", "HeadingLabel"))
-	for pid in main.waiting:
+	for pid: Variant in main.waiting:
 		main.away_box.add_child(Widgets.label("%s (maison %s) s'est déconnecté. La partie l'attend : de son côté, « Reconnecter » lui rend sa place." % [main.waiting[pid], main.game.fname(pid)], "BodyLabel", main.faction_color(pid)))
 		if not is_lead():
 			continue
 		var row := main.flow()
 		row.add_child(Widgets.nowrap(Widgets.label("Ne plus attendre :", "MutedLabel")))
-		row.add_child(Widgets.btn("L'ordinateur la joue", func(): lead_decide(pid, "ai")))
-		row.add_child(Widgets.btn("Maison inactive", func(): lead_decide(pid, "idle"), "", "Elle passe ses tours."))
-		row.add_child(Widgets.btn("Je la joue", func(): lead_decide(pid, "mj"), "", "Vous la jouez en plus de votre maison."))
+		row.add_child(Widgets.btn("L'ordinateur la joue", func() -> void: lead_decide(pid, "ai")))
+		row.add_child(Widgets.btn("Maison inactive", func() -> void: lead_decide(pid, "idle"), "", "Elle passe ses tours."))
+		row.add_child(Widgets.btn("Je la joue", func() -> void: lead_decide(pid, "mj"), "", "Vous la jouez en plus de votre maison."))
 		main.away_box.add_child(row)
 	if not is_lead():
 		main.away_box.add_child(Widgets.label("Le maître du jeu (ou l'hôte, s'il n'y en a pas) décide d'attendre ou non.", "MutedLabel"))

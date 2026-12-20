@@ -19,7 +19,7 @@ func _init(m: Main) -> void:
 
 ## Middle click: keeps a tooltip open in a small card near the mouse (PIN_MAX at most).
 func pin_tip(text: String, at: Vector2) -> void:
-	pinned = pinned.filter(func(p): return is_instance_valid(p))
+	pinned = pinned.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 	if pinned.size() >= PIN_MAX:
 		pinned.pop_front().queue_free()
 	var pc := PanelContainer.new()
@@ -33,7 +33,7 @@ func pin_tip(text: String, at: Vector2) -> void:
 	var x := main.icon_btn("close", "Fermer", "Désépingle cette infobulle.")
 	x.custom_minimum_size = Vector2(30, 30)
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	x.pressed.connect(func(): pinned.erase(pc); pc.queue_free())
+	x.pressed.connect(func() -> void: pinned.erase(pc); pc.queue_free())
 	h.add_child(x)
 	pinned.append(pc)
 	pc.reset_size()
@@ -55,7 +55,7 @@ func escape() -> void:
 	if main.todo_menu.menu and is_instance_valid(main.todo_menu.menu):
 		main.todo_menu.close()
 		return
-	pinned = pinned.filter(func(p): return is_instance_valid(p))
+	pinned = pinned.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 	if not pinned.is_empty():   # pinned tooltips first, the most recent
 		pinned.pop_back().queue_free()
 		return
@@ -89,8 +89,8 @@ func close_top() -> bool:
 		main.notifs.close()
 	elif main.todo_menu.menu and is_instance_valid(main.todo_menu.menu):
 		main.todo_menu.close()
-	elif pinned.any(func(p): return is_instance_valid(p)):
-		pinned = pinned.filter(func(p): return is_instance_valid(p))
+	elif pinned.any(func(p: Variant) -> bool: return is_instance_valid(p)):
+		pinned = pinned.filter(func(p: Variant) -> bool: return is_instance_valid(p))
 		pinned.pop_back().queue_free()
 	elif main.saves_menu.is_open():
 		main.saves_menu.close()
@@ -109,7 +109,7 @@ func close_top() -> bool:
 
 ## « Clic droit » setting: closes one open side panel (Sélection first); false if none.
 func close_side_panel() -> bool:
-	for k in ["ctx", "heroes", "journal"]:
+	for k: Variant in ["ctx", "heroes", "journal"]:
 		if main.windows.is_panel_open(k):
 			main.windows.set_panel(k, false)
 			return true
@@ -118,7 +118,7 @@ func close_side_panel() -> bool:
 
 ## Setup screen: hides its open rules, settings, shortcuts or licences window.
 func close_setup_window() -> bool:
-	for p in [main.rules_win.panel, main.settings_win.panel, main.keys_win.panel, main.settings_win.licences_panel]:
+	for p: Variant in [main.rules_win.panel, main.settings_win.panel, main.keys_win.panel, main.settings_win.licences_panel]:
 		if p and p.visible:
 			p.visible = false
 			return true

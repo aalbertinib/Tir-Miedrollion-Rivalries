@@ -11,7 +11,7 @@ extends Node
 ## Click on a greyed-out button: reason for the refusal (meta « reason », otherwise its tooltip).
 signal denied(button: BaseButton, reason: String)
 
-var sfx                  # Node (scripts/ui/fx/sfx.gd)
+var sfx: Sfx                  # Node (scripts/ui/fx/sfx.gd)
 var layer: Control       # where to put the floating numbers (root of main.gd's layer)
 var anim := true
 
@@ -32,20 +32,20 @@ func _hook(b: BaseButton) -> void:
 	if b.has_meta("fx"):
 		return
 	b.set_meta("fx", true)
-	b.mouse_entered.connect(func():
+	b.mouse_entered.connect(func() -> void:
 		if not b.disabled:
 			_play("hover")
 			_hover(b, true))
-	b.mouse_exited.connect(func(): _hover(b, false))
-	b.button_down.connect(func(): _squash(b))
-	b.pressed.connect(func():
+	b.mouse_exited.connect(func() -> void: _hover(b, false))
+	b.button_down.connect(func() -> void: _squash(b))
+	b.pressed.connect(func() -> void:
 		if b.toggle_mode:
 			_play("toggle" if b is CheckBox or b is CheckButton else ("open" if b.button_pressed else "close"))
 		elif b is OptionButton:
 			_play("open")
 		else:
 			_play("click"))
-	b.gui_input.connect(func(ev):
+	b.gui_input.connect(func(ev: InputEvent) -> void:
 		if b.disabled and ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			deny(b))
 
@@ -58,7 +58,7 @@ func _play(s: String) -> void:
 ## The tween of effect `kind` on n, the previous one of the same kind killed.
 func _tw(n: Node, kind: String) -> Tween:
 	var k := "fx_tw_" + kind
-	var old = n.get_meta(k) if n.has_meta(k) else null
+	var old: Variant = n.get_meta(k) if n.has_meta(k) else null
 	if old is Tween and old.is_valid():
 		old.kill()
 	var tw := n.create_tween()
@@ -69,7 +69,7 @@ func _tw(n: Node, kind: String) -> Tween:
 func _stop(n: Node, kind: String) -> void:
 	var k := "fx_tw_" + kind
 	if n.has_meta(k):
-		var old = n.get_meta(k)
+		var old: Variant = n.get_meta(k)
 		if old is Tween and old.is_valid():
 			old.kill()
 		n.remove_meta(k)
@@ -127,7 +127,7 @@ func _squash(b: BaseButton) -> void:
 
 ## Appearance: fade and slight grow from the centre (or `pivot`).
 ## Kills a disappearance (fade_hide) in progress on c.
-func pop_in(c: Control, from := 0.94, dur := 0.18, pivot = null) -> void:
+func pop_in(c: Control, from := 0.94, dur := 0.18, pivot: Variant = null) -> void:
 	if not is_instance_valid(c):
 		return
 	if not anim:
@@ -137,7 +137,7 @@ func pop_in(c: Control, from := 0.94, dur := 0.18, pivot = null) -> void:
 		return
 	c.pivot_offset = c.size / 2.0 if pivot == null else pivot
 	if pivot == null and c.size == Vector2.ZERO:   # not laid out yet: centre at the next frame
-		(func(): if is_instance_valid(c): c.pivot_offset = c.size / 2.0).call_deferred()
+		(func() -> void: if is_instance_valid(c): c.pivot_offset = c.size / 2.0).call_deferred()
 	c.modulate.a = 0.0
 	c.scale = Vector2(from, from)
 	var tw := _tw(c, "vis").set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -195,7 +195,7 @@ func ghost_out(c: Control, dur := T_FAST) -> void:
 func fade_hide(c: CanvasItem, dur := 0.14, then := Callable(), shrink := true) -> void:
 	if not is_instance_valid(c):
 		return
-	var done := func():
+	var done := func() -> void:
 		c.visible = false
 		c.modulate.a = 1.0
 		if c is Control:
@@ -231,7 +231,7 @@ func fade_free(c: Node, dur := 0.2) -> void:
 ## of containers), offset by `step` s. Beyond `cap` items, no more offset.
 func stagger(items: Array, step := 0.03, dur := 0.2, cap := 12) -> void:
 	var i := 0
-	for c in items:
+	for c: Variant in items:
 		if not (c is Control) or not is_instance_valid(c):
 			continue
 		if not anim:
@@ -250,7 +250,7 @@ func stagger(items: Array, step := 0.03, dur := 0.2, cap := 12) -> void:
 
 
 ## Pulse: grows then returns, temporary tint col.
-func pulse(c: Control, amount := 1.18, col = null) -> void:
+func pulse(c: Control, amount := 1.18, col: Variant = null) -> void:
 	if not anim or not is_instance_valid(c):
 		return
 	c.pivot_offset = c.size / 2.0
@@ -269,11 +269,11 @@ func pulse(c: Control, amount := 1.18, col = null) -> void:
 func shake(c: Control) -> void:
 	if not anim or not is_instance_valid(c):
 		return
-	var running = c.get_meta("fx_tw_shake") if c.has_meta("fx_tw_shake") else null
+	var running: Variant = c.get_meta("fx_tw_shake") if c.has_meta("fx_tw_shake") else null
 	var x: float = c.get_meta("fx_shake_x") if running is Tween and running.is_valid() else c.position.x
 	c.set_meta("fx_shake_x", x)
 	var tw := _tw(c, "shake")
-	for d in [7.0, -6.0, 4.0, -2.0, 0.0]:
+	for d: Variant in [7.0, -6.0, 4.0, -2.0, 0.0]:
 		tw.tween_property(c, "position:x", x + d, 0.04)
 
 

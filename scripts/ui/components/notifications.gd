@@ -100,7 +100,7 @@ func place_toasts() -> void:
 ## Bar pop-ups open now (orders, Recruter, heroes ring, Fenêtres) and the bell list: notifications keep clear of them.
 func open_menu_rects() -> Array:
 	var out := []
-	for p in [main.command_bar.popup, main.command_bar.ring, main.windows.win_pop]:
+	for p: Variant in [main.command_bar.popup, main.command_bar.ring, main.windows.win_pop]:
 		if is_instance_valid(p) and p.visible:
 			out.append(Rect2(p.position, p.size))
 	if is_open() and list_menu.get_child_count() > 0:
@@ -133,7 +133,7 @@ func show_popups() -> void:
 		main.feedback.banner("Victoire" if won else "Fin de la partie", "%s monte sur le trône d'Almyr" % main.game.fname(main.game.winner), UITheme.GOLD_HI if won else main.faction_color(main.game.winner), "victory" if won else "defeat")
 		# the results window opens once the banner is gone, so it does not cover its title
 		var g := main.game
-		main.get_tree().create_timer(main.END_BANNER_S).timeout.connect(func(): if main.game == g: main.windows.open_center("end"))
+		main.get_tree().create_timer(main.END_BANNER_S).timeout.connect(func() -> void: if main.game == g: main.windows.open_center("end"))
 		show_popups.call_deferred()
 		return
 	main.popup_dlg.title = p.title
@@ -166,14 +166,14 @@ func toast(p: Dictionary) -> void:
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var col: Color = kind_color(p.kind)
 	var looks := {}
-	for st in ["normal", "hover"]:
+	for st: Variant in ["normal", "hover"]:
 		var sb := UITheme.box(Color(UITheme.BG, 0.94) if st == "normal" else UITheme.CARD, 6, Vector4(12, 8, 12, 8), UITheme.BORDER, 1)
 		sb.border_width_left = 4
 		sb.border_color = col
 		looks[st] = sb
 	b.add_theme_stylebox_override("panel", looks.normal)
-	b.mouse_entered.connect(func(): b.add_theme_stylebox_override("panel", looks.hover))
-	b.mouse_exited.connect(func(): b.add_theme_stylebox_override("panel", looks.normal))
+	b.mouse_entered.connect(func() -> void: b.add_theme_stylebox_override("panel", looks.hover))
+	b.mouse_exited.connect(func() -> void: b.add_theme_stylebox_override("panel", looks.normal))
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(row)
@@ -187,7 +187,7 @@ func toast(p: Dictionary) -> void:
 	rt.mouse_filter = Control.MOUSE_FILTER_PASS   # rule links get the click first; the card sees where it landed
 	rt.meta_underlined = false   # the rule links draw their own dotted underline
 	var on_link := [false]   # a rule link took the click: the card, which sees it after, stays
-	rt.meta_clicked.connect(func(m):
+	rt.meta_clicked.connect(func(m: Variant) -> void:
 		on_link[0] = true
 		main.hints.on_rule_meta(m))
 	rt.add_theme_font_size_override("normal_font_size", UITheme.FS_SMALL)
@@ -201,16 +201,16 @@ func toast(p: Dictionary) -> void:
 	row.add_child(x)
 	b.tooltip_text = ("Clic : voir la province · clic droit : fermer" if p.prov >= 0 else "Clic : fermer") + " · mot souligné : la règle" + "\nToutes les notifications restent dans « Notifications » (barre du bas, la cloche)."
 	var wb: WeakRef = weakref(b)  # the notification may be freed before the timer ends
-	var close_toast := func():
-		var n = wb.get_ref()
+	var close_toast := func() -> void:
+		var n: Variant = wb.get_ref()
 		if n != null and not n.is_queued_for_deletion():
 			main.fx.fade_free(n, 0.2)
 	x.pressed.connect(close_toast)
-	rt.gui_input.connect(func(ev):   # the text takes the event first and may keep it
+	rt.gui_input.connect(func(ev: InputEvent) -> void:   # the text takes the event first and may keep it
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 			close_toast.call())
 	b.set_meta("own_right_click", true)
-	b.gui_input.connect(func(ev):
+	b.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 			close_toast.call()
 		elif ev is InputEventMouseButton and not ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
@@ -222,8 +222,8 @@ func toast(p: Dictionary) -> void:
 			close_toast.call())
 	toasts.add_child(b)
 	place()
-	(func():   # via wb: in fast play, the notification may be freed before the deferred call
-		var n = wb.get_ref()
+	(func() -> void:   # via wb: in fast play, the notification may be freed before the deferred call
+		var n: Variant = wb.get_ref()
 		if n != null and not n.is_queued_for_deletion():
 			main.fx.pop_in(n, 0.9, 0.22, Vector2(n.size.x, n.size.y / 2.0))).call_deferred()
 	# combats and conquests: their sound and burst come from the journal (_log_cues, _feedback),
@@ -240,8 +240,8 @@ func toast(p: Dictionary) -> void:
 		tm.timeout.connect(close_toast)
 		b.add_child(tm)
 		tm.start()
-		b.mouse_entered.connect(func(): tm.paused = true)
-		b.mouse_exited.connect(func(): tm.paused = false)
+		b.mouse_entered.connect(func() -> void: tm.paused = true)
+		b.mouse_exited.connect(func() -> void: tm.paused = false)
 	if main.turns.ai_running and p.prov >= 0:
 		main.map.focus(p.prov)
 
@@ -284,7 +284,7 @@ func fill() -> void:
 	var veil := Control.new()
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
 	veil.mouse_filter = Control.MOUSE_FILTER_STOP
-	veil.gui_input.connect(func(ev):
+	veil.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			close())
 	main.overlay_root.add_child(veil)
@@ -303,7 +303,7 @@ func fill() -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
 	if not entries.is_empty():
-		head.add_child(Widgets.btn("Tout effacer", func(): entries.clear(); seen = 0; fill(), "", "Vide cette liste (le journal garde tout)", "FlatButton"))
+		head.add_child(Widgets.btn("Tout effacer", func() -> void: entries.clear(); seen = 0; fill(), "", "Vide cette liste (le journal garde tout)", "FlatButton"))
 	var x := main.icon_btn("close", "Fermer", "Échap ou clic à côté.")
 	x.custom_minimum_size = Vector2(30, 30)
 	x.pressed.connect(close)
@@ -316,7 +316,7 @@ func fill() -> void:
 	notif_box.add_theme_constant_override("separation", 2)
 	sc.add_child(notif_box)
 	var vp := main.get_viewport_rect().size
-	var place_card := func():
+	var place_card := func() -> void:
 		if not is_instance_valid(card):
 			return
 		sc.custom_minimum_size = Vector2(0, minf(notif_box.get_combined_minimum_size().y, vp.y * 0.6))
@@ -336,10 +336,10 @@ func fill() -> void:
 		notif_box.add_child(e)
 		return
 	var turn := -1
-	for n in entries:
+	for n: Variant in entries:
 		if n.t != turn:
 			turn = n.t
-			var count: int = entries.filter(func(q): return q.t == turn).size()
+			var count: int = entries.filter(func(q: Variant) -> bool: return q.t == turn).size()
 			Widgets.section(notif_box, "Tour %d · %d" % [turn, count])
 		var nc := PanelContainer.new()
 		var sb := UITheme.box(UITheme.CARD, 6, Vector4(12, 6, 12, 6), UITheme.BORDER, 1)
@@ -359,7 +359,7 @@ func fill() -> void:
 		del.custom_minimum_size = UITheme.CLOSE_HIT
 		del.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var entry: Dictionary = n
-		del.pressed.connect(func():
+		del.pressed.connect(func() -> void:
 			var k := entries.find(entry)
 			if k >= 0:
 				entries.remove_at(k)
@@ -371,7 +371,7 @@ func fill() -> void:
 			nc.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			nc.tooltip_text = "Clic : %s sur la carte" % main.game.provinces[n.prov].name
 			var pv: int = n.prov
-			nc.gui_input.connect(func(ev):
+			nc.gui_input.connect(func(ev: InputEvent) -> void:
 				if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 					close()
 					main.select_province(pv, true))

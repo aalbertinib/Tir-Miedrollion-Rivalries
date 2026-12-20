@@ -21,8 +21,8 @@ func _init(m: Main) -> void:
 
 
 ## « Raccourcis » window: each command, its keys and mouse buttons (same level as Settings).
-func build(parent: Control, y := 0.0):
-	var p = HudPanel.new()
+func build(parent: Control, y := 0.0) -> HudPanel:
+	var p := HudPanel.new()
 	p.opaque = true
 	parent.add_child(p)
 	p.build("keys", "Raccourcis", Vector2i(0, 0), Vector2(0, y), Vector2(780, 720), Vector2(420, 260), UITheme.GOLD)
@@ -63,18 +63,18 @@ func fill() -> void:
 	grid.add_theme_constant_override("h_separation", UITheme.SP_2)
 	grid.add_theme_constant_override("v_separation", UITheme.SP_1)
 	box.add_child(grid)
-	for grp in Keybinds.GROUPS:
+	for grp: Variant in Keybinds.GROUPS:
 		var gl := Widgets.nowrap(Widgets.label(grp, "SectionLabel"))
 		gl.custom_minimum_size.y = 32
 		gl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		grid.add_child(gl)
-		for t in (["Principale", "Secondaire"] if grp == Keybinds.GROUPS[0] else ["", ""]):
+		for t: Variant in (["Principale", "Secondaire"] if grp == Keybinds.GROUPS[0] else ["", ""]):
 			var hl := Widgets.nowrap(Widgets.label(t, "SectionLabel"))
 			hl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 			hl.custom_minimum_size.y = 32
 			grid.add_child(hl)
 		grid.add_child(Control.new())
-		for a in Keybinds.ACTIONS:
+		for a: Variant in Keybinds.ACTIONS:
 			if a[2] != grp:
 				continue
 			var id: String = a[0]
@@ -96,11 +96,11 @@ func fill() -> void:
 				b.clip_text = true
 				b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 				b.set_meta("own_right_click", true)
-				b.gui_input.connect(func(ev):
+				b.gui_input.connect(func(ev: InputEvent) -> void:
 					if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 						_remove(id, slot))
 				grid.add_child(b)
-			var dflt := ", ".join(Keybinds.defaults(id).map(func(s): return Keybinds.label(s)))
+			var dflt := ", ".join(Keybinds.defaults(id).map(func(s: Variant) -> Variant: return Keybinds.label(s)))
 			var rs := Widgets.btn("↺", _reset.bind(id), "Déjà la touche d'origine." if Keybinds.is_default(id) else "", "Rétablir : " + dflt, "FlatButton")
 			rs.focus_mode = Control.FOCUS_NONE
 			rs.custom_minimum_size = Vector2(36, 0)
@@ -125,7 +125,7 @@ func _start_capture(id: String, slot: int) -> void:
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pc.add_child(l)
 	_card = pc
-	UITheme.keep_fitted(pc, func(): pc.position = (main.overlay_root.size - pc.size) / 2.0)
+	UITheme.keep_fitted(pc, func() -> void: pc.position = (main.overlay_root.size - pc.size) / 2.0)
 	fill()
 
 
@@ -201,10 +201,10 @@ func _ask(id: String, slot: int, s: Dictionary, other: String) -> void:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", UITheme.SP_2)
 	v.add_child(h)
-	h.add_child(Widgets.btn("Remplacer", func(): _end_capture(); _apply(id, slot, s, other), "", "", "PrimaryButton"))
-	h.add_child(Widgets.btn("Annuler", func(): _end_capture(); fill(), "", "", "FlatButton"))
+	h.add_child(Widgets.btn("Remplacer", func() -> void: _end_capture(); _apply(id, slot, s, other), "", "", "PrimaryButton"))
+	h.add_child(Widgets.btn("Annuler", func() -> void: _end_capture(); fill(), "", "", "FlatButton"))
 	_card = pc
-	UITheme.keep_fitted(pc, func(): pc.position = (main.overlay_root.size - pc.size) / 2.0)
+	UITheme.keep_fitted(pc, func() -> void: pc.position = (main.overlay_root.size - pc.size) / 2.0)
 	fill()
 
 
@@ -235,7 +235,7 @@ func _remove(id: String, i: int) -> void:
 
 ## Default keys of the action; another action that had one loses it.
 func _reset(id: String) -> void:
-	for s in Keybinds.defaults(id):
+	for s: Variant in Keybinds.defaults(id):
 		var other := Keybinds.owner_of(s, id)
 		if other != "":
 			var os := Keybinds.specs(other)
@@ -254,8 +254,8 @@ func _reset_all() -> void:
 func _changed() -> void:
 	main.prefs.save_file()
 	fill()
-	tip_btns = tip_btns.filter(func(b): return is_instance_valid(b))
-	for b in tip_btns:
+	tip_btns = tip_btns.filter(func(b: Variant) -> bool: return is_instance_valid(b))
+	for b: Variant in tip_btns:
 		var m: Array = b.get_meta("kb")
 		var key := Keybinds.text(m[2], " ou ")
 		b.tooltip_text = Widgets.wrap_tip("%s\n%s%s" % [m[0], m[1], ("\nRaccourci : " + key) if key != "" else ""], 52)

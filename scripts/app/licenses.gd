@@ -32,10 +32,10 @@ static func text() -> String:
 	t.append("COMPOSANTS TIERS DE GODOT")
 	t.append("")
 	for c in Engine.get_copyright_info():
-		for part in c.parts:
+		for part: Variant in c.parts:
 			t.append("%s : %s — %s" % [c.name, ", ".join(part.copyright), part.license])
 	var lic := Engine.get_license_info()
-	for k in lic:
+	for k: Variant in lic:
 		t.append("")
 		t.append("[%s]" % k)
 		t.append(str(lic[k]).strip_edges())

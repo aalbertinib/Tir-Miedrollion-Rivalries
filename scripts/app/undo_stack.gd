@@ -60,7 +60,7 @@ func undo_last() -> void:
 	open_move = false
 	var what: String = stack.back().what
 	main.game.load_state(stack.pop_back().s)
-	for id in main.sel_units.keys():
+	for id: Variant in main.sel_units.keys():
 		if main.game.unit(id).is_empty():
 			main.sel_units.erase(id)
 	main.sfx.play("undo")

@@ -36,7 +36,7 @@ func _ready() -> void:
 	_linux_entry()
 	_timer = Timer.new()   # main.gd starts the first check; the following ones come from here
 	_timer.one_shot = true
-	_timer.timeout.connect(func(): check_latest(_why_auto))
+	_timer.timeout.connect(func() -> void: check_latest(_why_auto))
 	add_child(_timer)
 
 
@@ -133,7 +133,7 @@ func _schedule(s: float) -> void:
 static func pick(releases: Array, current: String, suffix: String, base: String, pre := false) -> Dictionary:
 	var with_zip := {}
 	var any := {}
-	for r in releases:
+	for r: Variant in releases:
 		if not r is Dictionary or r.get("draft", false) or (r.get("prerelease", false) and not pre):
 			continue
 		var tag := str(r.get("tag_name", ""))
@@ -158,8 +158,8 @@ static func pick(releases: Array, current: String, suffix: String, base: String,
 static func _entry(r: Dictionary, v: String, suffix: String, base: String) -> Dictionary:
 	var zip := ""
 	var digest := ""
-	var assets = r.get("assets", [])
-	for a in (assets if assets is Array else []):
+	var assets: Variant = r.get("assets", [])
+	for a: Variant in (assets if assets is Array else []):
 		if a is Dictionary and str(a.get("name", "")).ends_with("-%s.zip" % suffix):
 			var url := str(a.get("browser_download_url", ""))
 			var dg := str(a.get("digest", "")) if a.get("digest") != null else ""
@@ -180,7 +180,7 @@ func want(v: String, why: String) -> void:
 		await get_tree().process_frame
 	if not offer.is_empty() and Version.compare(str(offer.v), v) >= 0:
 		return   # already offered (or newer)
-	for tag in ["tags/v" + v.trim_prefix("v"), "tags/" + v.trim_prefix("v")]:
+	for tag: Variant in ["tags/v" + v.trim_prefix("v"), "tags/" + v.trim_prefix("v")]:
 		if await _find(tag, why):
 			return
 	await check_latest(why)   # the highest published is necessarily at least as recent, if it exists
@@ -364,11 +364,11 @@ func _unpack(zip_path: String, root: String) -> String:
 	if j == null:
 		z.close()
 		return "Écriture impossible dans le dossier de mise à jour : rien n'a été changé."
-	j.store_string("\n".join(plan.map(func(p): return "%s\t%d" % [p[1], int(FileAccess.file_exists(p[1]))])))
+	j.store_string("\n".join(plan.map(func(p: Variant) -> String: return "%s\t%d" % [p[1], int(FileAccess.file_exists(p[1]))])))
 	j.close()
 	var done := []   # [destination, old file moved aside or ""]
 	var fail := ""
-	for p in plan:
+	for p: Variant in plan:
 		var dest: String = p[1]
 		DirAccess.make_dir_recursive_absolute(dest.get_base_dir())
 		var tmp := dest + ".new"
@@ -400,7 +400,7 @@ func _unpack(zip_path: String, root: String) -> String:
 		done.append([dest, old])
 	z.close()
 	if fail != "":
-		for d in done:   # roll back
+		for d: Variant in done:   # roll back
 			if d[1] != "":
 				DirAccess.remove_absolute(d[0])
 				DirAccess.rename_absolute(d[1], d[0])
@@ -408,7 +408,7 @@ func _unpack(zip_path: String, root: String) -> String:
 				DirAccess.remove_absolute(d[0])
 		DirAccess.remove_absolute(JOURNAL)
 		return fail + " Rien n'a été changé."
-	var olds := done.filter(func(d): return d[1] != "").map(func(d): return d[1])
+	var olds := done.filter(func(d: Variant) -> bool: return d[1] != "").map(func(d: Variant) -> Variant: return d[1])
 	var c := FileAccess.open(CLEANUP, FileAccess.WRITE)
 	if c != null:
 		c.store_string("\n".join(olds))

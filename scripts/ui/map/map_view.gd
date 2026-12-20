@@ -158,7 +158,7 @@ static func look_material(idx_tex: Texture2D, pal: Texture2D) -> ShaderMaterial:
 
 ## Applies the layer strengths of the settings s (keys of LOOK) to the material mat.
 static func set_look(mat: ShaderMaterial, s: Dictionary) -> void:
-	for k in LOOK:
+	for k: Variant in LOOK:
 		if s.has(k):
 			mat.set_shader_parameter(LOOK[k], float(s[k]))
 
@@ -173,7 +173,7 @@ func _add_labels() -> void:
 	labels.name = "Noms"
 	labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	board.add_child(labels)
-	for p in game.provinces:
+	for p: Dictionary in game.provinces:
 		var info: Dictionary = MapData.PROV[p.name]
 		by_idx[info.idx] = p.id
 		var l := Label.new()
@@ -210,13 +210,13 @@ func _add_labels() -> void:
 ## Province names: dark ink or ivory depending on the owner's colour,
 ## with an outline of the other shade (readable on every house).
 func _update_label_colors() -> void:
-	for p in game.provinces:
+	for p: Dictionary in game.provinces:
 		if _label_owner.get(p.id, "") == p.owner:
 			continue
 		_label_owner[p.id] = p.owner
 		var fg := UITheme.ink_on(Look.col(p.owner))
 		var outline := Color(UITheme.IVORY, 0.8) if fg == UITheme.INK else Color(UITheme.INK, 0.9)   # firm: names stay readable over terrain and hatching
-		for l in name_labels[p.id]:
+		for l: Variant in name_labels[p.id]:
 			if l:
 				l.add_theme_color_override("font_color", fg)
 				l.add_theme_color_override("font_outline_color", outline)
@@ -284,7 +284,7 @@ func _mode_tint(p: Dictionary) -> Color:
 			return Color(THREAT_HIGH, 0.55)
 		var mine: int = game.players[viewer].inf.get(f, 0)
 		var rival := 0
-		for pid in game.players:
+		for pid: String in game.players:
 			if pid != viewer:
 				rival = maxi(rival, int(game.players[pid].inf.get(f, 0)))
 		if rival > mine:
@@ -302,15 +302,15 @@ func _mode_tint(p: Dictionary) -> Color:
 ## neighbouring provinces, against the viewer's companies in p. Same die as Game.battle_odds.
 ## shortcut: no hero bonus and only one step of march; use the engine when a threat rule exists.
 func threat(p: int) -> float:
-	var df: int = game.strength(game.units_in(p).filter(func(u): return game.ctrl(u.fac) == viewer), "d")
+	var df: int = game.strength(game.units_in(p).filter(func(u: Variant) -> bool: return game.ctrl(u.fac) == viewer), "d")
 	var att := {}
-	for n in game.provinces[p].adj:
-		for u in game.units_in(n):
+	for n: Variant in game.provinces[p].adj:
+		for u: Variant in game.units_in(n):
 			var c: String = game.ctrl(u.fac)
 			if c != viewer:
 				att[c] = att.get(c, 0) + GameData.UNITS[u.type].a
 	var best := 0.0
-	for c in att:
+	for c: Variant in att:
 		var wins := 0
 		for roll in range(1, 11):
 			if clampi(roll + att[c] - df, 2, 10) >= 7:
@@ -367,11 +367,11 @@ func relayout() -> void:
 	var s := _scale()
 	board.scale = Vector2(s, s)
 	board.position = size / 2.0 - center * s + _shake_off
-	for l in small_labels:
+	for l: Variant in small_labels:
 		l.visible = s >= 0.75
 	# names: at least ~13 px on screen when the whole map shows (20 px font × scale), at most 1.6× their size
 	var grow := clampf(13.0 / (20.0 * s), 1.0, 1.6)
-	for pid in name_labels:
+	for pid: Variant in name_labels:
 		name_labels[pid][0].scale = Vector2(grow, grow)
 	if marks:
 		marks.queue_redraw()   # the box size follows the zoom
@@ -409,7 +409,7 @@ func follow(ps: Array, zoom_to: float, dur: float) -> void:
 	if game == null or ps.is_empty() or size.x <= 0:
 		return
 	var box := Rect2(game.provinces[ps[0]].pos, Vector2.ZERO)
-	for p in ps:
+	for p: Variant in ps:
 		box = box.expand(game.provinces[p].pos)
 	box = box.grow(45.0)
 	var fits: Vector2 = size * FOLLOW_FILL / (box.size * _fit())
@@ -422,7 +422,7 @@ func _glide(m: Vector2, z1: float, dur: float) -> void:
 	var z0 := zoom
 	var c0 := center
 	var target: Vector2 = m - view_offset / (_fit() * z1)
-	var step := func(t: float):
+	var step := func(t: float) -> void:
 		zoom = lerpf(z0, z1, t)
 		center = c0.lerp(target, t)
 		relayout()
@@ -473,7 +473,7 @@ func burst(p: int, col: Color, strong := false) -> void:
 	# one burst at a time: this one waits for the previous ones to finish (the eye follows each
 	# event); beyond BURST_QUEUE seconds of waiting, only the rays remain
 	var wait := 0.0
-	for e in _fx:
+	for e: Variant in _fx:
 		if e.get("burst", false):
 			wait = maxf(wait, e.dur - e.t)
 	if wait > BURST_QUEUE:
@@ -505,7 +505,7 @@ func travel(a: int, b: int, tex: Texture2D, col: Color, hero := false, c := "") 
 	var rows := _rows(b)
 	var off := Vector2(0, rows[1] if hero else rows[0])
 	var line := Curve2D.new()
-	for pt in route(path, off).line:
+	for pt: Variant in route(path, off).line:
 		line.add_point(pt)
 	_fx.append({"k": "travel", "line": line, "t": 0.0, "dur": (0.4 + 0.3 * (path.size() - 1)) * travel_k,
 		"tex": tex, "col": col, "s": SPRITE * (0.8 if hero else 1.0)})
@@ -524,7 +524,7 @@ func _fade_hover(delta: float) -> void:
 	if hover >= 0 and not _hov_k.has(hover):
 		_hov_k[hover] = 0.0
 	var moving := false
-	for id in _hov_k.keys():
+	for id: Variant in _hov_k.keys():
 		var k: float = _hov_k[id]
 		if id == hover:
 			k = minf(1.0, k + delta / 0.12)
@@ -547,7 +547,7 @@ func _animate(delta: float) -> void:
 		if _pulse_wait <= 0.0:
 			_pulse_wait = 1.0 / PULSE_HZ
 			var k := 0.72 + 0.28 * sin(_pulse_t * 3.4)
-			for i in _hi:
+			for i: Variant in _hi:
 				if _hi[i][1]:
 					var c: Color = _hi[i][0]
 					pal_img.set_pixel(i, 2, Color(c, c.a * k))
@@ -562,21 +562,21 @@ func _animate(delta: float) -> void:
 		_shake_off = Vector2.ZERO
 		relayout()
 	# objectives (quests, Ether): they rotate and float, redrawn at ~30 frames/s
-	if anim and game != null and (game.ether_open(viewer) or game.quests.any(func(q): return q.kind == "prov" and not q.closed)):
+	if anim and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Dictionary) -> bool: return q.kind == "prov" and not q.closed)):
 		_mark_t += delta
 		_mark_wait -= delta
 		if _mark_wait <= 0.0:
 			_mark_wait = 1.0 / 30.0
 			marks.queue_redraw()
 	if not _fx.is_empty():
-		for e in _fx:
+		for e: Variant in _fx:
 			e.t += delta
-		_fx = _fx.filter(func(e): return e.t < e.dur)
+		_fx = _fx.filter(func(e: Variant) -> bool: return e.t < e.dur)
 		marks.queue_redraw()
 
 
 func _draw_fx() -> void:
-	for e in _fx:
+	for e: Variant in _fx:
 		if e.t < 0.0:
 			continue
 		var u: float = clampf(e.t / e.dur, 0.0, 1.0)
@@ -739,10 +739,10 @@ func _compute_paths() -> void:
 	_best = {}
 	if reach.is_empty():
 		return
-	for st in reach_starts:
+	for st: Variant in reach_starts:
 		var t: Dictionary = game.march_tree(st, 3, reach_fac, reach_fac == "")
 		_trees[st] = t
-		for p in t.dist:
+		for p: Variant in t.dist:
 			if p == st or reach.has(p):
 				_dist[p] = mini(_dist.get(p, 99), t.dist[p])
 
@@ -765,7 +765,7 @@ func _paths_to(st: int, p: int) -> Array:
 func _alt_count() -> int:
 	var n := 0
 	if reach.has(hover):
-		for st in reach_starts:
+		for st: Variant in reach_starts:
 			n = maxi(n, _paths_to(st, hover).size())
 	return n
 
@@ -782,21 +782,21 @@ func _sorted_paths(st: int, p: int, tree: Dictionary, c: String) -> Array:
 	var paths := [[p]]
 	while paths[0][0] != st:
 		var next := []
-		for path in paths:
+		for path: Variant in paths:
 			var head: int = path[0]
-			for n in game.provinces[head].adj:
+			for n: Variant in game.provinces[head].adj:
 				if tree.dist.get(n, -1) == tree.dist[head] - 1 and (n == st or c == "" or not game.blocks(n, c)):
 					next.append([n] + path)
 		paths = next
 	var out := []
-	for path in paths.slice(0, 6):
+	for path: Variant in paths.slice(0, 6):
 		var line: PackedVector2Array = route(path).line
 		var n := 0.0
 		for i in line.size() - 1:
 			n += line[i].distance_to(line[i + 1])
 		out.append([n, path])
-	out.sort_custom(func(a, b): return a[0] < b[0])
-	return out.map(func(e): return e[1])
+	out.sort_custom(func(a: Variant, b: Variant) -> bool: return a[0] < b[0])
+	return out.map(func(e: Variant) -> Variant: return e[1])
 
 
 ## Banner line for the hovered province while a march is chosen: why it is out of reach,
@@ -809,9 +809,9 @@ func hint() -> String:
 	if n < 2:
 		return ""
 	var vias := []
-	for st in reach_starts:
-		for path in _paths_to(st, hover):
-			var via: String = " puis ".join(path.slice(1, path.size() - 1).map(func(q): return game.provinces[q].name))
+	for st: Variant in reach_starts:
+		for path: Variant in _paths_to(st, hover):
+			var via: String = " puis ".join(path.slice(1, path.size() - 1).map(func(q: Variant) -> Variant: return game.provinces[q].name))
 			if not vias.has(via):
 				vias.append(via)
 	return "%d chemins vers %s : par %s · %s : chemin suivant (%d/%d)" % [n, game.provinces[hover].name, " ou par ".join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
@@ -820,7 +820,7 @@ func hint() -> String:
 ## The marches drawn to p become those the figurines walk (travel) when the move is played.
 func commit_path(p: int) -> void:
 	chosen = {}
-	for st in reach_starts:
+	for st: Variant in reach_starts:
 		var path := _path_to(st, p)
 		if path.size() >= 2:
 			chosen[Vector2i(st, p)] = path
@@ -841,7 +841,7 @@ func route(path: Array, off := Vector2.ZERO) -> Dictionary:
 		_routes[key] = _find_route(path)
 	var r: Dictionary = _routes[key]
 	var line := PackedVector2Array()
-	for pt in r.line:
+	for pt: Vector2 in r.line:
 		line.append(pt + off)
 	return {"line": line, "stops": r.stops}
 
@@ -904,7 +904,7 @@ func _find_route(path: Array) -> Dictionary:
 	var w2 := int(MapData.SIZE.x) / GRID
 	for pt in raw:   # the grid path's border crossings stay open to the straightened line
 		var c0 := _cell(pt)
-		for d in [0, 1, -1, w2, -w2, w2 + 1, w2 - 1, -w2 + 1, -w2 - 1]:
+		for d: Variant in [0, 1, -1, w2, -w2, w2 + 1, w2 - 1, -w2 + 1, -w2 - 1]:
 			if c0 + d >= 0 and c0 + d < _cells.size() and not climb.has(c0 + d):
 				climb[c0 + d] = false
 	var line := _round(_pull(raw, ks, order, climb), order, climb)
@@ -995,7 +995,7 @@ func _round(pts: PackedVector2Array, order: Dictionary, climb: Dictionary) -> Pa
 
 func _any(order: Dictionary) -> Dictionary:   # every province of the march at step 0: no order check
 	var o := {}
-	for idx in order:
+	for idx: Variant in order:
 		o[idx] = 0
 	return o
 
@@ -1008,7 +1008,7 @@ func _leg(pa: Vector2, pb: Vector2, ra: int, rb: int) -> PackedVector2Array:
 	box = box.grow(2).intersection(Rect2i(0, 0, w, _cells.size() / w))
 	var from := Vector2i(pa / GRID)
 	var to := Vector2i(pb / GRID)
-	for climb in [false, true]:
+	for climb: Variant in [false, true]:
 		var astar := AStarGrid2D.new()
 		astar.region = box
 		astar.cell_size = Vector2(GRID, GRID)
@@ -1046,10 +1046,10 @@ func _draw() -> void:
 	_compute_paths()
 	_update_label_colors()
 	var sides := {}   # province -> {controlling house: true} of the troops there
-	for u in game.units:
+	for u: Dictionary in game.units:
 		sides.get_or_add(u.prov, {})[game.ctrl(u.fac)] = true
 	# province colours: owner and highlight
-	for p in game.provinces:
+	for p: Dictionary in game.provinces:
 		var info: Dictionary = MapData.PROV[p.name]
 		var hi := Color(0, 0, 0, 0)
 		if flash.has(p.id):
@@ -1076,7 +1076,7 @@ func _draw() -> void:
 		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id)]
 		# hatching: the owner has enemies on the spot (contested province)
 		var oc := game.ctrl(p.owner) if p.owner != "" else ""
-		var contested: bool = p.owner != "" and sides.get(p.id, {}).keys().any(func(c): return c != oc)
+		var contested: bool = p.owner != "" and sides.get(p.id, {}).keys().any(func(c: Variant) -> bool: return c != oc)
 		pal_img.set_pixel(info.idx, 3, Color(INK, 0.3) if contested else Color(0, 0, 0, 0))   # lighter: the stripes no longer outshout names and pieces
 	pal_tex.update(pal_img)
 	marks.queue_redraw()
@@ -1086,12 +1086,12 @@ func _draw_marks() -> void:
 	if game == null:
 		return
 	var font: Font = _mark_font if _mark_font else ThemeDB.fallback_font
-	for q in game.quests:
+	for q: Dictionary in game.quests:
 		if q.kind == "prov" and not q.closed:
 			_draw_objective(game.provinces[q.prov].pos, GOLD, "quest", 44.0, 0.0)
 	if game.ether_open(viewer):
 		_draw_objective(game.provinces[game.ether_prov].pos, ETHER, "ether", 52.0, 1.7)
-	for p in game.provinces:
+	for p: Dictionary in game.provinces:
 		_draw_units(p, font)
 		_draw_heroes(p)
 	_draw_path()
@@ -1122,26 +1122,26 @@ func _draw_objective(c: Vector2, col: Color, icon: String, r: float, phase: floa
 ## the other equal marches faint; out of reach, the march barred in red and a cross on each blocker.
 func _draw_path() -> void:
 	if not why.is_empty():
-		for st in reach_starts:
+		for st: Variant in reach_starts:
 			var w: Array = why.blockers
 			if w.is_empty():
 				break
 			var path := best_path(st, hover, "", 4)
-			if path.size() >= 2 and path.any(func(q): return w.has(q)):
+			if path.size() >= 2 and path.any(func(q: Variant) -> bool: return w.has(q)):
 				var r := route(path)
 				_draw_arrow(r.line, r.stops, UITheme.DANGER, 0.6)
-		for b in why.blockers:
+		for b: Variant in why.blockers:
 			_draw_bar(game.provinces[b].pos)
 		return
 	if not reach.has(hover):
 		return
-	for st in reach_starts:
+	for st: Variant in reach_starts:
 		var all := _paths_to(st, hover)
 		for i in all.size():
 			if i != alt_i % all.size() and all[i].size() >= 2:
 				var r := route(all[i])
 				_draw_arrow(r.line, r.stops, reach_col, 0.55, 0.7)
-	for st in reach_starts:
+	for st: Variant in reach_starts:
 		var path := _path_to(st, hover)
 		if path.size() >= 2:
 			var r := route(path)
@@ -1155,7 +1155,7 @@ func _draw_bar(c: Vector2) -> void:
 	c += Vector2(-40, -4)   # left of the troops that bar
 	marks.draw_circle(c, 20.0, ink)
 	marks.draw_circle(c, 16.0, col)
-	for d in [Vector2(1, 1), Vector2(1, -1)]:
+	for d: Variant in [Vector2(1, 1), Vector2(1, -1)]:
 		marks.draw_line(c - d * 8.0, c + d * 8.0, ink, 4.5, true)
 
 
@@ -1178,12 +1178,12 @@ func _draw_arrow(pts: PackedVector2Array, stops: Array, tint := Color(0, 0, 0, 0
 	marks.draw_polyline(body, ink, 13.0 * w, true)
 	marks.draw_colored_polygon(PackedVector2Array([tip + dir * 4, tri[1] - dir * 3 + side * 4, tri[2] - dir * 3 - side * 4]), ink)
 	marks.draw_arc(pts[0], 11.0 * w, 0, TAU, 32, ink, 9.0 * w, true)
-	for st in stops:
+	for st: Variant in stops:
 		marks.draw_circle(st, 9.0 * w, ink)
 	marks.draw_polyline(body, col, 7.0 * w, true)
 	marks.draw_colored_polygon(tri, col)
 	marks.draw_arc(pts[0], 11.0 * w, 0, TAU, 32, col, 5.0 * w, true)
-	for st in stops:
+	for st: Variant in stops:
 		marks.draw_circle(st, 5.5 * w, col)
 		marks.draw_circle(st, 2.5 * w, ink)
 
@@ -1213,7 +1213,7 @@ func _draw_token(tex: Texture2D, c: Vector2, dir: float, mod := Color.WHITE) -> 
 
 func _draw_units(p: Dictionary, font: Font) -> void:
 	var groups := {}
-	for u in game.units_in(p.id):
+	for u: Variant in game.units_in(p.id):
 		var fac: String = u.fac
 		if not groups.has(fac):
 			groups[fac] = {"n": 0, "dis": 0, "best": u.type, "go": false}
@@ -1225,16 +1225,16 @@ func _draw_units(p: Dictionary, font: Font) -> void:
 		if GameData.UNITS[u.type].a > GameData.UNITS[groups[fac].best].a:
 			groups[fac].best = u.type
 	# your recruits arriving next turn: a greyed token beside the others
-	var coming: Array = game.players[viewer].pending.filter(func(pd): return pd.cap == p.id) if game.players.has(viewer) else []
+	var coming: Array = game.players[viewer].pending.filter(func(pd: Variant) -> bool: return pd.cap == p.id) if game.players.has(viewer) else []
 	var n := groups.size() + (1 if not coming.is_empty() else 0)
 	var i := 0
 	var k := maxf(1.0, BOX_MIN_PX / (BOX.y * _scale()))   # zoomed-out map: the box keeps a readable size
 	var step := maxf(SPRITE - 6, (BOX.x + 20) * k)   # boxes grow when zoomed out: spread the stacks so they never overlap
 	var row_y: float = _rows(p.id)[0]
 	var sides := {}
-	for f in groups:
+	for f: Variant in groups:
 		sides[game.ctrl(f)] = true
-	for f in groups:
+	for f: Variant in groups:
 		var c: Vector2 = p.pos + Vector2((i - (n - 1) / 2.0) * step, row_y)
 		var tex := Look.unit_tex(f, groups[f].best)
 		# facing the enemy here (left half looks right, right half left), else the last march

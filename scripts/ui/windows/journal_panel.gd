@@ -11,9 +11,9 @@ var detail: PanelContainer
 var detail_lbl: RichTextLabel
 var filter := "all"    # "all", "me", "war"
 var shown: Array = []   # entries shown, in the order of the [url=i] links
-var selected = null     # chosen entry (Dictionary) or null
+var selected: Variant = null     # chosen entry (Dictionary) or null
 var _shown_key := []    # what the list was built from: fill() skips an unchanged list
-var _shown_head = null  # newest entry when built (the journal is capped: its size stops changing)
+var _shown_head: Variant = null  # newest entry when built (the journal is capped: its size stops changing)
 
 
 func _init(m: Main) -> void:
@@ -29,12 +29,12 @@ func build(parent: Control) -> void:
 	panel.build("journal", "Journal", Vector2i(-1, 1), Vector2(10, main.DOCK_H), Vector2(main.JOURNAL_W, main.JOURNAL_H), Vector2(260, 160))
 	panel.visible = false
 	panel.changed.connect(main.windows.on_panel_changed)
-	panel.visibility_changed.connect(func(): if panel.visible and main.game != null: fill())
+	panel.visibility_changed.connect(func() -> void: if panel.visible and main.game != null: fill())
 	var grp := ButtonGroup.new()
 	var tabs := HBoxContainer.new()   # filters under the title, not in it: the column can be narrow
 	tabs.add_theme_constant_override("separation", UITheme.SP_1)
 	panel.body.add_child(tabs)
-	for f in [["all", "Tout"], ["me", "Moi"], ["war", "Combats"]]:
+	for f: Variant in [["all", "Tout"], ["me", "Moi"], ["war", "Combats"]]:
 		var b := Button.new()
 		b.text = f[1]
 		b.toggle_mode = true
@@ -43,7 +43,7 @@ func build(parent: Control) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.button_pressed = filter == f[0]
 		b.add_theme_color_override("font_pressed_color", UITheme.GOLD_HI)
-		b.toggled.connect(func(on): if on: filter = f[0]; fill())
+		b.toggled.connect(func(on: bool) -> void: if on: filter = f[0]; fill())
 		tabs.add_child(b)
 	text = RichTextLabel.new()
 	text.bbcode_enabled = true
@@ -53,8 +53,8 @@ func build(parent: Control) -> void:
 	text.add_theme_font_size_override("normal_font_size", UITheme.FS_SMALL)
 	text.add_theme_constant_override("paragraph_separation", UITheme.SP_1)   # a little air between entries
 	text.meta_clicked.connect(_on_meta)
-	text.meta_hover_started.connect(func(m): peek(m, true))
-	text.meta_hover_ended.connect(func(m): peek(m, false))
+	text.meta_hover_started.connect(func(m: Variant) -> void: peek(m, true))
+	text.meta_hover_ended.connect(func(m: Variant) -> void: peek(m, false))
 	text.tooltip_text = "Clic : détail et province sur la carte · survol : province en surbrillance"
 	panel.body.add_child(text)
 	detail = PanelContainer.new()
@@ -75,7 +75,7 @@ func build(parent: Control) -> void:
 	var dh := Widgets.nowrap(Widgets.label("Détail", "SectionLabel"))
 	dh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dt.add_child(dh)
-	dt.add_child(Widgets.btn("Fermer", func(): selected = null; fill(), "", "", "FlatButton"))
+	dt.add_child(Widgets.btn("Fermer", func() -> void: selected = null; fill(), "", "", "FlatButton"))
 	var dsc := ScrollContainer.new()
 	dsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	dsc.custom_minimum_size = Vector2(0, 100)
@@ -102,7 +102,7 @@ func fill() -> void:
 		_shown_key = []
 		return
 	var logs: Array = main.game.logs
-	var head = logs[0] if not logs.is_empty() else null
+	var head: Variant = logs[0] if not logs.is_empty() else null
 	var key := [main.game, logs.size(), filter, selected, main.acting_house, main.settings.emblems, UITheme.TEXT]
 	if key == _shown_key and is_same(head, _shown_head):
 		return
@@ -110,7 +110,7 @@ func fill() -> void:
 	_shown_head = head
 	shown = []
 	var lines := []
-	for l in main.game.logs:
+	for l: Dictionary in main.game.logs:
 		if shown.size() >= 120:
 			break
 		if not is_visible_entry(l):
@@ -145,7 +145,7 @@ func fill() -> void:
 		detail_lbl.text = Widgets.lore(("Tour %d%s\n%s" % [selected.t, where, d]).replace("[", "[lb]"))
 
 
-func _on_meta(meta) -> void:
+func _on_meta(meta: Variant) -> void:
 	var i := int(str(meta))
 	if i < 0 or i >= shown.size():
 		return
@@ -161,7 +161,7 @@ func _on_meta(meta) -> void:
 
 
 ## Hovering a journal line: its province lights up on the map.
-func peek(meta, on: bool) -> void:
+func peek(meta: Variant, on: bool) -> void:
 	var i := int(str(meta))
 	if i < 0 or i >= shown.size():
 		return

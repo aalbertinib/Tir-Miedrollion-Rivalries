@@ -44,7 +44,7 @@ func build() -> void:
 	var m := MarginContainer.new()
 	m.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	m.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		m.add_theme_constant_override("margin_" + side, 48)
 	sc.add_child(m)
 	var col := VBoxContainer.new()
@@ -76,9 +76,9 @@ func build() -> void:
 	sep.custom_minimum_size = Vector2(380, 0)
 	sep.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(sep)
-	_entry(col, "rules", "Règles du jeu", func(): main.rules_win.open()).tooltip_text = "Toutes les règles, par section, avec recherche (F1)."
-	_entry(col, "settings", "Paramètres", func(): main.settings_win.panel.set_open(true)).tooltip_text = "Affichage, texte, sons, animations, raccourcis clavier et souris."
-	_entry(col, "quit", "Quitter le jeu", func(): main.get_tree().quit(), "DangerButton")
+	_entry(col, "rules", "Règles du jeu", func() -> void: main.rules_win.open()).tooltip_text = "Toutes les règles, par section, avec recherche (F1)."
+	_entry(col, "settings", "Paramètres", func() -> void: main.settings_win.panel.set_open(true)).tooltip_text = "Affichage, texte, sons, animations, raccourcis clavier et souris."
+	_entry(col, "quit", "Quitter le jeu", func() -> void: main.get_tree().quit(), "DangerButton")
 	var ver := Widgets.nowrap(Widgets.label("v%s" % Version.current(), "MutedLabel"))
 	ver.tooltip_text = "Version du jeu ; en ligne, tous les joueurs doivent avoir la même."
 	ver.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -98,7 +98,7 @@ func _build_update(col: VBoxContainer) -> void:
 	lbl.custom_minimum_size = Vector2(380, 0)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(lbl)
-	var btn := Widgets.btn("Mettre à jour", func(): _up_click(), "", "Télécharge la nouvelle version, l'installe à la place de celle-ci et relance le jeu", "PrimaryButton")
+	var btn := Widgets.btn("Mettre à jour", func() -> void: _up_click(), "", "Télécharge la nouvelle version, l'installe à la place de celle-ci et relance le jeu", "PrimaryButton")
 	btn.icon = Icons.tex("play", 22, Color.WHITE)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.custom_minimum_size = Vector2(380, 52)

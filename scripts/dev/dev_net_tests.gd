@@ -65,7 +65,7 @@ func nettest(kind: String, addr: String) -> void:
 					main.get_viewport().get_texture().get_image().save_png(OS.get_user_data_dir() + "/shot_lobby.png")
 				main.start_game()
 			await main.get_tree().create_timer(0.2).timeout
-		print("nettest %s : discussion du salon : %s" % [kind, " | ".join(main.net.chat.map(func(e): return "%s: %s" % [e.who, e.text]))])
+		print("nettest %s : discussion du salon : %s" % [kind, " | ".join(main.net.chat.map(func(e: Variant) -> String: return "%s: %s" % [e.who, e.text]))])
 	if main.game == null:
 		print("nettest %s : la partie n'a pas commencé (%s)" % [kind, main.net_msg if main.net_msg != "" else main.net.status])
 		main.get_tree().quit(1)
@@ -121,7 +121,7 @@ func nettest(kind: String, addr: String) -> void:
 				return
 			print("nettest rejoin : revenu au tour %d, maison %s jouée par %s" % [main.game.turn, main.player_house, main.house_control.get(main.player_house, "?")])
 			await main.dev.frames(30)   # next state from the host: it carries the player names
-			print("nettest rejoin : noms après retour %s" % str(main.game.order.filter(func(f): return main.house_control.get(f, "") == "player").map(func(f): return main.seat_who(f)[0])))
+			print("nettest rejoin : noms après retour %s" % str(main.game.order.filter(func(f: String) -> bool: return main.house_control.get(f, "") == "player").map(func(f: Variant) -> Variant: return main.seat_who(f)[0])))
 			continue
 		if main.my_turn() and not main.turns.ai_running and not main.net_sync.waiting_host:
 			mine += 1
@@ -138,9 +138,9 @@ func nettest(kind: String, addr: String) -> void:
 		main.get_tree().quit(0)
 		return
 	if kind == "host":
-		print("nettest host : retours dans le journal : %s" % [main.game.logs.filter(func(l): return str(l.m).contains("revient") or str(l.m).contains("déconnecté")).map(func(l): return "T%d %s" % [l.t, l.m])])
-	var mj_logs: int = main.game.logs.filter(func(l): return str(l.m).begins_with("MJ :")).size()
-	var idle: int = main.game.logs.filter(func(l): return str(l.m).contains("maison inactive")).size()
+		print("nettest host : retours dans le journal : %s" % [main.game.logs.filter(func(l: Dictionary) -> Variant: return str(l.m).contains("revient") or str(l.m).contains("déconnecté")).map(func(l: Variant) -> String: return "T%d %s" % [l.t, l.m])])
+	var mj_logs: int = main.game.logs.filter(func(l: Dictionary) -> Variant: return str(l.m).begins_with("MJ :")).size()
+	var idle: int = main.game.logs.filter(func(l: Dictionary) -> Variant: return str(l.m).contains("maison inactive")).size()
 	print("nettest %s : %d tours passés par une maison inactive, meneur %d" % [kind, idle, main.lead_peer])
 	print("nettest %s : tour %d, fini %s, %d tours joués, %d lignes MJ au journal, maisons %s, %d sauvegarde(s) · %s" % [kind, main.game.turn, main.game.over, mine, mj_logs, main.house_control, DirAccess.get_files_at(SaveStore.save_dir).size() if DirAccess.dir_exists_absolute(SaveStore.save_dir) else 0, main.game.win_reason.split("\n")[0]])
 	# same fingerprint on the host and each client: journal and map well followed (lighter sends)
