@@ -836,6 +836,23 @@ func clicktest() -> void:
 			check.call("pastille %s « %s » ouvre la règle" % [key, l.text], main.windows.open_key == "rules", main.windows.open_key)
 			main.windows.close_center()
 			await main.dev.frames(3)
+	# lobby: « Copier le lien » reaches its own button (a lambda capturing it before assignment crashed)
+	main.net.leave()
+	main.setup.build()
+	await main.dev.frames(3)
+	main.online.host()
+	await main.dev.frames(6)
+	var cps: Array[Node] = main.find_children("*", "Button", true, false).filter(func(n: Node) -> bool: return (n as Button).text == "  Copier le lien")
+	check.call("salon : bouton « Copier le lien » trouvé", not cps.is_empty())
+	if not cps.is_empty():
+		var cpb: Button = cps[0]
+		if cpb.is_visible_in_tree():
+			await _click(cpb)
+		else:
+			cpb.pressed.emit()
+			await main.dev.frames(2)
+		check.call("salon : « Copier le lien » copie", is_instance_valid(cpb) and cpb.text == "  Lien copié ✓", cpb.text if is_instance_valid(cpb) else "libéré")
+	main.net.leave()
 	print("clicktest : %s" % ("ok" if bad.is_empty() else "%d échec(s) : %s" % [bad.size(), ", ".join(bad)]))
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 
