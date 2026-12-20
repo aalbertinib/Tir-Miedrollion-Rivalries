@@ -270,6 +270,12 @@ func _fill_province() -> void:
 		var rt: Array = main.game.resupply_targets(main.acting_house, main.sel_prov, ids_here)
 		if not rt.is_empty():
 			row.append(main.order_button("Ravitailler %d %s(%d R)" % [rt.size(), ("cochées " if rt.size() > 1 else "cochée ") if not ids_here.is_empty() else "", 2 * rt.size()], "supply", func() -> void: main.act("resupply", [main.sel_prov, ids_here]); main.refresh(), main.game.resupply_reason(main.acting_house, main.sel_prov, ids_here), main.hints.tip("supply")))
+		if not ids_here.is_empty():
+			var gu: Dictionary = main.game.unit(ids_here[0])
+			if gu.get("garrison", false):
+				row.append(main.order_button("Lever la garnison (1 action)", "move", func() -> void: main.act("ungarrison", [gu.id]); main.refresh(), main.game.garrison_reason(main.acting_house, gu.id, false)))
+			else:
+				row.append(main.order_button("Mettre en garnison (1 action)", "move", func() -> void: main.act("garrison", [gu.id]); main.refresh(), main.game.garrison_reason(main.acting_house, gu.id)))
 		Widgets.why(foot, row)   # the buttons are in the bottom bar: here, only why they are greyed
 		_drop(row)
 		if foot.get_child_count() == head_n:   # nothing refused, no march open: no empty heading
@@ -298,6 +304,41 @@ func _fill_province() -> void:
 		var pend: Array = main.game.players[main.acting_house].pending
 		if not pend.is_empty():
 			after_box.add_child(Widgets.label("En route : " + ", ".join(pend.map(func(x: Variant) -> Variant: return GameData.UNITS[x.type].s)), "MutedLabel"))
+	_diplomacy(foot, p)
+
+
+## Diplomacy with the computer's houses: sympathy, truce, pact, sales.
+func _diplomacy(foot: Control, p: Dictionary) -> void:
+	var g: Game = main.game
+	var me: String = main.acting_house
+	if g.players.has(p.owner) and p.owner != me:
+		var o: String = p.owner
+		Widgets.section(foot, "Diplomatie · %s" % g.fname(o))
+		var s: int = g.sympathy(o, me)
+		var gauge := "●".repeat(s + 5) + "○".repeat(5 - s)
+		var gl := Widgets.label("Sympathie %s %+d" % [gauge, s], "BodyLabel")
+		gl.tooltip_text = "Ce que %s pense de vous, de -5 à +5. Une attaque la fait baisser, les échanges et une trêve respectée la font monter. À -3 ou moins, elle ne parle plus." % g.fname(o)
+		gl.mouse_filter = Control.MOUSE_FILTER_STOP
+		foot.add_child(gl)
+		var tr: Dictionary = g.truce_with(me, o)
+		if not tr.is_empty():
+			foot.add_child(Widgets.label("%s jusqu'au tour %d." % ["Trêve" if tr.kind == "truce" else "Alliance temporaire", tr.until], "MutedLabel"))
+		var rows := []
+		rows.append(main.order_button("Trêve %d tours (%d R)" % [g.TRUCE_TURNS, g.truce_price(me, o, "truce")], "supply", func() -> void: main.act("propose_truce", [o, "truce"]); main.refresh(), g.diplo_reason(me, o, "truce"), "Pas d'attaque entre vos deux maisons pendant la trêve."))
+		rows.append(main.order_button("Alliance temporaire %d tours (%d R)" % [g.PACT_TURNS, g.truce_price(me, o, "pact")], "influence", func() -> void: main.act("propose_truce", [o, "pact"]); main.refresh(), g.diplo_reason(me, o, "pact"), "Comme une trêve, plus longue ; demande une sympathie de 2."))
+		for id: Variant in main.sel_here():
+			rows.append(main.order_button("Vendre la compagnie cochée (%d R)" % g.sell_company_price(id), "recruit", func() -> void: main.act("sell_company", [o, id]); main.refresh(), g.sell_company_reason(me, o, id), "%s l'achète aux trois quarts de son prix." % g.fname(o)))
+			break
+		for r: Variant in rows:
+			foot.add_child(r)
+	elif p.owner == me and not p.capital:
+		var shown := false
+		for o: String in g.order:
+			if o != me and not g.humans.get(o, false):
+				if not shown:
+					Widgets.section(foot, "Vendre %s" % p.name)
+					shown = true
+				foot.add_child(main.order_button("%s (%d R)" % [g.fname(o), g.sell_province_price(p.id)], "influence", func() -> void: main.act("sell_province", [o, p.id]); main.refresh(), g.sell_province_reason(me, o, p.id), "La province change de maison. Elle doit être vide de troupes et de héros."))
 
 
 ## Order buttons built only for their refusal reasons (Widgets.why): never shown.
@@ -552,6 +593,7 @@ func _fill_hero(h: Dictionary) -> void:
 			var qtag := hero_tag(hid, 2)
 			row.add_child(main.order_button("Quête +1 Comb" + qtag, "quest", func() -> void: main.act("do_quest", [hid, "cb"]); main.refresh(), qr, "La quête prend les 2 actions d'une activation."))
 			row.add_child(main.order_button("Quête +1 PV" + qtag, "quest", func() -> void: main.act("do_quest", [hid, "pv"]); main.refresh(), qr, "La quête prend les 2 actions d'une activation."))
+			row.add_child(main.order_button("Quête +1 compagnie" + qtag, "quest", func() -> void: main.act("do_quest", [hid, "ab"]); main.refresh(), qr, "Commandement +1 compagnie (2 au plus)."))
 		else:
 			row.add_child(main.order_button("Quête", "quest", func() -> void: pass, main.game.quest_reason(main.acting_house, hid)))
 		var at_cap := false
@@ -570,6 +612,16 @@ func _fill_hero(h: Dictionary) -> void:
 				row.add_child(main.order_button("Influence", "influence", func() -> void: pass, main.game.influence_reason(main.acting_house, near, hid)))
 		if main.game.ether_open(main.acting_house) and main.game.ether_prov != h.prov:
 			row.add_child(main.order_button("Éther", "ether", func() -> void: pass, main.game.ether_reason(main.acting_house, hid)))
+		var gl := "Commande %d compagnies" % main.game.hero_cmd(h)
+		for it: Variant in h.get("items", []):
+			gl += " · " + GameData.ITEMS[it].n
+		obox.add_child(Widgets.label(gl, "MutedLabel"))
+		if main.game.has_item(h, "potion"):
+			row.add_child(main.order_button("Boire la potion (+1 PV, gratuit)", "heal", func() -> void: main.act("use_potion", [hid]); main.refresh(), main.game.potion_reason(main.acting_house, hid)))
+		for o: Dictionary in main.game.heroes_in(h.prov):
+			if o.fac == main.acting_house and o.id != hid:
+				for it: Variant in h.get("items", []):
+					row.add_child(main.order_button("Donner %s à %s" % [GameData.ITEMS[it].n, o.name], "trade", func() -> void: main.act("give_item", [hid, o.id, it]); main.refresh(), main.game.give_item_reason(main.acting_house, hid, o.id, it)))
 		if main.game.duel_targets(h).is_empty():
 			row.add_child(main.order_button("Duel", "duel", func() -> void: pass, main.game.duel_reason(main.acting_house, hid, -1, false)))
 		if main.game.ether_prov == h.prov and main.game.ether_open(main.acting_house):

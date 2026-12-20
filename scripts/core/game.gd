@@ -37,6 +37,8 @@ var hist := {}          # statistic (STATS) -> player house -> values, same indi
 var dice_wait := false      # turn order being rolled, die by die (order_roll): the game waits
 var dice_slots: Array = []   # during that roll: groups of houses in order, to be separated if > 1
 var start_rolls: Array = []  # turn-order roll: [{group: [houses], rolls: {house: 11..66}, dice: {house: [d6, d6]}}], in the order of the rolls
+var truces := {}        # "a|b" (houses sorted) -> {"until": last turn, "kind": "truce" or "pact"}
+var sym := {}           # "a>b" -> how house a feels about b, -5..5
 var learn_camp := -1    # learning game: the Routiers' province, where the first battle is always won (not saved)
 var tally := {}         # player house -> {TALLY key: count}: battles, duels, conquests…
 ## Statistics recorded every turn (see stat_now); the display names them.
@@ -511,7 +513,7 @@ static func popup_for(p: Dictionary, pid: String) -> bool:
 
 const STATE_KEYS := ["turn", "order", "cur", "humans", "provinces", "regions", "units", "heroes",
 	"players", "allies", "alive", "fallen", "quests", "ether_prov", "logs", "popups", "next_id", "over",
-	"winner", "win_reason", "move_order", "active_hero", "hap", "fired", "pr_hist", "hist", "tally", "start_rolls", "dice_wait", "dice_slots"]
+	"winner", "win_reason", "move_order", "active_hero", "hap", "fired", "pr_hist", "hist", "tally", "start_rolls", "dice_wait", "dice_slots", "truces", "sym"]
 
 
 ## Copy of the whole game state (plain types only: sendable over the network).
@@ -580,6 +582,9 @@ func begin_round() -> void:
 	quests = quests.filter(func(q: Variant) -> bool: return not q.closed and turn < q.ann + 4)
 	if turn % 3 == 0:
 		_new_quest()
+	_diplomacy_round()
+	if turn == GameData.THIRD_HERO_TURN:
+		_third_heroes()
 	if GameData.EVENTS.has(turn) and not fired.has(turn):
 		fire_event(turn)
 	for f: String in alive:
@@ -876,10 +881,11 @@ func recruit_reason(pid: String, p: int, t: String) -> String:
 	if not _prov_ok(p) or not GameData.UNITS.has(t):
 		return "Province ou compagnie inconnue."
 	var pr: Dictionary = provinces[p]
-	if not pr.capital or pr.owner != pid:
-		return "Il faut une capitale que vous contrôlez."
+	var lead := not heroes_in(p).filter(func(h: Variant) -> bool: return h.fac == pid and h.type == "str").is_empty()
+	if pr.owner != pid or not (pr.capital or lead):
+		return "Il faut une capitale que vous contrôlez, ou un Stratège dans une de vos provinces."
 	if not hostile_in(p, pid).is_empty():
-		return "Un ennemi occupe la capitale."
+		return "Un ennemi occupe la province."
 	if p in P.rec:
 		return "Cette capitale a déjà recruté ce tour."
 	if t == "varh" and not fired.has(15):
@@ -888,6 +894,8 @@ func recruit_reason(pid: String, p: int, t: String) -> String:
 		return "Pas assez de Richesses."
 	if count_type(pid, t) >= type_limit(pid, t):
 		return "Nombre maximal atteint pour ce type de compagnie."
+	if field_count(pid) >= command_cap(pid):
+		return "Commandement plein : %d compagnies pour vos héros (garnisons exclues)." % command_cap(pid)
 	return ""
 
 
@@ -987,7 +995,7 @@ func move_why(pid: String, ids: Array, dest: int) -> Dictionary:
 
 
 func hero_why(h: Dictionary, dest: int) -> Dictionary:
-	return march_why(h.prov, 3 if h.moves == 0 else 2, "", dest)
+	return march_why(h.prov, hero_range(h), "", dest)
 
 
 func unit_range(u: Dictionary) -> int:
@@ -1060,6 +1068,8 @@ func move_reason(pid: String, ids: Array, dest: int) -> String:
 		var u := unit(id)
 		if u.is_empty() or ctrl(u.fac) != pid:
 			return "Cette compagnie n'est pas sous votre commandement."
+		if u.get("garrison", false):
+			return "%s est en garnison : elle ne bouge pas." % GameData.UNITS[u.type].s
 		if u.get("stuck", false):
 			return "%s est immobilisée : un héros doit la rejoindre." % GameData.UNITS[u.type].s
 		if unit_range(u) <= 0:
@@ -1149,12 +1159,14 @@ func battle_targets(c: String, p: int) -> Array:
 
 ## Hero who declares for side c in province p and their bonus. hid: -2 = the best one
 ## present (defender, computer), -1 = none, otherwise that hero if they are there.
-func hero_bonus(c: String, p: int, hid := -2) -> Dictionary:
+func hero_bonus(c: String, p: int, hid := -2, side := "") -> Dictionary:
 	var best := {}
 	var bonus := 0
 	for h: Variant in heroes_in(p):
-		if h.fac == c and (hid == -2 or h.id == hid):
+		if ctrl(h.fac) == c and (hid == -2 or h.id == hid):
 			var b := 3 if h.type == "str" else 2
+			if side == "a" and has_item(h, "banniere_a") or side == "d" and has_item(h, "banniere_d"):
+				b += 1
 			if b > bonus:
 				bonus = b
 				best = h
@@ -1168,6 +1180,8 @@ func battle_reason(pid: String, p: int, target: String) -> String:
 		return "Plus aucune Action d'Autorité."
 	if not battle_targets(pid, p).has(target):
 		return "Pas d'ennemi à combattre ici."
+	if at_truce(pid, target):
+		return "Trêve avec %s." % fname(target)
 	if _attackers(pid, p, []).is_empty():
 		return "Armée immobilisée : son héros doit la rejoindre."
 	return ""
@@ -1177,7 +1191,8 @@ func battle_reason(pid: String, p: int, target: String) -> String:
 ## hid: attacking hero who declares (-1 none, -2 the best one present).
 ## Companies that fight for pid in p: the chosen ones, else all; immobilised ones never attack.
 func _attackers(pid: String, p: int, att_ids: Array) -> Array:
-	var free: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and not u.get("stuck", false))
+	var lead := not heroes_in(p).filter(func(h: Variant) -> bool: return ctrl(h.fac) == pid).is_empty()
+	var free: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and not u.get("stuck", false) and (lead or not u.get("garrison", false)))
 	var chosen: Array = free.filter(func(u: Variant) -> bool: return att_ids.has(u.id))
 	return chosen if not att_ids.is_empty() and not chosen.is_empty() else free
 
@@ -1187,10 +1202,12 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 		return {}
 	_spend_act(pid)
 	_drop_investments(target)
+	if players.has(target):
+		_sym_add(target, pid, -2)
 	var att := _attackers(pid, p, att_ids)
 	var dfn: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == target)
-	var ha := hero_bonus(pid, p, hid)
-	var hd := hero_bonus(target, p)
+	var ha := hero_bonus(pid, p, hid, "a")
+	var hd := hero_bonus(target, p, -2, "d")
 	var A: int = strength(att, "a") + ha.b
 	var Df: int = strength(dfn, "d") + hd.b
 	var roll := _learn_roll(p, target, rng.randi_range(1, 10), A, Df)
@@ -1255,8 +1272,8 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 func battle_odds(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> Dictionary:
 	var att := _attackers(pid, p, att_ids)
 	var dfn: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == target)
-	var ha := hero_bonus(pid, p, hid)
-	var hd := hero_bonus(target, p)
+	var ha := hero_bonus(pid, p, hid, "a")
+	var hd := hero_bonus(target, p, -2, "d")
 	var A: int = strength(att, "a") + ha.b
 	var Df: int = strength(dfn, "d") + hd.b
 	var n := {}
@@ -1295,8 +1312,8 @@ func duel_odds(hid: int, tid: int) -> Dictionary:
 		return out
 	for da in range(1, 7):
 		for db in range(1, 7):
-			var ta: int = da + comb(h)
-			var tb: int = db + comb(o)
+			var ta: int = da + comb(h) + (1 if has_item(h, "arme") else 0)
+			var tb: int = db + comb(o) + (1 if has_item(o, "armure") else 0)
 			var gap := absi(ta - tb)
 			if gap <= 3:
 				out.both += 1
@@ -1384,6 +1401,9 @@ func resupply(pid: String, p: int, ids: Array = []) -> bool:
 		u.dis = false
 		if provinces[p].owner != pid:
 			u.abroad = true
+	for h: Variant in heroes_in(p):
+		if h.fac == pid and h.pv < max_pv(h):
+			h.pv += 1
 	log_msg("%s ravitaille %s à %s." % [fname(pid), nb(t.size(), "compagnie"), provinces[p].name], pid, p, "supply")
 	return true
 
@@ -1628,8 +1648,15 @@ func _ready_hero(pid: String, hid: int) -> void:
 		activate(pid, hid)
 
 
+func hero_range(h: Dictionary) -> int:
+	var r := 3 if h.moves == 0 else 2
+	if has_item(h, "bottes") and units_in(h.prov).filter(func(u: Variant) -> bool: return ctrl(u.fac) == h.fac).is_empty():
+		r += 1
+	return r
+
+
 func hero_reach(h: Dictionary) -> Dictionary:
-	return reach_from(h.prov, 3 if h.moves == 0 else 2, h.fac, true)
+	return reach_from(h.prov, hero_range(h), h.fac, true)
 
 
 ## dest < 0: only find out whether the hero can move.
@@ -1692,7 +1719,7 @@ func do_quest(pid: String, hid: int, bonus: String) -> bool:
 	_gain_pr(pid, gain, "Quêtes")
 	if q.done.size() >= 2:
 		q.closed = true
-	var b := _hero_bonus_gain(h, bonus)
+	var b := _hero_bonus_gain(h, bonus) + _quest_item(h)
 	var t := "%s accomplit la quête %s(+%d Prestige)%s." % [h.name, "« %s » à %s " % [q.title, provinces[h.prov].name] if q.get("title", "") != "" else "de %s " % provinces[h.prov].name, gain, b]
 	log_msg(t, pid, h.prov, "quest")
 	if humans.get(pid, false):
@@ -1701,6 +1728,9 @@ func do_quest(pid: String, hid: int, bonus: String) -> bool:
 
 
 func _hero_bonus_gain(h: Dictionary, bonus: String) -> String:
+	if bonus == "ab" and h.get("ab", 0) < GameData.COMPANY_BONUS_MAX:
+		h["ab"] = h.get("ab", 0) + 1
+		return ", +1 compagnie de commandement"
 	if h.cb + h.pb >= 3:
 		return ""
 	if bonus == "pv" and max_pv(h) < 6:
@@ -1748,10 +1778,12 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 	var where: int = h.prov
 	var da := rng.randi_range(1, 6)
 	var db := rng.randi_range(1, 6)
-	var ta := da + comb(h)
-	var tb := db + comb(o)
+	var ca := comb(h) + (1 if has_item(h, "arme") else 0)
+	var cb := comb(o) + (1 if has_item(o, "armure") else 0)
+	var ta := da + ca
+	var tb := db + cb
 	var gap := absi(ta - tb)
-	var lines := ["Duel à %s : %s (%d + %d = %d) contre %s (%d + %d = %d)." % [provinces[h.prov].name, h.name, da, comb(h), ta, o.name, db, comb(o), tb]]
+	var lines := ["Duel à %s : %s (%d + %d = %d) contre %s (%d + %d = %d)." % [provinces[h.prov].name, h.name, da, ca, ta, o.name, db, cb, tb]]
 	var won := false
 	var victor := ""   # player house that commands the winning hero ("": draw, or a lone neutral)
 	var loser_comb := 0   # the duel quest needs a beaten hero of Combativity 2 or more
@@ -1830,6 +1862,319 @@ func _strand_army(h: Dictionary, army: Array) -> String:
 		if units.has(u):
 			u["stuck"] = true
 	return "" if text == "" else " " + text + " L'armée est immobilisée."
+
+
+# --- Diplomacy with the computer's houses -------------------------------------
+# Basics: a sympathy gauge (-5..5) per house towards each other, truces and pacts
+# bought with Richesses, companies and provinces sold. Only computer houses answer.
+
+const TRUCE_TURNS := 3
+const PACT_TURNS := 5
+
+
+static func _pair(a: String, b: String) -> String:
+	return "%s|%s" % ([a, b] if a < b else [b, a])
+
+
+func sympathy(a: String, b: String) -> int:
+	return sym.get("%s>%s" % [a, b], 0)
+
+
+func _sym_add(a: String, b: String, n: int) -> void:
+	sym["%s>%s" % [a, b]] = clampi(sympathy(a, b) + n, -5, 5)
+
+
+func truce_with(a: String, b: String) -> Dictionary:
+	var t: Dictionary = truces.get(_pair(a, b), {})
+	return t if not t.is_empty() and turn <= t.until else {}
+
+
+func at_truce(a: String, b: String) -> bool:
+	return not truce_with(a, b).is_empty()
+
+
+func _diplomacy_round() -> void:
+	for k: String in truces.keys():
+		if turn > truces[k].until:
+			var ab := k.split("|")
+			log_msg("La %s entre %s et %s prend fin." % ["trêve" if truces[k].kind == "truce" else "alliance temporaire", fname(ab[0]), fname(ab[1])], "", -1, "influence")
+			truces.erase(k)
+		else:
+			var ab := k.split("|")
+			_sym_add(ab[0], ab[1], 1)
+			_sym_add(ab[1], ab[0], 1)
+
+
+func truce_price(pid: String, other: String, kind: String) -> int:
+	return maxi(1, (3 if kind == "truce" else 7) - sympathy(other, pid))
+
+
+func diplo_reason(pid: String, other: String, kind: String) -> String:
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if not players.has(other) or other == pid or not (kind == "truce" or kind == "pact"):
+		return "Maison inconnue."
+	if humans.get(other, false):
+		return "Seules les maisons du joueur automatique répondent pour l'instant."
+	if players[pid].acts < 1:
+		return "Plus aucune Action d'Autorité."
+	if at_truce(pid, other):
+		return "Déjà en trêve ou allié."
+	if sympathy(other, pid) <= -3:
+		return "%s refuse de vous parler (sympathie %d)." % [fname(other), sympathy(other, pid)]
+	if kind == "pact" and sympathy(other, pid) < 2:
+		return "Il faut une sympathie d'au moins 2 pour une alliance temporaire."
+	if players[pid].r < truce_price(pid, other, kind):
+		return "Il faut %d R." % truce_price(pid, other, kind)
+	return ""
+
+
+func propose_truce(pid: String, other: String, kind: String) -> bool:
+	if diplo_reason(pid, other, kind) != "":
+		return false
+	var price := truce_price(pid, other, kind)
+	_spend_act(pid)
+	players[pid].r -= price
+	players[other].r += price
+	truces[_pair(pid, other)] = {"until": turn + (TRUCE_TURNS if kind == "truce" else PACT_TURNS), "kind": kind}
+	_sym_add(other, pid, 1)
+	var t := "%s obtient %s avec %s pour %d R." % [fname(pid), "une trêve" if kind == "truce" else "une alliance temporaire", fname(other), price]
+	log_msg(t, pid, -1, "influence")
+	if humans.get(pid, false):
+		popup("Diplomatie", t, "influence", -1, [pid])
+	return true
+
+
+@warning_ignore("integer_division")
+func sell_company_price(uid: int) -> int:
+	var u := unit(uid)
+	return 0 if u.is_empty() else maxi(1, GameData.UNITS[u.type].c * 3 / 4)
+
+
+func sell_company_reason(pid: String, other: String, uid: int) -> String:
+	var u := unit(uid)
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if u.is_empty() or u.fac != pid or not players.has(other) or other == pid:
+		return "Compagnie ou maison inconnue."
+	if humans.get(other, false):
+		return "Seules les maisons du joueur automatique répondent pour l'instant."
+	if players[pid].acts < 1:
+		return "Plus aucune Action d'Autorité."
+	if sympathy(other, pid) < 0:
+		return "%s ne veut pas traiter avec vous." % fname(other)
+	if _free_capital(other) < 0:
+		return "%s n'a pas de capitale libre." % fname(other)
+	if field_count(other) >= command_cap(other):
+		return "%s n'a pas assez de commandement." % fname(other)
+	if players[other].r < sell_company_price(uid):
+		return "%s ne peut pas payer %d R." % [fname(other), sell_company_price(uid)]
+	return ""
+
+
+func sell_company(pid: String, other: String, uid: int) -> bool:
+	if sell_company_reason(pid, other, uid) != "":
+		return false
+	var price := sell_company_price(uid)
+	var u := unit(uid)
+	_spend_act(pid)
+	players[pid].r += price
+	players[other].r -= price
+	u.fac = other
+	u.prov = _free_capital(other)
+	u.erase("stuck")
+	u.erase("garrison")
+	_sym_add(other, pid, 1)
+	log_msg("%s vend %s à %s pour %d R." % [fname(pid), GameData.UNITS[u.type].s, fname(other), price], pid, u.prov, "recruit")
+	return true
+
+
+func sell_province_price(p: int) -> int:
+	return 4 * provinces[p].inc
+
+
+func sell_province_reason(pid: String, other: String, p: int) -> String:
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if not _prov_ok(p) or not players.has(other) or other == pid:
+		return "Province ou maison inconnue."
+	if provinces[p].owner != pid or provinces[p].capital:
+		return "Seule une province non capitale qui vous appartient peut être vendue."
+	if humans.get(other, false):
+		return "Seules les maisons du joueur automatique répondent pour l'instant."
+	if players[pid].acts < 1:
+		return "Plus aucune Action d'Autorité."
+	if not units_in(p).is_empty() or not heroes_in(p).is_empty():
+		return "Retirez les troupes et héros de la province."
+	if sympathy(other, pid) < 0:
+		return "%s ne veut pas traiter avec vous." % fname(other)
+	if players[other].r < sell_province_price(p):
+		return "%s ne peut pas payer %d R." % [fname(other), sell_province_price(p)]
+	return ""
+
+
+func sell_province(pid: String, other: String, p: int) -> bool:
+	if sell_province_reason(pid, other, p) != "":
+		return false
+	var price := sell_province_price(p)
+	_spend_act(pid)
+	players[pid].r += price
+	players[other].r -= price
+	provinces[p].owner = other
+	_sym_add(other, pid, 1)
+	log_msg("%s vend %s à %s pour %d R." % [fname(pid), provinces[p].name, fname(other), price], pid, p, "conquest")
+	return true
+
+
+# --- Heroes: command, items, garrisons -------------------------------------------
+
+func has_item(h: Dictionary, it: String) -> bool:
+	return it in h.get("items", [])
+
+
+func hero_cmd(h: Dictionary) -> int:
+	return GameData.HERO_CMD[h.type] + h.get("ab", 0)
+
+
+## Companies a house may keep in the field: what its heroes command.
+func command_cap(pid: String) -> int:
+	var n := 0
+	for h: Dictionary in heroes:
+		if h.fac == pid:
+			n += hero_cmd(h)
+	return n
+
+
+## Field companies (not garrisons), plus those being recruited.
+func field_count(pid: String) -> int:
+	var n := units.filter(func(u: Variant) -> bool: return u.fac == pid and not u.get("garrison", false)).size()
+	return n + players[pid].pending.size()
+
+
+func _third_heroes() -> void:
+	for pid: String in order:
+		var count := {"dip": 0, "str": 0, "cha": 0}
+		for h: Dictionary in heroes:
+			if h.fac == pid:
+				count[h.type] += 1
+		var types: Array = count.keys().filter(func(t: Variant) -> bool: return count[t] < 2)
+		if types.is_empty():
+			continue
+		var t: String = types[rng.randi_range(0, types.size() - 1)]
+		var cap := capital_of(pid)
+		if provinces[cap].owner != pid:
+			var caps := owned_capitals(pid)
+			if caps.is_empty():
+				continue
+			cap = caps[0]
+		var h := _spawn_hero("%s de %s (2e)" % [GameData.HERO_TYPES[t].n, fname(pid)] if count[t] > 0 else "%s de %s" % [GameData.HERO_TYPES[t].n, fname(pid)], t, pid, cap)
+		var m := "%s : un troisième héros rejoint la maison, %s." % [fname(pid), h.name]
+		log_msg(m, pid, cap, "hero")
+		if humans.get(pid, false):
+			popup("Nouveau héros", m, "info", cap, [pid])
+
+
+func _quest_item(h: Dictionary) -> String:
+	var items: Array = h.get("items", [])
+	if items.size() >= GameData.ITEM_MAX:
+		return ""
+	var keys: Array = GameData.ITEMS.keys()
+	var it: String = keys[rng.randi_range(0, keys.size() - 1)]
+	items.append(it)
+	h["items"] = items
+	return ", trouve : %s" % GameData.ITEMS[it].n
+
+
+func potion_reason(pid: String, hid: int) -> String:
+	var h := hero(hid)
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if h.is_empty() or h.fac != pid:
+		return "Héros inconnu."
+	if not has_item(h, "potion"):
+		return "Pas de potion."
+	if h.pv >= max_pv(h):
+		return "Le héros est en pleine santé."
+	return ""
+
+
+func use_potion(pid: String, hid: int) -> bool:
+	if potion_reason(pid, hid) != "":
+		return false
+	var h := hero(hid)
+	h.items.erase("potion")
+	h.pv += 1
+	log_msg("%s boit une potion (+1 PV)." % h.name, pid, h.prov, "hero")
+	return true
+
+
+func give_item_reason(pid: String, hid: int, tid: int, it: String) -> String:
+	var h := hero(hid)
+	var o := hero(tid)
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if h.is_empty() or o.is_empty() or h.fac != pid or o.fac != pid or hid == tid:
+		return "Héros inconnu."
+	if not has_item(h, it):
+		return "Le héros n'a pas cet objet."
+	if h.prov != o.prov:
+		return "Les héros doivent être dans la même province."
+	if not hostile_in(h.prov, pid).is_empty():
+		return "Présence hostile."
+	if o.get("items", []).size() >= GameData.ITEM_MAX:
+		return "Le héros porte déjà %d objets." % GameData.ITEM_MAX
+	return ""
+
+
+func give_item(pid: String, hid: int, tid: int, it: String) -> bool:
+	if give_item_reason(pid, hid, tid, it) != "":
+		return false
+	var h := hero(hid)
+	var o := hero(tid)
+	h.items.erase(it)
+	var items: Array = o.get("items", [])
+	items.append(it)
+	o["items"] = items
+	log_msg("%s donne %s à %s." % [h.name, GameData.ITEMS[it].n, o.name], pid, h.prov, "hero")
+	return true
+
+
+## Garrison: a company in one of your capitals stays there, defends it, and reinforces a hero's army.
+func garrison_reason(pid: String, uid: int, on := true) -> String:
+	var u := unit(uid)
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if u.is_empty() or u.fac != pid:
+		return "Compagnie inconnue."
+	if players[pid].acts < 1:
+		return "Plus aucune Action d'Autorité."
+	if on:
+		if u.get("garrison", false):
+			return "Déjà en garnison."
+		if not provinces[u.prov].capital or provinces[u.prov].owner != pid:
+			return "La garnison se place dans une de vos capitales."
+	elif not u.get("garrison", false):
+		return "Cette compagnie n'est pas en garnison."
+	return ""
+
+
+func garrison(pid: String, uid: int) -> bool:
+	if garrison_reason(pid, uid) != "":
+		return false
+	_spend_act(pid)
+	var u := unit(uid)
+	u["garrison"] = true
+	log_msg("%s met %s en garnison à %s." % [fname(pid), GameData.UNITS[u.type].s, provinces[u.prov].name], pid, u.prov, "move")
+	return true
+
+
+func ungarrison(pid: String, uid: int) -> bool:
+	if garrison_reason(pid, uid, false) != "":
+		return false
+	_spend_act(pid)
+	unit(uid).erase("garrison")
+	log_msg("%s lève la garnison de %s." % [fname(pid), provinces[unit(uid).prov].name], pid, unit(uid).prov, "move")
+	return true
 
 
 ## Whether the Ether emanation still concerns pid (it is spent once per game per house).

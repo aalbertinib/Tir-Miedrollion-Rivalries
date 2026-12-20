@@ -43,6 +43,20 @@ const HERO_TYPES := {
 	"cha": {"n": "Champion", "c": 3, "tal": "1 duel gratuit par tour"},
 }
 
+## Companies a hero commands (a quest can add up to COMPANY_BONUS_MAX), items a hero carries.
+const HERO_CMD := {"dip": 2, "cha": 2, "str": 3}
+const COMPANY_BONUS_MAX := 2
+const ITEM_MAX := 2
+const THIRD_HERO_TURN := 8
+const ITEMS := {
+	"potion": {"n": "Potion de soin", "d": "+1 PV, action gratuite (consommée)"},
+	"arme": {"n": "Arme", "d": "+1 en duel quand le héros défie"},
+	"armure": {"n": "Armure", "d": "+1 en duel quand le héros est défié"},
+	"banniere_a": {"n": "Bannière d'assaut", "d": "+1 en bataille quand le héros attaque"},
+	"banniere_d": {"n": "Bannière de garde", "d": "+1 en bataille quand le héros défend"},
+	"bottes": {"n": "Bottes", "d": "+1 déplacement du héros sans armée"},
+}
+
 const PLAYER_START := ["garde", "dhuir", "dhuir"]  # module: 1 Garde + 2 Dhuirs
 const NEUTRAL_START := {
 	"danebois": {"units": ["garde", "dhuir", "dhuir"], "hero": []},

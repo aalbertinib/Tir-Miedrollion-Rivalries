@@ -85,7 +85,7 @@ static func _target_capital(game: Game, pid: String, from: int) -> int:
 	var best := -1
 	var best_score := 1e9
 	for p: Dictionary in game.provinces:
-		if not p.capital or p.owner == pid or game.ctrl(p.owner) == pid or not dist.has(p.id):
+		if not p.capital or p.owner == pid or game.ctrl(p.owner) == pid or not dist.has(p.id) or game.at_truce(pid, game.ctrl(p.owner)):
 			continue
 		var def: int = game.strength(game.hostile_in(p.id, pid), "d")
 		var score: float = dist[p.id] * prof(game, pid).dist + def

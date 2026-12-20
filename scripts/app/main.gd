@@ -1082,6 +1082,20 @@ func refusal(method: String, a: Array) -> String:
 			return game.move_reason(acting_house, a[0], a[1])
 		"rename_hero":
 			return game.rename_hero_reason(acting_house, a[0], a[1])
+		"propose_truce":
+			return game.diplo_reason(acting_house, a[0], a[1])
+		"sell_company":
+			return game.sell_company_reason(acting_house, a[0], a[1])
+		"sell_province":
+			return game.sell_province_reason(acting_house, a[0], a[1])
+		"garrison":
+			return game.garrison_reason(acting_house, a[0])
+		"ungarrison":
+			return game.garrison_reason(acting_house, a[0], false)
+		"use_potion":
+			return game.potion_reason(acting_house, a[0])
+		"give_item":
+			return game.give_item_reason(acting_house, a[0], a[1], a[2])
 	return ""
 
 

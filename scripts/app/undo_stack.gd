@@ -6,7 +6,7 @@ extends RefCounted
 ## Dice-free actions that can be undone (solo) -> what the button shows.
 const UNDO_WHAT := {"start_move": "déplacement", "move_units": "déplacement", "recruit": "recrutement",
 	"resupply": "ravitaillement", "influence": "Influence", "levy": "levée", "curie_dhuir": "Dhuir de la Curie",
-	"hero_move": "déplacement du héros", "do_quest": "quête", "ether": "Éther"}
+	"hero_move": "déplacement du héros", "do_quest": "quête", "ether": "Éther", "propose_truce": "trêve", "sell_company": "vente", "sell_province": "vente", "garrison": "garnison", "ungarrison": "garnison", "use_potion": "potion", "give_item": "échange"}
 const UNDO_MAX := 30
 
 ## The main screen.

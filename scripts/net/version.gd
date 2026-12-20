@@ -10,7 +10,7 @@ extends RefCounted
 ## Game.to_state or of the sent save, names or arguments of the actions passed through
 ## _c_act, content of the lobby cards, of the start config or of the server messages.
 ## The RPCs of net.gd (names, arguments, modes) and the Godot version count by themselves.
-const NET_PROTOCOL := 8   # 8: unit key "stuck" (army left behind by a hero at 0 HP), rules; 7: start_rolls "dice" (second die), map adjacencies; 6: action "rename_hero" [hero, name]; 2: slimmed-down state (owners, logs_add), action "resync"; 3: multi-address link, relay; 4: turn-order dice rolled on click (action "dice" [house], dice_wait in the state); 5: "fallen" in the state, action "resupply" [province, ids], "battle" [.., hero], player names in the state
+const NET_PROTOCOL := 8   # 8: orders garrison, ungarrison, use_potion, give_item, propose_truce, sell_company, sell_province, state keys truces + sym, hero keys items + ab, unit keys stuck + garrison (army left behind by a hero at 0 HP), rules; 7: start_rolls "dice" (second die), map adjacencies; 6: action "rename_hero" [hero, name]; 2: slimmed-down state (owners, logs_add), action "resync"; 3: multi-address link, relay; 4: turn-order dice rolled on click (action "dice" [house], dice_wait in the state); 5: "fallen" in the state, action "resupply" [province, ids], "battle" [.., hero], player names in the state
 
 
 static func current() -> String:
