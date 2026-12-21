@@ -506,10 +506,45 @@ func ruletest() -> void:
 	g.players[pid].inf[nf] = 4
 	g._drop_investments(nf)
 	check.call("neutre attaquée : Influence perdue", g.players[pid].inf[nf] == 0)
+	_ruletest_holes(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+## Audit cases: cap after ungarrison, truce holds against capture and duel, garrison leaves on retreat or stranding.
+func _ruletest_holes(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 12)
+	var pid: String = g.cur_pid()
+	var o: String = "framee" if pid != "framee" else "ceste"
+	var P: Dictionary = g.players[pid]
+	var cap: int = g.capital_of(pid)
+	var u: Dictionary = g.units.filter(func(x: Variant) -> bool: return x.fac == pid)[0]
+	P.acts = 3
+	g.garrison(pid, u.id)
+	while g.field_count(pid) < g.command_cap(pid):
+		P.pending.append({"type": "levee", "cap": cap})
+	check.call("garnison : levée refusée au plafond", g.garrison_reason(pid, u.id, false) != "")
+	P.pending.clear()
+	var cap_o: int = g.capital_of(o)
+	g.units = g.units.filter(func(x: Variant) -> bool: return x.prov != cap_o)
+	g.truces[Game._pair(pid, o)] = {"until": g.turn + 3, "kind": "truce"}
+	g.units.append({"id": 9201, "type": "dhuir", "fac": pid, "prov": cap_o, "dis": false, "moves": 0, "abroad": false})
+	g.check_capture(cap_o, pid)
+	check.call("trêve : pas de prise de capitale", g.provinces[cap_o].owner == o)
+	var hm: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == pid)[0]
+	var ho: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == o)[0]
+	ho.prov = hm.prov
+	check.call("trêve : duel refusé", g.duel_reason(pid, hm.id, ho.id, false).begins_with("Trêve"))
+	g.truces.clear()
+	g.units.append({"id": 9202, "type": "dhuir", "fac": pid, "prov": cap, "dis": false, "moves": 0, "abroad": false, "garrison": true})
+	g._retreat([g.unit(9202)], pid, cap)
+	check.call("repli : garnison levée", not g.unit(9202).is_empty() and not g.unit(9202).get("garrison", false))
+	g.units.append({"id": 9203, "type": "dhuir", "fac": pid, "prov": hm.prov, "dis": false, "moves": 0, "abroad": false, "garrison": true})
+	g._strand_army(hm, [])
+	check.call("0 PV : la garnison reste", g.unit(9203).prov == hm.prov and not g.unit(9203).get("stuck", false))
 
 
 ## Tutorial trial (godot --headless -- --tutotest): the learning game (scenario, no save,
