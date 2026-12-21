@@ -628,7 +628,7 @@ func _fill_hero(h: Dictionary) -> void:
 			if main.game.ctrl(fu.fac) == main.acting_house and fu.fac == main.acting_house and fu.get("hero", -1) < 0 and not fu.get("garrison", false):
 				chips.add_child(Widgets.btn("＋ %s" % GameData.UNITS[fu.type].s, func() -> void: main.act("assign_company", [fu.id, hid]); main.refresh(), main.game.assign_reason(main.acting_house, fu.id, hid), "Placer cette compagnie sous les ordres de %s" % h.name, "ChipButton"))
 		if chips.get_child_count() == 0:
-			chips.add_child(Widgets.label("Aucune compagnie ici.", "MutedLabel"))
+			chips.add_child(Widgets.nowrap(Widgets.label("Aucune compagnie ici.", "MutedLabel")))
 		Widgets.section(obox, "Objets (%d/%d)" % [h.get("items", []).size(), GameData.ITEM_MAX])
 		var slots := HFlowContainer.new()
 		obox.add_child(slots)
@@ -637,7 +637,7 @@ func _fill_hero(h: Dictionary) -> void:
 			var sl := Widgets.label(GameData.ITEMS[it].n if it != null else "vide", "MutedLabel" if it == null else "BodyLabel")
 			sl.tooltip_text = GameData.ITEMS[it].d if it != null else "Emplacement libre : un objet se trouve en accomplissant une quête de héros."
 			sl.mouse_filter = Control.MOUSE_FILTER_STOP
-			slots.add_child(sl)
+			slots.add_child(Widgets.nowrap(sl))
 		if main.game.has_item(h, "potion"):
 			obox.add_child(main.order_button("Boire la potion (+1 PV, gratuit)", "heal", func() -> void: main.act("use_potion", [hid]); main.refresh(), main.game.potion_reason(main.acting_house, hid)))
 		for o: Dictionary in main.game.heroes_in(h.prov):

@@ -424,6 +424,9 @@ func dottest() -> void:
 		if p.owner != main.acting_house and p.owner != "":
 			enemy = p.id
 			break
+	main.game.hero(hid)["items"] = ["potion"]
+	for au: Variant in main.game.attached_to(hid):
+		au.erase("hero")
 	var states := {
 		"capitale": func() -> void: main.select_province(main.my_capital(), false),
 		"héros": func() -> void: main.show_hero(hid),
@@ -442,6 +445,13 @@ func dottest() -> void:
 		await states[st].call()
 		await main.get_tree().create_timer(0.5).timeout
 		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_dots_%s.png" % st.replace(" ", "_").replace("é", "e"))
+		for node in main.get_tree().root.find_children("*", "Label", true, false):
+			if not is_instance_valid(node):
+				continue
+			var lb: Label = node
+			if lb.is_visible_in_tree() and lb.autowrap_mode != TextServer.AUTOWRAP_OFF and lb.text.length() >= 4 and lb.size.x < 40.0:
+				bad.append("%s : texte écrasé en lettres verticales « %s »" % [st, lb.text.substr(0, 40)])
+				print("dottest %s : ÉCHEC texte écrasé (%d px) « %s »" % [st, int(lb.size.x), lb.text.substr(0, 40)])
 		var n_links := 0
 		for node in main.get_tree().root.find_children("*", "RichTextLabel", true, false):
 			if not is_instance_valid(node):
