@@ -15,6 +15,7 @@ const NET_ACTS := {
 	"battle": [[TYPE_INT, TYPE_ARRAY, TYPE_STRING], [TYPE_INT, TYPE_ARRAY, TYPE_STRING, TYPE_INT]], "move_units": [[TYPE_ARRAY, TYPE_INT]],
 	"start_move": [[]], "close_orders": [[]], "end_turn": [[]], "rename_hero": [[TYPE_INT, TYPE_STRING]],
 	"propose_truce": [[TYPE_STRING, TYPE_STRING]], "sell_company": [[TYPE_STRING, TYPE_INT]], "sell_province": [[TYPE_STRING, TYPE_INT]],
+	"assign_company": [[TYPE_INT, TYPE_INT]], "detach_company": [[TYPE_INT]],
 	"garrison": [[TYPE_INT]], "ungarrison": [[TYPE_INT]], "use_potion": [[TYPE_INT]], "give_item": [[TYPE_INT, TYPE_INT, TYPE_STRING]],
 }
 

@@ -1088,6 +1088,10 @@ func refusal(method: String, a: Array) -> String:
 			return game.sell_company_reason(acting_house, a[0], a[1])
 		"sell_province":
 			return game.sell_province_reason(acting_house, a[0], a[1])
+		"assign_company":
+			return game.assign_reason(acting_house, a[0], a[1])
+		"detach_company":
+			return game.detach_reason(acting_house, a[0])
 		"garrison":
 			return game.garrison_reason(acting_house, a[0])
 		"ungarrison":

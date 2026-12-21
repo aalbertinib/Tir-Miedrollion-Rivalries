@@ -1097,6 +1097,7 @@ func move_units(pid: String, ids: Array, dest: int) -> bool:
 		u.abroad = false
 		move_order.ids[id] = true
 	log_msg("%s déplace %s de %s vers %s." % [fname(pid), nb(ids.size(), "compagnie"), " et ".join(froms) if froms.size() < 3 else ", ".join(froms.slice(0, -1)) + " et " + froms[-1], provinces[dest].name], pid, dest, "move")
+	_sync_attachments()
 	check_capture(dest, pid)
 	if move_order.ids.size() >= 3:
 		move_order = {}
@@ -1258,6 +1259,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 	else:
 		_count(pid, "bd")
 		_count(target, "bd")
+	_sync_attachments()
 	var txt := "\n".join(lines)
 	log_msg(lines[0] + " " + res[0] + ".", pid, p, "battle", txt)
 	if involves_human(pid, target):
@@ -1682,6 +1684,7 @@ func hero_move(pid: String, hid: int, dest: int) -> bool:
 	hap -= 1
 	h.moves += 1
 	h.prov = dest
+	_sync_attachments()
 	log_msg("%s se rend à %s." % [h.name, provinces[dest].name], pid, dest, "hero")
 	return true
 
@@ -1823,6 +1826,7 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 				_gain_pr(victor, 2, "Quêtes")
 				lines.append("Quête %sremportée : +2 Prestige pour %s." % ["« %s » " % q.title if q.get("title", "") != "" else "de duel ", fname(victor)])
 				break
+	_sync_attachments()
 	var txt := "\n".join(lines.filter(func(s: Variant) -> bool: return s != ""))
 	# journal line: who and the outcome; the dice and the gap stay in its detail
 	log_msg("Duel à %s : %s contre %s. %s" % [provinces[where].name, h.name, o.name, lines[1].get_slice(" : ", 1)], pid, where, "duel", txt)
@@ -2049,6 +2053,65 @@ func command_cap(pid: String) -> int:
 func field_count(pid: String) -> int:
 	var n := units.filter(func(u: Variant) -> bool: return u.fac == pid and not u.get("garrison", false)).size()
 	return n + players[pid].pending.size()
+
+
+## Companies attached to a hero (unit key "hero"): at most hero_cmd, in the hero's province.
+func attached_to(hid: int) -> Array:
+	return units.filter(func(u: Variant) -> bool: return u.get("hero", -1) == hid)
+
+
+func assign_reason(pid: String, uid: int, hid: int) -> String:
+	var u := unit(uid)
+	var h := hero(hid)
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if u.is_empty() or h.is_empty() or u.fac != pid or h.fac != pid:
+		return "Compagnie ou héros inconnu."
+	if u.get("garrison", false):
+		return "Une garnison n'a pas de héros."
+	if u.prov != h.prov:
+		return "La compagnie doit être dans la province du héros."
+	if u.get("hero", -1) == hid:
+		return "Déjà rattachée à ce héros."
+	if attached_to(hid).size() >= hero_cmd(h):
+		return "%s commande déjà %d compagnies." % [h.name, hero_cmd(h)]
+	return ""
+
+
+func assign_company(pid: String, uid: int, hid: int) -> bool:
+	if assign_reason(pid, uid, hid) != "":
+		return false
+	var u := unit(uid)
+	u["hero"] = hid
+	log_msg("%s passe sous les ordres de %s." % [GameData.UNITS[u.type].s, hero(hid).name], pid, u.prov, "hero")
+	return true
+
+
+func detach_reason(pid: String, uid: int) -> String:
+	var u := unit(uid)
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if u.is_empty() or u.fac != pid:
+		return "Compagnie inconnue."
+	if u.get("hero", -1) < 0:
+		return "Cette compagnie n'est rattachée à aucun héros."
+	return ""
+
+
+func detach_company(pid: String, uid: int) -> bool:
+	if detach_reason(pid, uid) != "":
+		return false
+	unit(uid).erase("hero")
+	return true
+
+
+## An attachment ends when the company and its hero are no longer together.
+func _sync_attachments() -> void:
+	for u: Dictionary in units:
+		if u.has("hero"):
+			var h := hero(u.hero)
+			if h.is_empty() or h.prov != u.prov or h.fac != u.fac:
+				u.erase("hero")
 
 
 func _third_heroes() -> void:
