@@ -78,6 +78,7 @@ func setup(human_heroes: Dictionary, seed_v: int = 0, dice_live := false) -> voi
 			_spawn(t, pid, cap)
 		for t: Variant in types:
 			_spawn_hero("%s de %s" % [GameData.HERO_TYPES[t].n, fname(pid)], t, pid, cap)
+		_auto_assign(pid, cap)
 	for f: String in GameData.NEUTRAL_START:
 		var s: Dictionary = GameData.NEUTRAL_START[f]
 		var cap: int = capital_of(f)
@@ -777,6 +778,7 @@ func _deploy(pid: String) -> void:
 			keep.append(pd)
 		else:
 			_spawn(pd.type, pid, dest)
+			_auto_assign(pid, dest)
 			log_msg("%s : %s déployé à %s." % [fname(pid), GameData.UNITS[pd.type].n, provinces[dest].name], pid, dest, "recruit")
 	P.pending = keep
 
@@ -1164,7 +1166,7 @@ func hero_bonus(c: String, p: int, hid := -2, side := "") -> Dictionary:
 	var best := {}
 	var bonus := 0
 	for h: Variant in heroes_in(p):
-		if ctrl(h.fac) == c and (hid == -2 or h.id == hid):
+		if ctrl(h.fac) == c and (hid == -2 or h.id == hid) and (not players.has(h.fac) or not attached_to(h.id).is_empty()):
 			var b := 3 if h.type == "str" else 2
 			if side == "a" and has_item(h, "banniere_a") or side == "d" and has_item(h, "banniere_d"):
 				b += 1
@@ -2105,6 +2107,17 @@ func detach_company(pid: String, uid: int) -> bool:
 	return true
 
 
+## Free companies of pid in province p go under heroes that have room (new recruits, start).
+func _auto_assign(pid: String, p: int) -> void:
+	for u: Dictionary in units_in(p):
+		if u.fac != pid or u.has("hero") or u.get("garrison", false):
+			continue
+		for h: Dictionary in heroes_in(p):
+			if h.fac == pid and attached_to(h.id).size() < hero_cmd(h):
+				u["hero"] = h.id
+				break
+
+
 ## An attachment ends when the company and its hero are no longer together.
 func _sync_attachments() -> void:
 	for u: Dictionary in units:
@@ -2131,6 +2144,7 @@ func _third_heroes() -> void:
 				continue
 			cap = caps[0]
 		var h := _spawn_hero("%s de %s (2e)" % [GameData.HERO_TYPES[t].n, fname(pid)] if count[t] > 0 else "%s de %s" % [GameData.HERO_TYPES[t].n, fname(pid)], t, pid, cap)
+		_auto_assign(pid, cap)
 		var m := "%s : un troisième héros rejoint la maison, %s." % [fname(pid), h.name]
 		log_msg(m, pid, cap, "hero")
 		if humans.get(pid, false):

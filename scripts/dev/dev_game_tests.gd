@@ -469,6 +469,39 @@ func ruletest() -> void:
 		P.acts = 3
 		g.begin_turn()
 		check.call("0 PV : libérée au retour d'un héros", not g.unit(9101).get("stuck", false))
+	var g2 := Game.new()
+	g2.setup({}, 17)
+	var p2: String = g2.cur_pid()
+	var hs: Array = g2.heroes.filter(func(x: Variant) -> bool: return x.fac == p2)
+	var us: Array = g2.units.filter(func(x: Variant) -> bool: return x.fac == p2)
+	check.call("rattachement : compagnies de départ sous un héros", us.all(func(x: Variant) -> bool: return x.get("hero", -1) >= 0))
+	var cap2: int = g2.capital_of(p2)
+	g2.players[p2].acts = 3
+	var first: Dictionary = us[0]
+	var boss: Dictionary = g2.hero(first.hero)
+	var other: Dictionary = hs[0] if hs[0].id != boss.id else hs[1]
+	check.call("rattachement : plafond du héros", g2.attached_to(other.id).size() <= g2.hero_cmd(other))
+	check.call("rattachement : détacher", g2.detach_company(p2, first.id) and not first.has("hero"))
+	check.call("rattachement : rattacher", g2.assign_company(p2, first.id, boss.id) and first.hero == boss.id)
+	check.call("rattachement : héros d'un autre", g2.assign_reason(p2, first.id, 999999) != "")
+	check.call("rattachement : bonus du héros avec compagnie", g2.hero_bonus(p2, cap2).b > 0)
+	for x: Variant in us:
+		x.erase("hero")
+	check.call("rattachement : pas de bonus sans compagnie", g2.hero_bonus(p2, cap2).b == 0)
+	g2.assign_company(p2, first.id, boss.id)
+	var away: int = g2.provinces[cap2].adj[0]
+	boss.prov = away
+	g2._sync_attachments()
+	check.call("rattachement : fin si le héros s'éloigne", not first.has("hero"))
+	var full: Array = []
+	boss.prov = cap2
+	for i in g2.hero_cmd(boss) + 1:
+		full.append(g2._spawn("levee", p2, cap2))
+	var n_ok := 0
+	for x: Variant in full:
+		if g2.assign_company(p2, x.id, boss.id):
+			n_ok += 1
+	check.call("rattachement : jamais au-delà du commandement", g2.attached_to(boss.id).size() <= g2.hero_cmd(boss))
 	var nf := "danebois"
 	g.players[pid].inf[nf] = 4
 	g._drop_investments(nf)

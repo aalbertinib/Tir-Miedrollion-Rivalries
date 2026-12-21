@@ -117,6 +117,12 @@ func unit_line(u: Dictionary, col := UITheme.TEXT, link := false) -> String:
 		s += "  ·  allié %s" % main.game.fname(u.fac)
 	if u.dis:
 		s += "  ·  désorganisée"
+	if u.get("garrison", false):
+		s += "  ·  garnison"
+	elif u.get("stuck", false):
+		s += "  ·  immobilisée"
+	elif u.get("hero", -1) >= 0:
+		s += "  ·  sous %s" % main.game.hero(u.hero).get("name", "un héros")
 	if main.game.ctrl(u.fac) == main.acting_house:
 		s += "  ·  %s" % "%s\u00a0%d/2" % [Icons.img("move", 14, col), u.moves]
 	return s
@@ -612,10 +618,26 @@ func _fill_hero(h: Dictionary) -> void:
 				row.add_child(main.order_button("Influence", "influence", func() -> void: pass, main.game.influence_reason(main.acting_house, near, hid)))
 		if main.game.ether_open(main.acting_house) and main.game.ether_prov != h.prov:
 			row.add_child(main.order_button("Éther", "ether", func() -> void: pass, main.game.ether_reason(main.acting_house, hid)))
-		var gl := "Commande %d compagnies" % main.game.hero_cmd(h)
-		for it: Variant in h.get("items", []):
-			gl += " · " + GameData.ITEMS[it].n
-		obox.add_child(Widgets.label(gl, "MutedLabel"))
+		var att: Array = main.game.attached_to(hid)
+		Widgets.section(obox, "Commandement %d/%d" % [att.size(), main.game.hero_cmd(h)])
+		var chips := HFlowContainer.new()
+		obox.add_child(chips)
+		for au: Variant in att:
+			chips.add_child(Widgets.btn("%s ✕" % GameData.UNITS[au.type].s, func() -> void: main.act("detach_company", [au.id]); main.refresh(), main.game.detach_reason(main.acting_house, au.id), "Retirer cette compagnie du commandement de %s" % h.name, "ChipButton"))
+		for fu: Variant in main.game.units_in(h.prov):
+			if main.game.ctrl(fu.fac) == main.acting_house and fu.fac == main.acting_house and fu.get("hero", -1) < 0 and not fu.get("garrison", false):
+				chips.add_child(Widgets.btn("＋ %s" % GameData.UNITS[fu.type].s, func() -> void: main.act("assign_company", [fu.id, hid]); main.refresh(), main.game.assign_reason(main.acting_house, fu.id, hid), "Placer cette compagnie sous les ordres de %s" % h.name, "ChipButton"))
+		if chips.get_child_count() == 0:
+			chips.add_child(Widgets.label("Aucune compagnie ici.", "MutedLabel"))
+		Widgets.section(obox, "Objets (%d/%d)" % [h.get("items", []).size(), GameData.ITEM_MAX])
+		var slots := HFlowContainer.new()
+		obox.add_child(slots)
+		for i in GameData.ITEM_MAX:
+			var it: Variant = h.get("items", [])[i] if i < h.get("items", []).size() else null
+			var sl := Widgets.label(GameData.ITEMS[it].n if it != null else "vide", "MutedLabel" if it == null else "BodyLabel")
+			sl.tooltip_text = GameData.ITEMS[it].d if it != null else "Emplacement libre : un objet se trouve en accomplissant une quête de héros."
+			sl.mouse_filter = Control.MOUSE_FILTER_STOP
+			slots.add_child(sl)
 		if main.game.has_item(h, "potion"):
 			row.add_child(main.order_button("Boire la potion (+1 PV, gratuit)", "heal", func() -> void: main.act("use_potion", [hid]); main.refresh(), main.game.potion_reason(main.acting_house, hid)))
 		for o: Dictionary in main.game.heroes_in(h.prov):
