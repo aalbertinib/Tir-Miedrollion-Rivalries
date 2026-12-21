@@ -1174,6 +1174,46 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
       </details>
 
       <details class="acc">
+        <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Commandement et équipement</h3><span>héros, compagnies et objets</span></summary>
+        <div class="body"><ul>
+          <li>Un héros commande 2 compagnies (Diplomate, Champion) ou 3 (Stratège). Une quête peut donner +1 compagnie, 2 au plus par héros.</li>
+          <li>Une maison ne garde pas plus de compagnies de terrain que ses héros n'en commandent ; les garnisons ne comptent pas. Recruter est refusé au-delà.</li>
+          <li>Au tour 8, chaque maison reçoit un héros de plus, jamais trois du même type.</li>
+          <li>Le Stratège recrute dans n'importe quelle province de sa maison où il se trouve, pas seulement une capitale.</li>
+          <li>Un héros porte 2 objets au plus, trouvés en accomplissant une quête de héros. Des héros de la même maison, dans la même province sans présence hostile, peuvent se les échanger.</li>
+          <li>Potion de soin : +1 PV, action gratuite, l'objet est consommé.</li>
+          <li>Arme : +1 en duel quand le héros défie. Armure : +1 en duel quand le héros est défié.</li>
+          <li>Bannière d'assaut : +1 en bataille quand le héros attaque. Bannière de garde : +1 en bataille quand il défend.</li>
+          <li>Bottes : +1 déplacement du héros quand il est sans armée.</li>
+          <li>Le ravitaillement soigne de 1 PV les héros présents. Le héros d'une maison neutre alliée apporte son bonus de bataille.</li>
+          <li>Héros à 0 PV : il retourne à la capitale avec tous ses PV. Son armée se replie vers une province amie proche et reste immobile, sans attaquer, tant qu'un héros de la maison ne l'a pas rejointe.</li>
+        </ul></div>
+      </details>
+
+      <details class="acc">
+        <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-shield"/></svg>Garnisons</h3><span>compagnies fixes des capitales</span></summary>
+        <div class="body"><ul>
+          <li>1 action : une compagnie présente dans une de vos capitales passe en garnison. Lever la garnison coûte aussi 1 action.</li>
+          <li>Une garnison ne se déplace pas et défend toujours.</li>
+          <li>En attaque, elle ne combat que si un de vos héros est dans la province.</li>
+          <li>Une garnison ne compte pas dans le commandement.</li>
+        </ul></div>
+      </details>
+
+      <details class="acc">
+        <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-talk"/></svg>Diplomatie avec les maisons automatiques</h3><span>sympathie, trêves, ventes</span></summary>
+        <div class="body"><ul>
+          <li>Chaque maison a une sympathie de -5 à +5 envers chaque autre. Attaquer une maison la fait baisser de 2 ; un échange la fait monter de 1 ; une trêve respectée la fait monter de 1 par tour.</li>
+          <li>À -3 ou moins, la maison refuse de traiter.</li>
+          <li>Trêve : 3 tours, 3 R moins sa sympathie envers vous (1 R au minimum), 1 action. Aucune attaque entre les deux maisons.</li>
+          <li>Alliance temporaire : 5 tours, 7 R moins sa sympathie (1 R au minimum), sympathie d'au moins 2, 1 action. Mêmes effets qu'une trêve.</li>
+          <li>Vendre une compagnie : la maison la paie aux trois quarts de son coût ; elle rejoint sa capitale libre.</li>
+          <li>Vendre une province non capitale vide de troupes : 4 fois son revenu.</li>
+          <li>Seules les maisons jouées par l'application répondent pour l'instant ; entre joueurs, la négociation reste libre.</li>
+        </ul></div>
+      </details>
+
+      <details class="acc">
         <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg>Mise en place</h3><span>avant le tour 1</span></summary>
         <div class="body"><ol>
           <li>2D6 chacun, un dé d'ordre et un dé de départage. Plus haut dé d'ordre = premier joueur ; à égalité, le plus haut dé de départage l'emporte ; égalité aux deux dés : les ex æquo relancent. Ordre horaire, fixe.</li>
@@ -1213,6 +1253,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
           <li>Activation de héros : 1 fois par tour, sans dépenser d'Action d'Autorité.</li>
           <li>Les 5 maisons jouables n'ont pas de bonus propre : seules la couleur et la région changent.</li>
           <li>Plafonds par type : total en jeu, troupes de départ comprises. Le Clan Dhuir offert par un neutre peut dépasser le plafond ; on ne recrute plus ce type tant qu'on est au-dessus.</li>
+          <li>Maison neutre ou Curie attaquée : tous les joueurs qui y avaient de l'Influence la perdent.</li>
+          <li>Valeurs de commandement, d'objets et de diplomatie : provisoires, à rééquilibrer.</li>
           <li>Égalité au trône : Prestige, puis nombre d'alliés, capitales, provinces, Richesses, puis ordre du tour.</li>
         </ol></div>
       </details>

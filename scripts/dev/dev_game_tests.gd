@@ -360,6 +360,125 @@ func savetest() -> void:
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
 
 
+## Rules of 0.7.0 on a bare game (godot --headless -- --ruletest): garrison, items, potion,
+## swap, third hero, command cap, truce, pact, sales, stranded army, neutral attack.
+func ruletest() -> void:
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("ruletest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	var g := Game.new()
+	g.setup({}, 11)
+	var pid: String = g.cur_pid()
+	var o: String = "framee" if pid != "framee" else "ceste"
+	var P: Dictionary = g.players[pid]
+	var cap: int = g.capital_of(pid)
+	var mine: Array = g.units.filter(func(u: Variant) -> bool: return u.fac == pid)
+	var heroes: Array = g.heroes.filter(func(h: Variant) -> bool: return h.fac == pid)
+	var u: Dictionary = mine[0]
+	P.acts = 3
+	check.call("garnison : ordre", g.garrison(pid, u.id) and u.get("garrison", false))
+	check.call("garnison : ne bouge pas", g.move_reason(pid, [u.id], -1) != "")
+	check.call("garnison : hors commandement", g.field_count(pid) == mine.size() - 1)
+	check.call("garnison : lever", g.ungarrison(pid, u.id) and not u.get("garrison", false))
+	var cmd := g.command_cap(pid)
+	check.call("commandement : somme des héros", cmd == heroes.reduce(func(a: int, h: Variant) -> int: return a + g.hero_cmd(h), 0))
+	P.r = 99
+	var guard := 0
+	while g.field_count(pid) < cmd and guard < 20:
+		P.pending.append({"type": "levee", "cap": cap})
+		guard += 1
+	check.call("commandement : recrutement refusé au plafond", g.recruit_reason(pid, cap, "dhuir") != "")
+	P.pending.clear()
+	var h: Dictionary = heroes[0]
+	var h2: Dictionary = heroes[1]
+	h["items"] = ["potion", "arme"]
+	h.pv = 1
+	check.call("potion : +1 PV et consommée", g.use_potion(pid, h.id) and h.pv == 2 and not g.has_item(h, "potion"))
+	check.call("potion : refusée sans objet", g.potion_reason(pid, h.id) != "")
+	check.call("échange : même province", h.prov != h2.prov or g.give_item(pid, h.id, h2.id, "arme") and g.has_item(h2, "arme"))
+	h2["items"] = ["armure", "bottes"]
+	h["items"] = ["arme"]
+	check.call("échange : plein refusé", g.give_item_reason(pid, h.id, h2.id, "arme") != "")
+	h2["items"] = []
+	h.prov = cap
+	h2.prov = cap
+	check.call("échange : objet donné", g.give_item(pid, h.id, h2.id, "arme") and g.has_item(h2, "arme") and not g.has_item(h, "arme"))
+	var base: int = g.hero_range(h)
+	h["items"] = ["bottes"]
+	g.units = g.units.filter(func(x: Variant) -> bool: return x.fac != pid)
+	check.call("bottes : +1 sans armée", g.hero_range(h) == base + 1)
+	g.units.append(u)
+	u.prov = h.prov
+	check.call("bottes : pas avec une armée", g.hero_range(h) == base)
+	var before := g.heroes.filter(func(x: Variant) -> bool: return x.fac == pid).size()
+	g._third_heroes()
+	var after := g.heroes.filter(func(x: Variant) -> bool: return x.fac == pid)
+	check.call("troisième héros", after.size() == before + 1)
+	var kinds := {}
+	for x: Variant in after:
+		kinds[x.type] = kinds.get(x.type, 0) + 1
+	check.call("troisième héros : jamais trois du même type", kinds.values().all(func(n: Variant) -> bool: return n <= 2))
+	P.acts = 3
+	P.r = 50
+	g.players[o].r = 50
+	var t0: int = P.r
+	check.call("trêve : achetée", g.propose_truce(pid, o, "truce") and g.at_truce(pid, o) and P.r < t0)
+	check.call("trêve : déjà en cours", g.diplo_reason(pid, o, "truce") != "")
+	g.truces.clear()
+	check.call("alliance : sympathie requise", g.diplo_reason(pid, o, "pact") != "")
+	g.sym["%s>%s" % [o, pid]] = 3
+	check.call("alliance : achetée", g.propose_truce(pid, o, "pact") and g.truce_with(pid, o).kind == "pact")
+	g.units.append({"id": 9001, "type": "dhuir", "fac": o, "prov": cap, "dis": false, "moves": 0, "abroad": false})
+	g.units.append({"id": 9002, "type": "dhuir", "fac": pid, "prov": cap, "dis": false, "moves": 0, "abroad": false})
+	check.call("trêve : bataille refusée", g.battle_reason(pid, cap, o) != "")
+	g.truces.clear()
+	g.units = g.units.filter(func(x: Variant) -> bool: return x.id < 9001)
+	g.sym.clear()
+	var ids := g.units.filter(func(x: Variant) -> bool: return x.fac == pid).map(func(x: Variant) -> Variant: return x.id)
+	var r0: int = P.r
+	g.players[o].pending.clear()
+	var cap_o: int = g.capital_of(o)
+	var held: Array = g.units.filter(func(x: Variant) -> bool: return x.fac == o)
+	while g.field_count(o) >= g.command_cap(o) and not held.is_empty():
+		g.units.erase(held.pop_back())
+	check.call("vente de compagnie", g.sell_company(pid, o, ids[0]) and g.unit(ids[0]).fac == o and P.r > r0)
+	var sold: Array = g.provinces.filter(func(p: Variant) -> bool: return not p.capital and p.owner == pid)
+	if sold.is_empty():
+		g.provinces[g.regions[g.provinces[cap].region].provs.back()].owner = pid
+		sold = g.provinces.filter(func(p: Variant) -> bool: return not p.capital and p.owner == pid)
+	var sp: int = sold[0].id
+	P.acts = 3
+	g.units = g.units.filter(func(x: Variant) -> bool: return x.prov != sp)
+	g.heroes.filter(func(x: Variant) -> bool: return x.prov == sp).map(func(x: Variant) -> void: x.prov = cap)
+	check.call("vente de province", g.sell_province(pid, o, sp) and g.provinces[sp].owner == o)
+	check.call("vente de capitale refusée", g.sell_province_reason(pid, o, cap) != "")
+	g.units = g.units.filter(func(x: Variant) -> bool: return x.prov != cap)
+	var hero: Dictionary = h
+	hero.prov = cap
+	g.units.append({"id": 9101, "type": "dhuir", "fac": pid, "prov": cap, "dis": false, "moves": 0, "abroad": false})
+	hero.pv = 1
+	g._hurt_hero(hero, 1)
+	var st := g.unit(9101)
+	check.call("0 PV : héros à la capitale, PV pleins", hero.pv == g.max_pv(hero))
+	check.call("0 PV : armée immobilisée", st.is_empty() or st.get("stuck", false))
+	if not st.is_empty():
+		check.call("0 PV : ne bouge pas", g.move_reason(pid, [9101], -1) != "")
+		hero.prov = st.prov
+		P.acts = 3
+		g.begin_turn()
+		check.call("0 PV : libérée au retour d'un héros", not g.unit(9101).get("stuck", false))
+	var nf := "danebois"
+	g.players[pid].inf[nf] = 4
+	g._drop_investments(nf)
+	check.call("neutre attaquée : Influence perdue", g.players[pid].inf[nf] == 0)
+	for f: Variant in fails:
+		print("ruletest ÉCHEC : ", f)
+	print("ruletest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
 ## Tutorial trial (godot --headless -- --tutotest): the learning game (scenario, no save,
 ## other houses idle, map cut), then each step subjected to what could break it (Escape
 ## menu, centre windows, hide all, theme change, a dialog over it, a cancelled march,
