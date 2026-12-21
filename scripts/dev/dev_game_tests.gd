@@ -244,7 +244,7 @@ func watchtest() -> void:
 			main.popup_dlg.hide()
 			main.notifs.next_popup()
 		await main.dev.frames(1)
-	var ok: bool = main.game == g and g.over and g.turn == GameData.MAX_TURN
+	var ok: bool = main.game == g and g.over and g.turn <= GameData.MAX_TURN   # a military victory may end it early
 	print("watchtest : %s (tour %d, finie %s)" % ["ok" if ok else "ÉCHEC", g.turn, g.over])
 	main.get_tree().quit(0 if ok else 1)
 

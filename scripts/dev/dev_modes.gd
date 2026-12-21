@@ -48,8 +48,34 @@ static func is_ui_run(args: PackedStringArray) -> bool:
 	return Array(args).any(func(a: String) -> bool: return (MODES.has(a) and a != "--updatetest") or a.begins_with("--shot"))
 
 
+## Windowed runs: every 0.15 s, a visible wrapping label squeezed under 40 px (text one letter per
+## line) on two scans in a row prints « ÉCRASÉ: » once; tools/run_tests.sh turns it into a failure.
+func watch_squeezed() -> void:
+	var seen := {}
+	var prev := {}
+	var t := Timer.new()
+	t.wait_time = 0.15
+	t.timeout.connect(func() -> void:
+		var now := {}
+		for node in main.get_tree().root.find_children("*", "Label", true, false):
+			if not is_instance_valid(node):
+				continue
+			var lb: Label = node
+			if lb.is_visible_in_tree() and lb.autowrap_mode != TextServer.AUTOWRAP_OFF and lb.text.length() >= 4 and lb.size.x > 0.0 and lb.size.x < 40.0:
+				now[lb.get_instance_id()] = true
+				if prev.has(lb.get_instance_id()) and not seen.has(lb.text):
+					seen[lb.text] = true
+					print("ÉCRASÉ: « %s » (%d px) dans %s" % [lb.text.substr(0, 40), int(lb.size.x), lb.get_path()])
+		prev.clear()
+		prev.merge(now))
+	main.get_tree().root.add_child.call_deferred(t)   # main's own children go at each screen change
+	t.autostart = true
+
+
 ## Starts every mode named in args (MODES), in table order.
 func run(args: PackedStringArray) -> void:
+	if DisplayServer.get_name() != "headless" and is_dev_run(args):
+		watch_squeezed()
 	for flag: Variant in MODES:
 		if flag in args:
 			var target: Array = MODES[flag].split(".")
