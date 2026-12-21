@@ -1107,7 +1107,7 @@ func move_units(pid: String, ids: Array, dest: int) -> bool:
 
 func check_capture(p: int, c: String) -> void:
 	var pr: Dictionary = provinces[p]
-	if not players.has(c) or not pr.capital or pr.owner == c or ctrl(pr.owner) == c:
+	if not players.has(c) or not pr.capital or pr.owner == c or ctrl(pr.owner) == c or at_truce(c, ctrl(pr.owner)):
 		return
 	if units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == c).is_empty() or not hostile_in(p, c).is_empty():
 		return
@@ -1183,7 +1183,8 @@ func battle_reason(pid: String, p: int, target: String) -> String:
 	if at_truce(pid, target):
 		return "Trêve avec %s." % fname(target)
 	if _attackers(pid, p, []).is_empty():
-		return "Armée immobilisée : son héros doit la rejoindre."
+		var stuck := units_in(p).any(func(u: Variant) -> bool: return ctrl(u.fac) == pid and u.get("stuck", false))
+		return "Armée immobilisée : son héros doit la rejoindre." if stuck else "La garnison n'attaque qu'avec un héros présent."
 	return ""
 
 
@@ -1360,6 +1361,7 @@ func _retreat(list: Array, c: String, from: int) -> String:
 	for u: Variant in list:
 		u.prov = best
 		u.abroad = false
+		u.erase("garrison")
 	return "%s se replie vers %s." % [fname(c), provinces[best].name]
 
 
@@ -1753,6 +1755,8 @@ func duel_reason(pid: String, hid: int, tid: int, free: bool) -> String:
 	var o := hero(tid)
 	if h.is_empty() or o.is_empty() or h.fac != pid or o.prov != h.prov or ctrl(o.fac) == pid:
 		return "Aucun adversaire ici."
+	if at_truce(pid, ctrl(o.fac)):
+		return "Trêve avec %s." % fname(ctrl(o.fac))
 	var once := hero_once_reason(hid, "duel")   # the Champion's Challenge counts as its duel of the turn
 	if once != "":
 		return once
@@ -1854,14 +1858,15 @@ func _strand_army(h: Dictionary, army: Array) -> String:
 	var list: Array = army.filter(func(u: Variant) -> bool: return units.has(u))
 	var text := ""
 	if army.is_empty():
-		list = units_in(h.prov).filter(func(u: Variant) -> bool: return ctrl(u.fac) == h.fac)
+		list = units_in(h.prov).filter(func(u: Variant) -> bool: return ctrl(u.fac) == h.fac and not u.get("garrison", false))
 		if list.is_empty():
 			return ""
 		text = _retreat(list, h.fac, h.prov)
-	for u: Variant in list:
-		if units.has(u):
-			u["stuck"] = true
-	return "" if text == "" else " " + text + " L'armée est immobilisée."
+	var kept: Array = list.filter(func(u: Variant) -> bool: return units.has(u))
+	for u: Variant in kept:
+		u["stuck"] = true
+	var tail := " L'armée est immobilisée." if not kept.is_empty() else ""
+	return (" " + text if text != "" else "") + tail
 
 
 # --- Diplomacy with the computer's houses -------------------------------------
@@ -1963,6 +1968,8 @@ func sell_company_reason(pid: String, other: String, uid: int) -> String:
 		return "Plus aucune Action d'Autorité."
 	if sympathy(other, pid) < 0:
 		return "%s ne veut pas traiter avec vous." % fname(other)
+	if GameData.UNITS[u.type].rec and count_type(other, u.type) >= type_limit(other, u.type):
+		return "%s a déjà le maximum de ce type de compagnie." % fname(other)
 	if _free_capital(other) < 0:
 		return "%s n'a pas de capitale libre." % fname(other)
 	if field_count(other) >= command_cap(other):
@@ -2155,6 +2162,8 @@ func garrison_reason(pid: String, uid: int, on := true) -> String:
 			return "La garnison se place dans une de vos capitales."
 	elif not u.get("garrison", false):
 		return "Cette compagnie n'est pas en garnison."
+	elif field_count(pid) >= command_cap(pid):
+		return "Commandement plein : %d compagnies pour vos héros." % command_cap(pid)
 	return ""
 
 
