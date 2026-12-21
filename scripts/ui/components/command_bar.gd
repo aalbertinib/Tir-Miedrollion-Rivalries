@@ -521,6 +521,14 @@ func _prov_orders(p: int) -> void:
 	if not rt.is_empty():
 		_order("supply", "Ravitailler", "%s\n\n%d compagnie%s, %d R" % [main.hints.tip("supply"), rt.size(), "s" if rt.size() > 1 else "", 2 * rt.size()],
 			func() -> void: main.act("resupply", [p, here]); main.refresh(), g.resupply_reason(main.acting_house, p, here))
+	if not here.is_empty():
+		var gu: Dictionary = g.unit(here[0])
+		if gu.get("garrison", false):
+			_order("move", "Lever la garnison", "La compagnie cochée reprend la route (1 action).",
+				func() -> void: main.act("ungarrison", [gu.id]); main.refresh(), g.garrison_reason(main.acting_house, gu.id, false))
+		else:
+			_order("move", "Garnison", "Poster la compagnie cochée dans cette capitale (1 action) : elle ne bouge plus et défend toujours.",
+				func() -> void: main.act("garrison", [gu.id]); main.refresh(), g.garrison_reason(main.acting_house, gu.id))
 	for t: Variant in g.battle_targets(main.acting_house, p):
 		var od: Dictionary = g.battle_odds(main.acting_house, p, here, t, -1)
 		_order("attack", "%s %d %%" % [g.fname(t), od.win * 10], "Attaquer %s : %d %% de victoire.\n\n%s" % [g.fname(t), od.win * 10, main.sel_card.odds_detail(od)],
@@ -535,12 +543,22 @@ func _hero_actions(h: Dictionary) -> void:
 	var tag: String = main.sel_card.hero_tag(hid, 1)
 	_order("move", "Se déplacer", "1er déplacement : 3 provinces, puis 2. Choisissez la destination sur la carte.%s" % tag,
 		func() -> void: main.mode = "hero_move"; main.mode_hero = hid; main.map.focus(h.prov, main.map.SEL_ZOOM); main.refresh(), g.hero_move_reason(pid, hid, -1))
+	if g.has_item(h, "potion"):
+		_order("supply", "Potion", "Boire la potion : +1 PV, action gratuite.",
+			func() -> void: main.act("use_potion", [hid]); main.refresh(), g.potion_reason(pid, hid))
+	for mate: Dictionary in g.heroes_in(h.prov):
+		if mate.fac == pid and mate.id != hid and not h.get("items", []).is_empty():
+			var it: String = h.items[0]
+			_order("recruit", "Donner %s" % GameData.ITEMS[it].n, "Donner %s à %s." % [GameData.ITEMS[it].n, mate.name],
+				func() -> void: main.act("give_item", [hid, mate.id, it]); main.refresh(), g.give_item_reason(pid, hid, mate.id, it))
+			break
 	if not g.quest_here(h).is_empty():
 		var qr: String = g.quest_reason(pid, hid)
 		var qb := _order("quest", "Quête ▴", "La quête prend les 2 actions d'une activation.", Callable(), qr)
 		toggler(qb, "quest", func() -> void: _menu(qb, "quest", "Quête : %s" % h.name, [
 			["quest", "+1 Combativité", "", func() -> void: main.act("do_quest", [hid, "cb"]); main.refresh(), qr],
-			["quest", "+1 Point de vie", "", func() -> void: main.act("do_quest", [hid, "pv"]); main.refresh(), qr]]))
+			["quest", "+1 Point de vie", "", func() -> void: main.act("do_quest", [hid, "pv"]); main.refresh(), qr],
+			["quest", "+1 compagnie de commandement", "", func() -> void: main.act("do_quest", [hid, "ab"]); main.refresh(), qr]]))
 	for f: String in g.alive:
 		if g.alive[f] and g.capital_of(f) == h.prov:
 			_order("influence", "Influence %s" % g.fname(f), "+1 palier auprès de %s : %d R.%s" % [g.fname(f), g.infl_cost(pid, f), tag],

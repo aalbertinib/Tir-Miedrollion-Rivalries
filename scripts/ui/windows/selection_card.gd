@@ -279,9 +279,9 @@ func _fill_province() -> void:
 		if not ids_here.is_empty():
 			var gu: Dictionary = main.game.unit(ids_here[0])
 			if gu.get("garrison", false):
-				row.append(main.order_button("Lever la garnison (1 action)", "move", func() -> void: main.act("ungarrison", [gu.id]); main.refresh(), main.game.garrison_reason(main.acting_house, gu.id, false)))
+				foot.add_child(main.order_button("Lever la garnison (1 action)", "move", func() -> void: main.act("ungarrison", [gu.id]); main.refresh(), main.game.garrison_reason(main.acting_house, gu.id, false)))
 			else:
-				row.append(main.order_button("Mettre en garnison (1 action)", "move", func() -> void: main.act("garrison", [gu.id]); main.refresh(), main.game.garrison_reason(main.acting_house, gu.id)))
+				foot.add_child(main.order_button("Mettre en garnison (1 action)", "move", func() -> void: main.act("garrison", [gu.id]); main.refresh(), main.game.garrison_reason(main.acting_house, gu.id)))
 		Widgets.why(foot, row)   # the buttons are in the bottom bar: here, only why they are greyed
 		_drop(row)
 		if foot.get_child_count() == head_n:   # nothing refused, no march open: no empty heading
@@ -639,11 +639,11 @@ func _fill_hero(h: Dictionary) -> void:
 			sl.mouse_filter = Control.MOUSE_FILTER_STOP
 			slots.add_child(sl)
 		if main.game.has_item(h, "potion"):
-			row.add_child(main.order_button("Boire la potion (+1 PV, gratuit)", "heal", func() -> void: main.act("use_potion", [hid]); main.refresh(), main.game.potion_reason(main.acting_house, hid)))
+			obox.add_child(main.order_button("Boire la potion (+1 PV, gratuit)", "heal", func() -> void: main.act("use_potion", [hid]); main.refresh(), main.game.potion_reason(main.acting_house, hid)))
 		for o: Dictionary in main.game.heroes_in(h.prov):
 			if o.fac == main.acting_house and o.id != hid:
 				for it: Variant in h.get("items", []):
-					row.add_child(main.order_button("Donner %s à %s" % [GameData.ITEMS[it].n, o.name], "trade", func() -> void: main.act("give_item", [hid, o.id, it]); main.refresh(), main.game.give_item_reason(main.acting_house, hid, o.id, it)))
+					obox.add_child(main.order_button("Donner %s à %s" % [GameData.ITEMS[it].n, o.name], "trade", func() -> void: main.act("give_item", [hid, o.id, it]); main.refresh(), main.game.give_item_reason(main.acting_house, hid, o.id, it)))
 		if main.game.duel_targets(h).is_empty():
 			row.add_child(main.order_button("Duel", "duel", func() -> void: pass, main.game.duel_reason(main.acting_house, hid, -1, false)))
 		if main.game.ether_prov == h.prov and main.game.ether_open(main.acting_house):
