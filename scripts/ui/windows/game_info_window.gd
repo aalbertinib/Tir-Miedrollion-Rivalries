@@ -101,7 +101,7 @@ func _map() -> void:
 	for f: Variant in main.game.order + ["danebois", "hautecime", "lanceau", "carmes", "lucerne", "seurin", "curie", "beuvron"]:
 		legend.append("%s : %s" % [main.game.fname(f), Look.EMBLEM_NAMES[Look.EMBLEM[f]]])
 	box.add_child(Widgets.label("Repères : " + " · ".join(legend), "MutedLabel"))
-	box.add_child(Widgets.label("Hachures = province disputée (des ennemis du propriétaire y sont). Grand disque = capitale. Pastille colorée = compagnies (* = désorganisées ; point vert = peut encore marcher). Figurine sur disque = héros. Anneau doré = quête, violet = Éther. Montagnes : pas de passage. La carte est provisoire : l'aide de jeu ne contient pas le plateau.", "MutedLabel"))
+	box.add_child(Widgets.label("Hachures = province disputée (des ennemis du propriétaire y sont). Grand disque = capitale. Pastille colorée = compagnies (* = Cohésion entamée ; point vert = peut encore marcher). Figurine sur disque = héros. Anneau doré = quête, violet = Éther. Montagnes : pas de passage. La carte est provisoire : l'aide de jeu ne contient pas le plateau.", "MutedLabel"))
 
 
 func _commands() -> void:
