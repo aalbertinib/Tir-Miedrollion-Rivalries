@@ -187,7 +187,7 @@ func on_map_hover(id: int) -> void:
 	var p: Dictionary = main.game.provinces[id]
 	var lines := [p.name]
 	for q: Dictionary in main.game.quests:   # the map's golden circle: what it asks for
-		if q.kind == "prov" and not q.closed and q.prov == id:
+		if q.kind == "prov" and not q.closed and q.prov == id and main.game.quest_seen(q, main.acting_house):
 			var by: Array = q.done.map(func(f: Variant) -> String: return main.game.fname(f))
 			lines.append("Quête%s (cercle doré) : %s doit venir ici et y faire 2 actions de héros. 1er : +3 Prestige, 2e : +2.%s" % [
 				" « %s »" % q.title if q.get("title", "") != "" else "", main.game.quest_who(q.req),("\n  Déjà faite par " + ", ".join(by) + ".") if not by.is_empty() else ""])

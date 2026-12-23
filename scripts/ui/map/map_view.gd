@@ -562,7 +562,7 @@ func _animate(delta: float) -> void:
 		_shake_off = Vector2.ZERO
 		relayout()
 	# objectives (quests, Ether): they rotate and float, redrawn at ~30 frames/s
-	if anim and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Dictionary) -> bool: return q.kind == "prov" and not q.closed)):
+	if anim and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Dictionary) -> bool: return q.kind == "prov" and not q.closed and game.quest_seen(q, viewer))):
 		_mark_t += delta
 		_mark_wait -= delta
 		if _mark_wait <= 0.0:
@@ -1087,7 +1087,7 @@ func _draw_marks() -> void:
 		return
 	var font: Font = _mark_font if _mark_font else ThemeDB.fallback_font
 	for q: Dictionary in game.quests:
-		if q.kind == "prov" and not q.closed:
+		if q.kind == "prov" and not q.closed and game.quest_seen(q, viewer):
 			_draw_objective(game.provinces[q.prov].pos, GOLD, "quest", 44.0, 0.0)
 	if game.ether_open(viewer):
 		_draw_objective(game.provinces[game.ether_prov].pos, ETHER, "ether", 52.0, 1.7)

@@ -189,7 +189,7 @@ static func _hero_turn(game: Game, pid: String) -> void:
 		return
 	var goal := -1
 	for q: Dictionary in game.quests:
-		if q.kind == "prov" and not q.closed and game.quest_fits(q, h) and not q.done.has(pid):
+		if q.kind == "prov" and not q.closed and game.quest_fits(q, h) and not q.done.has(pid) and game.quest_seen(q, pid):
 			goal = q.prov
 	if goal < 0 and game.ether_prov >= 0 and game.turn >= 10 and not game.players[pid].ether_used:
 		goal = game.ether_prov

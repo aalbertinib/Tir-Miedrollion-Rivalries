@@ -617,6 +617,18 @@ func fire_event(t: int) -> void:
 		_event_routiers()
 	elif t == 10:
 		_event_ether()
+	elif t == 7:
+		for pid: String in order:
+			players[pid].r += 3
+	elif t == 13:
+		for pid: String in order:
+			players[pid].r = maxi(0, players[pid].r - 2)
+	elif t == 18:
+		for pid: String in order:
+			for h: Dictionary in heroes:
+				if h.fac == pid and h.get("items", []).size() < GameData.ITEM_MAX:
+					_quest_item(h)
+					break
 	log_msg("Événement : %s. %s" % [e[0], e[1]], "", ether_prov if t == 10 else -1, "event")
 	popup("Tour %d · %s" % [turn, e[0]], e[1] + ("\nProvince marquée : %s." % provinces[ether_prov].name if t == 10 else ""), "event", ether_prov if t == 10 else -1)
 
@@ -822,9 +834,16 @@ func _new_quest() -> void:
 			var pool := _quest_pool()
 			q.prov = pool[rng.randi_range(0, pool.size() - 1)]
 			q.req = ["dip", "str", "cha"][rng.randi_range(0, 2)]
-		var t := "%sQuête de province : %s doit se rendre à %s (2 actions de héros). 1er : +3 Prestige, 2e : +2." % [quest_head(q), quest_who(q.req), provinces[q.prov].name]
-		log_msg(t, "", q.prov, "quest")
-		popup("Tour %d · Nouvelle quête" % turn, t, "quest", q.prov)
+		if (turn / 3) % 4 == 1 and not order.is_empty():
+			q["for"] = order[rng.randi_range(0, order.size() - 1)]
+		if q.get("for", "") != "":
+			var ts := "%sQuête secrète : %s doit se rendre à %s (2 actions de héros). +3 Prestige, vous seul la connaissez." % [quest_head(q), quest_who(q.req), provinces[q.prov].name]
+			if humans.get(q["for"], false):
+				popup("Tour %d · Quête secrète" % turn, ts, "quest", q.prov, [q["for"]])
+		else:
+			var t := "%sQuête de province : %s doit se rendre à %s (2 actions de héros). 1er : +3 Prestige, 2e : +2." % [quest_head(q), quest_who(q.req), provinces[q.prov].name]
+			log_msg(t, "", q.prov, "quest")
+			popup("Tour %d · Nouvelle quête" % turn, t, "quest", q.prov)
 	else:
 		q.title = GameData.DUEL_QUEST[0]
 		q.text = GameData.DUEL_QUEST[1] % GameData.DUEL_QUEST_MIN_COMB
@@ -844,6 +863,11 @@ func quest_head(q: Dictionary) -> String:
 ## Who may do it: "un Diplomate", or "n'importe quel héros".
 func quest_who(req: String) -> String:
 	return "n'importe quel héros" if req == "any" else "un %s" % GameData.HERO_TYPES[req].n
+
+
+## Secret quest: only the house in "for" sees it and may do it.
+func quest_seen(q: Dictionary, pid: String) -> bool:
+	return q.get("for", "") == "" or q["for"] == pid
 
 
 func quest_fits(q: Dictionary, h: Dictionary) -> bool:
@@ -1743,7 +1767,7 @@ func hero_move(pid: String, hid: int, dest: int) -> bool:
 
 func quest_here(h: Dictionary) -> Dictionary:
 	for q: Dictionary in quests:
-		if q.kind == "prov" and not q.closed and q.prov == h.prov and quest_fits(q, h) and not q.done.has(h.fac):
+		if q.kind == "prov" and not q.closed and q.prov == h.prov and quest_fits(q, h) and not q.done.has(h.fac) and quest_seen(q, h.fac):
 			return q
 	return {}
 
@@ -1772,7 +1796,7 @@ func do_quest(pid: String, hid: int, bonus: String) -> bool:
 	q.done.append(pid)
 	var gain := 3 if q.done.size() == 1 else 2
 	_gain_pr(pid, gain, "Quêtes")
-	if q.done.size() >= 2:
+	if q.done.size() >= 2 or q.get("for", "") != "":
 		q.closed = true
 	var b := _hero_bonus_gain(h, bonus) + _quest_item(h)
 	var t := "%s accomplit la quête %s(+%d Prestige)%s." % [h.name, "« %s » à %s " % [q.title, provinces[h.prov].name] if q.get("title", "") != "" else "de %s " % provinces[h.prov].name, gain, b]

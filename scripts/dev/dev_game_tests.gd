@@ -583,6 +583,7 @@ func ruletest() -> void:
 	_ruletest_regions(check)
 	_ruletest_tie(check)
 	_ruletest_truce_moves(check)
+	_ruletest_secret_events(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
@@ -649,6 +650,29 @@ func _ruletest_truce_moves(check: Callable) -> void:
 	check.call("alliance : bonus du héros allié", g.hero_bonus(pid, mine, -2, "a").b >= 2)
 	g.truces.clear()
 	check.call("sans alliance : pas de bonus d'un héros étranger", g.hero_bonus(pid, mine, -2, "a").b == 0 or g.hero_bonus(pid, mine, -2, "a").h.fac == pid)
+
+
+func _ruletest_secret_events(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 16)
+	var a: String = g.order[0]
+	var b: String = g.order[1]
+	var h: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == a)[0]
+	var q := {"ann": 1, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": "any", "title": "", "text": "", "for": b}
+	g.quests.append(q)
+	check.call("quête secrète : invisible aux autres", not g.quest_seen(q, a) and g.quest_seen(q, b))
+	check.call("quête secrète : pas faisable par les autres", g.quest_here(h).is_empty())
+	q["for"] = a
+	check.call("quête secrète : faisable par son destinataire", not g.quest_here(h).is_empty())
+	var r0: int = g.players[a].r
+	g.fire_event(7)
+	check.call("événement récolte : +3 R", g.players[a].r == r0 + 3)
+	g.players[a].r = 1
+	g.fire_event(13)
+	check.call("événement disette : plancher à 0", g.players[a].r == 0)
+	h["items"] = []
+	g.fire_event(18)
+	check.call("événement largesse : un objet", h.items.size() == 1 or g.heroes.filter(func(x: Variant) -> bool: return x.fac == a).size() > 1)
 
 
 func _ruletest_regions(check: Callable) -> void:
