@@ -132,6 +132,58 @@ func unit_line(u: Dictionary, col := UITheme.TEXT, link := false) -> String:
 	return s
 
 
+## Compact row of one company of mine (name, stats, Cohésion, move pips) with its tick box.
+func _own_row(u: Dictionary) -> Control:
+	var g: Game = main.game
+	var ut: Dictionary = GameData.UNITS[u.type]
+	var left: int = g.unit_range(u)
+	var bb := "%s  %s  %s" % [main.hints.bbh(ut.s, u.type), main.hints.stat_bb("att", str(maxi(0, ut.a - g.coh_penalty(u, "a"))), UITheme.TEXT), main.hints.stat_bb("def", str(maxi(0, ut.d - g.coh_penalty(u, "d"))), UITheme.TEXT)]
+	if u.dis:
+		bb += "  [color=%s]Coh. %d/%d[/color]" % [main.hex(UITheme.MUTED), g.coh_of(u), GameData.COH_MAX]
+	if u.fac != main.acting_house:
+		bb += "  [color=%s]%s[/color]" % [main.hex(main.faction_color(u.fac)), g.fname(u.fac)]
+	var pips := "[color=%s]%s%s[/color]" % [main.hex(UITheme.GOLD_HI if left > 0 else UITheme.FAINT), "●".repeat(left), "○".repeat(2 - left)]
+	bb += "  " + main.hints.tipped(pips, "move")
+	var used := march_used(u)
+	var crow: Array = main.hints.check_row(bb, UITheme.TEXT)
+	var cb: CheckBox = crow[1]
+	cb.tooltip_text = main.hints.tip(u.type) + ("\n\n" + main.hints.tip("dis") if u.dis else "") + ("\n\n" + used.trim_prefix("  ·  ").substr(0, 1).to_upper() + used.trim_prefix("  ·  ").substr(1) + "." if used != "" else "")
+	crow[2].tooltip_text = cb.tooltip_text
+	cb.button_pressed = main.sel_units.has(u.id)
+	cb.disabled = not main.my_turn()
+	if used != "":
+		crow[0].modulate.a = 0.55   # cannot march in this order: greyed, still tickable for a battle or resupply
+	cb.toggled.connect(func(on: bool) -> void:
+		if on: main.sel_units[u.id] = true
+		else: main.sel_units.erase(u.id)
+		main.refresh())  # while moving, the range follows the selection
+	return crow[0]
+
+
+## My companies of one list, one sub-heading per hero (or garrison, or none): the hero is named once, not on every row.
+func _own_companies(box: Control, units: Array) -> void:
+	var by := {}
+	for u: Variant in units:
+		var k: Variant = "garrison" if u.get("garrison", false) else u.get("hero", -1)
+		if not by.has(k):
+			by[k] = []
+		by[k].append(u)
+	var keys := by.keys()
+	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return (a is int and a >= 0) and not (b is int and b >= 0))
+	for k: Variant in keys:
+		var title := ""
+		if k is String:
+			title = "Garnison"
+		elif int(k) >= 0:
+			title = "◆ " + str(main.game.hero(int(k)).get("name", "Héros"))
+		else:
+			title = "Sans héros · ne bougent pas"
+		box.add_child(Widgets.label(title, "BodyLabel" if k is int and k >= 0 else "MutedLabel"))
+		for u: Variant in by[k]:
+			box.add_child(_own_row(u))
+
+
+
 func _fill_province() -> void:
 	var box := content_box
 	if main.sel_prov < 0:
@@ -165,8 +217,10 @@ func _fill_province() -> void:
 	var head := Widgets.card(box, Look.col(p.owner))
 	main.hints.faction_title(head, p.owner, p.name)   # the name alone: one line in the narrow column
 	var st: String = main.game.status(main.sel_prov, main.acting_house)
-	head.add_child(main.hints.rich(("[b]Capitale[/b]  ·  " if p.capital else "") + "Région %s  ·  [color=%s]%s[/color]  ·  %s  ·  %s" % [reg.name, main.hex(main.faction_color(p.owner)), main.game.fname(p.owner), main.hints.bbh(st, st), main.hints.bbh("rapporte", "r") + " " + Icons.res("R", "%d R" % p.inc)]))
-	head.add_child(main.hints.rich(main.owner_who(p.owner)))
+	head.add_child(main.hints.rich("%sRégion %s" % ["[b]Capitale[/b]  ·  " if p.capital else "", reg.name]))
+	head.add_child(main.hints.rich("[color=%s]%s[/color]  ·  %s  ·  %s" % [main.hex(main.faction_color(p.owner)), main.game.fname(p.owner), main.hints.bbh(st, st), main.hints.bbh(Icons.res("R", "%d R" % p.inc), "r")]))
+	if p.owner != main.acting_house:   # « Jouée par Vous » says nothing
+		head.add_child(main.hints.rich(main.owner_who(p.owner)))
 	for q: Dictionary in main.game.quests:
 		if q.kind == "prov" and not q.closed and q.prov == main.sel_prov and main.game.quest_seen(q, main.acting_house):
 			head.add_child(Widgets.lore_rich(("%sQuête ici : il faut %s et 2 actions de héros." % [main.game.quest_head(q), main.game.quest_who(q.req)]).replace("[", "[lb]"), UITheme.FS_BODY, UITheme.GOLD_HI))
@@ -191,28 +245,16 @@ func _fill_province() -> void:
 			others[u.fac].append(u)
 	for f: Variant in others:
 		groups.append([("Ennemis · " if main.game.players.has(f) or f == "routiers" else "") + main.game.fname(f), others[f]])
-	for g: Variant in groups:
+	for gi: int in groups.size():
+		var g: Variant = groups[gi]
 		if g[1].is_empty():
 			continue
 		Widgets.section(box, g[0])
+		if gi < 2:
+			_own_companies(box, g[1])
+			continue
 		for u: Variant in g[1]:
-			if main.game.ctrl(u.fac) != main.acting_house:
-				box.add_child(main.hints.line_rich(unit_line(u, main.faction_color(u.fac), true), main.faction_color(u.fac)))
-				continue
-			var used := march_used(u)
-			var crow: Array = main.hints.check_row(unit_line(u) + (used if main.game.unit_range(u) > 0 else ""), UITheme.TEXT)
-			var cb: CheckBox = crow[1]
-			cb.tooltip_text = main.hints.tip(u.type) + ("\n\n" + main.hints.tip("dis") if u.dis else "")
-			crow[2].tooltip_text = cb.tooltip_text   # the stat icons show their own term
-			cb.button_pressed = main.sel_units.has(u.id)
-			cb.disabled = not main.my_turn()
-			if used != "":
-				crow[0].modulate.a = 0.55   # cannot march in this order: greyed, still tickable for a battle or resupply
-			cb.toggled.connect(func(on: bool) -> void:
-				if on: main.sel_units[u.id] = true
-				else: main.sel_units.erase(u.id)
-				main.refresh())  # while moving, the range follows the selection
-			box.add_child(crow[0])
+			box.add_child(main.hints.line_rich(unit_line(u, main.faction_color(u.fac), true), main.faction_color(u.fac)))
 	var coming: Array = main.game.players.get(main.acting_house, {}).get("pending", []).filter(func(pd: Variant) -> bool: return pd.cap == main.sel_prov)
 	var rest := after_box   # what does not decide this turn's orders goes under them
 	if not coming.is_empty():
@@ -227,11 +269,10 @@ func _fill_province() -> void:
 		var where := {}
 		for id: Variant in away:
 			where[main.game.provinces[main.game.unit(id).prov].name] = true
-		box.add_child(Widgets.label("Aussi cochées pour marcher : %d à %s." % [away.size(), ", ".join(where.keys())], "MutedLabel"))
-		box.add_child(Widgets.btn("Décocher celles d'ailleurs", func() -> void:
+		box.add_child(Widgets.btn("+%d à %s  ✕" % [away.size(), ", ".join(where.keys())], func() -> void:
 			for id: Variant in away:
 				main.sel_units.erase(id)
-			main.refresh(), "", "", "ChipButton"))
+			main.refresh(), "", "Compagnies cochées dans une autre province : cliquer pour les décocher.", "ChipButton"))
 	if own_here.size() > 1 and main.my_turn():
 		var all_on := own_here.all(func(u: Variant) -> bool: return main.sel_units.has(u.id))
 		box.add_child(Widgets.btn("Tout décocher" if all_on else "Tout cocher", func() -> void:
@@ -308,7 +349,6 @@ func _fill_province() -> void:
 		for t: Variant in GameData.RECRUITABLE:
 			var ut: Dictionary = GameData.UNITS[t]
 			rr.append(main.order_button("%s · %d R  (%d/%d en jeu)" % [ut.s, ut.c, main.game.count_type(main.acting_house, t), main.game.type_limit(main.acting_house, t)], "recruit", func() -> void: main.act("recruit", [main.sel_prov, t]); main.refresh(), main.game.recruit_reason(main.acting_house, main.sel_prov, t), "En jeu : %d/%d\n\n%s" % [main.game.count_type(main.acting_house, t), main.game.type_limit(main.acting_house, t), main.hints.tip(t)]))
-		foot.add_child(Widgets.label("« Recruter ▴ » dans la barre du bas.", "MutedLabel"))
 		Widgets.why(foot, rr)
 		_drop(rr)
 		var pend: Array = main.game.players[main.acting_house].pending
