@@ -341,7 +341,11 @@ func savetest() -> void:
 		f.close()
 		check.call("illisible : " + name, st.read_file("zz_bad.save").is_empty())
 	bad.call("sans seed", func(d: Variant) -> void: d.erase("seed"))
-	bad.call("format plus récent", func(d: Variant) -> void: d.v = SaveStore.SAVE_V + 1)
+	bad.call("format plus récent", func(d: Variant) -> void: d.merge({"v": SaveStore.SAVE_V + 1, "rv": SaveStore.SAVE_V + 1}, true))
+	bad.call("format plus récent, rv absent", func(d: Variant) -> void:
+		d.v = SaveStore.SAVE_V + 1
+		d.erase("rv"))
+	bad.call("format 0", func(d: Variant) -> void: d.merge({"v": 0, "rv": 0}, true))
 	bad.call("autre carte", func(d: Variant) -> void: d.state.provinces.pop_back())
 	bad.call("province inconnue", func(d: Variant) -> void: d.state.provinces[0].name = "Nulle-part")
 	bad.call("tour d'un autre type", func(d: Variant) -> void: d.state.turn = "3")
@@ -352,12 +356,76 @@ func savetest() -> void:
 	bad.call("voisins d'un autre type", func(d: Variant) -> void: d.state.provinces[1].adj = {})
 	bad.call("compagnie hors carte", func(d: Variant) -> void: d.state.units[0].prov = 999)
 	bad.call("héros sans faction", func(d: Variant) -> void: d.state.heroes[0].erase("fac"))
-	st.delete_files([file, "zz_bad.save"])
+	var newer: Dictionary = good.duplicate(true)   # a newer game that only added things: readable, its keys kept
+	newer.v = SaveStore.SAVE_V + 1
+	newer.state["zz_new"] = {"a": 1}
+	newer.state.heroes[0]["zz_new"] = 2
+	var nf := FileAccess.open_compressed(SaveStore.save_dir + "zz_newer.save", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
+	nf.store_var(newer)
+	nf.close()
+	var nd := st.read_file("zz_newer.save")
+	check.call("format plus récent, rv lisible : ouvert", not nd.is_empty())
+	if not nd.is_empty():
+		var ng := Game.new()
+		ng.load_saved(nd.state)
+		var back := ng.to_state()
+		check.call("format plus récent : clés inconnues réécrites", back.get("zz_new", {}).get("a", 0) == 1 and back.heroes[0].get("zz_new", 0) == 2)
+	st.delete_files([file, "zz_bad.save", "zz_newer.save"])
 	check.call("suppression : .bak aussi", not FileAccess.file_exists(path + ".bak") and not FileAccess.file_exists(path))
+	for fx: String in DirAccess.get_files_at("res://tests/saves/"):
+		if fx.ends_with(".save"):
+			await _fixture(fx, check)
 	for f: Variant in fails:
 		print("savetest ÉCHEC : ", f)
 	print("savetest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+## A save of a published format (tests/saves/, .claude/rules/godot/saves.md): read and migrated
+## twice the same way, resumed, played to the end by the computer, saved and read back.
+func _fixture(fx: String, check: Callable) -> void:
+	var d := SaveStore.read_path("res://tests/saves/" + fx)
+	check.call(fx + " : lu", not d.is_empty() and d.get("v", 0) == SaveStore.SAVE_V)
+	if d.is_empty():
+		return
+	var once: Dictionary = d.duplicate(true)   # a newer save re-saved by an older game goes through the steps again
+	var same := true
+	for v: int in range(1, SaveStore.SAVE_V):
+		same = same and SaveMigrate._step(v, once)
+	var twice: Dictionary = once.duplicate(true)
+	for v: int in range(1, SaveStore.SAVE_V):
+		same = same and SaveMigrate._step(v, twice)
+	check.call(fx + " : migrations rejouées sans effet", same and once.hash() == twice.hash())
+	var hs := main.online.save_houses(d)
+	main.resume_data = d
+	main.setup.pick_house = hs[0] if hs.size() == 1 else ""
+	await main.start_game()
+	await main.dev.frames(3)
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	var g := main.game
+	check.call(fx + " : repris au bon tour", g != null and g.turn == d.turn)
+	if g == null:
+		return
+	for pid: String in g.order:
+		main.house_control[pid] = "ai"
+		g.humans[pid] = false
+	main.turns.ai_fast = true
+	var done := [false]
+	(func() -> void:
+		await main.turns.run_ai()
+		done[0] = true).call()
+	var t0 := Time.get_ticks_msec()
+	while not done[0] and Time.get_ticks_msec() - t0 < 60000:
+		if main.popup_dlg.visible:
+			main.popup_dlg.hide()
+			main.notifs.next_popup()
+		await main.dev.frames(1)
+	check.call(fx + " : joué jusqu'au bout", main.game == g and g.over)
+	var err := main.save_store.save_game()
+	var back := main.save_store.read_file(main.game_id + ".save")
+	check.call(fx + " : réenregistré au format actuel", err == "" and back.get("v", 0) == SaveStore.SAVE_V and back.get("rv", 0) == SaveStore.SAVE_READ_V)
+	main.save_store.delete_files([main.game_id + ".save"])
 
 
 ## Rules of 0.7.0 on a bare game (godot --headless -- --ruletest): garrison, items, potion,

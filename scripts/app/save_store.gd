@@ -7,8 +7,11 @@ extends RefCounted
 ## Saves folder, one file per game; test runs keep theirs apart.
 static var save_dir := "user://saves/"   # test runs: user://test_saves/ (main.gd _ready)
 
-## Save format; a save from a newer format is refused.
-const SAVE_V := 1
+## Save format written ("v"). Raise it with a SaveMigrate step: .claude/rules/godot/saves.md.
+const SAVE_V := 2
+## Oldest format a reader must know to open a save written now ("rv"): stays below
+## SAVE_V while every change since is one an older game can ignore safely.
+const SAVE_READ_V := 2
 
 ## The main screen.
 var main: Main
@@ -117,12 +120,7 @@ func save_game() -> String:
 	if main.game_id == "":
 		return "La partie d'apprentissage ne s'enregistre pas."
 	DirAccess.make_dir_recursive_absolute(save_dir)
-	var st: Dictionary = main.game.to_state()
-	st.popups = []
-	var d := {"v": SAVE_V, "id": main.game_id, "at": Time.get_datetime_string_from_system(false, true), "turn": main.game.turn,
-		"state": st, "seed": main.game.rng.seed, "rng": main.game.rng.state, "ctrl": main.house_control.duplicate(),
-		"names": main.seat_names.duplicate(), "mj": main.mj_name, "online": main.net.role == "host" and main.net.in_game,
-		"version": Version.current(), "sum": summary()}.merged(Look.to_state())
+	var d := pack(main.game, main.game_id, main.house_control, main.seat_names, main.mj_name, main.net.role == "host" and main.net.in_game)
 	var file := main.game_id + ".save"
 	var f := FileAccess.open_compressed(save_dir + file + ".tmp", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
@@ -138,13 +136,22 @@ func save_game() -> String:
 	return ""
 
 
+## What a save file holds (also tools/make_save_fixture.gd).
+static func pack(g: Game, id: String, ctrl: Dictionary, names: Dictionary, mj: String, online: bool) -> Dictionary:
+	var st: Dictionary = g.to_state()
+	st.popups = []
+	return {"v": SAVE_V, "rv": SAVE_READ_V, "id": id, "at": Time.get_datetime_string_from_system(false, true), "turn": g.turn,
+		"state": st, "seed": g.rng.seed, "rng": g.rng.state, "ctrl": ctrl.duplicate(), "names": names.duplicate(), "mj": mj,
+		"online": online, "version": Version.current(), "sum": summary(g)}.merged(Look.to_state())
+
+
 ## Summary kept in the save (the saves window shows it without reloading
 ## the game): per house, Prestige, Richesses, capitals and companies.
-func summary() -> Dictionary:
+static func summary(g: Game) -> Dictionary:
 	var out := {}
-	for pid: String in main.game.order:
-		var P: Dictionary = main.game.players[pid]
-		out[pid] = {"pr": P.pr, "r": P.r, "caps": main.game.owned_capitals(pid).size(), "units": main.game.own_units(pid).size()}
+	for pid: String in g.order:
+		var P: Dictionary = g.players[pid]
+		out[pid] = {"pr": P.pr, "r": P.r, "caps": g.owned_capitals(pid).size(), "units": g.own_units(pid).size()}
 	return out
 
 
@@ -188,18 +195,32 @@ func read_file(file: String) -> Dictionary:
 
 
 func _read(file: String) -> Dictionary:
-	if not FileAccess.file_exists(save_dir + file):
+	return read_path(save_dir + file)
+
+
+## A save file of any readable format, brought up to SAVE_V; {} if unreadable.
+static func read_path(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
 		return {}
-	var f := FileAccess.open_compressed(save_dir + file, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
 		return {}
 	var d: Variant = f.get_var()
+	if not (d is Dictionary and readable(d) and SaveMigrate.upgrade(d)):
+		return {}
 	return d if valid(d) else {}
+
+
+## Format this game can open: an older one (migrated), or a newer one whose "rv" says it may.
+static func readable(d: Dictionary) -> bool:
+	var v: Variant = d.get("v", 0)
+	var rv: Variant = d.get("rv", v)
+	return v is int and rv is int and v >= 1 and rv <= SAVE_V
 
 
 ## Everything resuming and the saves window read unchecked; otherwise "illisible".
 static func valid(d: Variant) -> bool:
-	if not (d is Dictionary and d.get("v", 0) is int and d.get("v", 0) <= SAVE_V and d.get("state") is Dictionary
+	if not (d is Dictionary and readable(d) and d.get("state") is Dictionary
 			and d.get("id") is String and d.get("turn") is int and d.get("ctrl") is Dictionary and d.get("at") is String
 			and d.get("seed") is int and d.get("rng") is int and d.get("sets") is Dictionary and d.get("genders") is Dictionary):
 		return false

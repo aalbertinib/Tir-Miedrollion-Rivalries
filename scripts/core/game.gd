@@ -517,9 +517,13 @@ const STATE_KEYS := ["turn", "order", "cur", "humans", "provinces", "regions", "
 	"winner", "win_reason", "move_order", "active_hero", "hap", "fired", "pr_hist", "hist", "tally", "start_rolls", "dice_wait", "dice_slots", "truces", "sym"]
 
 
+## State keys this version does not know (from a newer save: load_saved), written back unchanged.
+var extra := {}
+
+
 ## Copy of the whole game state (plain types only: sendable over the network).
 func to_state() -> Dictionary:
-	var s := {}
+	var s := extra.duplicate(true)
 	for k: Variant in STATE_KEYS:
 		var v: Variant = get(k)
 		s[k] = v.duplicate(true) if v is Array or v is Dictionary else v
@@ -535,6 +539,15 @@ func load_state(s: Dictionary) -> void:
 	for p: Dictionary in provinces:   # token spots follow the current map, also in older saves
 		if MapData.PROV.has(p.name):
 			p.pos = MapData.PROV[p.name].token
+
+
+## From a save: load_state, and the unknown keys are kept for the next save.
+func load_saved(s: Dictionary) -> void:
+	load_state(s)
+	extra = {}
+	for k: Variant in s:
+		if not k in STATE_KEYS:
+			extra[k] = s[k]
 
 
 ## A saved state load_state can take: known keys of the right type, provinces of the current map.

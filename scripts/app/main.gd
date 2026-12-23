@@ -541,7 +541,7 @@ func start_game() -> void:
 		learning = false
 		var d: Dictionary = resume_data
 		game = Game.new()
-		game.load_state(d.state)
+		game.load_saved(d.state)
 		game.popups = []
 		game.rng.seed = d.seed
 		game.rng.state = d.rng
