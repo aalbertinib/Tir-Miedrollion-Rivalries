@@ -247,16 +247,18 @@ func fill_ribbon() -> void:
 
 ## No ribbon over an open screen.
 func step_aside(on: bool) -> void:
-	for r: Variant in [_short, _playing]:
-		if is_instance_valid(r):
-			r.visible = not on
+	if is_instance_valid(_short):
+		_short.visible = not on
+	if is_instance_valid(_playing):
+		_playing.visible = not on
 
 
 ## The screen changes: no ribbon stays.
 func reset() -> void:
-	for r: Ribbon in [_short, _playing]:
-		if is_instance_valid(r):
-			r.queue_free()
+	if is_instance_valid(_short):   # not in a loop: a freed ribbon does not go into a list
+		_short.queue_free()
+	if is_instance_valid(_playing):
+		_playing.queue_free()
 	_short = null
 	_playing = null
 

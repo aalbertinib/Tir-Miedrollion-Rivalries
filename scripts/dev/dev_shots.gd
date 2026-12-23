@@ -179,6 +179,7 @@ func _game_steps() -> Array:
 		["bubble", func() -> void:
 			main.go_capital()
 			await main.dev.frames(5)
+			main.tips._by_key = true
 			main.hud.ring.tokens[0].grab_focus()],
 		["names", func() -> void:
 			main.tips.unpin()

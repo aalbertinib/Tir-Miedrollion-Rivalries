@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://c5owgtllov1rr"
+
+[deps]
+
+files=["res://docs/assets.type.translation", "res://docs/assets.name.translation", "res://docs/assets.file.translation", "res://docs/assets.used.translation", "res://docs/assets.origin.translation", "res://docs/assets.made.translation", "res://docs/assets.how.translation", "res://docs/assets.licence.translation", "res://docs/assets.version.translation", "res://docs/assets.looks.translation"]
+
+source_file="res://docs/assets.csv"
+dest_files=["res://docs/assets.type.translation", "res://docs/assets.name.translation", "res://docs/assets.file.translation", "res://docs/assets.used.translation", "res://docs/assets.origin.translation", "res://docs/assets.made.translation", "res://docs/assets.how.translation", "res://docs/assets.licence.translation", "res://docs/assets.version.translation", "res://docs/assets.looks.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

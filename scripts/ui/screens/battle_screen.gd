@@ -62,7 +62,7 @@ func fill() -> void:
 
 
 func _hang(f: String, where: Control.LayoutPreset) -> void:
-	var b := HouseBanner.make(f, 84.0 if compact() else 120.0, 130.0 if compact() else 186.0)
+	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 130.0 if compact() else 146.0)
 	b.top_pad = 24.0
 	b.say("Maison %s" % main.game.fname(f), main.explain.house(f) if main.game.players.has(f) else "")
 	b.focus_mode = Control.FOCUS_NONE

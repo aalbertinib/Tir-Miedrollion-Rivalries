@@ -11,6 +11,8 @@ const KINDS := {"info": ["info", UITheme.OUTLINE], "ok": ["check", UITheme.SUCCE
 	"error": ["warn", UITheme.DANGER], "copy": ["copy", UITheme.SUCCESS]}
 
 var low := 36.0          # room kept free under them
+var clear_left := 0.0    # width taken beside them: the sheet of the place, the notices
+var clear_right := 0.0
 var hold := 9.0
 var anim := true
 var _box: VBoxContainer
@@ -47,7 +49,7 @@ func show_msg(text: String, kind := "info") -> void:
 	row.add_child(Mark.sign(k[0], 22.0, "", k[1]))
 	var l := GameScreen.text(row, text)
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	l.custom_minimum_size.x = minf(Paint.width(text, UITheme.sans, UITheme.FS_BODY) + 4.0, minf(WIDTH, get_viewport_rect().size.x - 140.0))
+	pill.set_meta("label", l)
 	var tm := Timer.new()
 	tm.one_shot = true
 	pill.add_child(tm)
@@ -80,8 +82,13 @@ func rect() -> Rect2:
 func place() -> void:
 	if _box == null:
 		return
+	var room := size.x - clear_left - clear_right - 2.0 * UITheme.SP_4
+	for pill in _live():
+		var l: Label = pill.get_meta("label")
+		l.custom_minimum_size.x = minf(Paint.width(l.text, UITheme.sans, UITheme.FS_BODY) + 4.0, minf(WIDTH, room - 80.0))
 	_box.size = _box.get_combined_minimum_size()
-	_box.position = Vector2((size.x - _box.size.x) / 2.0, size.y - low - _box.size.y).round()
+	var x := minf((size.x - _box.size.x) / 2.0, size.x - clear_right - _box.size.x - UITheme.SP_4)
+	_box.position = Vector2(maxf(x, clear_left + UITheme.SP_4), size.y - low - _box.size.y).round()
 
 
 func _live() -> Array[Node]:

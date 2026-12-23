@@ -185,6 +185,9 @@ func _place(icon: String, name: String, method: String, args: Array, why: String
 
 
 func _ask_place(uid: int) -> void:
+	if not main.my_turn():
+		main.snack("Ce n'est pas votre tour.", "warn")
+		return
 	var g := main.game
 	var me := main.acting_house
 	var u := g.unit(uid)
