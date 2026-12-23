@@ -14,7 +14,7 @@ const HINTS := {
 	"cap": ["Victoire militaire", "Provinces et conquête"],
 	"acts": ["Actions d'Autorité", "Actions d'Autorité"],
 	"activ": ["Activation de héros", "Héros"],
-	"dis": ["Désorganisée", "Bataille"],
+	"dis": ["Cohésion", "Bataille"],
 	"att": ["Attaque", "Troupes"],
 	"def": ["Défense", "Troupes"],
 	"comb": ["Combativité", "Héros"],
@@ -31,7 +31,7 @@ const UNIT_TIP := {"arch": "Compagnie-libre d'Archers", "curie": "Dhuirs de la C
 
 ## Rule words linked in free text (toasts, short messages): word -> HINTS key; unit names are added.
 const TERM_WORDS := {
-	"Prestige": "pr", "bataille": "battle", "Bataille": "battle", "désorganisée": "dis", "désorganisées": "dis",
+	"Prestige": "pr", "bataille": "battle", "Bataille": "battle", "désorganisée": "dis", "désorganisées": "dis", "Cohésion": "dis", "cohésion": "dis",
 	"Désorganisée": "dis", "Désorganisées": "dis", "Combativité": "comb", "PV": "pv", "palier": "palier",
 	"Action d'Autorité": "acts", "Actions d'Autorité": "acts", "Richesses": "r", "Ravitailler": "supply",
 }

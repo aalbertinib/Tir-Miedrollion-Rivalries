@@ -32,7 +32,12 @@ func open(o: String) -> void:
 	box.add_theme_constant_override("separation", UITheme.SP_2)
 	var cols := HBoxContainer.new()
 	cols.add_theme_constant_override("separation", UITheme.SP_4)
-	box.add_child(cols)
+	var sc := ScrollContainer.new()
+	sc.custom_minimum_size = Vector2(540, 380)
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.add_child(cols)
+	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box.add_child(sc)
 	_units_give = {}
 	_units_ask = {}
 	_caps_give = {}
@@ -57,8 +62,11 @@ func _column(parent: Control, title: String, who: String, units: Dictionary, cap
 	parent.add_child(col)
 	col.add_child(Widgets.label("%s (%s)" % [title, g.fname(who)], "HeadingLabel"))
 	var row := HBoxContainer.new()
-	row.add_child(Widgets.label("Richesses", "BodyLabel"))
+	row.add_theme_constant_override("separation", UITheme.SP_2)
+	row.add_child(Widgets.nowrap(Widgets.label("Richesses", "BodyLabel")))
 	var sp := SpinBox.new()
+	sp.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	sp.custom_minimum_size = Vector2(110, 0)
 	sp.min_value = 0
 	sp.max_value = g.players[who].r
 	sp.value_changed.connect(func(_v: float) -> void: _update())

@@ -1316,7 +1316,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 		loser = target; winner_c = pid; losers = dfn
 	if loser != "":
 		for u: Variant in losers:
-			_set_coh(u, coh_of(u) - int(GameData.COH_LOSS.get(eff, 0)))
+			_set_coh(u, coh_of(u) - (GameData.COH_MAX if p == learn_camp and loser == "routiers" else int(GameData.COH_LOSS.get(eff, 0))))
 	var dead := {}
 	for u: Variant in att + dfn:
 		if coh_of(u) <= 0:
