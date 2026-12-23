@@ -58,10 +58,10 @@ func items() -> Array:
 			var cost: String = {"action": "déjà activé", "free": "activation gratuite", "act": "1 Action"}.get(g.hero_cost(main.acting_house, h.id), "")
 			out.append(["Héros", h.name, "quest" if quest else "heroes",
 				_hero.bind(h.id), false, "Ouvre sa fiche et ses ordres", cost + (" · quête ici" if quest else "") + " · à " + g.provinces[h.prov].name, ""])
-	var inf: Array = g.alive.keys().filter(func(f: Variant) -> bool: return g.influence_reason(main.acting_house, f) == "")
+	var inf: Array = g.alive.keys().filter(func(f: Variant) -> bool: return g.influence_hero(main.acting_house, f) >= 0)
 	if not inf.is_empty():   # one row: the window shows every house's tiers and costs
-		out.append(["Influence", "+1 palier possible", "influence",
-			func() -> void: close(); main.windows.open_center("inf"), false, "Ouvre la fenêtre Influence. " + " · ".join(inf.map(func(f: Variant) -> Variant: return "%s : palier %d, %d R" % [g.fname(f), int(P.inf.get(f, 0)), g.infl_cost(main.acting_house, f)])),
+		out.append(["Influence", "Un héros peut investir", "influence",
+			func() -> void: close(); main.windows.open_center("inf"), false, "Ouvre la fenêtre Influence. " + " · ".join(inf.map(func(f: Variant) -> Variant: return "%s : palier %d, %d R" % [g.fname(f), int(P.inf.get(f, 0)), GameData.HERO_INFL_COST])),
 			"auprès de " + ", ".join(inf.map(func(f: Variant) -> String: return g.fname(f))), ""])
 	return out
 
@@ -248,6 +248,6 @@ func possible() -> Array:
 		if h.fac == main.acting_house and main.game.quest_reason(main.acting_house, h.id) == "":
 			out.append(["Quête : %s" % h.name, main.show_hero.bind(h.id), "quest", "Quête"])
 			break
-	if main.game.alive.keys().any(func(f: Variant) -> bool: return main.game.influence_reason(main.acting_house, f) == ""):
+	if main.game.alive.keys().any(func(f: Variant) -> bool: return main.game.influence_hero(main.acting_house, f) >= 0):
 		out.append(["Influence possible" + Keybinds.hint("p_inf"), main.windows.open_center.bind("inf"), "influence", "Influence"])
 	return out.slice(0, 5)

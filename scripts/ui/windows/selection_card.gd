@@ -606,7 +606,7 @@ func _fill_hero(h: Dictionary) -> void:
 		for f: String in main.game.alive:
 			if main.game.alive[f] and main.game.capital_of(f) == h.prov:
 				at_cap = true
-				row.add_child(main.order_button("Influence %s (%d R)%s" % [main.game.fname(f), main.game.infl_cost(main.acting_house, f), tag], "influence", func() -> void: main.act("influence", [f, hid]); main.refresh(), main.game.influence_reason(main.acting_house, f, hid)))
+				row.add_child(main.order_button("Influence %s (%d R)%s" % [main.game.fname(f), GameData.HERO_INFL_COST, tag], "influence", func() -> void: main.act("influence", [f, hid]); main.refresh(), main.game.influence_reason(main.acting_house, f, hid)))
 		if not at_cap:
 			# the nearest neutral capital: the engine's reason says where to go
 			var dm: Dictionary = main.game.dist_map(h.prov)

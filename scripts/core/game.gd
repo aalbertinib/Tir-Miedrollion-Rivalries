@@ -1439,6 +1439,19 @@ func infl_cost(pid: String, f: String) -> int:
 	return c
 
 
+## Tiers a hero's investment gives with `f`: 0 if its type or army forbids it.
+## Diplomat: 2 below tier 5 (stops at 5), then 1. Champion without an army: 1. Strategist: none.
+func hero_infl_steps(h: Dictionary, f: String) -> int:
+	var n: int = players[h.fac].inf[f]
+	var room: int = 10 - n
+	match h.type:
+		"dip":
+			return mini(room, mini(2, 5 - n) if n < 5 else 1)
+		"cha":
+			return mini(room, 1) if attached_to(h.id).is_empty() else 0
+	return 0
+
+
 func influence_reason(pid: String, f: String, via_hero: int = -1) -> String:
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
@@ -1447,35 +1460,41 @@ func influence_reason(pid: String, f: String, via_hero: int = -1) -> String:
 	var P: Dictionary = players[pid]
 	if P.inf[f] >= 10:
 		return "Palier maximal atteint."
-	if P.r < infl_cost(pid, f):
-		return "Il faut %d R." % infl_cost(pid, f)
-	if via_hero >= 0:
-		var once := hero_once_reason(via_hero, "influence")
-		if once != "":
-			return once
-		if hero(via_hero).get("prov", -1) != capital_of(f):
-			return "Le héros doit être dans la capitale de %s." % fname(f)
-		var hr := hero_ready_reason(pid, via_hero)
-		if hr != "":
-			return hr
-	elif P.acts < 1:
-		return "Plus aucune Action d'Autorité."
-	return ""
+	if via_hero < 0:
+		return "Seul un héros investit de l'Influence : Diplomate, ou Champion sans armée."
+	var h := hero(via_hero)
+	if h.is_empty() or h.fac != pid:
+		return "Héros inconnu."
+	if hero_infl_steps(h, f) <= 0:
+		return "Un Champion à la tête d'une armée n'investit pas." if h.type == "cha" else "%s n'investit pas d'Influence." % GameData.HERO_TYPES[h.type].n
+	if P.r < GameData.HERO_INFL_COST:
+		return "Il faut %d R." % GameData.HERO_INFL_COST
+	var once := hero_once_reason(via_hero, "influence")
+	if once != "":
+		return once
+	if h.get("prov", -1) != capital_of(f):
+		return "Le héros doit être dans la capitale de %s." % fname(f)
+	return hero_ready_reason(pid, via_hero)
+
+
+## First hero of the house that can invest with `f` now, or -1.
+func influence_hero(pid: String, f: String) -> int:
+	for h: Dictionary in heroes:
+		if h.fac == pid and influence_reason(pid, f, h.id) == "":
+			return h.id
+	return -1
 
 
 func influence(pid: String, f: String, via_hero: int = -1) -> bool:
 	if influence_reason(pid, f, via_hero) != "":
 		return false
 	var P: Dictionary = players[pid]
-	var cost := infl_cost(pid, f)
-	if via_hero >= 0:
-		_ready_hero(pid, via_hero)
-		hap -= 1
-		_hero_did(via_hero, "influence")
-	else:
-		_spend_act(pid)
-	P.r -= cost
-	_gain_palier(pid, f, 1, "%d R" % cost)
+	var steps := hero_infl_steps(hero(via_hero), f)
+	_ready_hero(pid, via_hero)
+	hap -= 1
+	_hero_did(via_hero, "influence")
+	P.r -= GameData.HERO_INFL_COST
+	_gain_palier(pid, f, steps, "%d R" % GameData.HERO_INFL_COST)
 	return true
 
 

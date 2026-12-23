@@ -38,13 +38,14 @@ const UNITS := {
 const RECRUITABLE := ["levee", "dhuir", "arch", "garde", "varh"]
 
 const HERO_TYPES := {
-	"dip": {"n": "Diplomate", "c": 1, "tal": "Influence −1 R dans une capitale neutre"},
+	"dip": {"n": "Diplomate", "c": 1, "tal": "Investit 2 R pour 2 paliers (1 dès le palier 5)"},
 	"str": {"n": "Stratège", "c": 2, "tal": "+3 en bataille au lieu de +2"},
-	"cha": {"n": "Champion", "c": 3, "tal": "1 duel gratuit par tour"},
+	"cha": {"n": "Champion", "c": 3, "tal": "1 duel gratuit par tour ; sans armée, investit 2 R pour 1 palier"},
 }
 
 ## Companies a hero commands (a quest can add up to COMPANY_BONUS_MAX), items a hero carries.
 const HERO_CMD := {"dip": 2, "cha": 2, "str": 3}
+const HERO_INFL_COST := 2
 const COMPANY_BONUS_MAX := 2
 const ITEM_MAX := 2
 const THIRD_HERO_TURN := 8

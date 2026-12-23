@@ -145,12 +145,12 @@ static func _try_influence(game: Game, pid: String) -> bool:
 	for f: String in game.alive:
 		if game.allies[f] != "" and game.allies[f] != pid:
 			continue
-		if game.influence_reason(pid, f) == "" and P.inf[f] > best_n:
+		if game.influence_hero(pid, f) >= 0 and P.inf[f] > best_n:
 			best_n = P.inf[f]
 			best = f
 	if best == "":
 		return false
-	return game.influence(pid, best)
+	return game.influence(pid, best, game.influence_hero(pid, best))
 
 
 static func _try_resupply(game: Game, pid: String) -> bool:

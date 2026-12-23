@@ -575,6 +575,7 @@ func ruletest() -> void:
 	g._drop_investments(nf)
 	check.call("neutre attaquée : Influence perdue", g.players[pid].inf[nf] == 0)
 	_ruletest_holes(check)
+	_ruletest_influence(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
@@ -582,6 +583,48 @@ func ruletest() -> void:
 
 
 ## Audit cases: cap after ungarrison, truce holds against capture and duel, garrison leaves on retreat or stranding.
+func _ruletest_influence(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 13)
+	var pid: String = g.cur_pid()
+	var P: Dictionary = g.players[pid]
+	var f := ""
+	for k: String in g.alive:
+		if g.kind(k) == "neutral":
+			f = k
+			break
+	var cap_f: int = g.capital_of(f)
+	var hs: Array = g.heroes.filter(func(x: Variant) -> bool: return x.fac == pid)
+	var dip: Dictionary = hs[0]
+	dip.type = "dip"
+	dip.prov = cap_f
+	P.acts = 3
+	P.r = 50
+	P.inf[f] = 0
+	check.call("influence : plus d'ordre du joueur", g.influence_reason(pid, f) != "" and not g.influence(pid, f))
+	g.units = g.units.filter(func(x: Variant) -> bool: return x.fac != pid)
+	dip.items = []
+	check.call("influence : Diplomate 2 R pour 2 paliers", g.influence(pid, f, dip.id) and P.inf[f] == 2 and P.r == 48)
+	check.call("influence : une fois par tour", g.influence_reason(pid, f, dip.id) != "")
+	dip["did"] = []
+	P.inf[f] = 4
+	check.call("influence : Diplomate s'arrête au palier 5", g.hero_infl_steps(dip, f) == 1)
+	P.inf[f] = 6
+	check.call("influence : Diplomate 1 palier dès le 5", g.hero_infl_steps(dip, f) == 1)
+	P.inf[f] = 10
+	check.call("influence : palier 10 refusé", g.influence_reason(pid, f, dip.id) != "")
+	P.inf[f] = 2
+	dip.type = "cha"
+	check.call("influence : Champion sans armée 1 palier", g.hero_infl_steps(dip, f) == 1)
+	P.inf[f] = 7
+	check.call("influence : Champion 1 palier à tout niveau", g.hero_infl_steps(dip, f) == 1)
+	var camp: Dictionary = g._spawn("levee", pid, cap_f)
+	g.assign_company(pid, camp.id, dip.id)
+	check.call("influence : Champion avec armée refusé", g.hero_infl_steps(dip, f) == 0 and g.influence_reason(pid, f, dip.id) != "")
+	dip.type = "str"
+	check.call("influence : Stratège ne peut pas", g.hero_infl_steps(dip, f) == 0)
+
+
 func _ruletest_holes(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 12)

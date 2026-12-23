@@ -89,7 +89,9 @@ func fill() -> void:
 		var row := main.flow()
 		card.add_child(row)
 		var taken: bool = ally != "" and ally != main.acting_house
-		row.add_child(Widgets.btn("+1 palier (%d R)%s" % [main.game.infl_cost(main.acting_house, f), " · sans effet pour l'instant" if taken else ""], func() -> void: main.act("influence", [f]); main.refresh(), main.game.influence_reason(main.acting_house, f),
+		var hid: int = main.game.influence_hero(main.acting_house, f)
+		var why: String = "" if hid >= 0 else "Un Diplomate, ou un Champion sans armée, doit être dans la capitale de %s." % main.game.fname(f)
+		row.add_child(Widgets.btn("Investir (%d R)%s" % [GameData.HERO_INFL_COST, " · sans effet pour l'instant" if taken else ""], func() -> void: main.act("influence", [f, hid]); main.refresh(), why,
 			"Alliée à %s : vos paliers restent, sans effet tant que l'alliance dure." % main.game.fname(ally) if taken else ""))
 		if ally == main.acting_house and main.game.kind(f) == "neutral":
 			row.add_child(Widgets.btn("Lever", func() -> void: main.act("levy", [f]); main.refresh(), main.game.levy_reason(main.acting_house, f), "1 action + 1 palier : la maison recrute 1 Clan Dhuir dans sa capitale."))

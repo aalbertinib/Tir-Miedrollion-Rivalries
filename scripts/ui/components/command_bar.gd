@@ -561,7 +561,7 @@ func _hero_actions(h: Dictionary) -> void:
 			["quest", "+1 compagnie de commandement", "", func() -> void: main.act("do_quest", [hid, "ab"]); main.refresh(), qr]]))
 	for f: String in g.alive:
 		if g.alive[f] and g.capital_of(f) == h.prov:
-			_order("influence", "Influence %s" % g.fname(f), "+1 palier auprès de %s : %d R.%s" % [g.fname(f), g.infl_cost(pid, f), tag],
+			_order("influence", "Influence %s" % g.fname(f), "+%d palier(s) auprès de %s : %d R.%s" % [maxi(g.hero_infl_steps(h, f), 1), g.fname(f), GameData.HERO_INFL_COST, tag],
 				func() -> void: main.act("influence", [f, hid]); main.refresh(), g.influence_reason(pid, f, hid))
 	if g.ether_prov == h.prov and g.ether_open(pid):
 		var rows := [["ether", "+3 R", "", func() -> void: main.act("ether", [hid, "r"]); main.refresh(), g.ether_reason(pid, hid)]]
