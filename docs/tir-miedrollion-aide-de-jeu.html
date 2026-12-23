@@ -355,7 +355,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
           <div>
             <div class="tbl"><table>
               <tr><th>Profil</th><th><span class="tt" tabindex="0" data-tip-t="Combativité" data-tip="Ajoutée au 1D6 lors d'un duel entre héros.">Comb.</span></th><th><span class="tt" tabindex="0" data-tip-t="Points de Vie" data-tip="Départ 3, maximum 6. À 0, le héros est blessé et retourne à la capitale de sa faction.">PV</span></th><th>Talent</th></tr>
-              <tr><td>Diplomate</td><td class="n">1</td><td class="n">3</td><td>Influence −1 R dans une capitale neutre</td></tr>
+              <tr><td>Diplomate</td><td class="n">1</td><td class="n">3</td><td>Investit 2 R pour 2 paliers (1 dès le palier 5)</td></tr>
               <tr><td>Stratège</td><td class="n">2</td><td class="n">3</td><td>+3 en bataille</td></tr>
               <tr><td>Champion</td><td class="n">3</td><td class="n">3</td><td>1 duel gratuit par tour</td></tr>
             </table></div>
@@ -385,7 +385,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
               <tr><td class="n">10</td><td>Intégration : provinces et revenus vous reviennent.</td></tr>
             </table></div>
             <ul class="note">
-              <li>Coût : 2 R (paliers 1–5), 3 R (6–10).</li>
+              <li>Seul un héros investit : Diplomate (2 R pour 2 paliers sous le palier 5, puis 1) ou Champion sans armée (2 R pour 1 palier), dans la capitale visée.</li>
               <li>Allié : payer 1 palier = 1 compagnie de plus pour eux.</li>
               <li>Un seul joueur allié par maison.</li>
             </ul>
@@ -398,7 +398,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
               <tr><td class="n">5–9</td><td>Payer 3 paliers = 1 Dhuir de la Curie.</td></tr>
               <tr><td class="n">10</td><td>Alliance sacrée : ses troupes sont à vos ordres.</td></tr>
             </table></div>
-            <p class="note">Jamais intégrée. Capitale : Demetras.</p>
+            <p class="note">Jamais intégrée. Ne tient plus que Demetras ; Aulps, Montbrun, Loyère et Carcans forment la maison neutre du Beuvron.</p>
           </div>
         </div>
       </details>
@@ -432,11 +432,14 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
       </details>
 
       <details class="acc">
-        <summary><h3>Événements</h3><span>tours 5, 10, 15</span></summary>
+        <summary><h3>Événements</h3><span>tours 5, 7, 10, 13, 15, 18</span></summary>
         <div class="body ev">
           <div><span class="eyebrow">Tour 5</span><h3>Les Routiers</h3><p>Chacun pose 1 Routier dans une province libre du voisin de gauche. Province sans revenu tant qu'ils restent.</p></div>
+          <div><span class="eyebrow">Tour 7</span><h3>Bonnes récoltes</h3><p>Chaque maison gagne 3 R.</p></div>
           <div><span class="eyebrow">Tour 10</span><h3>Émanation d'Éther</h3><p>Province tirée dans la pioche de quêtes. Héros sur place, 1 action : 3 R ou +2 paliers.</p></div>
+          <div><span class="eyebrow">Tour 13</span><h3>Mauvaises récoltes</h3><p>Chaque maison perd 2 R, sans passer sous 0.</p></div>
           <div><span class="eyebrow">Tour 15</span><h3>Varhliges</h3><p>Chaque joueur peut recruter 1 compagnie de Varhliges.</p></div>
+          <div><span class="eyebrow">Tour 18</span><h3>Largesse du trône</h3><p>Chaque maison dont un héros a de la place reçoit un objet.</p></div>
         </div>
       </details>
 
@@ -446,7 +449,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
           <li>2D6 chacun, un dé d'ordre et un dé de départage. Plus haut dé d'ordre = premier joueur ; à égalité, le plus haut dé de départage l'emporte ; égalité aux deux dés : les ex æquo relancent. Ordre horaire, fixe.</li>
           <li>Choisir une maison et 2 héros différents (section « Votre maison »).</li>
           <li>Prendre 1 Gardes Saigdhuirs + 2 Clans Dhuir.</li>
-          <li>Placer les 6 maisons neutres et la Curie avec leurs troupes.</li>
+          <li>Placer les 7 maisons neutres (dont le Beuvron) et la Curie avec leurs troupes.</li>
         </ol></div>
       </details>
 
@@ -481,7 +484,7 @@ const HOUSES=[
   {id:"bravecoeur",n:"Bravecoeur",bar:"Carpie",cap:"Queren",col:"Orange",hex:"#e07b2a"}
 ];
 const HT={
-  dip:{n:"Diplomate",c:1,tal:"Influence −1 R dans une capitale neutre",cap:"Influence",d:"Dans la capitale d'une maison neutre, chaque palier d'Influence auprès de cette maison coûte 1 R de moins, tant qu'il y reste."},
+  dip:{n:"Diplomate",c:1,tal:"Investit 2 R pour 2 paliers (1 dès le palier 5)",cap:"Influence",d:"Dans la capitale d'une maison neutre ou de la Curie, avec ou sans armée, investit 2 R pour 2 paliers d'Influence sous le palier 5, puis 1 palier à la fois. Une fois par tour."},
   str:{n:"Stratège",c:2,tal:"+3 en bataille au lieu de +2",cap:"Commandement",d:"En bataille, ajoute 3 à l'Attaque ou à la Défense totale de son camp, au lieu de 2."},
   cha:{n:"Champion",c:3,tal:"1 duel gratuit par tour",cap:"Défi",d:"Une fois par tour, engage un duel contre un héros adverse de sa province sans dépenser d'action de héros."}
 };
@@ -530,7 +533,7 @@ function renderSheet(){
   const fx=[];
   if(hs)fx.push(`Couleur ${hs.col}, capitale ${hs.cap} : là où vous recrutez et déployez.`);
   else fx.push('Aucune maison choisie.');
-  if(has('dip'))fx.push('Diplomate : tuile « Influence » de la phase 2 affiche −1 R quand il est dans une capitale neutre.');
+  if(has('dip'))fx.push('Diplomate : investit 2 R pour 2 paliers (1 dès le palier 5) dans une capitale neutre.');
   if(has('str'))fx.push('Stratège : en bataille, votre camp gagne +3 au lieu de +2. Rappel ajouté à la tuile « Bataille ».');
   if(has('cha'))fx.push('Champion : étape « Défi du Champion » ajoutée en phase 3.');
   if(S.heroes.length<2)fx.push(`Encore ${2-S.heroes.length} héros à choisir.`);
@@ -548,7 +551,7 @@ $('hcards').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.getAttribu
 /* checklist */
 const PH=[
   {t:"Début de tour",who:"pour toute la table",tip:"À vérifier une fois par tour, avant que le premier joueur joue.",items:[
-    ["Événement ?","Tours 5, 10, 15. Voir Référence › Événements."],
+    ["Événement ?","Tours 5, 7, 10, 13, 15, 18. Voir Référence › Événements."],
     ["Nouvelle quête ?","Tous les 3 tours. Retirer l'ancienne. Province : 1er +3, 2e +2. Duel : 1er +2."],
     ["Neutres sans troupe","Elles recrutent 1 Hommes d'armes dans leur capitale, si aucun ennemi n'y est."]]},
   {t:"Revenus",who:"votre tour",items:[
@@ -559,7 +562,7 @@ const PH=[
   {t:"Actions d'Autorité",who:"3 actions",tip:"3 Actions d'Autorité par tour. À tout moment, 1 Action peut être échangée contre 1 activation de héros.",acts:true,items:[
     ["Dépenser 3 actions","1 action peut devenir 1 activation de héros en plus."]]},
   {t:"Héros",who:"1 activation = 2 actions",tip:"1 activation par tour, en plus des 3 Actions d'Autorité. Le héros activé fait 2 actions de héros à la suite.",items:[
-    ["Activer un héros",["Déplacer : 3 provinces, puis 2.","Quête : 2 actions dans la province visée.","Influence : +1 palier en capitale noble, 1×/tour, coût payé.","Duel contre un héros adverse.","Bataille : se joindre au moment où elle est lancée."]],
+    ["Activer un héros",["Déplacer : 3 provinces, puis 2.","Quête : 2 actions dans la province visée.","Influence : Diplomate ou Champion sans armée, en capitale, 2 R, 1×/tour.","Duel contre un héros adverse.","Bataille : se joindre au moment où elle est lancée."]],
     ["Défi du Champion","1 duel gratuit par tour, sans action.","cha"]]},
   {t:"Fin de tour",who:"votre tour",items:[
     ["Noter le Prestige","Voir Référence › Prestige."],
@@ -569,7 +572,7 @@ const ACTS=()=>[
   ["Recruter","1 action + coût",["1 recrutement par capitale sans ennemi.","Arrive au tour suivant, dans une capitale."],"Coûts : Levée 2 R, Clan Dhuir 3 R, Archers 3 R, Gardes 5 R, Varhliges 6 R (dès le tour 15). R = Richesses."],
   ["Déplacer","3 compagnies",["1er mouvement : 2 provinces. 2e : 1 province. Max 2 par tour.","Entrer chez l'ennemi arrête le mouvement.","Montagnes : pas de passage."],"Une Action déplace jusqu'à 3 compagnies, chacune sur son propre trajet."],
   ["Bataille","vous + ennemi",["Même province requise.","Héros présent : +2 à votre camp.",...(has('str')?['<span class="you">Votre Stratège : +3.</span>']:[]),"Voir Référence › Bataille."],"Possible quand vos compagnies et celles d'une autre faction sont dans la même province."],
-  ["Influence","2 R puis 3 R",["Paliers 1–5 : 2 R. Paliers 6–10 : 3 R.",has('dip')?'<span class="you">Votre Diplomate en capitale neutre : −1 R par palier.</span>':"Diplomate en capitale neutre : −1 R."],"Paliers 1 à 5 : 2 R. Paliers 6 à 10 : 3 R. Palier 3 : compagnie gratuite. Palier 5 : alliance. Palier 10 : intégration."],
+  ["Influence","2 R puis 3 R",["Seul un héros investit, 2 R : Diplomate = 2 paliers (1 dès le palier 5), Champion sans armée = 1 palier.",has('dip')?'<span class="you">Votre Diplomate en capitale neutre : 2 R pour 2 paliers.</span>':"Diplomate ou Champion sans armée, en capitale neutre."],"Paliers 1 à 5 : 2 R. Paliers 6 à 10 : 3 R. Palier 3 : compagnie gratuite. Palier 5 : alliance. Palier 10 : intégration."],
   ["Ravitailler","2 R / compagnie",["Campagne : 3 compagnies max, dans vos provinces.","Cité : toute une de vos capitales.","Impossible avec un ennemi dans la province."],"Rend l'Organisation. Une compagnie Désorganisée qui perd une bataille est détruite."]
 ];
 const list=d=>Array.isArray(d)?`<ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p>${d}</p>`;
@@ -598,8 +601,8 @@ function clear(from){box.querySelectorAll('input').forEach(b=>{if(+b.id.slice(1)
 
 /* piste */
 let turn=Math.min(20,Math.max(1,parseInt(st('turn'))||1));
-const EV={5:"Routiers",10:"Émanation d'Éther",15:"Varhliges"};
-const EVD={5:"Chaque joueur place 1 Routier (Att 2, Déf 1) dans une province libre de la région de son voisin de gauche. Cette province ne rapporte plus rien.",10:"Une province est tirée dans la pioche de quêtes. Un héros sur place, pour 1 action : 3 R ou +2 paliers d'Influence.",15:"Dès ce tour, chaque joueur peut recruter 1 compagnie de Varhliges (6 R, Att 4, Déf 3)."};
+const EV={5:"Routiers",7:"Bonnes récoltes",10:"Émanation d'Éther",13:"Mauvaises récoltes",15:"Varhliges",18:"Largesse du trône"};
+const EVD={5:"Chaque joueur place 1 Routier (Att 2, Déf 1) dans une province libre de la région de son voisin de gauche. Cette province ne rapporte plus rien.",7:"Chaque maison gagne 3 R.",10:"Une province est tirée dans la pioche de quêtes. Un héros sur place, pour 1 action : 3 R ou +2 paliers d'Influence.",13:"Chaque maison perd 2 R, sans passer sous 0.",15:"Dès ce tour, chaque joueur peut recruter 1 compagnie de Varhliges (6 R, Att 4, Déf 3).",18:"Chaque maison dont un héros a de la place reçoit un objet."};
 const QD="Province : 1er +3 Prestige, 2e +2. Duel : 1er +2. Tours d'annonce supposés (3, 6, 9…), à confirmer.";
 function renderTrack(){
   sv('turn',turn);
