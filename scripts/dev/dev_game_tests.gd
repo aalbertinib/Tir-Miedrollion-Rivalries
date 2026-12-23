@@ -293,6 +293,18 @@ func paneltest() -> void:
 	check.call("manual : ouverture à la main", main.windows.is_panel_open("ctx"))
 	main.prefs.set_value("panel_open", "select")
 	main.prefs.set_value("panel_close", "button")
+	var mine: Array = main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)
+	main.show_hero(mine[0].id)
+	check.call("tour : héros choisi", main.sel_card.kind == "hero")
+	var own := main.acting_house
+	main.mode = "hero_move"
+	main.acting_house = main.game.order.filter(func(x: String) -> bool: return x != own)[0]
+	main.refresh()
+	check.call("hors tour : sélection et ordre lâchés", main.sel_card.kind != "hero" and main.mode == "")
+	main.show_hero(mine[0].id)
+	check.call("hors tour : héros non sélectionnable", main.sel_card.kind != "hero")
+	check.call("hors tour : close_orders ignoré", main.act("close_orders") == false)
+	main.acting_house = own
 	for f: Variant in fails:
 		print("paneltest ÉCHEC : ", f)
 	print("paneltest : %d échec(s)" % fails.size())

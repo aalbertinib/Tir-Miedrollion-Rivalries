@@ -837,7 +837,7 @@ func select_province(p: int, focus: bool) -> void:
 ## Opens the sheet of hero hid in the selection card.
 func show_hero(hid: int) -> void:
 	var h: Dictionary = game.hero(hid)
-	if h.is_empty():
+	if h.is_empty() or (h.get("fac", "") == acting_house and not my_turn()):
 		return
 	if mode == "move":
 		orders.cancel_mode()
@@ -920,6 +920,12 @@ func refresh() -> void:
 	for id: Variant in sel_units.keys():   # ticks on companies gone or no longer yours (battle, other turns)
 		if game.unit(id).is_empty() or game.ctrl(game.unit(id).fac) != acting_house:
 			sel_units.erase(id)
+	if not my_turn():   # nothing of ours is selected or in an order while someone else plays
+		sel_units.clear()
+		if mode == "move" or mode == "hero_move":
+			mode = ""
+		if sel_card.kind == "hero" and game.hero(sel_card.hero_id).get("fac", "") == acting_house:
+			sel_card.kind = "prov"
 	map.selected = sel_prov
 	map.ready_pid = acting_house if my_turn() and not turns.ai_running else ""
 	map.viewer = acting_house
@@ -1030,6 +1036,8 @@ func my_turn() -> bool:
 ## Player's order: applied here (solo or host), otherwise sent to the host.
 ## On the client, returns true if the order seems allowed: the host decides.
 func act(method: String, args: Array = []) -> Variant:
+	if method == "close_orders" and not my_turn():
+		return false
 	var why := refusal(method, args)
 	if why != "":   # refused: we say why (error sound and banner), nothing is played or sent
 		sfx.play("error")
