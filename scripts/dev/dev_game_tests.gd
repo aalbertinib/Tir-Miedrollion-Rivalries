@@ -394,10 +394,10 @@ func _fixture(fx: String, check: Callable) -> void:
 		return
 	var once: Dictionary = d.duplicate(true)   # a newer save re-saved by an older game goes through the steps again
 	var same := true
-	for v: int in range(1, SaveStore.SAVE_V):
+	for v: int in range(SaveStore.READABLE_FROM, SaveStore.SAVE_V):
 		same = same and SaveMigrate._step(v, once)
 	var twice: Dictionary = once.duplicate(true)
-	for v: int in range(1, SaveStore.SAVE_V):
+	for v: int in range(SaveStore.READABLE_FROM, SaveStore.SAVE_V):
 		same = same and SaveMigrate._step(v, twice)
 	check.call(fx + " : migrations rejouées sans effet", same and once.hash() == twice.hash())
 	var hs := main.online.save_houses(d)
