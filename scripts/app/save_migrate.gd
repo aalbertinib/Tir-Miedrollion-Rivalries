@@ -21,6 +21,8 @@ static func _step(v: int, d: Dictionary) -> bool:
 	match v:
 		1:
 			return _v1_to_v2(d)
+		2:
+			return false   # 0.7.0 rules break: Curie split, Influence by heroes, companies tied to heroes
 	return false
 
 

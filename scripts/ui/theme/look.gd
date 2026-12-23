@@ -6,24 +6,24 @@ extends RefCounted
 const SETS := {
 	"gray": "#969384", "lblue": "#39f7ee", "pink": "#f774a3", "blue": "#39a7ee",
 	"orange": "#f78830", "lgreen": "#c1f730", "yellow": "#f7da30", "violet": "#983959",
-	"green": "#39f749", "olive": "#988830", "dgreen": "#399864", "red": "#f73930",
+	"green": "#39f749", "olive": "#988830", "dgreen": "#399864", "red": "#f73930", "brown": "#b9774a",
 }
 const SET_NAMES := {
 	"gray": "Gris", "lblue": "Cyan", "pink": "Rose", "blue": "Bleu", "orange": "Orange",
 	"lgreen": "Vert clair", "yellow": "Jaune", "violet": "Pourpre", "green": "Vert",
-	"olive": "Olive", "dgreen": "Vert sombre", "red": "Rouge",
+	"olive": "Olive", "dgreen": "Vert sombre", "red": "Rouge", "brown": "Brun",
 }
 const DEFAULT := {
 	"ceste": "gray", "pertuisane": "lblue", "contus": "pink", "framee": "blue",
 	"bravecoeur": "orange", "danebois": "lgreen", "hautecime": "yellow", "lanceau": "violet",
-	"carmes": "green", "lucerne": "olive", "seurin": "dgreen", "curie": "red",
+	"carmes": "green", "lucerne": "olive", "seurin": "dgreen", "curie": "red", "beuvron": "brown",
 }
 ## Shape marker per house, drawn near its tokens: tells the houses apart
 ## without relying on colour (colour blindness).
 const EMBLEM := {
 	"ceste": "circle", "pertuisane": "square", "contus": "triangle", "framee": "diamond",
 	"bravecoeur": "star", "danebois": "hexagon", "hautecime": "down", "lanceau": "cross",
-	"carmes": "pentagon", "lucerne": "ring", "seurin": "bar", "curie": "x", "routiers": "dot",
+	"carmes": "pentagon", "lucerne": "ring", "seurin": "bar", "curie": "x", "beuvron": "dot", "routiers": "dot",
 }
 const EMBLEM_NAMES := {
 	"circle": "rond", "square": "carré", "triangle": "triangle", "diamond": "losange", "star": "étoile",
@@ -129,7 +129,7 @@ static func assign(f: String, s: String) -> void:
 const CB_SETS := {
 	"gray": "#bbbbbb", "lblue": "#56b4e9", "pink": "#cc79a7", "blue": "#0072b2",
 	"orange": "#e69f00", "lgreen": "#f0e442", "yellow": "#ddcc77", "violet": "#882255",
-	"green": "#009e73", "olive": "#999933", "dgreen": "#44aa99", "red": "#d55e00",
+	"green": "#009e73", "olive": "#999933", "dgreen": "#44aa99", "red": "#d55e00", "brown": "#aa4499",
 }
 static var cb := false   # settings.map_cb
 

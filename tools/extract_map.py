@@ -44,6 +44,11 @@ REGION_COLS = {
 MOUNTAIN = (119, 86, 63)
 MARKER = (53, 21, 0)
 
+# The source map paints these four provinces like the Curie; the game makes them the neutral house Beuvron (capital Aulps).
+SPLIT = {"Aulps": "beuvron", "Montbrun": "beuvron", "Carcans": "beuvron", "Loyère": "beuvron"}
+SPLIT_CAPITAL = "Aulps"
+SPLIT_COL = (185, 119, 74)
+
 # Name -> (house, approximate point of the name on the source map). Capitals first.
 NAMES = {
     "danebois": [("Bruc", 193, 312), ("Langon", 333, 300), ("Beliet", 446, 348), ("Capèle", 425, 421)],
@@ -86,6 +91,12 @@ def main() -> None:
             comps = [c for c in comps if c is not best]
             provs.append({"name": name, "fac": fac, "col": col, "capital": i == 0, "mask": best,
                           "px": px, "py": py})
+
+    for p in provs:
+        if p["name"] in SPLIT:
+            p["fac"] = SPLIT[p["name"]]
+            p["capital"] = p["name"] == SPLIT_CAPITAL
+            p["col"] = SPLIT_COL
 
     # 2. Capital markers (diamonds): clusters of the MARKER colour.
     mk = np.all(np.abs(a - MARKER) <= 12, axis=2)

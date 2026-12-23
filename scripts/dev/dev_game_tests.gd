@@ -384,6 +384,10 @@ func savetest() -> void:
 ## A save of a published format (tests/saves/, .claude/rules/godot/saves.md): read and migrated
 ## twice the same way, resumed, played to the end by the computer, saved and read back.
 func _fixture(fx: String, check: Callable) -> void:
+	var rv := SaveStore.raw_format("res://tests/saves/" + fx)
+	if rv < SaveStore.READABLE_FROM:
+		check.call(fx + " : ancien format refusé proprement", rv > 0 and SaveStore.read_path("res://tests/saves/" + fx).is_empty())
+		return
 	var d := SaveStore.read_path("res://tests/saves/" + fx)
 	check.call(fx + " : lu", not d.is_empty() and d.get("v", 0) == SaveStore.SAVE_V)
 	if d.is_empty():
@@ -576,6 +580,7 @@ func ruletest() -> void:
 	check.call("neutre attaquée : Influence perdue", g.players[pid].inf[nf] == 0)
 	_ruletest_holes(check)
 	_ruletest_influence(check)
+	_ruletest_regions(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
@@ -583,6 +588,22 @@ func ruletest() -> void:
 
 
 ## Audit cases: cap after ungarrison, truce holds against capture and duel, garrison leaves on retreat or stranding.
+func _ruletest_regions(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 14)
+	var dem: int = g.capital_of("curie")
+	var aul: int = g.capital_of("beuvron")
+	check.call("Curie : réduite à Demetras", g.provinces[dem].name == "Demetras" and g.regions[g.provinces[dem].region].provs.size() == 1)
+	check.call("Beuvron : capitale Aulps, 4 provinces", g.provinces[aul].name == "Aulps" and g.regions[g.provinces[aul].region].provs.size() == 4)
+	check.call("Beuvron : neutre, indépendante", g.kind("beuvron") == "neutral" and g.alive.get("beuvron", false) and g.allies.has("beuvron"))
+	var pid: String = g.cur_pid()
+	check.call("Beuvron : compteur d'Influence", g.players[pid].inf.has("beuvron") and g.players[pid].inf.has("curie"))
+	var owners := {}
+	for p: Dictionary in g.provinces:
+		owners[p.owner] = owners.get(p.owner, 0) + 1
+	check.call("Provinces : Curie 1, Beuvron 4", owners.get("curie", 0) == 1 and owners.get("beuvron", 0) == 4)
+
+
 func _ruletest_influence(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 13)

@@ -8,10 +8,12 @@ extends RefCounted
 static var save_dir := "user://saves/"   # test runs: user://test_saves/ (main.gd _ready)
 
 ## Save format written ("v"). Raise it with a SaveMigrate step: .claude/rules/godot/saves.md.
-const SAVE_V := 2
+const SAVE_V := 3
 ## Oldest format a reader must know to open a save written now ("rv"): stays below
 ## SAVE_V while every change since is one an older game can ignore safely.
-const SAVE_READ_V := 2
+const SAVE_READ_V := 3
+## Oldest format still opened. 0.7.0 changed the rules (Curie split, heroes, Influence): earlier saves are refused.
+const READABLE_FROM := 3
 
 ## The main screen.
 var main: Main
@@ -34,7 +36,7 @@ func _rows() -> Array:
 	for d: Variant in list_all(true):
 		if d.get("bad", false):
 			out.append({"file": d.file, "title": "Fichier illisible · " + d.file,
-				"sub": "modifié %s · abîmé ou d'un format inconnu : on ne peut que le supprimer" % main.lobby_card.save_when(d.at),
+				"sub": "modifié %s · %s" % [main.lobby_card.save_when(d.at), "sauvegarde d'une version précédente : les règles ont changé, elle ne peut plus être reprise ; on ne peut que la supprimer" if d.get("old", false) else "abîmé ou d'un format inconnu : on ne peut que le supprimer"],
 				"over": false, "bad": true, "current": false, "solo_reason": "", "host_reason": "", "d": d})
 			continue
 		var over: bool = d.state.get("over", false)
@@ -211,11 +213,22 @@ static func read_path(path: String) -> Dictionary:
 	return d if valid(d) else {}
 
 
+## Format number written in a save file, 0 if the file is not a save.
+static func raw_format(path: String) -> int:
+	if not FileAccess.file_exists(path):
+		return 0
+	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	if f == null:
+		return 0
+	var d: Variant = f.get_var()
+	return int(d.get("v", 0)) if d is Dictionary and d.get("v") is int else 0
+
+
 ## Format this game can open: an older one (migrated), or a newer one whose "rv" says it may.
 static func readable(d: Dictionary) -> bool:
 	var v: Variant = d.get("v", 0)
 	var rv: Variant = d.get("rv", v)
-	return v is int and rv is int and v >= 1 and rv <= SAVE_V
+	return v is int and rv is int and v >= READABLE_FROM and rv <= SAVE_V
 
 
 ## Everything resuming and the saves window read unchecked; otherwise "illisible".
@@ -249,7 +262,7 @@ func list_all(every := false) -> Array:
 			if d.is_empty():
 				if every:
 					var mt := FileAccess.get_modified_time(save_dir + file)
-					out.append({"file": file, "bad": true, "at": Time.get_datetime_string_from_unix_time(mt + utc_offset())})
+					out.append({"file": file, "bad": true, "old": raw_format(save_dir + file) in range(1, READABLE_FROM), "at": Time.get_datetime_string_from_unix_time(mt + utc_offset())})
 			elif every or not d.state.get("over", false):
 				d["file"] = file
 				out.append(d)

@@ -23,6 +23,7 @@ const FACTIONS := {
 	"lucerne": {"n": "Lucerne", "col": "#988830", "kind": "neutral"},
 	"seurin": {"n": "Seurin", "col": "#399864", "kind": "neutral"},
 	"curie": {"n": "La Curie", "col": "#f73930", "kind": "curie"},
+	"beuvron": {"n": "Beuvron", "col": "#b9774a", "kind": "neutral"},
 	"routiers": {"n": "Routiers", "col": "#2a2a2a", "kind": "routiers"},
 }
 
@@ -67,6 +68,7 @@ const NEUTRAL_START := {
 	"lucerne": {"units": ["garde"], "hero": ["Veinhild", "dip"]},
 	"seurin": {"units": ["dhuir", "dhuir", "dhuir"], "hero": []},
 	"curie": {"units": ["garde", "curie", "curie"], "hero": []},  # not specified in the game aid: prototype choice
+	"beuvron": {"units": ["dhuir", "dhuir"], "hero": []},  # prototype choice
 }
 
 # Battle resolution table: D10 + (Attack − Defence), clamped to 2..10.
@@ -98,7 +100,8 @@ const REGIONS := [
 	{"id": "pertuisane", "name": "Pertuisane", "fac": "pertuisane", "provs": ["Barante", "Clive", "Caunelat", "Mansle"]},
 	{"id": "danebois", "name": "Danebois", "fac": "danebois", "provs": ["Bruc", "Langon", "Beliet", "Capèle"]},
 	{"id": "lanceau", "name": "Lanceau", "fac": "lanceau", "provs": ["Calande", "Haguerue", "Rambures"]},
-	{"id": "beuvron", "name": "Beuvron (la Curie)", "fac": "curie", "provs": ["Demetras", "Montbrun", "Aulps", "Carcans", "Loyère"]},
+	{"id": "curie", "name": "La Curie", "fac": "curie", "provs": ["Demetras"]},
+	{"id": "beuvron", "name": "Beuvron", "fac": "beuvron", "provs": ["Aulps", "Montbrun", "Loyère", "Carcans"]},
 	{"id": "carmes", "name": "Carmes", "fac": "carmes", "provs": ["Vertcastel", "Hilaire", "Aume", "Pombarat"]},
 	{"id": "contus", "name": "Contus", "fac": "contus", "provs": ["Coutras", "Donssant", "Castelblanc", "Landebois"]},
 	{"id": "framee", "name": "Framée", "fac": "framee", "provs": ["Morogues", "Montguy", "Marennes", "Hauterive"]},
