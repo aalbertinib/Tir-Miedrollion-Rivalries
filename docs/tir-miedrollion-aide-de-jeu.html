@@ -329,7 +329,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
           <ul>
             <li>Attaquant choisit ses compagnies. Défenseur engage toutes les siennes.</li>
             <li>Héros dans la province : +2 à son camp (Stratège +3). −1 PV si son camp perd.</li>
-            <li>Toutes les compagnies engagées deviennent <b class="tt" tabindex="0" data-tip-t="Désorganisée" data-tip="État après toute bataille, quelle qu'en soit l'issue. Une compagnie Désorganisée qui perd une bataille est détruite. Le ravitaillement (2 R par compagnie) la réorganise.">Désorganisées</b>. Désorganisée + défaite = détruite.</li>
+            <li>Toutes les compagnies engagées perdent <b class="tt" tabindex="0" data-tip-t="Cohésion" data-tip="Chaque compagnie a 0 à 5 de Cohésion. Toute bataille en retire 1 ; le perdant en perd 1 ou 2 de plus selon le jet. Bas, elle affaiblit l'Attaque puis la Défense. À 0, la compagnie est détruite. Le ravitaillement (2 R par compagnie) rend 1 Cohésion.">1 Cohésion</b>. Le perdant en perd davantage selon le jet. À 0, la compagnie est détruite.</li>
             <li>Repli vers une province sans ennemi. Aucune ? Compagnie détruite.</li>
           </ul>
         </div>
@@ -570,7 +570,7 @@ const ACTS=()=>[
   ["Déplacer","3 compagnies",["1er mouvement : 2 provinces. 2e : 1 province. Max 2 par tour.","Entrer chez l'ennemi arrête le mouvement.","Montagnes : pas de passage."],"Une Action déplace jusqu'à 3 compagnies, chacune sur son propre trajet."],
   ["Bataille","vous + ennemi",["Même province requise.","Héros présent : +2 à votre camp.",...(has('str')?['<span class="you">Votre Stratège : +3.</span>']:[]),"Voir Référence › Bataille."],"Possible quand vos compagnies et celles d'une autre faction sont dans la même province."],
   ["Influence","2 R puis 3 R",["Seul un héros investit, 2 R : Diplomate = 2 paliers (1 dès le palier 5), Champion sans armée = 1 palier.",has('dip')?'<span class="you">Votre Diplomate en capitale neutre : 2 R pour 2 paliers.</span>':"Diplomate ou Champion sans armée, en capitale neutre."],"Paliers 1 à 5 : 2 R. Paliers 6 à 10 : 3 R. Palier 3 : compagnie gratuite. Palier 5 : alliance. Palier 10 : intégration."],
-  ["Ravitailler","2 R / compagnie",["Campagne : 3 compagnies max, dans vos provinces.","Cité : toute une de vos capitales.","Impossible avec un ennemi dans la province."],"Rend l'Organisation. Une compagnie Désorganisée qui perd une bataille est détruite."]
+  ["Ravitailler","2 R / compagnie",["Campagne : 3 compagnies max, dans vos provinces.","Cité : toute une de vos capitales.","Impossible avec un ennemi dans la province."],"Rend 1 Cohésion à chaque compagnie. À 0 Cohésion, une compagnie est détruite."]
 ];
 const list=d=>Array.isArray(d)?`<ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p>${d}</p>`;
 const box=$('phases');
