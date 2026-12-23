@@ -932,8 +932,16 @@ func blocks(p: int, c: String) -> bool:
 		if u.prov == p and ctrl(u.fac) != c:
 			if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3:
 				continue  # Curie tier 3: its troops can be crossed
+			if is_pact(c, ctrl(u.fac)):
+				continue  # temporary alliance: right of passage
 			return true
 	return false
+
+
+## Under a truce, the partner's provinces are closed to our marches; a pact opens them.
+func entry_barred(p: int, c: String) -> bool:
+	var o: String = ctrl(provinces[p].owner)
+	return o != c and players.has(c) and players.has(o) and truce_with(c, o).get("kind", "") == "truce"
 
 
 ## Breadth-first march from start: {"dist": province -> steps, "from": province -> previous one}.
@@ -946,7 +954,7 @@ func march_tree(start: int, rng_: int, c: String, ignore_units: bool) -> Diction
 		if p != start and not ignore_units and blocks(p, c):
 			continue  # entering enemy territory stops the movement
 		for n: Variant in provinces[p].adj:
-			if not dist.has(n) and dist[p] + 1 <= rng_:
+			if not dist.has(n) and dist[p] + 1 <= rng_ and not entry_barred(n, c):
 				dist[n] = dist[p] + 1
 				from[n] = p
 				q.push_back(n)
@@ -1185,7 +1193,8 @@ func hero_bonus(c: String, p: int, hid := -2, side := "") -> Dictionary:
 	var best := {}
 	var bonus := 0
 	for h: Variant in heroes_in(p):
-		if ctrl(h.fac) == c and (hid == -2 or h.id == hid) and (not players.has(h.fac) or not attached_to(h.id).is_empty()):
+		var friend: bool = ctrl(h.fac) == c or (hid == -2 and is_pact(c, ctrl(h.fac)))
+		if friend and (hid == -2 or h.id == hid) and (not players.has(h.fac) or not attached_to(h.id).is_empty()):
 			var b := 3 if h.type == "str" else 2
 			if side == "a" and has_item(h, "banniere_a") or side == "d" and has_item(h, "banniere_d"):
 				b += 1
@@ -1939,6 +1948,10 @@ func _sym_add(a: String, b: String, n: int) -> void:
 func truce_with(a: String, b: String) -> Dictionary:
 	var t: Dictionary = truces.get(_pair(a, b), {})
 	return t if not t.is_empty() and turn <= t.until else {}
+
+
+func is_pact(a: String, b: String) -> bool:
+	return players.has(a) and players.has(b) and a != b and truce_with(a, b).get("kind", "") == "pact"
 
 
 func at_truce(a: String, b: String) -> bool:

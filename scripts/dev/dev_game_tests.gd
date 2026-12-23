@@ -582,6 +582,7 @@ func ruletest() -> void:
 	_ruletest_influence(check)
 	_ruletest_regions(check)
 	_ruletest_tie(check)
+	_ruletest_truce_moves(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
@@ -625,6 +626,29 @@ func _ruletest_tie(check: Callable) -> void:
 	g.provinces[nxt].owner = pid
 	var lost: String = g._hurt_hero(h, 1)
 	check.call("lien : KO en territoire ami, l'armée reste", a.prov == nxt and a.get("stuck", false) and lost.contains("immobilisée"))
+
+
+func _ruletest_truce_moves(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 16)
+	var pid: String = g.cur_pid()
+	var o: String = "framee" if pid != "framee" else "ceste"
+	var mine: int = g.capital_of(pid)
+	var border: int = g.provinces[mine].adj[0]
+	g.provinces[border].owner = o
+	check.call("trêve et marche : ouvert sans trêve", g.reach_from(mine, 1, pid, true).has(border))
+	g.truces[g._pair(pid, o)] = {"until": 99, "kind": "truce"}
+	check.call("trêve : entrée chez le partenaire interdite", not g.reach_from(mine, 1, pid, true).has(border))
+	g.truces[g._pair(pid, o)] = {"until": 99, "kind": "pact"}
+	check.call("alliance : entrée permise", g.reach_from(mine, 1, pid, true).has(border))
+	var h: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == o)[0]
+	h.prov = mine
+	var u: Dictionary = g.units.filter(func(x: Variant) -> bool: return x.fac == o)[0]
+	u.prov = mine
+	u["hero"] = h.id
+	check.call("alliance : bonus du héros allié", g.hero_bonus(pid, mine, -2, "a").b >= 2)
+	g.truces.clear()
+	check.call("sans alliance : pas de bonus d'un héros étranger", g.hero_bonus(pid, mine, -2, "a").b == 0 or g.hero_bonus(pid, mine, -2, "a").h.fac == pid)
 
 
 func _ruletest_regions(check: Callable) -> void:

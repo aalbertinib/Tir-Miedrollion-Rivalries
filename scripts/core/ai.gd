@@ -41,7 +41,7 @@ static func step(game: Game, pid: String) -> bool:
 	var P: Dictionary = game.players[pid]
 	if P.acts <= 0 or game.over:
 		return false
-	return _try_battle(game, pid) or _try_recruit(game, pid) or (P.r >= prof(game, pid).rich and _try_influence(game, pid)) \
+	return _try_assign(game, pid) or _try_battle(game, pid) or _try_recruit(game, pid) or (P.r >= prof(game, pid).rich and _try_influence(game, pid)) \
 		or _try_move(game, pid) or _try_influence(game, pid) or _try_resupply(game, pid)
 
 
@@ -50,6 +50,19 @@ static func finish(game: Game, pid: String) -> void:
 	if not game.over:
 		_hero_turn(game, pid)
 	game.close_orders()
+
+
+## Companies without a hero go under one of the house's heroes in their province (free, no Action).
+static func _try_assign(game: Game, pid: String) -> bool:
+	var did := false
+	for u: Variant in game.own_units(pid):
+		if u.has("hero") or u.get("garrison", false):
+			continue
+		for h: Variant in game.heroes_in(u.prov):
+			if h.fac == pid and game.assign_company(pid, u.id, h.id):
+				did = true
+				break
+	return did
 
 
 static func _try_battle(game: Game, pid: String) -> bool:
@@ -98,7 +111,7 @@ static func _target_capital(game: Game, pid: String, from: int) -> int:
 static func _try_move(game: Game, pid: String) -> bool:
 	var stacks := {}
 	for u: Variant in game.own_units(pid):
-		if game.unit_range(u) > 0:
+		if game.unit_range(u) > 0 and u.has("hero"):
 			stacks[u.prov] = stacks.get(u.prov, []) + [u]
 	var provs := stacks.keys()
 	provs.sort_custom(func(a: Variant, b: Variant) -> bool: return stacks[a].size() > stacks[b].size())
