@@ -418,7 +418,7 @@ func medal(h: Dictionary, px := MEDAL) -> Button:
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_medal(b, h, px)
 	var mx: int = g.max_pv(h)
-	b.tooltip_text = "%s · Combativité %d · Points de vie %d/%d · à %s%s\nClic : sa fiche et ses actions." % [h.name, g.comb(h), h.pv, mx, g.provinces[h.prov].name,
+	b.tooltip_text = "%s · Combativité %d · Points de vie %d/%d · à %s%s\nClic : sa fiche ; ses actions sont dans la barre du bas." % [h.name, g.comb(h), h.pv, mx, g.provinces[h.prov].name,
 		"\nActivé : %s" % Game.nb(g.hap, "action") if act else ("\nPeut agir" if ready else "")]
 	var hid: int = h.id
 	b.pressed.connect(func() -> void:
