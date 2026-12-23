@@ -584,8 +584,37 @@ func _hero_actions(h: Dictionary) -> void:
 			var ok := rows.any(func(r: Variant) -> bool: return r[4] == "")
 			var db := _order("duel", "Duel ▴", "Chacun lance 1D6 + Combativité.", Callable(), "" if ok else rows[0][4])
 			toggler(db, "duel", func() -> void: _menu(db, "duel", "Duel", rows))
+	_troops(h)
 	if g.active_hero == hid and g.hap > 0:
 		_order("check", "Terminer", "Termine l'activation sans utiliser l'action qui reste", func() -> void: main.act("close_orders"); main.mode = ""; main.refresh())
+
+
+## « Troupes » menu of a hero: detach its companies, attach and garrison the ones in its province.
+func _troops(h: Dictionary) -> void:
+	var g: Game = main.game
+	var pid: String = main.acting_house
+	var hid: int = h.id
+	var rows := []
+	for u: Variant in g.attached_to(hid):
+		var uid: int = u.id
+		rows.append(["close", "Détacher %s" % GameData.UNITS[u.type].s, "Retire la compagnie du commandement de %s." % h.name, func() -> void: main.act("detach_company", [uid]); main.refresh(), g.detach_reason(pid, uid)])
+	for u: Variant in g.units_in(h.prov):
+		if u.fac != pid or g.ctrl(u.fac) != pid:
+			continue
+		var uid: int = u.id
+		if u.get("garrison", false):
+			rows.append(["move", "Lever la garnison %s" % GameData.UNITS[u.type].s, "La compagnie reprend la route (1 Action d'Autorité).", func() -> void: main.act("ungarrison", [uid]); main.refresh(), g.garrison_reason(pid, uid, false)])
+			continue
+		if u.get("hero", -1) < 0:
+			rows.append(["recruit", "Rattacher %s" % GameData.UNITS[u.type].s, "Place la compagnie sous les ordres de %s (%d/%d)." % [h.name, g.attached_to(hid).size(), g.hero_cmd(h)], func() -> void: main.act("assign_company", [uid, hid]); main.refresh(), g.assign_reason(pid, uid, hid)])
+		if g.provinces[h.prov].capital:
+			rows.append(["move", "Garnison %s" % GameData.UNITS[u.type].s, "Poste la compagnie dans cette capitale (1 Action d'Autorité) : elle y défend toujours.", func() -> void: main.act("garrison", [uid]); main.refresh(), g.garrison_reason(pid, uid)])
+	if rows.is_empty():
+		_order("recruit", "Troupes", "Commandement %d/%d" % [g.attached_to(hid).size(), g.hero_cmd(h)], Callable(), "Aucune compagnie dans cette province.")
+		return
+	var ok := rows.any(func(r: Variant) -> bool: return r[4] == "")
+	var tb := _order("recruit", "Troupes %d/%d ▴" % [g.attached_to(hid).size(), g.hero_cmd(h)], "Commandement de %s : rattacher, détacher, garnison." % h.name, Callable(), "" if ok else rows[0][4])
+	toggler(tb, "troops", func() -> void: _menu(tb, "troops", "Commandement : %s" % h.name, rows))
 
 
 ## Nothing of yours selected: what is still possible this turn (« Actions possibles »).

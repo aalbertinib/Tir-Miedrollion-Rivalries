@@ -625,15 +625,8 @@ func _fill_hero(h: Dictionary) -> void:
 			row.add_child(main.order_button("Éther", "ether", func() -> void: pass, main.game.ether_reason(main.acting_house, hid)))
 		var att: Array = main.game.attached_to(hid)
 		Widgets.section(obox, "Commandement %d/%d" % [att.size(), main.game.hero_cmd(h)])
-		var chips := HFlowContainer.new()
-		obox.add_child(chips)
-		for au: Variant in att:
-			chips.add_child(Widgets.btn("%s ✕" % GameData.UNITS[au.type].s, func() -> void: main.act("detach_company", [au.id]); main.refresh(), main.game.detach_reason(main.acting_house, au.id), "Retirer cette compagnie du commandement de %s" % h.name, "ChipButton"))
-		for fu: Variant in main.game.units_in(h.prov):
-			if main.game.ctrl(fu.fac) == main.acting_house and fu.fac == main.acting_house and fu.get("hero", -1) < 0 and not fu.get("garrison", false):
-				chips.add_child(Widgets.btn("＋ %s" % GameData.UNITS[fu.type].s, func() -> void: main.act("assign_company", [fu.id, hid]); main.refresh(), main.game.assign_reason(main.acting_house, fu.id, hid), "Placer cette compagnie sous les ordres de %s" % h.name, "ChipButton"))
-		if chips.get_child_count() == 0:
-			chips.add_child(Widgets.nowrap(Widgets.label("Aucune compagnie ici.", "MutedLabel")))
+		var names: Array = att.map(func(au: Variant) -> String: return GameData.UNITS[au.type].s)
+		obox.add_child(Widgets.label(", ".join(names) if not names.is_empty() else "Aucune compagnie rattachée. « Troupes » (barre du bas) en rattache.", "MutedLabel"))
 		Widgets.section(obox, "Objets (%d/%d)" % [h.get("items", []).size(), GameData.ITEM_MAX])
 		var slots := HFlowContainer.new()
 		obox.add_child(slots)
@@ -643,12 +636,6 @@ func _fill_hero(h: Dictionary) -> void:
 			sl.tooltip_text = GameData.ITEMS[it].d if it != null else "Emplacement libre : un objet se trouve en accomplissant une quête de héros."
 			sl.mouse_filter = Control.MOUSE_FILTER_STOP
 			slots.add_child(Widgets.nowrap(sl))
-		if main.game.has_item(h, "potion"):
-			obox.add_child(main.order_button("Boire la potion (+1 PV, gratuit)", "heal", func() -> void: main.act("use_potion", [hid]); main.refresh(), main.game.potion_reason(main.acting_house, hid)))
-		for o: Dictionary in main.game.heroes_in(h.prov):
-			if o.fac == main.acting_house and o.id != hid:
-				for it: Variant in h.get("items", []):
-					obox.add_child(main.order_button("Donner %s à %s" % [GameData.ITEMS[it].n, o.name], "trade", func() -> void: main.act("give_item", [hid, o.id, it]); main.refresh(), main.game.give_item_reason(main.acting_house, hid, o.id, it)))
 		if main.game.duel_targets(h).is_empty():
 			row.add_child(main.order_button("Duel", "duel", func() -> void: pass, main.game.duel_reason(main.acting_house, hid, -1, false)))
 		if main.game.ether_prov == h.prov and main.game.ether_open(main.acting_house):
