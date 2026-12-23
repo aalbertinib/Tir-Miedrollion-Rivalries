@@ -304,6 +304,11 @@ func paneltest() -> void:
 	main.show_hero(mine[0].id)
 	check.call("hors tour : héros non sélectionnable", main.sel_card.kind != "hero")
 	check.call("hors tour : close_orders ignoré", main.act("close_orders") == false)
+	var cur: String = main.game.cur_pid()
+	main.turns.end_turn()
+	main.turns.on_turn_button()
+	check.call("hors tour : fin de tour ignorée", main.game.cur_pid() == cur)
+	check.call("hors tour : ordres refusés", main.act("assign_company", [-1, -1]) == false and main.act("recruit", ["levee", main.my_capital()]) == false)
 	main.acting_house = own
 	for f: Variant in fails:
 		print("paneltest ÉCHEC : ", f)
