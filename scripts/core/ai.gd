@@ -41,7 +41,7 @@ static func step(game: Game, pid: String) -> bool:
 	var P: Dictionary = game.players[pid]
 	if P.acts <= 0 or game.over:
 		return false
-	return _try_assign(game, pid) or _try_battle(game, pid) or _try_garrison(game, pid) or _try_recruit(game, pid) or (P.r >= prof(game, pid).rich and _try_influence(game, pid)) \
+	return _try_assign(game, pid) or _try_ungarrison(game, pid) or _try_battle(game, pid) or _try_garrison(game, pid) or _try_recruit(game, pid) or (P.r >= prof(game, pid).rich and _try_influence(game, pid)) \
 		or _try_move(game, pid) or _try_influence(game, pid) or _try_resupply(game, pid)
 
 
@@ -65,14 +65,52 @@ static func _try_assign(game: Game, pid: String) -> bool:
 	return did
 
 
-## A company with no hero cannot march: in a capital it goes into garrison (it still defends).
+## Command slots of the house's heroes not yet filled.
+static func _free_slots(game: Game, pid: String) -> int:
+	var n := game.command_cap(pid)
+	for u: Variant in game.own_units(pid):
+		if u.has("hero"):
+			n -= 1
+	return n
+
+
+## A company with no hero cannot march: in a capital it goes into garrison only when every hero's command is full.
 static func _try_garrison(game: Game, pid: String) -> bool:
-	if game.players[pid].acts < 2:
+	if game.players[pid].acts < 2 or _free_slots(game, pid) > 0:
 		return false
 	for u: Variant in game.own_units(pid):
 		if not u.has("hero") and not u.get("garrison", false) and game.garrison_reason(pid, u.id) == "":
 			return game.garrison(pid, u.id)
 	return false
+
+
+## A garrison company beside one of the house's heroes with room goes back to the field.
+static func _try_ungarrison(game: Game, pid: String) -> bool:
+	if game.players[pid].acts < 2:
+		return false
+	for u: Variant in game.own_units(pid):
+		if not u.get("garrison", false):
+			continue
+		for h: Variant in game.heroes_in(u.prov):
+			if h.fac == pid and game.attached_to(h.id).size() < game.hero_cmd(h) and game.ungarrison(pid, u.id):
+				return true
+	return false
+
+
+## Province of the nearest company (free or garrison) that a hero with room could take, or -1.
+static func _pickup_goal(game: Game, pid: String, h: Dictionary) -> int:
+	if game.attached_to(h.id).size() >= game.hero_cmd(h):
+		return -1
+	var dist: Dictionary = game.dist_map(h.prov)
+	var best := -1
+	var best_d := 1000
+	for u: Variant in game.own_units(pid):
+		if u.has("hero") or not dist.has(u.prov):
+			continue
+		if dist[u.prov] < best_d:
+			best_d = dist[u.prov]
+			best = u.prov
+	return best
 
 
 static func _try_battle(game: Game, pid: String) -> bool:
@@ -198,11 +236,14 @@ static func _hero_turn(game: Game, pid: String) -> void:
 					game.duel(pid, h.id, o.id, true)
 					break
 	var h: Dictionary = mine[game.rng.randi_range(0, mine.size() - 1)]
+	var picker: Array = mine.filter(func(x: Variant) -> bool: return _pickup_goal(game, pid, x) >= 0 and _pickup_goal(game, pid, x) != x.prov)
+	if not picker.is_empty():
+		h = picker[game.rng.randi_range(0, picker.size() - 1)]
 	if not game.activate(pid, h.id):
 		return
-	var goal := -1
+	var goal := _pickup_goal(game, pid, h)
 	for q: Dictionary in game.quests:
-		if q.kind == "prov" and not q.closed and game.quest_fits(q, h) and not q.done.has(pid) and game.quest_seen(q, pid):
+		if goal < 0 and q.kind == "prov" and not q.closed and game.quest_fits(q, h) and not q.done.has(pid) and game.quest_seen(q, pid):
 			goal = q.prov
 	if goal < 0 and game.ether_prov >= 0 and game.turn >= 10 and not game.players[pid].ether_used:
 		goal = game.ether_prov
