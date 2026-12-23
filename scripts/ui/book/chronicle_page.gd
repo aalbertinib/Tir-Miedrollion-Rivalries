@@ -3,7 +3,7 @@ extends BookPage
 ## Chronicle: the entries of Game.logs by turn, filtered; the one chosen is told in full
 ## on the right page, with its place.
 
-const MOST := 150      # entries listed at once
+const BATCH := 50      # entries listed at first, then added by « Plus ancien »
 const FILTERS := [["all", "journal", "Tout", "Toute la partie."], ["war", "attack", "Combats", "Batailles, duels, conquêtes."], ["move", "move", "Marches", "Marches, recrues, ravitaillement."],
 	["inf", "influence", "Faveurs", "Influence et diplomatie."], ["quest", "quest", "Quêtes", "Quêtes, événements et héros."], ["me", "player", "Les miens", "Ce qui touche votre maison."]]
 const KINDS := {"war": ["battle", "duel", "conquest", "end"], "move": ["move", "recruit", "supply"], "inf": ["influence"], "quest": ["quest", "event", "ether", "hero"]}
@@ -13,6 +13,7 @@ const RULES := {"battle": "Bataille", "duel": "Héros", "conquest": "Provinces e
 	"move": "Actions d'Autorité", "recruit": "Troupes", "supply": "Actions d'Autorité", "hero": "Héros", "end": "Prestige", "income": "Déroulé du tour"}
 
 var filter := "all"
+var most := BATCH
 var shown: Array[Dictionary] = []   # entries listed, most recent first
 var picked := {}                    # the one told on the right
 
@@ -37,14 +38,18 @@ func fill() -> void:
 	tiles(left, FILTERS, filter, func(k: String) -> void:
 		filter = k
 		picked = {}
+		most = BATCH
 		main.windows.refresh())
 	var list := scroll(left, 0)
 	var turn := -1
 	for l: Dictionary in main.game.logs:
-		if shown.size() >= MOST:
-			break
 		if l.k == "turn" or not keeps(l):
 			continue
+		if shown.size() >= most:
+			row(list, UITheme.SP_3, BoxContainer.ALIGNMENT_CENTER).add_child(CommandTile.make("journal", "Plus ancien", func() -> void:
+				most += BATCH
+				main.windows.refresh(), "Montre la suite de la chronique."))
+			break
 		if l.t != turn:
 			turn = l.t
 			line(list, "Tour %d" % turn, "NameLabel").custom_minimum_size.y = 40.0

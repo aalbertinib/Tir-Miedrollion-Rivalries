@@ -14,7 +14,7 @@ Ce dépôt ne contient que les versions publiées du jeu et la page d'invitation
 | Linux | `Tir-Miedrollion-vX.Y.Z-linux.zip` |
 | macOS | `Tir-Miedrollion-vX.Y.Z-macos.zip` |
 
-Le jeu cherche lui-même les nouvelles versions au lancement et propose de se mettre à jour (Paramètres › Mises à jour › « Vérifier maintenant »).
+Le jeu cherche lui-même les nouvelles versions au lancement et propose de se mettre à jour (Réglages › Version › « Vérifier »).
 
 ## Jouer en ligne
 

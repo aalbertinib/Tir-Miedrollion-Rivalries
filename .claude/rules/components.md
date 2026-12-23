@@ -5,11 +5,14 @@ paths:
 
 # Tir-Miedrollion : Rivalries — UI components
 
-_Last verified: 2026-12-12._ The layout and script list are in `CLAUDE.md` (Structure) and `docs/architecture.md`; this file only holds the conventions for adding a component.
+_Last verified: 2026-12-23._ The layout and script list are in `CLAUDE.md` (Structure) and `docs/architecture.md`; this file only holds the conventions for adding a component.
 
-- **Composition, not inheritance.** `scripts/app/main.gd` (`Main`) owns the game state and holds one instance of each component; there is no base window class.
-- **A window is a `RefCounted`** in `scripts/ui/windows/`, built with `X.new(main)` (`_init(m: Main)`; a few older ones get it in `build(main)` instead), keeping `main` and its own state. It builds its nodes itself (usually `build()`), fills them from `main.game`, and reads or acts through `main` (`main.act(method, args)` for any game order, never the engine directly; `main.refresh()` after a change). Method names follow the neighbouring windows (`build`, `fill`, `open`, `close`, `toggle`); add only those it needs.
-- **Reusable pieces** go in `scripts/ui/components/` (`widgets.gd` static builders: `Widgets.label`, `Widgets.btn`, `Widgets.card`…; `HudPanel` for dockable panels). Map drawing is `scripts/ui/map/map_view.gd`; theme, icons and faction looks are `scripts/ui/theme/`.
+- **Composition first.** `scripts/app/main.gd` (`Main`) owns the game state and holds one instance of each component. Four base classes only: `GameScreen` (full screen), `BookPage` (chapter of the book), `FrontPage` (before the game), `KitButton` (anything drawn and pressed).
+- **A screen is a `GameScreen`** (`RefCounted`) in `scripts/ui/screens/`, `book/` or `front/`: `fill()` lays it out from `main.game` with the bricks of the base class (`page`, `column`, `row`, `flow`, `text`, `line`), and runs again after every change. It keeps no node after `closed()`. It is registered by key in `Main._register_screens` and opened with `main.windows.open(key, arg)`. Any game order goes through `main.act(method, args)`, never the engine directly.
+- **On the map** each part is a `Control` of `scripts/ui/hud/`, placed by `Hud.place()` and refilled by `Hud.fill()`.
+- **Drawn pieces** go in `scripts/ui/kit/`; they know neither `main` nor the game. A minimum size that depends on a variable calls `update_minimum_size()` when it changes.
+- **Every command** has an icon, a name under it and a bubble (`say(title, text)`); out of reach it carries the engine's reason. One wax seal per screen, for what cannot be taken back.
+- **An order of the player** is an `Order` in `scripts/app/order_list.gd`, so the ring and « Il vous reste à faire » show the same one.
 - **Data** (`scripts/data/`) is `const` only: `GameData` from the game aid, generated `map_data.gd` / `rules_data.gd`, `Flavour` (mood lines under popups, no rule).
 - **Not only windows:** game flow, input and services are components too (`main.turns`, `main.orders`, `main.shortcuts`, `main.windows`, `main.notifs`, `main.prefs`…: `docs/architecture.md` §4). A new concern gets its own component in the matching folder, a typed member in `main.gd` (`var x := X.new(self)`), and is called as `main.x.method()`. Members of `main` or of a component that other scripts call are public (no leading `_`).
 - **No reference cycles.** A component keeps `main` (a node), never another RefCounted that keeps it back (a cycle leaks at exit): reach siblings through `main.<field>`.

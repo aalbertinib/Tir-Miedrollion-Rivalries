@@ -63,6 +63,7 @@ func _walk(prefix: String) -> int:
 				bad += 1
 				print("%s : %s" % [st[0], m])
 			main.tips.unpin()
+			main.ask.clear()
 			if main.game != null:
 				main.windows.reset()
 				main.dev.hush()
@@ -91,13 +92,23 @@ func _front_steps() -> Array:
 			main.net_msg = "La connexion avec l'hôte est coupée."
 			main.setup.go("join")],
 		["table", _show_table],
+		["table_seat", func() -> void: _table()._ask_chair("framee")], ["table_guest", func() -> void: _table()._ask_chair("contus")],
+		["table_pcs", func() -> void: _table()._ask_computers()], ["table_lead", func() -> void: _table()._ask_lead()],
+		["table_letter", func() -> void: _table()._ask_link()], ["table_chat", func() -> void: _table()._open_chat()],
+		["title_return", func() -> void:
+			main.net.leave()
+			main.title.open()
+			main.reconnect.file = "user://shot_reconnect.cfg"
+			main.reconnect.on_key_received("shot", "shot")
+			main.title.offer_return(true)
+			main.reconnect.forget()],
 		["front_settings", func() -> void:
 			main.net.leave()
 			main.title.open()
 			main.windows.open("settings")],
 		["front_rules", func() -> void: main.windows.open("rules")],
 		["front_licences", func() -> void: main.windows.open("licences")],
-		["dice", _show_dice],
+		["dice", _show_dice], ["dice_tie", _show_tie],
 	]
 
 
@@ -113,6 +124,10 @@ func _show_table() -> void:
 	main.setup.check()
 
 
+func _table() -> TablePage:
+	return main.setup.pages.table
+
+
 ## The dice while the player's own wait for them.
 func _show_dice() -> void:
 	main.windows.reset()
@@ -125,6 +140,22 @@ func _show_dice() -> void:
 	var src := {"rounds": [{"group": GameData.PLAYERS, "rolls": rolls, "dice": faces}], "wait": true, "order": []}
 	main.dice_table.open(GameData.PLAYERS, func() -> Dictionary: return src, "ceste", true, func(f: String) -> String: return GameData.FACTIONS[f].n)
 	await main.dev.wait_s(1.6)
+
+
+## The dice once everyone has rolled: two houses tied, rolled again, the order known.
+func _show_tie() -> void:
+	main.dice_table.close(false)
+	var first := {"ceste": [6, 3], "pertuisane": [6, 3], "contus": [5, 1], "bravecoeur": [2, 2], "framee": [1, 3]}
+	var again := {"ceste": [2, 5], "pertuisane": [6, 1]}
+	var rounds := []
+	for dice: Dictionary in [first, again]:
+		var rolls := {}
+		for f: String in dice:
+			rolls[f] = Game._score(dice[f])
+		rounds.append({"group": dice.keys(), "rolls": rolls, "dice": dice})
+	var src := {"rounds": rounds, "wait": false, "order": ["pertuisane", "ceste", "contus", "bravecoeur", "framee"]}
+	main.dice_table.open(GameData.PLAYERS, func() -> Dictionary: return src, "ceste", true, func(f: String) -> String: return GameData.FACTIONS[f].n)
+	await main.dev.wait_s(7.0)
 
 
 # --- In game ---------------------------------------------------------------------------------
@@ -252,12 +283,27 @@ func _game_steps() -> Array:
 		["set_screen", _open_settings("view")], ["set_sound", _open_settings("sound")], ["set_play", _open_settings("help")],
 		["look", _open("look")], ["keys", _open("keys")], ["licences", _open("licences")],
 		["error", func() -> void: main.err_win.lay()],
+		["crash", func() -> void: main._crash_dialog("rapport.zip")],
+		["leave_army", func() -> void: main.orders._confirm_hero_move(main.my_capital(), 2)],
+		["ether", func() -> void: main.order_list._ask_ether(_hero().id)],
+		["key_taken", func() -> void:
+			main.windows.open("keys")
+			main.ask.confirm("swap", "%s sert déjà" % "Entrée", "À « Fin du tour ». La donner à « Influence » ?", "Remplacer", func() -> void: pass)],
+		["delete", func() -> void:
+			main.windows.open("saves")
+			main.saves_win.tick_all()
+			main.saves_win.ask_delete()],
+		["lesson_end", func() -> void:
+			main.learning = true
+			main.learn.on_tutorial_end(true)
+			main.learning = false],
 		["end", func() -> void:
 			for i in 8:
 				main.game.log_msg("Ceste prend Bassane : toute la région rejoint son domaine.", main.acting_house, main.sel_prov, "conquest")
 			main.game._win(main.acting_house, "Le plus de Prestige à la fin du tour 20.")
 			main.end_screen.reason = "Le plus de Prestige à la fin du tour 20."
 			main.windows.open("end")],
+		["title_saves", func() -> void: main.leave_game("main")],
 	]
 
 

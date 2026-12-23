@@ -1,8 +1,8 @@
 # Tir-Miedrollion : Rivalries — architecture guide
 
-_Written 2026-11-29; updated 2026-12-12 for the second split of `main.gd` (13 more components),
-`dev_modes.gd` split in four and `NetLink` (branch `refactor/code-cleanup`). Section markers
-(`# --- …`) are the stable anchors. Companion: `docs/audit/architecture-audit.md`._
+_Written 2026-11-29; updated 2026-12-23 for the interface « La table d'Almyr » (0.7.0): full screens over
+the map, one drawing kit, no docked panels. Section markers (`# --- …`) are the stable anchors.
+Older audit: `docs/audit/architecture-audit.md`._
 
 Tir-Miedrollion : Rivalries is a turn-based strategy prototype in Godot 4.7 (GDScript, Compatibility renderer). Five
 houses compete for 20 turns over a map of provinces. You win with 7 of the 12 capitals, or with the
@@ -31,6 +31,7 @@ flowchart LR
   subgraph App["scripts/app"]
     MAIN[Main · composition root]
     FLOW[TurnFlow · MapOrders · InputRouter · UndoStack · DiceFlow · LearningGame]
+    SAY[OrderList · Explain · Recap]
     SC[SettingsController]
     SS[SaveStore]
     KB[Keybinds]
@@ -44,28 +45,27 @@ flowchart LR
     VER[Version]
     REC[AutoReconnect]
   end
-  subgraph Win["scripts/ui/windows · one component per window"]
-    W0[SelectionCard · InfluenceWindow · EndScreen · GameInfoWindow]
-    W1[SetupScreen · LobbyCard]
-    W2[RulesWindow · SettingsWindow · KeybindsWindow]
-    W3[JournalPanel · GameMasterPanel · TodoMenu]
-    W4[PauseMenu · SavesMenu · Tutorial · StatsView · DiceTable]
-  end
-  subgraph Look["scripts/ui · theme, fx, components, map"]
-    UI[UITheme · Look · Icons]
-    FX[Fx · Sfx]
-    CMP[Widgets · HudPanel · Snackbar · PlayersTable · TopBar · HeroBar · CommandBar]
-    WM[WindowManager · Notifications · RuleHints · TurnFeedback]
+  subgraph UI["scripts/ui"]
+    WM[WindowManager · one GameScreen at a time]
+    HUD["hud · Hud: purse, track, banners, hand, bench, ring, seal"]
+    SCR[screens · battle, camp, favours, pause…]
+    BOOK[book · chronicle, realm, accounts, rules, saves, settings]
+    FRONT[front · title, house, rivals, online table, dice]
+    OVER[Notifications · Snackbar · RuleHints · TodoMenu · Tutorial]
+    KIT[kit · tile, seal, banner, card, vellum, bubbles]
+    LOOK[theme · UITheme, Look, Icons]
+    FX[fx · Fx, Sfx, TurnFeedback]
     MV[MapView]
   end
   D --> G & A & MV & NET
   M --> G & MV
-  R --> W2
+  R --> OVER & BOOK
   G --> A
-  MAIN --> G & A & NET & SS & REC & Win & MV & FX & FLOW & SC & OS & WM
+  MAIN --> G & A & NET & SS & REC & HUD & FRONT & OVER & MV & FX & FLOW & SC & OS & WM
+  WM --> SCR & BOOK
   NET --> NL
-  Win -- main. --> MAIN
-  Win --> CMP & UI
+  UI -- main. --> MAIN
+  HUD & SCR & BOOK & FRONT & OVER --> KIT --> LOOK
   MV -. reads state .-> G
   VER --> NET & UPD
 ```
@@ -82,11 +82,15 @@ is one `Control` that carries `scripts/app/main.gd`.
 | **Engine** | `scripts/core/` | `RefCounted`, no nodes, no display, no signals. Deterministic given its `RandomNumberGenerator` seed. |
 | **Application** | `scripts/app/` | `main.gd` (composition root: state, screens, `act()` and `refresh()`), the game-flow components (`TurnFlow`, `MapOrders`, `InputRouter`, `UndoStack`, `DiceFlow`, `LearningGame`, `SettingsController`), `save_store.gd`, `keybinds.gd`, `updater.gd`, `crash_report.gd`, `user_migration.gd` (copies the pre-0.6.0 « Caringie » user folder once). |
 | **Network** | `scripts/net/` | ENet lobby and RPC (`net.gd`), invite codes and addresses (`net_link.gd`, static), main's online glue (`online_session.gd`), host order checks and state sync (`net_sync.gd`), relay, protocol version, auto-reconnect. |
-| **Windows** | `scripts/ui/windows/` | One component per window. Each holds `main`, its own state, and a small public API (`build`, `fill`, `open`…). They read the engine and change it only through `main` (`main.act`). |
-| **Look & feel** | `scripts/ui/theme/`, `ui/fx/`, `ui/components/`, `ui/map/` | Design tokens and theme, faction colours, SVG icons, button feedback and sounds, stateless widgets (`Widgets`), floating panels, the map. |
+| **What the interface says** | `scripts/app/` | `order_list.gd` (every order the selection can give, as `Order` objects with their refusal, shared by the ring, « Il vous reste à faire », the camp), `explain.gd` (the sentences behind each number), `recap.gd` (what the others did). They read the engine and create no node. |
+| **On the map** | `scripts/ui/hud/` | `Hud` lays its parts round the map; each part is a `Control` with `fill()`. `free_rect()` is the part of the map nothing covers. |
+| **Full screens** | `scripts/ui/screens/`, `scripts/ui/book/` | `GameScreen` over the map, one at a time (`WindowManager`); `BookPage` is a `GameScreen` that draws the open book and its tabs. They read the engine and change it only through `main.act`. |
+| **Before the game** | `scripts/ui/front/` | Title, choice of house, rivals, online table (`FrontPage` steps of `SetupScreen`), dice. |
+| **Kit** | `scripts/ui/kit/` | Everything drawn: tile, seal, banner, cards, vellum, bubbles. Knows nothing of `main` or the game. Pressable ones extend `KitButton`. |
+| **Look & feel** | `scripts/ui/theme/`, `ui/fx/`, `ui/components/`, `ui/map/` | Tokens and the two themes (slate, vellum), faction looks, SVG icons; feedback and sounds; notices, short messages, rule terms; the map. |
 | **Dev** | `scripts/dev/` | `dev_modes.gd` dispatches the command-line flags (`MODES` table); `dev_shots.gd` (`--shot*`), `dev_ui_tests.gd` (windowed tests), `dev_game_tests.gd` (`--autotest`, `--tutotest`, `--lifetest`, `--updatetest`), `dev_net_tests.gd` (`--nettest-*`). |
 
-Dependencies point **down**: windows → application → engine → data. The engine never references a node.
+Dependencies point **down**: interface → application → engine → data. The engine never references a node.
 
 ## 3. The game state (`game.gd`)
 
@@ -152,28 +156,28 @@ sequenceDiagram
 
 ## 4. The application (`main.gd`) and its components
 
-`main.gd` is the composition root (about 1,300 lines). It owns the state (`game`, the selection,
+`main.gd` is the composition root (about 1,000 lines). It owns the state (`game`, the selection,
 who plays which house, `settings`), builds the screens (`start_game`, `build_game_ui`), and is the
 one gateway to the engine: `act(method, args)` plays an order here (solo, host) or sends it to the
 host, after `refusal()` asked the engine's `*_reason()`. `refresh()` redraws everything after any
 change. Everything else lives in components: `RefCounted` objects made with `X.new(self)` that keep
-`main` and their own state, and reach the rest through `main.<component>`. There is no autoload and
-no base class.
+`main` and their own state, and reach the rest through `main.<component>`. There is no autoload.
+The only base classes are `GameScreen` (full screens), `BookPage`, `FrontPage` and `KitButton`.
 
 | Member of `main` | Component | What it does |
 |---|---|---|
-| `setup` | `SetupScreen` | setup screen; the `pick_*` choices, hero checkboxes; `check()` greys the start button with a reason |
-| `title` | `TitleMenu` | title screen |
-| `lobby_card` | `LobbyCard` | right-hand frame of setup: host / join, lobby seats, chat, saves to resume, update row |
-| `rules_win`, `settings_win`, `keys_win`, `err_win` | `RulesWindow`, `SettingsWindow`, `KeybindsWindow`, `ErrorWindow` | rules, settings and licences, shortcuts, error report windows |
-| `journal_panel`, `mj_panel`, `todo_menu` | `JournalPanel`, `GameMasterPanel`, `TodoMenu` | journal, game-master panel and its `mj_*` edits, « Actions possibles » |
-| `sel_card`, `influence_win`, `info_win`, `end_screen` | `SelectionCard`, `InfluenceWindow`, `GameInfoWindow`, `EndScreen` | selection card and its orders, Influence, « Partie », end of game |
-| `top_bar`, `hero_bar`, `command_bar`, `players_table`, `panel_layout` | `TopBar`, `HeroBar`, `CommandBar`, `PlayersTable`, `PanelLayout` | bars and side columns |
-| `windows` | `WindowManager` | side panels opened, closed, fitted; centre windows and their veil (`open_key`); the bottom bar's « Fenêtres » list; `interface.cfg` |
-| `notifs` | `Notifications` | modal popups, toasts, the bell list, where toasts and the short messages (`Snackbar` cards) sit |
-| `hints` | `RuleHints` | rule terms on hover and click (tooltips from the game aid), rich-text builders that wire them |
+| `windows` | `WindowManager` | opens, closes and refreshes one full screen by key (`open("inf")`, `open_over`, `close`, `is_open`), its veil, the focus; screens are registered in `Main._register_screens` |
+| `ask` | `AskSheet` | questions, choices between orders, events to read, on a vellum sheet |
+| `title`, `setup` | `TitleMenu`, `SetupScreen` | title screen; steps before a game (`house`, `rivals`, `join`, `table`) and the `pick_*` choices, `check()` keeps the reason of the greyed seal |
+| `hud` | `Hud` | what lies on the map: `purse`, `herald`, `track`, `banners`, `sheet` (place or hero), `ring` (orders), `foes`, `hand` (companies, recruits), `bench` (heroes), `corner` (seal, Actions, tiles) |
+| `rules_win`, `settings_win`, `keys_win`, `saves_win`, `end_screen`, `exchange_win`, `mj_panel`, `pause` | `RulesPage`, `SettingsPage`, `KeysPage`, `SavesPage`, `EndScreen`, `ExchangeScreen`, `GameMasterScreen`, `PauseScreen` | screens other scripts talk to; the others live only in the manager |
+| `todo_menu`, `err_win` | `TodoMenu`, `ErrorWindow` | « Il vous reste à faire », error report |
+| `order_list`, `explain`, `recap` | `OrderList`, `Explain`, `Recap` | orders of the selection, the sentences behind numbers, the others' turn |
+| `notifs` | `Notifications` | events to read, notices, the news; where the short messages (`Snackbar`) sit |
+| `tips` | `TipLayer` | hover bubbles of everything (mouse and keyboard focus, pinned by middle click), Alt names every command |
+| `hints` | `RuleHints` | rule terms on hover and click, rich-text builder that wires them |
 | `feedback` | `TurnFeedback` | what changed, shown: marches, bursts, floating numbers, camera follow, voices, banners |
-| `prefs` | `SettingsController` | `settings.cfg` / `engine.cfg`: load, save, `set_value`, apply; palette; mute and music |
+| `prefs` | `SettingsController` | `settings.cfg`: load, save, `set_value`, apply; mute and music |
 | `turns` | `TurnFlow` | end-of-turn button and Enter, `end_turn`, the computer's houses (`run_ai`, `ai_running`, one loop per game) |
 | `orders` | `MapOrders` | province clicks, march and hero-move modes, the attack dialog, hover odds, cancel |
 | `shortcuts` | `InputRouter` | `Keybinds` actions, Escape and right click closing the topmost thing, pinned tooltips, Escape menu |
@@ -202,7 +206,21 @@ changed string, and `--autotest` must print exactly what it printed before.
 1. notices whose turn it is now (turn cue, recap, undo reset),
 2. plays the feedback for what changed (`feedback.update()`),
 3. **autosaves** if a new round started, and **pushes the state** to clients when hosting,
-4. refills the top bar, hero bar, end-turn button, map highlights and the open panels.
+4. refills the map highlights, the `Hud` and the open screen (`windows.refresh` keeps focus and scroll).
+
+### The interface in five materials
+
+| Material | Means | Class |
+|---|---|---|
+| Cloth | who: a house | `HouseBanner`, `DyedBand`, `Ribbon` |
+| Vellum | what is said or read | `Vellum` (sets the ink theme on what it holds) |
+| Counter | an order | `CommandTile` (token shape) |
+| Card | a company | `UnitCard` |
+| Wax | what cannot be taken back; one seal per screen | `WaxSeal` |
+
+Every command shows an icon and its name, and answers the mouse and the keyboard focus with a bubble.
+Out of reach: dashed edge, padlock, the engine's reason in the bubble. Not your turn: hourglass.
+Windows under 1500 × 820 (canvas) take the compact layout (`GameScreen.is_compact`).
 
 ## 5. The map (`map_view.gd`)
 
@@ -240,8 +258,6 @@ sequenceDiagram
 | File | Written by | Holds |
 |---|---|---|
 | `user://settings.cfg` | `SettingsController` (`load_file` / `save_file`) | player settings and changed shortcuts |
-| `user://engine.cfg` | `SettingsController.write_engine_cfg` | tooltip delay (read by the engine only at launch, `project_settings_override`) |
-| `user://interface.cfg` | `WindowManager` (`save_layout`, from each `HudPanel.save_state`) | panel positions and sizes, as a share of the canvas |
 | `user://saves/*.save` | `SaveStore.save_game` | `{v, id, at, turn, state (to_state), seed, rng, sets, genders, ctrl}` |
 | `user://update/` | `updater.gd` | downloaded release zip, cleanup list (releases read from `tir_miedrollion/update/repo`, the public `aalbertinib/Tir-Miedrollion-Rivalries-Releases`; the invite page `net.gd` `join_page` is that repo's Pages site) |
 | `user://logs/running.cfg` | `CrashReport` | present while the game runs (version, start, last orders, error count); found at launch, the report is made only if the previous log holds « Program crashed » |
@@ -252,10 +268,11 @@ sequenceDiagram
 | I want to… | Touch |
 |---|---|
 | change a rule value | `scripts/data/data.gd` (check it against the game aid first) |
-| add a player action | `game.gd`: `foo_reason()` + `foo()`. UI button in `selection_card.gd` / `command_bar.gd`, calling `main.act`; a refusal case in `main.refusal`. If clients can request it, add it to `NET_ACTS`. Teach `ai.gd` if the computer should use it |
+| add a player action | `game.gd`: `foo_reason()` + `foo()`. An `Order` in `scripts/app/order_list.gd` (it then shows on the ring and in « Il vous reste à faire »), played with `main.act`; a refusal case in `main.refusal`. If clients can request it, add it to `NET_ACTS`. Teach `ai.gd` if the computer should use it |
 | change what the computer does | `scripts/core/ai.gd` (priority order in `play_turn`) |
 | add a colour, size or component | `scripts/ui/theme/ui_theme.gd` (tokens and type variations), then `-- --shot-catalog` |
-| add or change a window | its component in `scripts/ui/windows/`; a new one gets a member in `main.gd`, a centre slot through `windows.build_center_window` if it opens in the centre, and a `--shot-panels` check |
+| add or change a screen | a `GameScreen` in `scripts/ui/screens/` (or `BookPage` in `book/`): `fill()` lays it out from the game; a key in `Main._register_screens`; a step in `DevShots` so `--shot` and `--shot-sizes` check it |
+| add a drawn control | `scripts/ui/kit/`, extending `KitButton` if it is pressed: `_paint()`, `say(title, text)` for its bubble, colours by role with `UITheme.kit()`; a row in `docs/assets.csv` |
 | add a test or capture mode | a function in the matching `scripts/dev/dev_*.gd`, and its flag in `DevModes.MODES` |
 | change how the map looks | `map_view.gd`; the board art is generated by `tools/` |
 | check nothing broke | `godot --headless --path . --quit`, then `-- --autotest`; online changes also need the `--nettest-*` trio |

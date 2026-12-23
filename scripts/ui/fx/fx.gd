@@ -255,6 +255,7 @@ func float_text(at: Vector2, text: String, col: Color, size := UITheme.FS_H3, ic
 	layer.add_child(l)
 	l.reset_size()
 	l.position = at - l.size / 2.0
+	l.position.x = clampf(l.position.x, 4.0, maxf(4.0, layer.get_viewport_rect().size.x - l.size.x - 4.0))
 	l.pivot_offset = l.size / 2.0
 	l.scale = Vector2(0.6, 0.6)
 	var tw := l.create_tween().set_parallel()
