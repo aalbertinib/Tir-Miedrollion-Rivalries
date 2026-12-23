@@ -11,49 +11,180 @@ func _init(m: Main) -> void:
 	main = m
 
 
-## March arrows (godot -- --routetest, window): every march of 1 and 2 provinces, its line stays on
-## the land of its own provinces off the mountains (provinces.png, relief.png), never crosses
-## itself nor turns back; shot_routes*.png. Exit 1 on a failure.
-## Other houses' pace (godot -- --followtest, needs a window): one computer round per « Vitesse des
-## autres maisons » value, its length, the camera zoom at each followed action; shot_follow_<pace>_<n>.png.
-## Exit 1 if « Instantané » is not near instant or a slower pace is not longer.
+const FOLLOW_SEED := 23   # game of --followtest: its round has marches, conquests and quiet orders
+const FOLLOW_SLACK := 1500   # ms: one frame lost at each wait of a round
+
+
+## Other houses' pace (godot -- --followtest, needs a window): the same computer round (same state, same
+## dice) once per « Vitesse des autres maisons » value. Checks: the round ends the same way at every pace;
+## its length matches the glides and pauses of its visible orders, counted beforehand without display; the
+## camera follows each of them and ends centred on it; « Instantané » is near instant and leaves the camera.
+## shot_follow_<pace>_<n>.png. Exit 1 on a failure.
 func followtest() -> void:
 	main.windows.layout_io = false
 	main.setup.pick_house = "ceste"
 	main.setup.pick_heroes = {"str": true, "cha": true}
-	main.turns.ai_fast = true
+	main.resume_data = _follow_save()
 	await main.start_game()
-	if main.dice_table.is_open():
-		main.dice_table.close(true)
-	main.turns.ai_fast = false
-	var dir := OS.get_user_data_dir()
-	var took := {}
-	for pace: Variant in [1.4, 0.7, 0.3, 0.0]:
-		while not main.game.is_human_turn():
-			await main.get_tree().process_frame
-		main.popup_dlg.hide()
-		main.game.popups.clear()
+	main.popup_dlg.hide()
+	var start: Dictionary = main.game.to_state()
+	var dice := [main.game.rng.seed, main.game.rng.state]
+	var plan := _follow_plan(start, dice)
+	print("followtest : %d ordres visibles, %d maisons" % [plan.beats, plan.houses])
+	var bad := []
+	if plan.beats < 3:
+		bad.append("manche de test trop calme")
+	var ends := {}
+	var follows := {}
+	for pace: float in [1.4, 0.7, 0.3, 0.0]:
+		main.game.load_state(start.duplicate(true))
+		main.game.rng.seed = dice[0]
+		main.game.rng.state = dice[1]
+		main.feedback.seen = {}
+		main.feedback.cue_top = null
 		main.map.reset_view()
 		main.settings.ai_pause = pace
+		main.refresh()
 		await main.dev.frames(3)
-		var t0 := Time.get_ticks_msec()
-		var zooms := []
-		main.turns.end_turn()
-		while main.turns.ai_running:
-			if is_instance_valid(main.popup_dlg) and main.popup_dlg.visible:
-				main.popup_dlg.hide()
-			if main.feedback.followed and zooms.size() < 40:
-				main.feedback.followed = false
-				await main.get_tree().create_timer(main.feedback.pace_glide() + 0.05).timeout
-				zooms.append(snappedf(main.map.zoom, 0.01))
-				if zooms.size() <= 3:
-					main.get_viewport().get_texture().get_image().save_png(dir + "/shot_follow_%s_%d.png" % [str(pace), zooms.size()])
-			await main.get_tree().process_frame
-		took[pace] = Time.get_ticks_msec() - t0
-		print("followtest : rythme %s, %d ms, %d actions suivies, zoom %s" % [pace, took[pace], zooms.size(), zooms])
-	var ok: bool = took[0.0] < 2000 and took[1.4] > took[0.7] and took[0.7] > took[0.3] and took[0.3] > took[0.0]
-	print("followtest : ", "OK" if ok else "ÉCHEC")
-	main.get_tree().quit(0 if ok else 1)
+		var run := await _follow_round(pace, bad)
+		ends[pace] = main.game.to_state()
+		follows[pace] = run.follows
+		var ideal := int(1000.0 * (plan.beats * (main.feedback.pace_glide() + pace) + plan.houses * pace)) if pace > 0.0 else 0
+		var top := int(ideal * 1.1) + FOLLOW_SLACK if pace > 0.0 else 2000
+		print("followtest : rythme %s, %d ms (attendu %d à %d), %d actions suivies" % [pace, run.ms, ideal, top, run.follows])
+		if run.ms < ideal - 50 or run.ms > top:
+			bad.append("rythme %s : %d ms hors de %d à %d" % [pace, run.ms, ideal, top])
+		if pace > 0.0 and (run.follows < plan.beats or run.follows != follows[1.4]):
+			bad.append("rythme %s : %d actions suivies, %d ordres visibles" % [pace, run.follows, plan.beats])
+		if pace <= 0.0 and (run.follows > 0 or run.moved):
+			bad.append("Instantané : la caméra a bougé")
+		if ends[pace] != ends[1.4]:
+			bad.append("rythme %s : la manche ne finit pas pareil" % pace)
+	for b: String in bad:
+		print("followtest : ", b)
+	print("followtest : ", "OK" if bad.is_empty() else "ÉCHEC (%d)" % bad.size())
+	main.get_tree().quit(0 if bad.is_empty() else 1)
+
+
+## A seeded game played by the computer up to Ceste's turn 4, as a save to resume.
+func _follow_save() -> Dictionary:
+	var g := Game.new()
+	g.setup({"ceste": ["str", "cha"]}, FOLLOW_SEED)
+	AI.assign(g)
+	while g.turn < 4 or g.cur_pid() != "ceste":
+		AI.play_turn(g, g.cur_pid())
+		g.end_turn()
+	var ctrl := {}
+	for pid: String in g.order:
+		ctrl[pid] = "player" if pid == "ceste" else "ai"
+	return SaveStore.pack(g, "followtest", ctrl, {}, "", false)
+
+
+## What a round will show, played on a copy without display: orders that change the map, houses.
+func _follow_plan(state: Dictionary, dice: Array) -> Dictionary:
+	var g := Game.new()
+	g.load_state(state.duplicate(true))
+	g.rng.seed = dice[0]
+	g.rng.state = dice[1]
+	g.humans = main.game.humans.duplicate()
+	g.end_turn()
+	var out := {"beats": 0, "houses": 0}
+	while not g.over and not g.is_human_turn():
+		var pid: String = g.cur_pid()
+		out.houses += 1
+		for n in AI.MAX_STEPS + 1:
+			var was := _follow_look(g)
+			var more: bool = n < AI.MAX_STEPS and AI.step(g, pid)
+			if not more:
+				AI.finish(g, pid)
+			if not _follow_spots(was, _follow_look(g)).is_empty():
+				out.beats += 1
+			if not more:
+				break
+		g.end_turn()
+	return out
+
+
+## Plays one round at this pace; every followed action must end centred in the free area.
+func _follow_round(pace: float, bad: Array) -> Dictionary:
+	var m: MapView = main.map
+	var view := [m.center, m.zoom]
+	var out := {"follows": 0, "ms": 0, "moved": false}
+	var was := _follow_look(main.game)
+	var spots := {}
+	var due := 0
+	var clock := 0.0   # ms of game time: a loaded machine draws fewer frames, --fixed-fps keeps their length
+	main.feedback.followed = false
+	main.turns.end_turn()
+	while main.turns.ai_running:
+		if is_instance_valid(main.popup_dlg) and main.popup_dlg.visible:
+			main.popup_dlg.hide()
+		var now := _follow_look(main.game)
+		if main.feedback.followed:
+			main.feedback.followed = false
+			out.follows += 1
+			spots = _follow_spots(was, now)
+			due = clock + main.feedback.pace_glide() * 1000.0 + 100.0
+		elif due > 0.0 and clock >= due:
+			due = 0.0
+			var why := _follow_miss(spots)
+			if why != "":
+				bad.append("rythme %s, action %d : %s" % [pace, out.follows, why])
+			if out.follows <= 3:
+				main.get_viewport().get_texture().get_image().save_png(OS.get_user_data_dir() + "/shot_follow_%s_%d.png" % [pace, out.follows])
+		was = now
+		await main.get_tree().process_frame
+		clock += main.get_process_delta_time() * 1000.0
+	out.ms = int(clock)
+	out.moved = m.center != view[0] or m.zoom != view[1]
+	return out
+
+
+## Why the camera is not on these provinces ("" = it is).
+func _follow_miss(spots: Dictionary) -> String:
+	if spots.is_empty():
+		return "suivie sans changement sur la carte"
+	var m: MapView = main.map
+	var box := Rect2(main.game.provinces[spots.keys()[0]].pos, Vector2.ZERO)
+	for p: int in spots:
+		box = box.expand(main.game.provinces[p].pos)
+	var at: Vector2 = m.board.get_global_transform() * box.get_center()
+	var d := at.distance_to(main.map_safe().get_center())
+	if d > 12.0:
+		return "caméra à %d px de l'action" % d
+	var full: Vector2 = box.grow(45.0).size * m.board.scale.x
+	if m.zoom < TurnFeedback.FOLLOW_ZOOM - 0.01 and full.x < m.size.x * 0.7 and full.y < m.size.y * 0.7:
+		return "zoom %.2f, trop loin" % m.zoom
+	return ""
+
+
+## Positions of companies and heroes, owners of provinces.
+func _follow_look(g: Game) -> Dictionary:
+	var s := {}
+	for u: Dictionary in g.units:
+		s["u%s" % u.id] = u.prov
+	for h: Dictionary in g.heroes:
+		s["h%s" % h.id] = h.prov
+	for p: Dictionary in g.provinces:
+		s["p%s" % p.id] = p.owner
+	return s
+
+
+## Provinces that differ between two looks.
+func _follow_spots(a: Dictionary, b: Dictionary) -> Dictionary:
+	var out := {}
+	for k: String in a.merged(b):
+		if a.get(k) == b.get(k):
+			continue
+		if k.begins_with("p"):
+			out[int(k.substr(1))] = true
+			continue
+		if k.begins_with("h") and not (a.has(k) and b.has(k)):
+			continue
+		for s: Dictionary in [a, b]:
+			if s.has(k):
+				out[s[k]] = true
+	return out
 
 
 ## Map edges (godot -- --edgetest): the outermost provinces (west, east, north, south), at zoom 1 and 2.5,
@@ -534,6 +665,9 @@ func dottest() -> void:
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 
 
+## March arrows (godot -- --routetest, window): every march of 1 and 2 provinces, its line stays on
+## the land of its own provinces off the mountains (provinces.png, relief.png), never crosses
+## itself nor turns back; shot_routes*.png. Exit 1 on a failure.
 func routetest() -> void:
 	main.windows.layout_io = false
 	main.setup.pick_house = "ceste"

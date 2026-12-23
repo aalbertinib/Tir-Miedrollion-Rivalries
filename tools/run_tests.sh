@@ -47,6 +47,8 @@ run_one() {
 		net-lobby) bash tools/net_scenario.sh lobby 24680 ;;
 		net-rejoin) bash tools/net_scenario.sh rejoin 24690 ;;
 		net-relay) bash tools/net_scenario.sh relay 24700 ;;
+		# fixed frame length: the paces compared do not depend on the machine's load
+		followtest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps 20 --path . -- "--$m" ;;
 		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;
 	esac >"$OUT/$m.log" 2>&1
 	rc=$?
