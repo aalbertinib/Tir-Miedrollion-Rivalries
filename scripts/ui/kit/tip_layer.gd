@@ -12,6 +12,7 @@ const GAP := 10.0
 const KEY_LINE := "Raccourci : "
 
 var delay := 0.5
+var always := false        # setting « Nommer tous les éléments »: as if Alt were held
 ## Control that holds what Alt names now (the screen open, or the whole game).
 var scope := Callable()
 
@@ -21,6 +22,7 @@ var _wait := 0.0
 var _bubble: Vellum
 var _by_key := false       # last moved with the keyboard: the focused control has its bubble
 var _naming := false
+var _named := false
 var _pinned: Array[Vellum] = []
 
 
@@ -48,6 +50,9 @@ func _process(delta: float) -> void:
 	if _naming:
 		if not Input.is_key_pressed(KEY_ALT):   # released while the window was elsewhere
 			_naming = false
+		queue_redraw()
+	elif always or _named:
+		_named = always
 		queue_redraw()
 	var c := _source()
 	var t := _tip_of(c) if c else ""
@@ -155,6 +160,14 @@ func _place(v: Vellum, r: Rect2) -> void:
 	v.position = Vector2(clampf(r.get_center().x - v.size.x / 2.0, 8.0, maxf(8.0, vp.x - v.size.x - 8.0)), y)
 
 
+## Gives c the keyboard focus without its ring nor bubble: Enter answers the sheet that
+## has just opened.
+func focus_quietly(c: Control) -> void:
+	(func() -> void:
+		if is_instance_valid(c) and c.is_inside_tree():
+			c.grab_focus(true)).call_deferred()
+
+
 # --- Pinned bubbles --------------------------------------------------------------------
 
 ## Keeps the bubble of what is under the mouse on screen; false if there is nothing to keep.
@@ -169,7 +182,7 @@ func pin() -> bool:
 	v.mouse_filter = Control.MOUSE_FILTER_STOP
 	var x := Button.new()
 	x.theme_type_variation = "BareButton"
-	x.icon = Icons.tex("close", 18, UITheme.INK)
+	x.icon = Icons.tex("close", 18, Color.WHITE)
 	x.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
 	x.tooltip_text = "Fermer\nRetire cette bulle. Échap fait de même."
 	x.pressed.connect(func() -> void: _pinned.erase(v); v.queue_free())
@@ -197,7 +210,7 @@ func shown() -> Vellum:
 # --- Alt: the name of everything -----------------------------------------------------------
 
 func _draw() -> void:
-	if not _naming or not scope.is_valid():
+	if not (_naming or always) or not scope.is_valid():
 		return
 	var root: Control = scope.call()
 	if not is_instance_valid(root):
@@ -207,8 +220,8 @@ func _draw() -> void:
 	for c: Control in root.find_children("*", "Control", true, false):
 		if not c.is_visible_in_tree() or c is Label or c is RichTextLabel or c.size.x > 400.0 or c.tooltip_text == "":
 			continue
-		if c is CommandTile and (c as CommandTile).caption != "":
-			continue   # its name is already under it
+		if c is KitButton and (c as KitButton).named() or c is Button and (c as Button).text != "":
+			continue
 		var t := c.tooltip_text.get_slice("\n", 0)
 		var w := Paint.width(t, UITheme.sans_bold, UITheme.FS_SMALL) + 14.0
 		var r := c.get_global_rect()

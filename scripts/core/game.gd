@@ -1274,7 +1274,7 @@ func battle_reason(pid: String, p: int, target: String) -> String:
 		return "Pas d'ennemi à combattre ici."
 	if at_truce(pid, target):
 		return "Trêve avec %s." % fname(target)
-	if _attackers(pid, p, []).is_empty():
+	if attackers(pid, p, []).is_empty():
 		var stuck := units_in(p).any(func(u: Variant) -> bool: return ctrl(u.fac) == pid and u.get("stuck", false))
 		return "Armée immobilisée : son héros doit la rejoindre." if stuck else "La garnison n'attaque qu'avec un héros présent."
 	return ""
@@ -1283,7 +1283,7 @@ func battle_reason(pid: String, p: int, target: String) -> String:
 ## Attacks `target` in province p. Empty att_ids = all companies.
 ## hid: attacking hero who declares (-1 none, -2 the best one present).
 ## Companies that fight for pid in p: the chosen ones, else all; immobilised ones never attack.
-func _attackers(pid: String, p: int, att_ids: Array) -> Array:
+func attackers(pid: String, p: int, att_ids: Array) -> Array:
 	var lead := not heroes_in(p).filter(func(h: Variant) -> bool: return ctrl(h.fac) == pid).is_empty()
 	var free: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and not u.get("stuck", false) and (lead if u.get("garrison", false) else u.has("hero")))
 	var chosen: Array = free.filter(func(u: Variant) -> bool: return att_ids.has(u.id))
@@ -1297,7 +1297,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 	_drop_investments(target)
 	if players.has(target):
 		_sym_add(target, pid, -2)
-	var att := _attackers(pid, p, att_ids)
+	var att := attackers(pid, p, att_ids)
 	var dfn: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == target)
 	var ha := hero_bonus(pid, p, hid, "a")
 	var hd := hero_bonus(target, p, -2, "d")
@@ -1359,7 +1359,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 ## Odds of a battle, without playing anything: same companies and bonuses as battle().
 ## {A, Df, n: {result read: rolls out of 10}, lose, draw, win, att_dis, def_dis}
 func battle_odds(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> Dictionary:
-	var att := _attackers(pid, p, att_ids)
+	var att := attackers(pid, p, att_ids)
 	var dfn: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == target)
 	var ha := hero_bonus(pid, p, hid, "a")
 	var hd := hero_bonus(target, p, -2, "d")

@@ -3,6 +3,9 @@ extends RefCounted
 ## Headless game tests: --autotest (computer-only games), --tutotest (learning game),
 ## --lifetest (screens built, left and rebuilt), --updatetest (self-update).
 
+## Screens that need to be told what they are about.
+const ABOUT := ["battle", "duel", "quest", "embassy", "exch", "end"]
+
 ## The main screen being driven.
 var main: Main
 
@@ -75,31 +78,24 @@ func _rm_tree(path: String) -> void:
 	DirAccess.remove_absolute(path)
 
 
-## Hand-edited settings and layout (godot --headless -- --cfgtest): a text setting outside its
-## choices is refused, a panel state with wrong types or out-of-range values keeps sane values.
-## Exit 1 on a failure.
+## Hand-edited settings (godot --headless -- --cfgtest): a text setting outside its choices, of
+## another type or unknown is refused, a good one is read. Exit 1 on a failure.
 func cfgtest() -> void:
-	main.windows.layout_io = false
-	main.setup.pick_house = "ceste"
-	main.setup.pick_heroes = {"str": true, "cha": true}
-	main.turns.ai_fast = true
-	await main.start_game()
-	if main.dice_table.is_open():
-		main.dice_table.close(true)
 	var fails := []
 	var check := func(name: String, ok: bool) -> void:
 		print("cfgtest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
 		if not ok:
 			fails.append(name)
-	check.call("disposition inconnue refusée", not SettingsController.allowed("layout", "nulle"))
-	check.call("disposition connue acceptée", SettingsController.allowed("layout", "tabs"))
+	check.call("choix inconnu refusé", not SettingsController.allowed("dice", "pipés"))
+	check.call("choix connu accepté", SettingsController.allowed("dice", "auto"))
 	check.call("mode de carte inconnu refusé", not SettingsController.allowed("map_mode", "rose"))
 	check.call("réglage numérique laissé libre", SettingsController.allowed("scale", 1.33))
-	var p: HudPanel = main.journal_panel.panel
-	var was := p.visible
-	p.load_state({"open": "oui", "collapsed": 3, "w": "large", "h": -50, "fw": 7.0, "fh": "x", "sx": "gauche", "sy": 9, "mx": NAN, "my": [1]})
-	check.call("panneau : types faux ignorés", p.visible == was and p.collapsed == false)
-	check.call("panneau : tailles saines", p.psize.x >= 0.0 and p.psize.y >= 0.0 and p.pfrac.x <= 1.0 and p.pfrac.y == 0.0)
+	var was: Dictionary = main.settings.duplicate()
+	main.prefs.read({"dice": "pipés", "toast": "long", "anim": 1, "layout": "rail", "tip_delay": 1, "map_mode": "threat"})
+	check.call("mauvais choix : garde le réglage", main.settings.dice == was.dice)
+	check.call("autre type : garde le réglage", main.settings.toast == was.toast and main.settings.anim == was.anim)
+	check.call("réglage disparu ignoré", not main.settings.has("layout"))
+	check.call("bons réglages lus", main.settings.tip_delay == 1.0 and main.settings.map_mode == "threat")
 	for f: Variant in fails:
 		print("cfgtest ÉCHEC : ", f)
 	print("cfgtest : %d échec(s)" % fails.size())
@@ -123,12 +119,21 @@ func updatetest() -> void:
 		main.get_tree().quit(1)
 
 
-## Frames with the result windows dismissed (they make the tutorial step aside).
+## Frames with the dice and the sheets dismissed (they make the lesson step aside).
 func _hide_popups(n: int) -> void:
 	for k in n:
-		if is_instance_valid(main.popup_dlg) and main.popup_dlg.visible:
-			main.popup_dlg.hide()
+		main.dev.hush()
 		await main.get_tree().process_frame
+
+
+## The answer of the open sheet that bears this name, null if none.
+func _answer(name: String) -> CommandTile:
+	if not main.ask.is_open():
+		return null
+	for t: CommandTile in main.ask.top().find_children("*", "CommandTile", true, false):
+		if t.caption == name:
+			return t
+	return null
 
 
 ## Ends the player's turn in a learning game: the other houses pass, nothing of theirs moves.
@@ -148,46 +153,39 @@ func _end_turn_idle(bad: Array, others_at: Dictionary) -> void:
 
 
 ## Screen lifecycle trial (godot --headless -- --lifetest): solo games started, left and
-## resumed in one run, left mid computer turn, palette and layout changed mid-game,
-## window resized. A stale node from an old screen crashes the run (exit != 0).
+## resumed in one run, left mid computer turn, every screen opened, window resized across the
+## small-window limit. A stale node from an old screen crashes the run (exit != 0).
 func lifetest() -> void:
-	main.windows.layout_io = false
 	var fails := []
-	var to_title := func() -> void:
-		main.quit_action = "main"
-		main.do_quit()
 	for pass_n in 3:
 		main.setup.pick_house = GameData.PLAYERS[pass_n % GameData.PLAYERS.size()]
 		main.setup.pick_heroes = {"str": true, "cha": true}
 		main.start_game()
 		await main.dev.frames(5)
 		for i in 2:
-			var t0 := Time.get_ticks_msec()
-			while main.game != null and (not main.my_turn() or main.turns.ai_running) and Time.get_ticks_msec() - t0 < 20000:
-				if main.popup_dlg.visible:
-					main.popup_dlg.hide()
-					main.notifs.next_popup()
-				await main.dev.frames(1)
+			await main.dev.my_turn(20.0)
 			main.act("recruit", [main.my_capital(), "dhuir"])
 			main.refresh()
 			main.turns.end_turn(true)
 			await main.dev.frames(3)
-		main.prefs.set_value("layout", ["rail", "tabs", "float"][pass_n])
-		await main.dev.frames(3)
-		await main.dev.frames(3)
-		for k: Variant in ["inf", "info", "stats", "rules", "journal"]:
-			main.windows.set_panel(k, true)
+		for k: String in main.windows.screens:
+			if k in ABOUT:
+				continue
+			main.windows.open(k)
 			await main.dev.frames(1)
-		main.get_viewport().size_changed.emit()
-		main.get_window().size_changed.emit()
+			_resize([Vector2i(1280, 720), Vector2i(1600, 900)][pass_n % 2])
+			await main.dev.frames(2)
+		main.windows.close()
+		_resize(Vector2i(1600, 900))
 		await main.dev.frames(3)
 		main.save_store.save_game()
 		main.turns.end_turn(false)   # left while the computer plays
 		await main.dev.frames(2)
-		to_title.call()
+		main.leave_game("main")
 		await main.dev.frames(5)
-		main.get_viewport().size_changed.emit()
+		_resize(Vector2i(1280, 720))
 		await main.dev.frames(30)
+		_resize(Vector2i(1600, 900))
 		if main.turns.ai_running:
 			fails.append("tour %d : ordinateur toujours « en cours » après retour au menu" % pass_n)
 		var saves: Array = main.save_store.list_all()
@@ -199,34 +197,26 @@ func lifetest() -> void:
 		if main.game == null:
 			fails.append("tour %d : reprise sans partie" % pass_n)
 			continue
-		main.prefs.set_value("layout", "pinned")
-		await main.dev.frames(3)
-		to_title.call()
+		main.windows.open("rules")
+		main.leave_game("main")   # left with a screen open
 		await main.dev.frames(10)
+		if main.windows.is_open():
+			fails.append("tour %d : écran « %s » resté ouvert sur le titre" % [pass_n, main.windows.open_key])
 	for f: Variant in fails:
 		print("lifetest ÉCHEC : ", f)
 	print("lifetest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
 
 
-## Side panel settings (godot --headless -- --paneltest): « panel_open » and « panel_close » choices
-## on selection, deselection and right click. Exit 1 on a failure.
+func _resize(to: Vector2i) -> void:
+	main.get_window().size = to
+	main.get_window().size_changed.emit()
+
+
 ## A game with no human house (every house to the computer, as a game master watching):
 ## the computer plays to the end of turn 20 without stopping (run_ai had a 50-turn cap).
 func watchtest() -> void:
-	main.windows.layout_io = false
-	main.setup.pick_house = "ceste"
-	main.setup.pick_heroes = {"str": true, "cha": true}
-	main.start_game()
-	await main.dev.frames(5)
-	if main.dice_table.is_open():
-		main.dice_table.close(true)
-	var t0 := Time.get_ticks_msec()
-	while (main.turns.ai_running or not main.my_turn()) and Time.get_ticks_msec() - t0 < 20000:
-		if main.popup_dlg.visible:
-			main.popup_dlg.hide()
-			main.notifs.next_popup()
-		await main.dev.frames(1)
+	await main.dev.play()
 	var g := main.game
 	for pid: String in g.order:
 		main.house_control[pid] = "ai"
@@ -236,78 +226,55 @@ func watchtest() -> void:
 	(func() -> void:
 		await main.turns.run_ai()
 		done[0] = true).call()
-	t0 = Time.get_ticks_msec()
+	var t0 := Time.get_ticks_msec()
 	while not done[0] and Time.get_ticks_msec() - t0 < 60000:
-		if main.popup_dlg.visible:
-			main.popup_dlg.hide()
-			main.notifs.next_popup()
+		main.dev.hush()
 		await main.dev.frames(1)
 	var ok: bool = main.game == g and g.over and g.turn <= GameData.MAX_TURN   # a military victory may end it early
 	print("watchtest : %s (tour %d, finie %s)" % ["ok" if ok else "ÉCHEC", g.turn, g.over])
 	main.get_tree().quit(0 if ok else 1)
 
 
+## The place sheet and the turn lock (godot --headless -- --paneltest): the sheet follows the
+## selection, Escape lets go one thing at a time, and nothing can be ordered outside the
+## player's turn. Exit 1 on a failure.
 func paneltest() -> void:
-	main.windows.layout_io = false
-	main.setup.pick_house = "ceste"
-	main.setup.pick_heroes = {"str": true, "cha": true}
-	main.start_game()
-	await main.dev.frames(5)
-	if main.dice_table.is_open():
-		main.dice_table.close(true)
-	main.popup_dlg.hide()
+	await main.dev.play()
 	var fails := []
 	var check := func(name: String, ok: bool) -> void:
 		print("paneltest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
 		if not ok:
 			fails.append(name)
-	var t0 := Time.get_ticks_msec()
-	while (not main.my_turn() or main.turns.ai_running) and Time.get_ticks_msec() - t0 < 20000:
-		if main.popup_dlg.visible:
-			main.popup_dlg.hide()
-			main.notifs.next_popup()
-		await main.dev.frames(1)
 	var cap: int = main.my_capital()
-	for pc: Variant in ["button", "right", "deselect"]:
-		main.prefs.set_value("panel_close", pc)
-		main.prefs.set_value("panel_open", "select")
-		main.select_province(cap, false)
-		await main.dev.frames(2)
-		check.call("%s : sélection ouvre" % pc, main.windows.is_panel_open("ctx"))
-		var closed: bool = main.shortcuts.close_top()
-		await main.dev.frames(2)
-		check.call("%s : clic droit %s" % [pc, "ferme" if pc == "right" else "ne ferme pas"], closed == (pc == "right") and main.windows.is_panel_open("ctx") == (pc != "right"))
-		main.windows.set_panel("ctx", true)
-		main.orders.cancel()
-		await main.dev.frames(2)
-		check.call("%s : désélection %s" % [pc, "ferme" if pc == "deselect" else "laisse ouvert"], main.windows.is_panel_open("ctx") == (pc != "deselect"))
-	main.prefs.set_value("panel_close", "button")
-	main.prefs.set_value("panel_open", "manual")
-	main.windows.set_panel("ctx", false)
 	main.select_province(cap, false)
 	await main.dev.frames(2)
-	check.call("manual : sélection n'ouvre pas", not main.windows.is_panel_open("ctx") and main.sel_prov == cap)
-	main.windows.set_panel("ctx", true)
-	check.call("manual : ouverture à la main", main.windows.is_panel_open("ctx"))
-	main.prefs.set_value("panel_open", "select")
-	main.prefs.set_value("panel_close", "button")
+	check.call("sélection : la fiche s'ouvre", main.hud.sheet.is_visible_in_tree() and main.hud.ring.place() == cap)
+	check.call("sélection : les ordres entourent le lieu", main.hud.ring.tokens.any(func(t: CommandTile) -> bool: return t.visible))
+	main.windows.open("rules")
+	check.call("Échap : ferme l'écran ouvert", main.shortcuts.close_top() and not main.windows.is_open() and main.sel_prov == cap)
+	main.ask.confirm("info", "Essai", "Essai.", "Oui", func() -> void: pass)
+	check.call("Échap : ferme la feuille", main.shortcuts.close_top() and not main.ask.is_open() and main.sel_prov == cap)
+	main.orders.cancel()
+	await main.dev.frames(2)
+	check.call("désélection : plus d'ordres", main.sel_prov == -1 and not main.hud.ring.tokens.any(func(t: CommandTile) -> bool: return t.is_visible_in_tree()))
 	var mine: Array = main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)
 	main.show_hero(mine[0].id)
-	check.call("tour : héros choisi", main.sel_card.kind == "hero")
-	var own := main.acting_house
+	check.call("tour : héros choisi", main.sel_kind == "hero")
+	var g := main.game
+	var at := g.cur
 	main.mode = "hero_move"
-	main.acting_house = main.game.order.filter(func(x: String) -> bool: return x != own)[0]
+	g.cur = (at + 1) % g.order.size()   # another house plays
 	main.refresh()
-	check.call("hors tour : sélection et ordre lâchés", main.sel_card.kind != "hero" and main.mode == "")
+	check.call("hors tour : sélection et ordre lâchés", main.sel_kind != "hero" and main.mode == "")
 	main.show_hero(mine[0].id)
-	check.call("hors tour : héros non sélectionnable", main.sel_card.kind != "hero")
+	check.call("hors tour : héros non sélectionnable", main.sel_kind != "hero")
 	check.call("hors tour : close_orders ignoré", main.act("close_orders") == false)
 	var cur: String = main.game.cur_pid()
 	main.turns.end_turn()
 	main.turns.on_turn_button()
 	check.call("hors tour : fin de tour ignorée", main.game.cur_pid() == cur)
 	check.call("hors tour : ordres refusés", main.act("assign_company", [-1, -1]) == false and main.act("recruit", ["levee", main.my_capital()]) == false)
-	main.acting_house = own
+	g.cur = at
 	for f: Variant in fails:
 		print("paneltest ÉCHEC : ", f)
 	print("paneltest : %d échec(s)" % fails.size())
@@ -318,14 +285,7 @@ func paneltest() -> void:
 ## previous one kept as .bak and read when the save is cut short or gone; saves missing a key,
 ## of a newer format, of another map or with a mistyped state are unreadable. Exit 1 on a failure.
 func savetest() -> void:
-	main.windows.layout_io = false
-	main.setup.pick_house = "ceste"
-	main.setup.pick_heroes = {"str": true, "cha": true}
-	main.turns.ai_fast = true
-	await main.start_game()
-	if main.dice_table.is_open():
-		main.dice_table.close(true)
-	main.popup_dlg.hide()
+	await main.dev.play()
 	var st := main.save_store
 	var fails := []
 	var check := func(name: String, ok: bool) -> void:
@@ -436,9 +396,7 @@ func _fixture(fx: String, check: Callable) -> void:
 		done[0] = true).call()
 	var t0 := Time.get_ticks_msec()
 	while not done[0] and Time.get_ticks_msec() - t0 < 60000:
-		if main.popup_dlg.visible:
-			main.popup_dlg.hide()
-			main.notifs.next_popup()
+		main.dev.hush()
 		await main.dev.frames(1)
 	check.call(fx + " : joué jusqu'au bout", main.game == g and g.over)
 	var err := main.save_store.save_game()
@@ -531,10 +489,10 @@ func ruletest() -> void:
 	while g.field_count(o) >= g.command_cap(o) and not held.is_empty():
 		g.units.erase(held.pop_back())
 	check.call("vente de compagnie", g.sell_company(pid, o, ids[0]) and g.unit(ids[0]).fac == o and P.r > r0)
-	var sold: Array = g.provinces.filter(func(p: Variant) -> bool: return not p.capital and p.owner == pid)
+	var sold: Array = g.provinces.filter(func(p: Variant) -> bool: return p == null or not p.capital and p.owner == pid)
 	if sold.is_empty():
 		g.provinces[g.regions[g.provinces[cap].region].provs.back()].owner = pid
-		sold = g.provinces.filter(func(p: Variant) -> bool: return not p.capital and p.owner == pid)
+		sold = g.provinces.filter(func(p: Variant) -> bool: return p == null or not p.capital and p.owner == pid)
 	var sp: int = sold[0].id
 	P.acts = 3
 	g.units = g.units.filter(func(x: Variant) -> bool: return x.prov != sp)
@@ -625,7 +583,7 @@ func _ruletest_tie(check: Callable) -> void:
 	for x: Dictionary in mine:
 		x.erase("hero")
 	check.call("lien : compagnie sans héros ne bouge pas", g.move_reason(pid, [a.id], dest) != "")
-	check.call("lien : sans héros n'attaque pas", g._attackers(pid, cap, []).is_empty())
+	check.call("lien : sans héros n'attaque pas", g.attackers(pid, cap, []).is_empty())
 	check.call("lien : rattachement", g.assign_company(pid, a.id, h.id) and g.assign_company(pid, b.id, h.id))
 	var nxt: int = -1
 	for n: Variant in g.provinces[cap].adj:
@@ -847,7 +805,6 @@ func _ruletest_holes(check: Callable) -> void:
 ## Previous), gestures made out of order and early, a turn ended mid-tutorial, quit and
 ## resume, Enter on a focused button, then Finish into a free game. Prints the failures.
 func tutotest() -> void:
-	main.windows.layout_io = false
 	var bad := []
 	await main.dev.frames(2)
 	main.setup.pick_house = GameData.PLAYERS[0]
@@ -856,7 +813,7 @@ func tutotest() -> void:
 	main.dice.test = true
 	main.settings.dice = "manual"
 	# first-game offer, accepted: same house and heroes, the abandoned game's save gone
-	main.setup.build()
+	main.setup.open()
 	main.setup.pick_house = "contus"
 	main.setup.pick_heroes = {"dip": true, "cha": true}
 	main.start_game()
@@ -872,14 +829,11 @@ func tutotest() -> void:
 	main.save_store.save_game()
 	main.learn.offer(true)
 	await main.dev.frames(2)
-	var od: ConfirmationDialog = null
-	for c in main.overlay_root.get_children():
-		if c is ConfirmationDialog and c.title == "Première partie ?" and c.visible:
-			od = c
-	if od == null:
+	var yes := _answer("Apprendre")
+	if yes == null:
 		bad.append("proposition de la partie d'apprentissage absente")
 	else:
-		od.get_ok_button().pressed.emit()
+		yes.pressed.emit()
 		for k in 600:
 			if main.tutorial.running():
 				break
@@ -892,9 +846,9 @@ func tutotest() -> void:
 			bad.append("proposition acceptée : la sauvegarde de la partie abandonnée reste")
 	main.setup.pick_house = GameData.PLAYERS[0]
 	main.setup.pick_heroes = {"str": true, "cha": true}
-	main.title.build()
+	main.title.open()
 	await main.dev.frames(2)
-	main.setup.build()
+	main.setup.open()
 	main.learn.start()
 	var dice_seen := false
 	for i in 600:
@@ -955,24 +909,19 @@ func tutotest() -> void:
 		bad.append("%s : marche vers les Routiers refusée (%s)" % [tag0, g.move_reason(me, mine, camp)])
 	main.refresh()
 	main.select_province(camp, true)
-	main.orders.attack("routiers")   # the battle window: the tutorial steps aside
+	main.orders.attack("routiers")   # the battle screen: the lesson steps aside
 	await main.dev.frames(3)
-	var bd: ConfirmationDialog = null
-	for c in main.overlay_root.get_children():
-		if c is ConfirmationDialog and c.visible and not c.is_queued_for_deletion():
-			bd = c
-	if bd == null:
-		bad.append("%s : pas de fenêtre de bataille" % tag0)
+	if not main.windows.is_open("battle"):
+		bad.append("%s : pas d'écran de bataille" % tag0)
 	elif main.tutorial._card.visible:
-		bad.append("%s : la fiche reste par-dessus la fenêtre de bataille" % tag0)
-	if bd != null:
-		bd.queue_free()
+		bad.append("%s : la fiche reste par-dessus l'écran de bataille" % tag0)
+	main.windows.close()
 	await main.dev.frames(2)
 	if not main.act("battle", [camp, [], "routiers", -1]):
 		bad.append("%s : attaque refusée (%s)" % [tag0, g.battle_reason(me, camp, "routiers")])
 	main.refresh()
 	await main.dev.frames(2)
-	if main.tutorial._card.visible and is_instance_valid(main.popup_dlg) and main.popup_dlg.visible:
+	if main.tutorial._card.visible and main.ask.is_open():
 		bad.append("%s : la fiche reste par-dessus la fenêtre du résultat" % tag0)
 	if main.tutorial.idx != 0:
 		bad.append("%s : un geste fait en avance fait quitter l'accueil (étape %d)" % [tag0, main.tutorial.idx + 1])
@@ -994,39 +943,30 @@ func tutotest() -> void:
 		var early: bool = main.tutorial.done.has(i)
 		if not early:
 			# what could break the step: menu, centre windows, hide all, a dialog
-			main.shortcuts.open_menu()
-			await main.dev.frames(2)
-			if main.tutorial._card.visible:
-				bad.append("%s : la fiche reste visible sous le menu Échap" % tag)
-			main.menu.close()
-			for k: Variant in ["info", "stats", "rules", "settings", "keys"]:
-				main.windows.set_panel(k, true)
+			for k: String in main.windows.screens:
+				if k in ABOUT:
+					continue
+				main.windows.open(k)
 				await main.dev.frames(2)
-				main.windows.set_panel(k, false)
-			if main.tutorial.done.has(i) != early:
-				bad.append("%s : ouvrir les fenêtres coche l'étape" % tag)
+				if main.tutorial._card.visible:
+					bad.append("%s : la fiche reste visible sous l'écran « %s »" % [tag, k])
+			main.windows.close()
+			if main.tutorial.done.has(i) != early and s.t != "Les faveurs":
+				bad.append("%s : ouvrir les écrans coche l'étape" % tag)
 			main.shortcuts.run_action("hide")
 			await main.dev.frames(2)
 			main.shortcuts.run_action("hide")
-			var dlg := ConfirmationDialog.new()
-			main.overlay_root.add_child(dlg)
-			dlg.popup_centered()
+			main.ask.confirm("info", "Essai", "Essai.", "Oui", func() -> void: pass)
 			await main.dev.frames(2)
 			if main.tutorial._card.visible or main.tutorial._hole.has_area():
-				bad.append("%s : fiche ou cadre par-dessus une fenêtre" % tag)
-			dlg.queue_free()
+				bad.append("%s : fiche ou cadre par-dessus une feuille" % tag)
+			main.ask.clear()
 			await main.dev.frames(3)
 			if not main.tutorial.running() or main.tutorial.idx != i:
 				bad.append("%s : fenêtres ouvertes / fermées → tutoriel %s, étape %d" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1])
 				break
 			if s.has("target") and not main.tutorial._hole.has_area():
 				bad.append("%s : élément perdu après menus / fenêtres" % tag)
-		if i == 1:   # theme changed mid-step
-			await main.dev.frames(6)
-			if not main.tutorial.running() or main.tutorial.idx != i or main.map.scope.is_empty():
-				bad.append("%s : changement de thème → tutoriel %s, étape %d, carte réduite %s" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1, not main.map.scope.is_empty()])
-				break
-			await main.dev.frames(6)
 		if s.has("wait"):
 			if not early:
 				match s.t:
@@ -1042,8 +982,12 @@ func tutotest() -> void:
 						var hs: Array = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)
 						if not hs.is_empty():
 							main.show_hero(hs[0].id)
-					"Influence et Partie":
-						main.windows.open_center("inf")
+					"Choisir un lieu":
+						main.orders.on_province(cap)
+					"Les faveurs":
+						main.windows.open("inf")
+						await main.dev.frames(3)
+						main.windows.close()
 					"Finir le tour":
 						await _end_turn_idle(bad, others_at)
 					_:
@@ -1063,15 +1007,12 @@ func tutotest() -> void:
 		if i == 4 and main.tutorial.running():   # quit with ×, then « Reprendre le tutoriel »
 			main.tutorial.stop(false)
 			await main.dev.frames(2)
-			var qd: ConfirmationDialog = null
-			for c in main.overlay_root.get_children():
-				if c is ConfirmationDialog and c.title == "Tutoriel quitté" and not c.is_queued_for_deletion():
-					qd = c
-			if qd == null:
-				bad.append("%s : quitter le tutoriel ne propose rien" % tag)
+			var back := _answer("Reprendre")
+			if back == null:
+				bad.append("%s : quitter la leçon ne propose rien" % tag)
 				main.learn.start_tutorial()
 			else:
-				qd.custom_action.emit("tuto")
+				back.pressed.emit()
 				await main.dev.frames(2)
 			if not main.tutorial.running() or main.tutorial.idx != main.tutorial.first_open():
 				bad.append("%s : reprise → %s, étape %d (attendu %d)" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1, main.tutorial.first_open() + 1])
@@ -1081,22 +1022,19 @@ func tutotest() -> void:
 	if main.tutorial.running():
 		main.select_province(cap, true)
 		await main.dev.frames(3)
-		if main.command_bar.order_buttons().any(func(b: Variant) -> bool: return b is Button and b.is_visible_in_tree() and b.focus_mode != Control.FOCUS_NONE):
-			bad.append("un ordre de la barre du bas prend le focus : Entrée pourrait le rejouer")
+		if main.hud.ring.tokens.any(func(t: CommandTile) -> bool: return t.has_focus()):
+			bad.append("un ordre prend le focus tout seul : Entrée pourrait le rejouer")
 	# Finish: the learning game becomes a free game
 	if main.tutorial.running():
 		main.tutorial.go(main.tutorial.steps.size())
 		await main.dev.frames(2)
 		if main.tutorial.running():
 			bad.append("Terminer ne ferme pas le tutoriel")
-		var fd: ConfirmationDialog = null
-		for c in main.overlay_root.get_children():
-			if c is ConfirmationDialog and c.title == "Tutoriel terminé" and not c.is_queued_for_deletion():
-				fd = c
-		if fd == null:
+		var free := _answer("Partie libre")
+		if free == null:
 			bad.append("Terminer : pas de choix partie libre / menu")
 		else:
-			fd.get_ok_button().pressed.emit()
+			free.pressed.emit()
 			await main.dev.frames(2)
 			if main.learning or main.game_id == "" or not main.map.scope.is_empty() or main.house_control.values().has("idle"):
 				bad.append("partie libre : learning %s, game_id « %s », carte réduite %s, contrôle %s" % [main.learning, main.game_id, not main.map.scope.is_empty(), main.house_control])

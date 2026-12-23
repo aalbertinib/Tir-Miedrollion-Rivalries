@@ -1,7 +1,7 @@
 class_name DevModes
 extends RefCounted
 ## Trial and screenshot modes launched from the command line (godot -- --x): screenshots
-## (--shot, --shot-sizes, --shot-panels, --shot-catalog), computer-only games
+## (--shot, --shot-sizes, --shot-catalog…), computer-only games
 ## (--autotest), tutorial (--tutotest), update (--updatetest), headless network
 ## (--nettest-*). Nothing here serves the player: these modes drive the main screen
 ## (`main`) from outside, as a player would, and print what they see.
@@ -11,11 +11,13 @@ extends RefCounted
 ## Command-line flag -> "module.function" that runs it, in launch order (run). Each of these,
 ## like --autotest, --nettest-* and --trailer, keeps away from the player's files (is_dev_run).
 const MODES := {
-	"--shot": "shots.shot", "--shot-mine": "shots.shot_mine", "--shot-sizes": "shots.shot_sizes", "--shot-panels": "shots.shot_panels",
-	"--shot-catalog": "shots.shot_catalog", "--shot-rules": "shots.shot_rules", "--shot-armies": "shots.shot_armies", "--shot-look": "shots.shot_look",
-	"--shot-march": "shots.shot_march", "--shot-tuto": "shots.shot_tuto", "--tutotest": "game_tests.tutotest", "--lifetest": "game_tests.lifetest", "--paneltest": "game_tests.paneltest", "--watchtest": "game_tests.watchtest", "--savetest": "game_tests.savetest", "--ruletest": "game_tests.ruletest",
-	"--routetest": "ui_tests.routetest", "--followtest": "ui_tests.followtest", "--edgetest": "ui_tests.edgetest", "--stilltest": "ui_tests.stilltest", "--toasttest": "ui_tests.toasttest", "--animtest": "ui_tests.animtest", "--dottest": "ui_tests.dottest", "--focustest": "ui_tests.focustest",
-	"--clicktest": "ui_tests.clicktest", "--turnlocktest": "ui_tests.turnlocktest", "--updatetest": "game_tests.updatetest", "--unpacktest": "game_tests.unpacktest", "--cfgtest": "game_tests.cfgtest",
+	"--shot": "shots.shot", "--shot-sizes": "shots.shot_sizes", "--shot-catalog": "shots.shot_catalog", "--shot-look": "shots.shot_look",
+	"--shot-march": "shots.shot_march", "--shot-tuto": "shots.shot_tuto", "--shot-mine": "shots.shot_mine",
+	"--tutotest": "game_tests.tutotest", "--lifetest": "game_tests.lifetest", "--paneltest": "game_tests.paneltest", "--watchtest": "game_tests.watchtest",
+	"--savetest": "game_tests.savetest", "--ruletest": "game_tests.ruletest", "--updatetest": "game_tests.updatetest", "--unpacktest": "game_tests.unpacktest",
+	"--cfgtest": "game_tests.cfgtest", "--routetest": "ui_tests.routetest", "--followtest": "ui_tests.followtest", "--edgetest": "ui_tests.edgetest",
+	"--stilltest": "ui_tests.stilltest", "--toasttest": "ui_tests.toasttest", "--animtest": "ui_tests.animtest", "--tiptest": "ui_tests.tiptest",
+	"--focustest": "ui_tests.focustest", "--clicktest": "ui_tests.clicktest", "--turnlocktest": "ui_tests.turnlocktest",
 }
 
 ## The main screen being driven.
@@ -104,3 +106,104 @@ func settle(m: MapView, max_frames: int) -> void:
 ## Waits s seconds (scene-tree timer).
 func wait_s(s: float) -> void:
 	await main.get_tree().create_timer(s).timeout
+
+
+## Starts a solo game and waits for the player's turn, dice and events out of the way.
+func play(house := "ceste", heroes: Array = ["str", "cha"]) -> void:
+	main.setup.pick_house = house
+	main.setup.pick_heroes = {}
+	for k: String in heroes:
+		main.setup.pick_heroes[k] = true
+	main.turns.ai_fast = true
+	main.start_game.call_deferred()
+	while main.game == null:
+		await main.get_tree().process_frame
+	await my_turn()
+
+
+## Waits for the player's turn, reading the events; false after s seconds.
+func my_turn(s := 30.0) -> bool:
+	var t0 := Time.get_ticks_msec()
+	while main.game != null and not main.game.over and (not main.my_turn() or main.turns.ai_running):
+		if Time.get_ticks_msec() - t0 > s * 1000.0:
+			return false
+		main.turns.ai_fast = true
+		hush()
+		await main.get_tree().process_frame
+	await frames(3)
+	hush()
+	return true
+
+
+## Closes the dice, the events, the sheets and the notices.
+func hush() -> void:
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	if main.game != null:
+		main.game.popups.clear()
+	main.ask.clear()
+	if is_instance_valid(main.notifs.toasts):
+		main.clear_children(main.notifs.toasts)
+
+
+## The screen as a PNG in the user data folder.
+func snap(name: String) -> void:
+	main.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OS.get_user_data_dir(), name])
+
+
+## What is laid out wrong now: commands and texts past the edges of the screen, words cut
+## without a bubble, commands lying on each other.
+func misfits() -> Array[String]:
+	var out: Array[String] = []
+	var view := main.get_viewport_rect().grow(1.0)
+	var hits: Array[Control] = []
+	for n: Node in main.get_tree().root.find_children("*", "Control", true, false):
+		var c := n as Control
+		if not c.is_visible_in_tree() or c.modulate.a < 0.1 or c.size.x < 1.0 or not (c is Label or c is BaseButton) or _covered(c):
+			continue
+		var r := c.get_global_rect()
+		var seen := view
+		var up := c.get_parent()
+		while up is Control:
+			if up is ScrollContainer or (up as Control).clip_contents:
+				seen = seen.intersection((up as Control).get_global_rect())
+			up = up.get_parent()
+		var scrolled := seen != view
+		var words := _words(c)
+		if not scrolled and not view.encloses(r):
+			out.append("hors de l'écran : %s « %s » %s" % [c.get_class(), words.left(30), r])
+		if c is BaseButton and seen.encloses(r):
+			for o in hits:
+				var both := r.intersection(o.get_global_rect())
+				if both.get_area() > 60.0 and not (c is UnitCard and o is UnitCard) and not c.is_ancestor_of(o) and not o.is_ancestor_of(c) and _front(c) == _front(o):
+					out.append("l'un sur l'autre : « %s » et « %s »" % [words.left(24), _words(o).left(24)])
+			hits.append(c)
+	return out
+
+
+static func _words(c: Control) -> String:
+	for k: String in ["caption", "words", "name_under", "text"]:
+		if c.get(k) is String and c.get(k) != "":
+			return c.get(k)
+	return c.tooltip_text.get_slice("\n", 0)
+
+
+## Behind an open screen, a sheet or the dice.
+func _covered(c: Control) -> bool:
+	var over := func(n: Node) -> bool: return n == c or n.is_ancestor_of(c)
+	if main.ask.is_open():
+		return not over.call(main.ask.top())
+	if main.dice_table.is_open():
+		return not over.call(main.dice_table)
+	return main.windows.is_open() and not over.call(main.windows.stage)
+
+
+## Layer a control belongs to: what lies on another layer may cover it.
+func _front(c: Control) -> Node:
+	var n: Node = c
+	while n.get_parent() != null:
+		var up := n.get_parent()
+		if up == main or up == main.sheets or up == main.windows.stage or up == main.overlay_root or up is CanvasLayer:
+			return n
+		n = up
+	return n

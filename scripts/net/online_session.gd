@@ -60,12 +60,13 @@ func on_version_refused(upgrade: String, v: String) -> void:
 		"both":
 			main.updater.check_latest("Installez tous deux la dernière version pour jouer ensemble.")
 	if main.game == null:
-		main.lobby_card.fill()
+		main.title.fill_notice()
+		main.setup.check()
 
 
 ## « Héberger »: opens the lobby on the chosen port.
 func host() -> void:
-	main.net_msg = main.net.host(main.lobby_card.ui.port.text.to_int())
+	main.net_msg = main.net.host(main.setup.port.to_int())
 	main.net_sync.pick_sent = {}
 	main.setup.pick_ready = false
 	main.setup.check()
@@ -75,10 +76,10 @@ func host() -> void:
 func join() -> void:
 	main.reconnect.stop()
 	var rc := ConfigFile.new()
-	if rc.load(main.reconnect.file) == OK and rc.get_value("last", "key", "") != "" and NetLink.parse_link(main.lobby_card.ui.addr.text) == rc.get_value("last", "addr", ""):
+	if rc.load(main.reconnect.file) == OK and rc.get_value("last", "key", "") != "" and NetLink.parse_link(main.setup.address) == rc.get_value("last", "addr", ""):
 		main.reconnect.reconnect()   # same game: we take our place back instead of joining as a newcomer
 		return
-	main.net_msg = main.net.join(main.lobby_card.ui.addr.text)
+	main.net_msg = main.net.join(main.setup.address)
 	main.net_sync.pick_sent = {}
 	main.setup.pick_ready = false
 	main.setup.check()
@@ -86,9 +87,7 @@ func join() -> void:
 
 ## tir-miedrollion://join/… link received at launch (see register_link).
 func join_link(arg: String) -> void:
-	if main.lobby_card.ui.is_empty():
-		return
-	main.lobby_card.ui.addr.text = arg   # as is: the decoded code (plain address) is not displayed
+	main.setup.address = arg   # as is: the decoded code (plain address) is not displayed
 	join()
 
 
@@ -107,7 +106,7 @@ func resume_solo(d: Dictionary) -> void:
 func resume_host(d: Dictionary) -> void:
 	main.resume_data = d
 	main.setup.pick_house = ""
-	main.net_msg = main.net.host(main.lobby_card.ui.port.text.to_int(), {"houses": save_houses(d), "turn": d.turn, "seats": save_seats(d)})
+	main.net_msg = main.net.host(main.setup.port.to_int(), {"houses": save_houses(d), "turn": d.turn, "seats": save_seats(d)})
 	if main.net_msg != "":
 		main.resume_data = {}
 	main.net_sync.pick_sent = {}
@@ -172,27 +171,9 @@ func lead_away(args: Array) -> void:
 		await main.turns.run_ai()
 
 
-## Top banner during a wait: everyone sees it; the lead chooses there.
+## The notice over the map while the game waits.
 func fill_away() -> void:
-	if main.away_panel == null:
-		return
-	main.away_panel.visible = not main.waiting.is_empty() and not main.game.over
-	if not main.away_panel.visible:
-		return
-	main.clear_children(main.away_box)
-	main.away_box.add_child(Widgets.label("Partie suspendue", "HeadingLabel"))
-	for pid: Variant in main.waiting:
-		main.away_box.add_child(Widgets.label("%s (maison %s) s'est déconnecté. La partie l'attend : de son côté, « Reconnecter » lui rend sa place." % [main.waiting[pid], main.game.fname(pid)], "BodyLabel", main.faction_color(pid)))
-		if not is_lead():
-			continue
-		var row := main.flow()
-		row.add_child(Widgets.nowrap(Widgets.label("Ne plus attendre :", "MutedLabel")))
-		row.add_child(Widgets.btn("L'ordinateur la joue", func() -> void: lead_decide(pid, "ai")))
-		row.add_child(Widgets.btn("Maison inactive", func() -> void: lead_decide(pid, "idle"), "", "Elle passe ses tours."))
-		row.add_child(Widgets.btn("Je la joue", func() -> void: lead_decide(pid, "mj"), "", "Vous la jouez en plus de votre maison."))
-		main.away_box.add_child(row)
-	if not is_lead():
-		main.away_box.add_child(Widgets.label("Le maître du jeu (ou l'hôte, s'il n'y en a pas) décide d'attendre ou non.", "MutedLabel"))
+	main.hud.halt.fill()
 
 
 ## Connection closed: back to setup, with an automatic reconnection if we were playing.
@@ -202,7 +183,7 @@ func on_net_closed(reason: String) -> void:
 	var can_back: bool = FileAccess.file_exists(main.reconnect.file) and not main.net.refused
 	if main.dice_table:
 		main.dice_table.close(false)   # host gone during the turn-order draw
-	main.setup.build()
+	main.setup.open("join")
 	if can_back and playing:
 		main.reconnect.start(AutoReconnect.AUTO_TRIES)
 	elif can_back and main.reconnect.tries_left > 0:

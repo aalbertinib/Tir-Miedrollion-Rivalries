@@ -13,27 +13,23 @@ const OPT := {
 	# be larger; « Pixels de l'écran »: up to 300 % on a large screen
 	"scale": [[0.5, "50 %"], [0.6, "60 %"], [0.7, "70 %"], [0.8, "80 %"], [0.9, "90 %"], [1.0, "100 %"], [1.1, "110 %"], [1.25, "125 %"],
 		[1.5, "150 %"], [1.75, "175 %"], [2.0, "200 %"], [2.5, "250 %"], [3.0, "300 %"]],
-	"scale_mode": [["fit", "Suit la fenêtre"], ["native", "Pixels de l'écran (le plus net)"]],
-	"text": [["net", "Net (recommandé)"], ["lisse", "Lisse"], ["lcd", "Écran LCD (sous-pixels)"], ["msdf", "Vectoriel (MSDF)"]],
+	"scale_mode": [["fit", "Suit la fenêtre"], ["native", "Pixels de l'écran"]],
+	"text": [["net", "Net"], ["lisse", "Doux"], ["lcd", "Écran LCD"], ["msdf", "Vectoriel"]],
 	"tip_delay": [[0.05, "Immédiat"], [0.25, "Rapide"], [0.5, "Normal"], [0.9, "Lent"], [1.5, "Très lent"]],
-	"opacity": [[0.75, "75 %"], [0.85, "85 %"], [0.96, "96 %"], [1.0, "Opaque"]],
-	"portrait": [[44, "Petits"], [64, "Moyens"], [84, "Grands"]],
 	"ai_pause": [[1.4, "Lent"], [0.7, "Normal"], [0.3, "Rapide"], [0.0, "Instantané"]],
-	"dice": [["manual", "Je lance mes dés"], ["auto", "Automatique"]],
+	"dice": [["manual", "Je les lance"], ["auto", "Tout seuls"]],
 	"toast": [[5.0, "5 s"], [9.0, "9 s"], [15.0, "15 s"], [30.0, "30 s"]],
-	"layout": [["pinned", "Deux colonnes épinglées"], ["tabs", "Une colonne à onglets"], ["rail", "Rail d'icônes et colonne"], ["float", "Panneaux flottants"]],
-	"panel_open": [["select", "À la sélection d'une province ou d'un héros"], ["manual", "À la main seulement"]],
-	"panel_close": [["button", "Bouton ✕ seulement"], ["right", "Clic droit"], ["deselect", "Quand on désélectionne"]],
-	"col_w": [[280, "Étroites"], [320, "Moyennes"], [380, "Larges"]],
 	"map_mode": [["", "Royaumes"], ["inf", "Influence"], ["threat", "Menaces"]],
 }
 
 ## The main screen.
 var main: Main
+var _origin: Dictionary   # settings of a first launch
 
 
 func _init(m: Main) -> void:
 	main = m
+	_origin = m.settings.duplicate()
 
 
 ## A text setting must be one of its choices (OPT); a hand-edited or older file keeps the default.
@@ -43,16 +39,28 @@ static func allowed(k: String, v: Variant) -> bool:
 	return OPT[k].any(func(o: Variant) -> bool: return o[0] == v)
 
 
+## Takes the values of a settings file that fit: known setting, right type, allowed choice.
+func read(from: Dictionary) -> void:
+	for k: String in from:
+		if not main.settings.has(k):
+			continue
+		var v: Variant = from[k]
+		var own: Variant = main.settings[k]
+		var number := (v is float or v is int) and (own is float or own is int)
+		if (number or typeof(v) == typeof(own)) and allowed(k, v):
+			main.settings[k] = type_convert(v, typeof(own))
+
+
 ## Reads settings.cfg (and its shortcuts) into main.settings, then applies them.
 func load_file() -> void:
 	var cf := ConfigFile.new()
-	if main.settings_io and cf.load(SETTINGS_FILE) == OK:
-		for k: Variant in main.settings:
-			var v: Variant = cf.get_value("ui", k, main.settings[k])
-			if (typeof(v) == typeof(main.settings[k]) or (v is float and main.settings[k] is int) or (v is int and main.settings[k] is float)) and allowed(k, v):
-				main.settings[k] = type_convert(v, typeof(main.settings[k]))
-		if not cf.has_section_key("ui", "sound_volume") and cf.has_section_key("ui", "volume"):
-			main.settings.sound_volume = float(cf.get_value("ui", "volume", main.settings.sound_volume))   # setting from before the music
+	if main.settings_io and cf.load(SETTINGS_FILE) == OK and cf.has_section("ui"):
+		var from := {}
+		for k in cf.get_section_keys("ui"):
+			from[k] = cf.get_value("ui", k)
+		read(from)
+		if not from.has("sound_volume") and from.has("volume"):
+			main.settings.sound_volume = float(from.volume)   # setting from before the music
 	var keys := {}   # shortcuts changed by the player: action -> [bindings]
 	if main.settings_io and cf.has_section("keys"):
 		for id in cf.get_section_keys("keys"):
@@ -76,7 +84,7 @@ func save_file() -> void:
 	cf.save(SETTINGS_FILE)
 
 
-## Applies the display settings (window, panels, portraits).
+## Applies every setting (window, text, sounds, map, bubbles).
 func apply() -> void:
 	var w := main.get_window()
 	fit_scale()
@@ -84,13 +92,11 @@ func apply() -> void:
 		var fs: bool = w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
 		if main.settings.fullscreen != fs:
 			w.mode = Window.MODE_FULLSCREEN if main.settings.fullscreen else Window.MODE_MAXIMIZED
-	HudPanel.opacity = main.settings.opacity
 	Look.cb = main.settings.map_cb
 	if main.map:
 		if main.map.mode != main.settings.map_mode:
 			main.map.set_mode(main.settings.map_mode)
 		main.map.queue_redraw()
-	HudPanel.animate = main.settings.anim and main.settings_io   # tests (--shot…): sizes set at once
 	if UITheme.text_mode != main.settings.text:
 		UITheme.apply_text(main.settings.text)
 		var th := w.theme
@@ -101,6 +107,7 @@ func apply() -> void:
 			main.overlay_root.theme = th
 	if main.tips:
 		main.tips.delay = main.settings.tip_delay
+		main.tips.always = main.settings.names
 	KitButton.animate = main.settings.anim
 	if main.sfx:
 		main.sfx.sound_volume = 0.0 if main.settings.mute else main.settings.sound_volume
@@ -112,19 +119,6 @@ func apply() -> void:
 	if main.map:
 		main.map.anim = main.settings.anim
 		MapView.set_look(main.map.board_mat, main.settings)
-	if main.game != null and main.sel_card.panel != null:
-		for p: Variant in main.windows.panels():
-			p.restyle()
-		main.hero_bar.shown_count = -1   # the portrait size may have changed
-		main.hero_bar.fill()
-	elif main.settings_win.panel:
-		main.settings_win.panel.restyle()
-		if main.keys_win.panel:
-			main.keys_win.panel.restyle()
-		if main.settings_win.licences_panel:
-			main.settings_win.licences_panel.restyle()
-		if main.rules_win.panel:
-			main.rules_win.panel.restyle()
 
 
 ## Applies « Taille de l'interface », reduced if needed so that the canvas stays
@@ -146,9 +140,7 @@ func fit_scale() -> void:
 	var f := minf(main.settings.scale * k, maxf(cap, 0.5))
 	if absf(w.content_scale_factor - f) > 0.005:
 		w.content_scale_factor = f
-	if main.settings_win.scale_note and is_instance_valid(main.settings_win.scale_note):
-		main.settings_win.scale_note.visible = f < main.settings.scale * k - 0.005
-		main.settings_win.scale_note.text = "Fenêtre trop petite pour %d %% : %d %% appliqués. Agrandissez-la (ou choisissez « Pixels de l'écran ») pour aller plus loin." % [roundi(main.settings.scale * k * 100), roundi(f * 100)]
+	main.settings_win.show_scale(roundi(main.settings.scale * k * 100), roundi(f * 100))
 
 
 ## One setting changed by the player: kept, applied and saved, with its side effects.
@@ -162,17 +154,27 @@ func set_value(k: String, v: Variant) -> void:
 		main.end_ask = v
 	if k == "beta" and main.updater:
 		main.updater.set_beta(v)
-	if k == "layout" and main.game != null and main.sel_card.panel != null:
-		main.windows.reset_layout()   # each mode starts from its own places
-	elif k == "col_w":
-		main.panel_layout.apply()
 	apply()
 	save_file()
 	if k == "sound_volume" and main.sfx:
 		main.sfx.play("confirm")
+	main.windows.refresh.call_deferred()   # an open settings page follows
 
 
-## Sounds and music muted separately: bottom-bar buttons (and setup),
+## Every setting as at the first launch; the lesson stays learnt.
+func reset() -> void:
+	var learnt: bool = main.settings.tutorial_done
+	main.settings.assign(_origin)
+	main.settings.tutorial_done = learnt
+	main.end_ask = main.settings.confirm_end
+	if main.updater:
+		main.updater.set_beta(main.settings.beta)
+	apply()
+	save_file()
+	main.windows.refresh.call_deferred()
+
+
+## Sounds and music muted separately: pause screen,
 ## M and Shift+M keys. Restoring gives back the chosen volume (70 % if it was 0).
 func sounds_muted() -> bool:
 	return main.settings.mute or main.settings.sound_volume <= 0.001

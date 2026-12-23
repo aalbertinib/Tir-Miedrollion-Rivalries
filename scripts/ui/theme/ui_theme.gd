@@ -368,9 +368,9 @@ static func _button(th: Theme, type: String, fill: Color, hi: Color, down: Color
 	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 		th.set_color(st, type, fg)
 	for st: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
-		th.set_color(st, type, Color.WHITE)
+		th.set_color(st, type, fg)
 	th.set_color("font_disabled_color", type, c.off)
-	th.set_color("icon_disabled_color", type, Color(1, 1, 1, 0.6))
+	th.set_color("icon_disabled_color", type, c.off)
 	th.set_font("font", type, sans_bold)
 	th.set_constant("h_separation", type, SP_2)
 
@@ -387,7 +387,7 @@ static func _buttons(th: Theme, c: Dictionary) -> void:
 	# a choice among a few (filters, small sets): inked when chosen
 	th.set_type_variation("ChipButton", "Button")
 	_button(th, "ChipButton", none, c.fill_hi, c.chosen, c.text, c.edge, c, Vector4(12, 6, 12, 6))
-	for st: String in ["font_pressed_color", "font_hover_pressed_color"]:
+	for st: String in ["font_pressed_color", "font_hover_pressed_color", "icon_pressed_color", "icon_hover_pressed_color"]:
 		th.set_color(st, "ChipButton", c.chosen_ink)
 	# the action of a form, when a seal would be too much
 	th.set_type_variation("StrongButton", "Button")

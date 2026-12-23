@@ -267,12 +267,12 @@ func _place_legend() -> void:
 	legend.position = Vector2((size.x - legend.size.x) / 2.0 + view_offset.x, banner_y + 52.0)
 
 
-## Highlight of province p in the current map mode (pal_tex row 2).
-func _mode_tint(p: Dictionary) -> Color:
+## Highlight of province p when the map is read through lens m (pal_tex row 2).
+func _mode_tint(p: Dictionary, m := mode) -> Color:
 	var dim := Color(BG, 0.6)
 	if not game.players.has(viewer):
 		return Color(0, 0, 0, 0)
-	if mode == "inf":
+	if m == "inf":
 		var f: String = p.owner
 		if not game.allies.has(f) or not game.alive.get(f, false):
 			return dim
@@ -289,12 +289,22 @@ func _mode_tint(p: Dictionary) -> Color:
 		if rival > mine:
 			return Color(THREAT_HIGH, 0.2 + 0.035 * rival)
 		return Color(GOLD, 0.1 + 0.045 * mine)
-	if mode == "threat":
+	if m == "threat":
 		if p.owner == "" or game.ctrl(p.owner) != viewer:
 			return dim
 		var w := threat(p.id)
 		return Color(THREAT_LOW.lerp(THREAT_HIGH, w), 0.15 + 0.5 * w) if w > 0.0 else Color(0, 0, 0, 0)
 	return Color(0, 0, 0, 0)
+
+
+## Material of a small map read through lens m, whatever the lens of this one.
+func lens_material(m: String) -> ShaderMaterial:
+	var img := pal_img.duplicate() as Image
+	for p: Dictionary in game.provinces:
+		img.set_pixel(MapData.PROV[p.name].idx, 2, _mode_tint(p, m))
+	var mat := board_mat.duplicate() as ShaderMaterial
+	mat.set_shader_parameter("pal_tex", ImageTexture.create_from_image(img))
+	return mat
 
 
 ## Best win chance (0..1) of one other side attacking province p with all its companies in the

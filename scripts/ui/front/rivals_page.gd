@@ -1,0 +1,75 @@
+class_name RivalsPage
+extends FrontPage
+## Solo: how each computer house plays, its level, who throws the dice; then the game opens.
+
+
+func fill() -> void:
+	wipe()
+	var st := main.setup
+	var small := compact()
+	var v := page(56.0, 0.0, UITheme.SP_4)
+	var hang := rail(v)
+	hang.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hang.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var h := tall() * (0.36 if small else 0.40)
+	for f: String in GameData.PLAYERS.filter(func(p: String) -> bool: return p != st.pick_house):
+		var c := column(hang, UITheme.SP_2)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_child(_banner(f, h, GameData.FACTIONS[f].n))
+		var ob := SetupScreen.ai_style_button(str(st.ai_styles.get(f, "")), func(k: String) -> void: st.ai_styles[f] = k)
+		ob.icon = Icons.tex("bot", 20, Color.WHITE)
+		field(c, "Façon de jouer", ob)
+	var me := column(hang)
+	me.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mine := _banner(st.pick_house, h * 1.1, "Vous")
+	mine.notes = [GameData.FACTIONS[st.pick_house].n]
+	mine.mine = true
+	mine.pressed.connect(st.go.bind("house"))
+	mine.say("Vous", "Clic : revenir à votre maison.")
+	me.add_child(mine)
+	spring(v)
+	var foot_row := row(v, UITheme.SP_6)
+	var left := row(foot_row, UITheme.SP_4)
+	left.size_flags_vertical = Control.SIZE_SHRINK_END
+	left.add_child(CommandTile.make("prev", "Maison", st.go_back, "Revient à votre maison.\nRaccourci : Échap"))
+	left.add_child(CommandTile.make("bot", "Tous pareils", _same, "Donne la même façon de jouer à toutes."))
+	spring(foot_row)
+	var lvl := column(foot_row, UITheme.SP_1)
+	lvl.size_flags_vertical = Control.SIZE_SHRINK_END
+	line(lvl, "Niveau de l'ordinateur", "SmallLabel")
+	SetupScreen.ai_level_tiles(row(lvl, UITheme.SP_4), str(st.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void:
+		st.ai_styles[AI.LEVEL_KEY] = k
+		fill())
+	var dice := column(foot_row, UITheme.SP_1)
+	dice.size_flags_vertical = Control.SIZE_SHRINK_END
+	line(dice, "Qui commence", "SmallLabel")
+	var dr := row(dice, UITheme.SP_4)
+	for s: Array in [["manual", "game", "Je lance", "Vous lancez vos deux dés à la table."], ["auto", "next", "Tout seuls", "Les dés roulent d'eux-mêmes."]]:
+		dr.add_child(CommandTile.make(s[1], s[2], func() -> void:
+			main.prefs.set_value("dice", s[0])
+			fill(), s[3]).toggled_on(main.settings.dice == s[0]))
+	spring(foot_row)
+	var seal := WaxSeal.make("Commencer", main.start_game, "20 tours pour mériter le trône : le plus de Prestige, ou %d capitales tout de suite." % GameData.CAPITAL_MAJORITY, st.choice_reason())
+	seal.house = st.pick_house
+	foot_row.add_child(seal.sized(120.0 if small else 150.0))
+
+
+func _banner(f: String, h: float, name: String) -> HouseBanner:
+	var b := HouseBanner.make(f, minf(230.0, (root.get_viewport_rect().size.x - 260.0) / 5.0), h)
+	b.crest_px = b.breadth * 0.45
+	b.top_pad = 28.0
+	b.name_under = name
+	b.name_px = UITheme.FS_H1
+	b.dye = Color(Look.SETS[main.setup.set_of(f)])
+	b.say(name, "Jouée par l'ordinateur.")
+	return b
+
+
+func _same() -> void:
+	var rows: Array[Order] = []
+	for k: String in [""] + AI.PROFILES.keys():
+		rows.append(Order.make("bot", SetupScreen.ai_style_name(k), "", func() -> void:
+			for f: String in GameData.PLAYERS:
+				main.setup.ai_styles[f] = k
+			fill()))
+	main.ask.choose("Tous pareils", "Une seule façon de jouer pour toutes les maisons de l'ordinateur.", rows)

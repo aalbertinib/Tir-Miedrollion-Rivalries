@@ -60,6 +60,10 @@ func set_caption(t: String) -> void:
 		queue_redraw()
 
 
+func named() -> bool:
+	return caption != ""
+
+
 func _get_minimum_size() -> Vector2:
 	if caption == "":
 		return Vector2(maxf(side, UITheme.HIT), maxf(side, UITheme.HIT))
@@ -94,7 +98,7 @@ func _paint(off: Vector2) -> void:
 	else:
 		_paint_tile(box, on, hot)
 	Paint.icon(self, c, icon, int(side * 0.52), ink)
-	if has_focus():
+	if has_focus(true):
 		var focus := UITheme.kit(self, "focus")
 		if shape == Shape.TOKEN:
 			draw_arc(c, side / 2.0 + 5.0, 0, TAU, 48, focus, 3.0, true)

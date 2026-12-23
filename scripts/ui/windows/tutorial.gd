@@ -1,11 +1,10 @@
 class_name Tutorial
 extends Control
-## Step-by-step tutorial, over the learning game: the screen darkens except
-## around the element shown (golden frame that pulses), a card explains and
-## offers Previous / Next / Quit. A step may wait for a gesture (wait: a check on
-## the game's state); every step's check runs each frame, and once true it stays done,
-## so gestures count in any order. While busy() is true (a dialog, the menu) the tutorial
-## steps aside. The steps come from main.gd (set_steps). The mouse goes through the veil.
+## The lesson, over the learning game: the screen darkens except around the element shown,
+## a vellum card explains and offers Avant / Suivant / Quitter. A step may wait for a gesture
+## (wait: a check on the game's state); every step's check runs each frame, and once true it
+## stays done, so gestures count in any order. While busy() is true (a screen, a sheet) the
+## lesson steps aside. The steps come from LearningGame. The mouse goes through the veil.
 signal finished(completed: bool)
 signal step_changed(i: int)
 
@@ -20,83 +19,48 @@ var _hole := Rect2()
 var _t := 0.0
 var _done_at := -1.0         # gesture step: moment the gesture was made
 var _auto := true            # step reached by moving forward: the gesture made moves on to the next by itself
-var _card: PanelContainer
+var _card: Vellum
 var _title: Label
 var _body: Label
 var _todo: Label
+var _todo_row: HBoxContainer
 var _prog: Label
-var _prev: Button
-var _next: Button
-const CARD_W := 400.0
+var _bar: StepBar
+var _prev: CommandTile
+var _next: CommandTile
+const CARD_W := 460.0
+const PAD := 24.0
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)   # in the tree: without the margins, the size would stay zero
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	_card = PanelContainer.new()
-	restyle()
-	_card.custom_minimum_size = Vector2(CARD_W, 0)
-	_card.mouse_filter = Control.MOUSE_FILTER_STOP
+	_card = Vellum.make(CARD_W, PAD)
 	add_child(_card)
-	var v := VBoxContainer.new()
-	_card.add_child(v)
-	var top := HBoxContainer.new()
-	v.add_child(top)
-	_prog = Label.new()
-	_prog.theme_type_variation = "SectionLabel"
-	_prog.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	top.add_child(_prog)
-	var x := Button.new()
-	x.icon = Icons.tex("close", 16, UITheme.MUTED)
-	x.theme_type_variation = "RowButton"
-	x.tooltip_text = "Quitter le tutoriel (vous pourrez le relancer depuis Paramètres, section Aide)"
-	x.focus_mode = Control.FOCUS_NONE
-	x.pressed.connect(func() -> void: stop(false))
-	top.add_child(x)
-	_title = Label.new()
-	_title.theme_type_variation = "TitleLabel"
-	_title.add_theme_font_size_override("font_size", UITheme.FS_H2)
-	_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_title)
-	_body = Label.new()
-	_body.theme_type_variation = "BodyLabel"
-	_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_body)
-	_todo = Label.new()
-	_todo.theme_type_variation = "BodyLabel"
-	_todo.add_theme_color_override("font_color", UITheme.GOLD_HI)
-	_todo.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	v.add_child(_todo)
-	var row := HBoxContainer.new()
-	v.add_child(row)
-	_prev = Button.new()
-	_prev.text = "Précédent"
-	_prev.icon = Icons.tex("prev", 16)
-	_prev.focus_mode = Control.FOCUS_NONE
-	_prev.pressed.connect(func() -> void: go(idx - 1))
-	row.add_child(_prev)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sp)
-	_next = Button.new()
-	_next.theme_type_variation = "StrongButton"
-	_next.focus_mode = Control.FOCUS_NONE
-	_next.pressed.connect(func() -> void: go(idx + 1))
-	row.add_child(_next)
-	# wrapping texts: width known from the first computation, then the card follows its content
-	var text_w := CARD_W - 36.0   # left + right margins of restyle()
-	for l: Variant in [_title, _body, _todo]:
-		l.custom_minimum_size.x = text_w
+	var v := _card.col
+	var top := GameScreen.row(v, UITheme.SP_2)
+	top.add_child(Mark.sign("tutorial", 24.0))
+	_prog = GameScreen.line(top, "", "SectionLabel")
+	_title = GameScreen.text(v, "", "TitleLabel")
+	_body = GameScreen.text(v, "")
+	_todo_row = GameScreen.row(v, UITheme.SP_2)
+	_todo_row.add_child(Mark.sign("target", 24.0, "", UITheme.INK_DANGER))
+	_todo = GameScreen.text(_todo_row, "", "StrongLabel", UITheme.INK_DANGER)
+	_todo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_bar = StepBar.new()
+	v.add_child(_bar)
+	var foot := GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	_prev = CommandTile.make("prev", "Avant", func() -> void: go(idx - 1), "Revient à l'étape d'avant.")
+	_next = CommandTile.make("next", "Suivant", func() -> void: go(idx + 1), "Passe à l'étape d'après.")
+	for t: CommandTile in [_prev, _next, CommandTile.make("exit", "Quitter", stop.bind(false), "Ferme la leçon. Elle se reprend depuis l'écran de pause.")]:
+		t.focus_mode = Control.FOCUS_NONE
+		foot.add_child(t)
+	# wrapping texts: width known from the first layout, then the card follows its content
+	for l: Label in [_title, _body]:
+		l.custom_minimum_size.x = CARD_W - PAD * 2.0
+	_todo.custom_minimum_size.x = CARD_W - PAD * 2.0 - 32.0
 	UITheme.keep_fitted(_card, _place_card)
-
-
-## Background of the bubble, from the current palette (called again after a theme change).
-func restyle() -> void:
-	var sb := UITheme.box(Color(UITheme.SURFACE, 0.99), UITheme.R_CARD, Vector4(18, 14, 18, 14), UITheme.GOLD, 2)
-	sb.shadow_color = Color(UITheme.SHADOW, 0.55)
-	sb.shadow_size = 16
-	_card.add_theme_stylebox_override("panel", sb)
 
 
 func set_steps(s: Array) -> void:
@@ -125,7 +89,6 @@ func start(at := 0) -> void:
 	if steps.is_empty():
 		return
 	visible = true
-	move_to_front()
 	go(clampi(at, 0, steps.size() - 1))
 
 
@@ -149,16 +112,15 @@ func go(i: int) -> void:
 	idx = clampi(i, 0, steps.size() - 1)
 	_done_at = -1.0
 	var s: Dictionary = steps[idx]
-	_prog.text = "Tutoriel · étape %d / %d" % [idx + 1, steps.size()]
+	_prog.text = "Leçon, étape %d sur %d" % [idx + 1, steps.size()]
 	_title.text = s.t
 	_body.text = s.b
-	_todo.text = ("→ " + s.todo) if s.has("todo") else ""
-	_todo.visible = s.has("todo")
-	_todo.remove_theme_color_override("font_color")
-	_todo.add_theme_color_override("font_color", UITheme.GOLD_HI)
-	_prev.disabled = idx == 0
-	_next.text = "Terminer" if idx == steps.size() - 1 else ("Passer" if s.has("wait") else "Suivant")
-	_next.icon = Icons.tex("check" if idx == steps.size() - 1 else "next", 16, UITheme.INK)
+	_todo.text = "À vous : " + s.todo if s.has("todo") else ""
+	_todo_row.visible = s.has("todo")
+	_todo.add_theme_color_override("font_color", UITheme.INK_DANGER)
+	_bar.show_steps(steps.size(), idx, done)
+	_prev.refuse("C'est la première étape." if idx == 0 else "")
+	_word_next(s.has("wait"))
 	if sfx:
 		sfx.play("page")
 	_update_hole()
@@ -167,6 +129,13 @@ func go(i: int) -> void:
 	if fx:
 		fx.pop_in(_card, 0.96, 0.18)
 	step_changed.emit(idx)
+
+
+func _word_next(waits: bool) -> void:
+	var last := idx == steps.size() - 1
+	_next.icon = "check" if last else "next"
+	_next.set_caption("Terminer" if last else ("Passer" if waits else "Suivant"))
+	_next.queue_redraw()
 
 
 func _target() -> Rect2:
@@ -202,9 +171,9 @@ func _process(delta: float) -> void:
 	var s: Dictionary = steps[idx]
 	if s.has("wait") and _done_at < 0.0 and done.has(idx):
 		_done_at = _t
-		_todo.text = "✓ Bien joué"
-		_todo.add_theme_color_override("font_color", UITheme.SUCCESS)
-		_next.text = "Terminer" if idx == steps.size() - 1 else "Suivant"
+		_todo.text = "Bien joué."
+		_todo.add_theme_color_override("font_color", UITheme.INK_SUCCESS)
+		_word_next(false)
 		if sfx and _auto:
 			sfx.play("confirm")
 	if _auto and _done_at >= 0.0 and _t - _done_at > 1.1:
@@ -268,3 +237,22 @@ func _draw() -> void:
 	var a := 0.55 + 0.45 * sin(_t * 4.0)
 	draw_rect(h.grow(2.0 + 2.0 * a), Color(UITheme.GOLD_HI, 0.35 * a), false, 6.0)
 	draw_rect(h, Color(UITheme.GOLD, 0.9), false, 2.5)
+
+
+## Progress: one stroke per step, green when done, brass for the one shown.
+class StepBar extends Control:
+	var _n := 0
+	var _at := 0
+	var _done := {}
+
+	func show_steps(n: int, at: int, made: Dictionary) -> void:
+		_n = n
+		_at = at
+		_done = made
+		custom_minimum_size.y = 8.0
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in _n:
+			var col := UITheme.INK_FOCUS if i == _at else (UITheme.INK_SUCCESS if i < _at or _done.has(i) else UITheme.INK_LINE)
+			draw_rect(Rect2(i * 30.0, 1.0, 24.0, 6.0), col)

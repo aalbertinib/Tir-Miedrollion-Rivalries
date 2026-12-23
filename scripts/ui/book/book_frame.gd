@@ -1,0 +1,30 @@
+class_name BookFrame
+extends Control
+## The open book: leather binding, two vellum pages and the shadow of the fold.
+
+const BINDING := 12.0
+const LEATHER := Color("#5c2a1c")
+
+var _shadow: StyleBoxFlat
+var _fold: GradientTexture2D
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	_shadow = UITheme.box(LEATHER, 8, Vector4.ZERO, LEATHER.darkened(0.45), 2)
+	_shadow.shadow_color = UITheme.SHADOW
+	_shadow.shadow_size = 26
+	_shadow.shadow_offset = Vector2(0, 10)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
+	g.colors = PackedColorArray([Color(UITheme.INK, 0.0), Color(UITheme.INK, 0.42), Color(UITheme.INK, 0.0)])
+	_fold = GradientTexture2D.new()
+	_fold.gradient = g
+	_fold.width = 64
+	_fold.height = 4
+
+
+func _draw() -> void:
+	draw_style_box(_shadow, Rect2(Vector2.ZERO, size))
+	draw_rect(Rect2(Vector2.ZERO, size).grow(-BINDING), UITheme.VELLUM)
+	draw_texture_rect(_fold, Rect2(size.x / 2.0 - 36.0, BINDING, 72.0, size.y - BINDING * 2.0), false)

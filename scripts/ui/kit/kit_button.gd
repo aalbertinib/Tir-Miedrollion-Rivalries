@@ -49,6 +49,11 @@ func refuse(why: String) -> KitButton:
 	return self
 
 
+## Its name is written on it: Alt does not repeat it.
+func named() -> bool:
+	return false
+
+
 func _settle() -> void:
 	var to := 0.0
 	if not disabled:

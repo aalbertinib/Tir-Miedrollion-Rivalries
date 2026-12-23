@@ -1,8 +1,8 @@
 class_name SaveStore
 extends RefCounted
 ## Saved games: user://saves/<id>.save (zstd, store_var) written solo or by the
-## host at each new turn, read for the saves window (SavesMenu) and the setup
-## frame; resume and delete from that window.
+## host at each new turn, read by the book (SavesPage)
+## and the title; resume and delete from there.
 
 ## Saves folder, one file per game; test runs keep theirs apart.
 static var save_dir := "user://saves/"   # test runs: user://test_saves/ (main.gd _ready)
@@ -25,42 +25,92 @@ func _init(m: Main) -> void:
 
 
 func open_window() -> void:
-	main.menu.close()
-	main.saves_menu.open(_rows())
-	main.sfx.play("open")
+	main.windows.open("saves")
 
 
-## Rows of the window: all the saves, with what prevents resuming them.
-func _rows() -> Array:
+## Lines of SavesPage: every save, with what prevents resuming it.
+func rows() -> Array:
 	var out := []
-	for d: Variant in list_all(true):
-		if d.get("bad", false):
-			out.append({"file": d.file, "title": "Fichier illisible · " + d.file,
-				"sub": "modifié %s · %s" % [main.lobby_card.save_when(d.at), "sauvegarde d'une version précédente : les règles ont changé, elle ne peut plus être reprise ; on ne peut que la supprimer" if d.get("old", false) else "abîmé ou d'un format inconnu : on ne peut que le supprimer"],
-				"over": false, "bad": true, "current": false, "solo_reason": "", "host_reason": "", "d": d})
+	for d: Dictionary in list_all(true):
+		var r := {"file": d.file, "d": d, "house": "", "over": false, "bad": d.get("bad", false), "current": false, "solo_reason": "", "host_reason": ""}
+		out.append(r)
+		if r.bad:
+			r.title = "Fichier illisible"
+			r.sub = "%s. %s" % [save_when(d.at), "Partie d'une version précédente : les règles ont changé, elle ne reprend plus. On ne peut que la supprimer." if d.get("old", false) else "Abîmé ou inconnu : on ne peut que le supprimer."]
 			continue
-		var over: bool = d.state.get("over", false)
-		var current: bool = main.game != null and d.id == main.game_id
-		var solo := ""
-		var host := ""
-		if current:
-			solo = "C'est la partie en cours."
-			host = solo
+		r.title = save_title(d)
+		r.details = save_details(d)
+		r.over = d.state.get("over", false)
+		r.current = main.game != null and d.id == main.game_id
+		var houses := main.online.save_houses(d)
+		r.house = houses[0] if not houses.is_empty() else str(d.state.order[0])
+		r.sub = save_when(d.at) + (", terminée" if r.over else "") + (", celle que vous jouez" if r.current else "")
+		if r.current:
+			r.solo_reason = "C'est la partie en cours."
+			r.host_reason = r.solo_reason
 		elif main.game == null and main.net.is_online():
-			host = "Quittez d'abord le salon en ligne."
+			r.host_reason = "Quittez d'abord la table en ligne."
 			if main.net.role == "client":
-				solo = host
-		var sub := main.lobby_card.save_when(d.at) + (" · terminée" if over else " · en cours")
-		if current:
-			sub += " · la partie que vous jouez"
-		out.append({"file": d.file, "title": main.lobby_card.save_title(d), "sub": sub, "over": over, "bad": false, "current": current,
-			"solo_reason": solo, "host_reason": host, "d": d, "details": main.lobby_card.save_details(d)})
+				r.solo_reason = r.host_reason
 	return out
+
+
+## « Tour 5, Ceste (Aubin) et Framée »: the houses players hold, with their name if known.
+func save_title(d: Dictionary) -> String:
+	var names: Dictionary = d.get("names", {})
+	var who := main.online.save_houses(d).map(func(f: String) -> String:
+		var nm := str(names.get(f, ""))
+		return GameData.FACTIONS[f].n + (" (%s)" % nm if nm != "" else ""))
+	return "Tour %d%s" % [d.turn, ", " + ", ".join(who) if not who.is_empty() else ""]
+
+
+## {facts: [[label, value]…], houses: [{house, name, who, pr, caps, r, human}…]}, best
+## Prestige first; what an old save does not hold shows as « — ».
+func save_details(d: Dictionary) -> Dictionary:
+	var st: Dictionary = d.state
+	var facts := [["Enregistrée", save_when(d.at)]]
+	if d.has("online"):
+		facts.append(["Partie", "en ligne (copie de l'hôte)" if d.online else "seul contre l'ordinateur"])
+	if str(d.get("mj", "")) != "":
+		facts.append(["Maître du jeu", str(d.mj)])
+	if st.get("over", false):
+		var w := str(st.get("winner", ""))
+		facts.append(["Résultat", GameData.FACTIONS[w].n + " l'emporte" if GameData.FACTIONS.has(w) else "partie terminée"])
+		facts.append(["", str(st.get("win_reason", "")).split("\n")[0]])
+	var version := str(d.get("version", ""))
+	facts.append(["Version du jeu", version if version != "" else "—"])
+	facts.append(["Fichier", str(d.file)])
+	var names: Dictionary = d.get("names", {})
+	var houses := []
+	for pid: String in st.get("order", []):
+		var c := str(d.ctrl.get(pid, "ai"))
+		var nm := str(names.get(pid, ""))
+		var who: String = {"player": nm if nm != "" else "joueur", "ai": "ordinateur", "mj": "maître du jeu", "idle": "inactive"}.get(c, c)
+		if c != "player" and nm != "":
+			who += " (était %s)" % nm   # player left, house entrusted
+		var sum: Dictionary = d.get("sum", {}).get(pid, {})
+		var P: Dictionary = st.get("players", {}).get(pid, {})
+		houses.append({"house": pid, "name": GameData.FACTIONS[pid].n, "who": who, "human": c == "player",
+			"pr": str(sum.get("pr", P.get("pr", "—"))), "caps": str(sum.get("caps", "—")), "r": str(sum.get("r", P.get("r", "—")))})
+	houses.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.pr) > int(b.pr))
+	return {"facts": facts.filter(func(f: Array) -> bool: return f[1] != ""), "houses": houses}
+
+
+## Date of a save (« 2026-11-29T14:32:10 »): today, yesterday, or the day.
+static func save_when(at: String) -> String:
+	if at.length() < 16:
+		return at
+	var day := at.left(10)
+	var hm := at.substr(11, 5)
+	if day == Time.get_date_string_from_system():
+		return "Aujourd'hui, " + hm
+	if day == Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + utc_offset() - 86400):
+		return "Hier, " + hm
+	return "%s/%s/%s, %s" % [day.substr(8, 2), day.substr(5, 2), day.left(4), hm]
 
 
 ## Resume from the window: mid-game, leave it first (saved).
 func load_from_menu(d: Dictionary, how: String) -> void:
-	main.saves_menu.close()
 	if main.game == null:
 		resume(d, how)
 		return
@@ -70,7 +120,7 @@ func load_from_menu(d: Dictionary, how: String) -> void:
 
 func resume(d: Dictionary, how: String) -> void:
 	if main.title.shown():   # from the title screen: resuming goes through the setup screen
-		main.setup.build()
+		main.setup.open()
 	if how == "host":
 		main.online.resume_host(d)
 	else:
@@ -98,12 +148,8 @@ func delete_files(files: Array) -> void:
 		main.snack("%d sauvegarde%s n'a pas pu être effacée." % [fail, "s" if fail > 1 else ""] if fail == 1 else "%d sauvegardes n'ont pas pu être effacées." % fail, "error")
 	elif n > 0:
 		main.snack("%d sauvegarde%s supprimée%s." % [n, "s" if n > 1 else "", "s" if n > 1 else ""], "ok")
-	if main.saves_menu.is_open():
-		main.saves_menu.refresh(_rows())
-	main.title.fill_saves()
-	if main.game == null and not main.lobby_card.ui.is_empty():
-		main.lobby_card.fill_saves()
-		main.setup.check()
+	main.windows.refresh()
+	main.title.fill()
 
 
 ## Solo or host: at each new turn.

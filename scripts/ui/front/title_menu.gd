@@ -1,0 +1,144 @@
+class_name TitleMenu
+extends FrontPage
+## Title screen, at launch and after a game: the last save under the wax seal, the other
+## ways to play, and one vellum notice at a time (update, online game to go back to).
+
+var _list: VBoxContainer
+var _corner: HBoxContainer
+var _notice: Control
+var _late := false          # « Plus tard »: no update notice until the next launch
+var _host_alive := false    # the online game left behind still answers
+
+
+func shown() -> bool:
+	return is_open() and root.is_inside_tree()
+
+
+## Replaces whatever screen was there by the title.
+func open() -> void:
+	main.clear_children(main)
+	main.game = null
+	main.map = null
+	main.turns.ai_running = false   # a computer turn left mid-way stops at its next step
+	main.is_mj = false
+	main.resume_data = {}
+	main.clear_overlay()
+	main.setup.leave_screen()
+	mount(main)
+	main.fx.fade_in(root, Fx.T_MID)
+
+
+func build() -> void:
+	var small := compact()
+	root.add_child(MapOnTable.new(main))
+	var v := page(100.0, 0.0, 0)
+	spring(v)
+	var name := line(v, "Tir-Miedrollion", "GameLabel")
+	name.add_theme_font_size_override("font_size", 72 if small else 98)
+	var sub := line(v, "Rivalries", "ScreenLabel", UITheme.GOLD)
+	sub.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	sub.add_theme_constant_override("line_spacing", 0)
+	line(v, "Le trône d'Almyr est vacant. Cinq maisons le veulent.", "LoreLabel")
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 20.0 if small else 60.0
+	v.add_child(gap)
+	_list = column(v, 2)
+	_list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	spring(v)
+	_corner = HBoxContainer.new()
+	_corner.add_theme_constant_override("separation", UITheme.SP_5)
+	root.add_child(_corner)
+	_corner.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	_corner.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_corner.offset_right = -36.0
+	_corner.offset_bottom = -28.0
+	for t: CommandTile in [CommandTile.make("rules", "Règles", main.rules_win.open.bind("", ""), "Toutes les règles, avec recherche.", "", "p_rules"),
+			CommandTile.make("settings", "Réglages", main.windows.open.bind("settings"), "Affichage, sons, aide, version, touches.", "", "p_settings"),
+			CommandTile.make("info", "Version %s" % Version.current(), _open_version, "En ligne, tous les joueurs doivent avoir la même."),
+			CommandTile.make("quit", "Quitter", main.ask_quit.bind("quit"), "Ferme le jeu.")]:
+		t.halo = true
+		_corner.add_child(t)
+
+
+func _open_version() -> void:
+	main.settings_win.section = "version"
+	main.windows.open("settings")
+
+
+func fill() -> void:
+	if not shown():
+		return
+	main.clear_children(_list)
+	var saves := main.save_store.list_all()
+	if not saves.is_empty():
+		var d: Dictionary = saves[0]
+		var e := TitleEntry.make("play", "Reprendre", _resume, "La dernière partie enregistrée, %s." % SaveStore.save_when(d.at).to_lower())
+		e.sealed = true
+		e.under = main.save_store.save_title(d)
+		_list.add_child(e)
+	_list.add_child(TitleEntry.make("banner", "Nouvelle partie", main.setup.open.bind("house"), "Contre l'ordinateur, sur ce PC."))
+	_list.add_child(TitleEntry.make("link", "Jouer en ligne", main.setup.open.bind("join"), "Ouvrir une table ou rejoindre celle d'un ami."))
+	_list.add_child(TitleEntry.make("tutorial", "Partie d'apprentissage", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine."))
+	if not saves.is_empty():
+		_list.add_child(TitleEntry.make("folder", "Parties sauvegardées", main.windows.open.bind("saves"), "%d en cours : reprendre seul ou en ligne, supprimer." % saves.size()))
+	fill_notice()
+
+
+## Latest unfinished save, read again at the click (the book may have deleted it).
+func _resume() -> void:
+	var saves := main.save_store.list_all()
+	if saves.is_empty():
+		fill()
+	else:
+		main.save_store.resume(saves[0], "solo")
+
+
+## The online game left behind still has its host (AutoReconnect.try_at_launch).
+func offer_return(alive: bool) -> void:
+	_host_alive = alive
+	fill_notice()
+
+
+## The one thing to say now, on a vellum at the top right.
+func fill_notice() -> void:
+	if not shown():
+		return
+	if is_instance_valid(_notice):
+		_notice.queue_free()
+		_notice = null
+	var u := main.updater
+	var o: Dictionary = u.offer if is_instance_valid(u) else {}
+	if is_instance_valid(u) and u.state in ["downloading", "installing"]:
+		_say("down", "La %s arrive" % o.get("v", "nouvelle version"), u.message, [])
+	elif is_instance_valid(u) and u.state == "error" and not _late:
+		_say("warn", "Mise à jour impossible", u.message + " Votre version marche toujours.", [_later(),
+			CommandTile.make("folder", "Dossier", func() -> void: OS.shell_open(OS.get_executable_path().get_base_dir()), "Ouvre le dossier du jeu, pour le remplacer à la main."),
+			CommandTile.make("undo", "Réessayer", u.install, "Recommence le téléchargement.")])
+	elif not o.is_empty() and not _late:
+		_say("info", "Version %s disponible" % o.v, "Vous avez la %s. Le jeu se relance après l'installation. %s" % [Version.current(), o.get("why", "")], [_later(),
+			CommandTile.make("down", "Installer", u.install, "Télécharge la nouvelle version et relance le jeu.")])
+	elif _host_alive and main.reconnect.known():
+		_say("link", "Votre table vous attend", "Vous avez quitté une partie en ligne et son hôte est toujours là. Votre maison est gardée.", [
+			CommandTile.make("trash", "Oublier", main.reconnect.drop, "Ne plus proposer cette partie.").red(),
+			CommandTile.make("link", "Revenir", main.reconnect.go_back, "Reprend votre place.")])
+
+
+func _later() -> CommandTile:
+	return CommandTile.make("close", "Plus tard", func() -> void:
+		_late = true
+		fill_notice(), "N'en parle plus avant le prochain lancement.")
+
+
+func _say(icon: String, head: String, body: String, answers: Array) -> void:
+	var s := Vellum.make(440.0, 24.0)
+	var h := row(s.col)
+	h.add_child(Mark.sign(icon, 28.0))
+	text(h, head, "HeadingLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text(s.col, body.strip_edges())
+	var f := row(s.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	for t: CommandTile in answers:
+		f.add_child(t)
+	root.add_child(s)
+	_notice = s
+	UITheme.keep_fitted(s, func() -> void: s.position = Vector2(root.size.x - s.size.x - 36.0, 28.0))

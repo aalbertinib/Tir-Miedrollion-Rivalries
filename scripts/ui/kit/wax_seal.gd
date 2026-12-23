@@ -40,6 +40,10 @@ func _fs() -> int:
 	return UITheme.FS_H2 if side >= 120.0 else UITheme.FS_H3
 
 
+func named() -> bool:
+	return true
+
+
 func _get_minimum_size() -> Vector2:
 	var w := maxf(side, Paint.width(caption, UITheme.title_font, _fs()))
 	var h := side + 4.0 + UITheme.title_font.get_height(_fs())
@@ -62,7 +66,7 @@ func _paint(_off: Vector2) -> void:
 		Paint.crest(self, c + Vector2(1.5, 1.5), house, px, Color(1, 0.85, 0.8, 0.28))
 		Paint.crest(self, c - Vector2(1.5, 1.5), house, px, Color(0, 0, 0, 0.45))
 		Paint.crest(self, c, house, px, Color("#4a4a4d") if disabled else Color("#821a13"))
-	if has_focus():
+	if has_focus(true):
 		draw_arc(c, side / 2.0 + 3.0, 0, TAU, 64, UITheme.kit(self, "focus"), 3.0, true)
 	_paint_lock(c + Vector2(side, -side) * 0.36, 15.0)
 	var y := side + 2.0

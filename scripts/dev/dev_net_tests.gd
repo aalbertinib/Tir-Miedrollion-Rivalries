@@ -17,7 +17,6 @@ func _init(m: Main) -> void:
 ##                          ... -- --nettest-resume    resumes the last save alone
 ## Each human recruits a Dhuir at their capital then ends their turn, until the end.
 func nettest(kind: String, addr: String) -> void:
-	main.windows.layout_io = false
 	main.reconnect.file = "user://reconnect_%s.cfg" % kind
 	var t0 := Time.get_ticks_msec()
 	var waited := func(s: float) -> bool: return Time.get_ticks_msec() - t0 > s * 1000.0
@@ -83,15 +82,12 @@ func nettest(kind: String, addr: String) -> void:
 			break
 		if kind == "host" and addr.contains("quit") and main.game.turn >= 4:
 			print("nettest host : je quitte la partie au tour %d" % main.game.turn)
-			main.quit_action = "main"
-			main.do_quit()
+			main.leave_game("main")
 			await main.dev.frames(30)
 			print("nettest host : retour au menu sans plantage")
 			main.get_tree().quit(0)
 			return
-		if main.popup_dlg.visible:
-			main.popup_dlg.hide()
-			main.notifs.next_popup()
+		main.dev.hush()
 		if kind == "host" and not main.waiting.is_empty() and addr.contains("decide"):
 			var t1: int = main.game.turn
 			print("nettest host : partie suspendue au tour %d, en attente de %s" % [t1, main.waiting.values()])

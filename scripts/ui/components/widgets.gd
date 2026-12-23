@@ -115,6 +115,13 @@ static func btn(t: String, cb: Callable, reason := "", tip := "", variation := "
 	return b
 
 
+## Any button out of reach, with its reason shown in its bubble ("": nothing changes).
+static func refuse(b: BaseButton, why: String) -> void:
+	if why != "":
+		b.disabled = true
+		b.set_meta("reason", why)
+
+
 ## Confirmation dialog buttons as in the windows: the action filled (DangerButton when
 ## it destroys or leaves), the way back flat.
 static func dialog_buttons(d: ConfirmationDialog, variation := "StrongButton") -> void:

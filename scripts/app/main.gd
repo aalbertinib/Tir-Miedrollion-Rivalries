@@ -5,9 +5,9 @@ extends Control
 ## and game screens, and holds one component per concern; each component is a
 ## RefCounted made with X.new(self) that reaches the rest through `main`.
 ##
-## Game screen ("full map"): the map fills the window; over it the top bar, the side
-## columns (Sélection, Héros, Journal; PanelLayout), centre windows (WindowManager) and
-## the bottom bar (CommandBar). Colours and sizes: scripts/ui/theme/ui_theme.gd.
+## Screens: the map fills the window during a game, with Hud over it (scripts/ui/hud/);
+## everything else is a GameScreen opened by WindowManager (scripts/ui/screens/ and
+## scripts/ui/book/), over the map or over the title. Questions are vellum sheets (AskSheet).
 ##
 ## Rules of the road for components:
 ## - every game order goes through act(method, args) (solo, host or sent to the host);
@@ -18,21 +18,12 @@ extends Control
 
 # --- Layout constants ------------------------------------------------------------------------
 
-const TOP_H := 56.0       # height of the top bar, fixed along the top edge
-const DOCK_H := 66.0      # height reserved for the bottom bar (margin included): the selection opens above it
 ## Smallest canvas the interface is drawn for: « Taille de l'interface » does not
 ## enlarge it past that (at 100 %, the canvas is at least 1600×900).
 const MIN_CANVAS := Vector2(1280, 720)
 ## Smallest window (pixels): below that, the text becomes too small to read.
 const MIN_WINDOW := Vector2i(1280, 720)
-const SETUP_W := 1460.0   # canvas width below which the setup frames stack
-const CTX_H := 410.0
-const JOURNAL_W := 410.0
-const JOURNAL_H := 300.0
-const ORD_H := 270.0
-const RAIL_W := 320.0     # wanted width of the selection column…
-const RAIL_FRAC := 0.22   # … at most 22 % of the view, so « Sélection » fits beside its buttons at 1280 (measured: map covered below 25 % at 100 % and 150 %)
-const END_BANNER_S := 2.2   # banner shown before the results window (_banner: 0.35 + 1.3 + 0.4 s)
+const END_BANNER_S := 2.2   # the ribbon is read before the crowning opens (TurnFeedback.ribbon)
 
 
 # --- Game state ------------------------------------------------------------------------------
@@ -52,6 +43,8 @@ var learn_camp := -1         # province of the Routiers to chase
 
 var map: MapView
 var sel_prov := -1
+var sel_kind := "prov"    # what the sheet and the ring show: "prov" or "hero"
+var sel_hero := -1
 var sel_units := {}
 var mode := ""          # "", "move", "hero_move"
 var mode_hero := -1
@@ -75,10 +68,10 @@ var away := {}            # host: houses taken over by the computer when their p
 # --- Player settings -------------------------------------------------------------------------
 
 ## Player settings (SettingsController.SETTINGS_FILE); default values here.
-var settings := {"fullscreen": false, "scale": 1.0, "opacity": 0.96, "portrait": 64,
+var settings := {"fullscreen": false, "scale": 1.0,
 	"ai_pause": 0.7, "toast": 9.0, "confirm_end": true, "emblems": true, "map_cb": false, "first_steps": true,
 	"scale_mode": "native", "text": "net", "tip_delay": 0.5, "sound_volume": 0.7, "mute": false, "music_volume": 0.5, "mute_music": false,
-	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "layout": "pinned", "col_w": 280, "beta": false, "map_mode": "", "panel_open": "select", "panel_close": "button"}.merged(MapView.LOOK_DEFAULT)
+	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "beta": false, "map_mode": "", "names": false}.merged(MapView.LOOK_DEFAULT)
 var settings_io := true        # read and write SETTINGS_FILE (not during the tests)
 var end_ask := true       # ask for confirmation if Actions remain
 
@@ -91,67 +84,39 @@ var sfx: Sfx
 var fx: Fx
 var snackbar: Snackbar
 var tips: TipLayer              # hover bubbles, above everything else
-var menu: PauseMenu
-var saves_menu: SavesMenu   # Control (scripts/ui/windows/saves_menu.gd)
+var sheets: Control             # layer of the vellum sheets (AskSheet, news, « Il vous reste à faire »)
 var tutorial: Tutorial
 var dice_table: DiceTable                # game-start dice table (scripts/ui/windows/dice_table.gd). Build/open/close/fill/save_state/load_state.
-var quit_dlg: ConfirmationDialog
-var quit_action := ""     # "main", "quit" or "load" (see _pending_load): what quit_dlg confirms
 var updater: Updater               # Node (scripts/app/updater.gd): versions published on GitHub
 
 
-# --- Game screen nodes (rebuilt by build_game_ui) --------------------------------------------
+# --- Components (RefCounted, each holds main): screens ---------------------------------------
 
-var hud_layer: Control             # everything H hides at once
-var center_host: Control                 # parent of the central windows: the map view, between the pinned columns
-var stats_box: VBoxContainer    # central « stats » window (scripts/ui/windows/stats_view.gd)
-var turn_btn: Button
-var turn_badge: Label          # badge « reste N Actions » (N Actions left) on the end-of-turn button
-var undo_btn: Button
-var end_row: HBoxContainer     # its last row: notifications bell, end of turn
-var popup_dlg: AcceptDialog
-var popup_rt: RichTextLabel   # popup_dlg text, lore in italics
-var away_panel: PanelContainer   # « game suspended » banner (lead's choice)
-var away_box: VBoxContainer
-var menu_btn: Button   # top bar: opens the Escape menu (the tutorial shows it)
-var _recap_flash_on := false   # the map tints the provinces of the recap
-
-
-# --- Components (RefCounted, each holds main): windows ---------------------------------------
-
-## « Paramètres » and « Licences » windows (scripts/ui/windows/settings_window.gd).
-var settings_win := SettingsWindow.new(self)
-## « Raccourcis » window (scripts/ui/windows/keybinds_window.gd).
-var keys_win := KeybindsWindow.new(self)
-## Rules window (scripts/ui/windows/rules_window.gd).
-var rules_win := RulesWindow.new(self)
-var armies_win := ArmiesWindow.new(self)   # companies by hero
-var exchange_win := ExchangeWindow.new(self)   # diplomatic exchange with a computer house
-var err_win := ErrorWindow.new(self)   # error details, copy, report (CrashReport.watch)
-var setup := SetupScreen.new(self)              # scripts/ui/windows/setup_screen.gd
-var title := TitleMenu.new(self)                # scripts/ui/windows/title_menu.gd: the screen at launch
-var lobby_card := LobbyCard.new(self)           # scripts/ui/windows/lobby_card.gd
-var journal_panel := JournalPanel.new(self)     # scripts/ui/windows/journal_panel.gd
-var mj_panel := GameMasterPanel.new(self)       # scripts/ui/windows/game_master_panel.gd
-var todo_menu := TodoMenu.new(self)             # scripts/ui/windows/todo_menu.gd
-var influence_win := InfluenceWindow.new(self)  # scripts/ui/windows/influence_window.gd
-var end_screen := EndScreen.new(self)           # scripts/ui/windows/end_screen.gd
-var info_win := GameInfoWindow.new(self)        # scripts/ui/windows/game_info_window.gd
-var sel_card := SelectionCard.new(self)         # scripts/ui/windows/selection_card.gd
+var windows := WindowManager.new(self)          # opens one screen at a time
+var ask := AskSheet.new(self)                   # questions, choices, events to read
+var title := TitleMenu.new(self)                # the screen at launch
+var setup := SetupScreen.new(self)              # house, heroes, rivals; the online table
+var pause := PauseScreen.new(self)              # Escape
+var rules_win := RulesPage.new(self)            # the book: rules…
+var settings_win := SettingsPage.new(self)      # … settings…
+var keys_win := KeysPage.new(self)              # … keys…
+var saves_win := SavesPage.new(self)            # … saved games
+var exchange_win := ExchangeScreen.new(self)    # offers made to a computer house
+var mj_panel := GameMasterScreen.new(self)
+var end_screen := EndScreen.new(self)
+var err_win := ErrorWindow.new(self)            # error details, copy, report (CrashReport.watch)
 
 
-# --- Components: bars, panels and screen services --------------------------------------------
+# --- Components: on the map ------------------------------------------------------------------
 
-var top_bar := TopBar.new(self)                 # scripts/ui/components/top_bar.gd
-var hero_bar := HeroBar.new(self)               # scripts/ui/components/hero_bar.gd
-var command_bar := CommandBar.new(self)   # bottom bar: hero medallions and the orders of the selection
-var players_table := PlayersTable.new(self)     # scripts/ui/components/players_table.gd
-## Pinned columns, tab column, icon rail (scripts/ui/components/panel_layout.gd).
-var panel_layout := PanelLayout.new(self)
-var windows := WindowManager.new(self)          # panels, centre windows, bottom bar, interface.cfg
-var notifs := Notifications.new(self)           # popups, toasts, the bell list
+var hud := Hud.new(self)                        # everything that lies on the map
+var todo_menu := TodoMenu.new(self)             # « Il vous reste à faire »
+var notifs := Notifications.new(self)           # events, toasts, the news
 var hints := RuleHints.new(self)                # rule terms on hover, rich-text builders
-var feedback := TurnFeedback.new(self)          # marches, bursts, voices, banners
+var feedback := TurnFeedback.new(self)          # marches, bursts, voices, ribbons
+var order_list := OrderList.new(self)           # what the selection can be ordered to do
+var explain := Explain.new(self)                # how each number is obtained
+var recap := Recap.new(self)                    # what the others did during their turn
 
 
 # --- Components: game flow, input, online ----------------------------------------------------
@@ -197,14 +162,13 @@ func _ready() -> void:
 		var scr := DisplayServer.screen_get_usable_rect(w.current_screen).size
 		w.min_size = Vector2i(mini(MIN_WINDOW.x, scr.x), mini(MIN_WINDOW.y, scr.y))
 	w.size_changed.connect(prefs.fit_scale)
-	get_viewport().size_changed.connect(stack_setup)
 	_build_overlay()
 	prefs.load_file()
 	net = Net.new()
 	net.name = "Net"
 	add_child(net)
-	net.lobby_changed.connect(func() -> void: if game == null and not lobby_card.ui.is_empty(): setup.check())
-	net.status_changed.connect(func() -> void: if game == null and not lobby_card.ui.is_empty(): setup.check())
+	net.lobby_changed.connect(setup.check)
+	net.status_changed.connect(setup.check)
 	net.started.connect(net_sync.on_started)
 	net.state_received.connect(net_sync.on_state)
 	net.act_received.connect(net_sync.on_act)
@@ -213,13 +177,13 @@ func _ready() -> void:
 	net.save_received.connect(save_store.on_save_received)
 	net.peer_back.connect(net_sync.on_peer_back)
 	net.key_received.connect(reconnect.on_key_received)
-	net.chat_changed.connect(lobby_card.fill_chat)
+	net.chat_changed.connect(setup.on_chat)
 	net.version_refused.connect(online.on_version_refused)
 	updater = Updater.new()
 	updater.name = "Updater"
 	updater.beta = settings.beta
 	add_child(updater)
-	updater.changed.connect(func() -> void: if game == null: lobby_card.fill(); title.fill_update())
+	updater.changed.connect(title.fill_notice)
 	if settings_io:
 		updater.check_latest()   # not during the tests (--autotest, --nettest-*, --shot)
 	var args := OS.get_cmdline_user_args()
@@ -227,7 +191,7 @@ func _ready() -> void:
 	## must not be able to slip other options in there (open a game, tests…).
 	var link: Array = Array(args).filter(func(a: String) -> bool: return a.begins_with("--join="))
 	if not link.is_empty():
-		setup.build()
+		setup.open()
 		online.join_link(link[0].substr(7))
 		online.register_link()
 		return
@@ -241,11 +205,11 @@ func _ready() -> void:
 		et.autostart = true
 		et.timeout.connect(err_win.check)
 		overlay.add_child(et)   # main's own children go at each screen change (_clear)
-		title.build()
+		title.open()
 		if crashed != "":
 			_crash_dialog(crashed)
 	else:
-		setup.build()   # test and shot modes start on the setup screen
+		setup.open()   # test and shot modes start on the setup screen
 	dev.run(args)   # every test and capture mode named on the command line
 	for arg in args:
 		if arg.begins_with("--trailer"):   # presentation videos (scripts/dev/trailer.gd)
@@ -269,8 +233,8 @@ func _ready() -> void:
 		reconnect.try_at_launch()
 
 
-## Permanent CanvasLayer over every screen: sounds, effects, short banner,
-## Escape menu, saved-games window, tutorial and dice table.
+## Permanent CanvasLayer over every screen: sounds, effects, then from bottom to top the
+## open screen, the lesson, the dice table, the vellum sheets, short messages and bubbles.
 func _build_overlay() -> void:
 	overlay = CanvasLayer.new()
 	overlay.name = "Overlay"
@@ -296,12 +260,14 @@ func _build_overlay() -> void:
 	fx.layer = overlay_root
 	overlay.add_child(fx)
 	fx.denied.connect(func(_b: Variant, r: Variant) -> void: snack(r, "warn"))
+	windows.build(overlay_root)
+	_register_screens()
 	tutorial = Tutorial.new()
 	tutorial.fx = fx
 	tutorial.sfx = sfx
 	overlay_root.add_child(tutorial)
 	tutorial.busy = learn.tutorial_busy
-	tutorial.safe = func() -> Variant: return map_safe() if game != null and map != null else get_viewport_rect()
+	tutorial.safe = func() -> Variant: return hud.free_rect() if game != null and map != null else get_viewport_rect()
 	tutorial.finished.connect(learn.on_tutorial_end)
 	tutorial.step_changed.connect(learn.on_tutorial_step)
 	dice_table = DiceTable.new()
@@ -309,27 +275,27 @@ func _build_overlay() -> void:
 	dice_table.sfx = sfx
 	dice_table.roll_requested.connect(dice.on_roll)
 	dice_table.skip_requested.connect(dice.finish)
+	dice_table.rule_requested.connect(dice.tell_rule)
+	dice_table.busy = ask.is_open
 	overlay_root.add_child(dice_table)
+	sheets = Control.new()
+	sheets.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sheets.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay_root.add_child(sheets)
 	snackbar = Snackbar.new()
 	overlay_root.add_child(snackbar)
-	menu = PauseMenu.new()
-	menu.fx = fx
-	overlay_root.add_child(menu)
-	menu.chosen.connect(shortcuts.on_menu)
-	saves_menu = SavesMenu.new()
-	saves_menu.fx = fx
-	overlay_root.add_child(saves_menu)
-	saves_menu.load_solo.connect(func(d: Variant) -> void: save_store.load_from_menu(d, "solo"))
-	saves_menu.load_host.connect(func(d: Variant) -> void: save_store.load_from_menu(d, "host"))
-	saves_menu.delete_files.connect(save_store.delete_files)
 	tips = TipLayer.new()
 	tips.scope = func() -> Control: return get_tree().root.get_node_or_null(get_path()) as Control
 	overlay_root.add_child(tips)
-	quit_dlg = ConfirmationDialog.new()
-	quit_dlg.min_size = Vector2i(460, 0)
-	Widgets.dialog_buttons(quit_dlg, "DangerButton")
-	quit_dlg.confirmed.connect(do_quit)
-	overlay_root.add_child(quit_dlg)
+
+
+func _register_screens() -> void:
+	for spec: Array in [["pause", pause], ["armies", CampScreen.new(self)], ["battle", BattleScreen.new(self)], ["duel", DuelScreen.new(self)],
+			["quest", QuestScreen.new(self)], ["inf", InfluenceScreen.new(self)], ["embassy", EmbassyScreen.new(self)], ["exch", exchange_win],
+			["lens", LensScreen.new(self)], ["mj", mj_panel], ["end", end_screen], ["journal", ChroniclePage.new(self)], ["info", RealmPage.new(self)],
+			["stats", AccountsPage.new(self)], ["rules", rules_win], ["saves", saves_win], ["settings", settings_win], ["keys", keys_win],
+			["look", LookScreen.new(self)], ["licences", CreditsPage.new(self)]]:
+		windows.register(spec[0], spec[1])
 
 
 ## Quitting the game: the crash marker is cleared (a clean exit).
@@ -339,17 +305,8 @@ func _exit_tree() -> void:
 
 ## The last run crashed (engine backtrace in its log): say where its report is.
 func _crash_dialog(zip: String) -> void:
-	var d := ConfirmationDialog.new()
-	d.title = "Le jeu a planté"
-	d.dialog_text = "La dernière partie s'est arrêtée sur un plantage du jeu.\n\nUn rapport a été préparé ; envoyez-le au développeur :\n%s" % zip
-	d.dialog_autowrap = true
-	d.min_size = Vector2i(520, 0)
-	d.ok_button_text = "Ouvrir le dossier"
-	d.cancel_button_text = "Fermer"
-	Widgets.dialog_buttons(d)
-	d.confirmed.connect(func() -> void: CrashReport.open_folder(zip))
-	overlay_root.add_child(d)
-	d.popup_centered(Vector2i(520, 0))
+	ask.confirm("warn", "Le jeu s'est arrêté", "Un rapport est prêt. Il reste sur votre ordinateur tant que vous ne l'envoyez pas.\n%s" % zip.get_file(),
+		"Rapport", CrashReport.open_folder.bind(zip), "Ignorer")
 
 
 ## Online, your turn and no input for IDLE_NUDGE seconds: pendulum sound and the
@@ -374,50 +331,58 @@ func new_game_id() -> String:
 	return "%s_%06x" % [Time.get_datetime_string_from_system(false, false).replace(":", "").replace("T", "-"), randi() & 0xffffff]
 
 
-## Main menu or quit: asks for confirmation (except at setup).
+## Leaves the game (what: "main" title, "quit" the program, "load" pending_load), after a
+## question if one is running.
 func ask_quit(what: String) -> void:
-	quit_action = what
 	if what != "load":
 		pending_load = {}
 	if game == null:
-		do_quit()
+		leave_game(what)
 		return
-	quit_dlg.title = {"quit": "Quitter le jeu", "load": "Reprendre une autre partie"}.get(what, "Menu principal")
-	quit_dlg.ok_button_text = {"quit": "Quitter", "load": "Quitter et reprendre"}.get(what, "Retour au menu")
-	quit_dlg.cancel_button_text = "Continuer la partie"
-	var msg := "La partie est enregistrée à chaque tour : vous la reprendrez depuis la mise en place (Parties sauvegardées)."
+	var head: String = {"quit": "Quitter le jeu ?", "load": "Reprendre une autre partie ?"}.get(what, "Quitter la table ?")
+	var yes: String = {"quit": "Quitter", "load": "Reprendre"}.get(what, "Menu")
+	var msg := "Tour %d enregistré. Vous reprendrez depuis l'écran titre." % game.turn
 	if net.role == "client":
-		msg = "Vous quittez la partie en ligne. L'hôte peut vous laisser revenir (Reconnecter) ou confier votre maison à l'ordinateur."
+		msg = "Vous quittez la partie en ligne. L'hôte peut garder votre place ou confier votre maison à l'ordinateur."
 	elif learning:
 		msg = "La partie d'apprentissage n'est pas enregistrée."
 	elif net.role == "host":
-		msg = "Vous hébergez : quitter arrête la partie pour tous les joueurs. Elle est enregistrée ; vous pourrez la reprendre."
+		msg = "Vous êtes l'hôte : la partie s'arrête pour tous. Elle est enregistrée et pourra reprendre."
 	elif game.over:
 		msg = "La partie est terminée."
-	quit_dlg.dialog_text = msg
-	quit_dlg.dialog_autowrap = true
-	quit_dlg.popup_centered(Vector2i(480, 0))
+	ask.confirm({"quit": "quit", "load": "folder"}.get(what, "home"), head, msg, yes, leave_game.bind(what), "Rester")
 
 
-## Carries out quit_action once confirmed: saves the game, then quits, goes back to the
-## menu or resumes pending_load.
-func do_quit() -> void:
+## Saves the game if it can be, then quits, sets up another one ("again"), resumes
+## pending_load ("load") or goes back to the title.
+func leave_game(what: String) -> void:
 	if game != null and net.role != "client" and not game.over and game_id != "" and settings_io:
 		save_store.save_game()
-	if quit_action == "quit":
+	if what == "quit":
 		get_tree().quit()
 		return
-	tutorial.stop(false, true)
-	dice_table.close(false)
+	clear_overlay()
 	reconnect.stop()
 	net.leave()
-	if quit_action == "load" and not pending_load.is_empty():
-		setup.build()
+	if what == "load" and not pending_load.is_empty():
 		var pl := pending_load
 		pending_load = {}
 		save_store.resume(pl.d, pl.how)
+	elif what == "again":
+		setup.open()
 	else:
-		title.build()
+		title.open()
+
+
+## Nothing of the screen being left stays over the next one.
+func clear_overlay() -> void:
+	tutorial.stop(false, true)
+	dice_table.close(false)
+	windows.reset()
+	ask.clear()
+	notifs.reset()
+	todo_menu.close()
+	feedback.reset()
 
 
 # --- Engine input callbacks (the work is in InputRouter and MapOrders) -----------------------
@@ -430,11 +395,11 @@ func _input(ev: InputEvent) -> void:
 	if keys_win.capturing != "":
 		keys_win.capture_input(ev)
 		return
-	# Enter after clicking an order: the order button keeps focus and would replay it; drop
-	# that focus so Enter reaches its shortcut (end of turn) instead
-	if ev is InputEventKey and ev.pressed and Keybinds.find(ev) == "end_turn" and is_instance_valid(sel_card.panel):
+	# Enter after a click on an order ends the turn instead of playing the order again;
+	# a tile reached with Tab keeps it
+	if ev is InputEventKey and ev.pressed and Keybinds.find(ev) == "end_turn":
 		var fo := get_viewport().gui_get_focus_owner()
-		if fo is BaseButton and sel_card.panel.is_ancestor_of(fo):
+		if fo is BaseButton and not fo.has_focus(true) and not sheets.is_ancestor_of(fo):
 			fo.release_focus()
 	var mb := ev as InputEventMouseButton
 	if mb == null or not mb.pressed:
@@ -448,11 +413,7 @@ func _input(ev: InputEvent) -> void:
 		return
 	if mb.button_index != MOUSE_BUTTON_MIDDLE:
 		return
-	var c := get_viewport().gui_get_hovered_control()
-	while c != null and c.tooltip_text == "":
-		c = c.get_parent() as Control
-	if c != null:
-		shortcuts.pin_tip(c.tooltip_text, mb.position)
+	if tips.pin():
 		get_viewport().set_input_as_handled()
 
 
@@ -482,13 +443,6 @@ func _unhandled_input(ev: InputEvent) -> void:
 		return
 	if shortcuts.run_action(Keybinds.find(mb)):
 		get_viewport().set_input_as_handled()
-
-
-## Window resized: columns and top-bar scores laid out again.
-func _on_view_resized() -> void:
-	if game != null:
-		panel_layout.apply.call_deferred()
-		top_bar.fit_scores.call_deferred()
 
 
 # --- Starting a game (new or resumed) and building its screen --------------------------------
@@ -603,7 +557,7 @@ func start_game() -> void:
 	if game != started:
 		return
 	refresh()
-	while is_inside_tree() and is_instance_valid(popup_dlg) and popup_dlg.visible:  # turn-order draw read first
+	while is_inside_tree() and ask.is_open("event"):  # turn-order draw read first
 		await get_tree().process_frame
 	if game == started and game != null and not game.over:
 		if guided:
@@ -612,28 +566,20 @@ func start_game() -> void:
 			learn.offer()
 
 
-## Builds the game screen from scratch (old screen freed): map, top bar, columns,
-## centre windows, bottom bar, toasts, dialogs; then restores the saved layout.
+## Builds the game screen from scratch (old screen freed): the map, the Hud, the toasts.
 func build_game_ui() -> void:
 	clear_children(self)
-	if tutorial:
-		tutorial.stop(false, true)
-	journal_panel.selected = null
-	sel_card.kind = "prov"
-	windows.open_key = ""
-	windows.ctx_hidden = false
-	windows.hidden_by_center.clear()
-	sel_card.recap = []
-	sel_card.recap_since = null
-	windows.center_windows = {}
-	windows.dock_btns = {}
-	hero_bar.shown_count = -1
+	clear_overlay()
+	setup.leave_screen()
+	sel_kind = "prov"
+	sel_hero = -1
+	recap.clear()
 	map = MapView.new()
 	map.game = game
 	map.scope = learn.scope() if learning else {}
 	map.set_anchors_preset(Control.PRESET_FULL_RECT)
 	map.mouse_filter = Control.MOUSE_FILTER_STOP
-	map.banner_y = TOP_H + 4
+	map.banner_y = 70.0
 	map.province_clicked.connect(orders.on_province)
 	map.hovered.connect(orders.on_map_hover)
 	map.cancel_requested.connect(orders.cancel)
@@ -642,156 +588,17 @@ func build_game_ui() -> void:
 	add_child(map)
 	map.set_mode(settings.map_mode)
 	MapView.set_look(map.board_mat, settings)
-	var hud := Control.new()
-	hud.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hud)
-	hud_layer = Control.new()
-	hud_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud.add_child(hud_layer)
 	end_ask = settings.confirm_end
-	top_bar.build(hud)
-	players_table.build(hud_layer)
-	hero_bar.build(hud_layer)
-	sel_card.build(hud_layer)
-	journal_panel.build(hud_layer)
-	center_host = Control.new()
-	center_host.set_anchors_preset(Control.PRESET_FULL_RECT)
-	center_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hud_layer.add_child(center_host)
-	windows.build_scrim(center_host)
-	_build_end()
-	notifs.toasts = VBoxContainer.new()
-	notifs.toasts.alignment = BoxContainer.ALIGNMENT_END
-	notifs.toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	notifs.toasts.custom_minimum_size = Vector2(JOURNAL_W, 0)
-	hud.add_child(notifs.toasts)
-	hud.move_child(notifs.toasts, 0)   # drawn first: rules, windows and panels go over them
-	notifs.toasts.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 12)
-	notifs.toasts.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	notifs.toasts.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	notifs.place_toasts()
-	notifs.toasts.minimum_size_changed.connect(notifs.place, CONNECT_DEFERRED)   # short messages follow the toasts' top
-	influence_win.box = windows.build_center_window(center_host, "inf", "Influence")
-	armies_win.box = windows.build_center_window(center_host, "armies", "Armées", Vector2(960, 520))
-	exchange_win.box = windows.build_center_window(center_host, "exch", "Échange diplomatique", Vector2(860, 640))
-	info_win.box = windows.build_center_window(center_host, "info", "Partie")
-	stats_box = windows.build_center_window(center_host, "stats", "Statistiques", Vector2(1120, 780))
-	Widgets.scroll_fade(stats_box.get_parent(), windows.center_windows.stats, UITheme.SURFACE)   # long page: show there is more below
-	if notifs.is_open():   # list from a previous game
-		notifs.list_menu.queue_free()
-	notifs.list_menu = null
-	notifs.entries = []
-	notifs.seen = 0
-	end_screen.box = windows.build_center_window(center_host, "end", "Fin de partie", Vector2(1120, 720))
-	away_panel = Widgets.float_panel(hud)
-	away_panel.custom_minimum_size = Vector2(560, 0)
-	away_box = VBoxContainer.new()
-	away_panel.add_child(away_box)
-	away_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, int(TOP_H) + 8)
-	away_panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	away_panel.visible = false
-	mj_panel.box = windows.build_center_window(center_host, "mj", "Maître du jeu") if is_mj else null
-	windows.center_windows["rules"] = rules_win.build(center_host, TOP_H / 2.0)
-	windows.center_windows["rules"].changed.connect(windows.on_panel_changed)
-	windows.center_windows["settings"] = settings_win.build(center_host, TOP_H / 2.0)
-	windows.center_windows["settings"].visible = false
-	windows.center_windows["settings"].changed.connect(windows.on_panel_changed)
-	windows.center_windows["keys"] = keys_win.build(center_host, TOP_H / 2.0)
-	windows.center_windows["keys"].changed.connect(windows.on_panel_changed)
-	windows.center_windows["licences"] = settings_win.build_licences(center_host, TOP_H / 2.0)
-	windows.center_windows["licences"].changed.connect(windows.on_panel_changed)
-	for p: Variant in windows.panels():
-		p.top_min = TOP_H
-		windows.pop_on_show(p)
-	for p: Variant in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
-		p.max_frac.x = 0.4   # side panels: the map stays visible
-		p.changed.connect(sync_view_offset.call_deferred)
-	sel_card.panel.max_frac.x = RAIL_FRAC
-	for p: Variant in windows.panels():
-		p.bottom_min = DOCK_H   # until the bar is built: then PanelLayout.apply, its real height
-	windows.build_dock(hud)
-	windows.load_layout()
-	panel_layout.build(hud_layer)
-	_build_dialogs()
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(layer)
+	hud.build(layer)
+	notifs.build(layer)
 	feedback.seen = {}
 	feedback.cue_top = null
 	map.anim = settings.anim
 	sync_view_offset.call_deferred()
-
-
-## « Fin du tour » and undo, put in the bottom bar by windows.build_dock.
-func _build_end() -> void:
-	undo_btn = Widgets.btn("", undo.undo_last, "", "Revient à l'état d'avant la dernière action (en solo, pendant votre tour, tant qu'aucun dé n'a été lancé) · Ctrl+Z")
-	undo_btn.focus_mode = Control.FOCUS_NONE
-	undo_btn.visible = false
-	# « Fin du tour → » (_fill_end)
-	turn_btn = Widgets.btn("Fin du tour", turns.on_turn_button, "", "Fin du tour", "StrongButton")
-	turn_btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	turn_btn.add_theme_constant_override("h_separation", UITheme.SP_2)
-	turn_btn.custom_minimum_size = Vector2(0, 44)
-	turn_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	turn_btn.add_theme_font_size_override("font_size", UITheme.FS_H3)
-	# one button: with something still possible it opens « Actions possibles » (_on_turn_btn)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", UITheme.SP_2)
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	end_row = row
-	row.add_child(turn_btn)
-	turn_badge = Widgets.nowrap(Widgets.label("", "StrongLabel"))
-	turn_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	turn_badge.visible = false
-	turn_btn.add_child(turn_badge)
-	# right of the text, where an arrow used to be (_fill_end makes room for it)
-	turn_badge.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE)
-	turn_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	turn_badge.grow_vertical = Control.GROW_DIRECTION_BOTH
-	turn_badge.offset_right = -10.0
-
-
-## Modal popup for events and the end of the game, with its veil over the map.
-func _build_dialogs() -> void:
-	popup_dlg = AcceptDialog.new()
-	popup_dlg.min_size = Vector2i(540, 0)
-	popup_rt = Widgets.lore_rich("")
-	popup_rt.custom_minimum_size = Vector2(508, 0)   # known width: right height from the first layout
-	popup_dlg.add_child(popup_rt)
-	popup_dlg.confirmed.connect(notifs.next_popup)
-	popup_dlg.canceled.connect(notifs.next_popup)
-	popup_dlg.window_input.connect(func(ev: InputEvent) -> void:   # right click: same as OK
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
-			popup_dlg.get_ok_button().pressed.emit())
-	add_child(popup_dlg)
-	# veil over the map while a window waits for an answer
-	var dim := ColorRect.new()
-	dim.color = Color(UITheme.VEIL, 0.45)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.mouse_filter = Control.MOUSE_FILTER_STOP
-	dim.visible = false
-	add_child(dim)
-	move_child(dim, popup_dlg.get_index())
-	var sync := func() -> void: dim.visible = is_instance_valid(popup_dlg) and popup_dlg.visible
-	popup_dlg.visibility_changed.connect(sync)
-
-
-## Rules, settings, shortcuts and licences windows: built with the title and setup screens.
-func build_menu_windows() -> void:
-	rules_win.build(self)
-	settings_win.build(self)
-	keys_win.build(self)
-	settings_win.build_licences(self)
-	windows.pop_on_show(settings_win.licences_panel)
-	windows.pop_on_show(rules_win.panel)
-	windows.pop_on_show(settings_win.panel)
-	windows.pop_on_show(keys_win.panel)
-
-
-## Setup: frames side by side, or one under the other if the canvas is too narrow.
-func stack_setup() -> void:
-	if setup.columns != null and is_instance_valid(setup.columns):
-		setup.columns.vertical = get_viewport_rect().size.x < SETUP_W
 
 
 # --- Selection: province, hero, capital ------------------------------------------------------
@@ -814,7 +621,6 @@ func go_capital() -> void:
 		select_province(c, true)
 
 
-## Chooses a province: selection card on it, map centred if focus.
 ## Ticked companies standing in the chosen province (ticks elsewhere count only for a march).
 func sel_here() -> Array:
 	return sel_units.keys().filter(func(id: Variant) -> bool: return game.unit(id).get("prov", -1) == sel_prov)
@@ -824,34 +630,32 @@ func sel_here() -> Array:
 func select_province(p: int, focus: bool) -> void:
 	orders.cancel_mode()
 	sel_prov = p
-	sel_card.kind = "prov"
-	if windows.open_key != "":
-		windows.close_center()
-	if settings.panel_open == "select":
-		sel_card.panel.set_open(true)
+	sel_kind = "prov"
+	windows.close()
+	hud.sheet.recap = false
+	hud.sheet.fill()
 	sync_view_offset()
 	if focus:
 		map.focus(p, map.SEL_ZOOM if settings.follow_sel else 0.0)
 	elif settings.follow_sel:
-		map.ensure_visible(p, Rect2(map_safe().position - map.global_position, map_safe().size))   # in the map's own coordinates
+		map.ensure_visible(p, hud.free_rect())
 	sfx.play("select")
 	refresh()
 
 
-## Opens the sheet of hero hid in the selection card.
+## Chooses hero hid: their sheet and their orders.
 func show_hero(hid: int) -> void:
 	var h: Dictionary = game.hero(hid)
 	if h.is_empty() or (h.get("fac", "") == acting_house and not my_turn()):
 		return
 	if mode == "move":
 		orders.cancel_mode()
-	sel_card.kind = "hero"
-	sel_card.hero_id = hid
+	sel_kind = "hero"
+	sel_hero = hid
 	sel_prov = h.prov
-	if windows.open_key != "":
-		windows.close_center()
-	if settings.panel_open == "select":
-		sel_card.panel.set_open(true)
+	windows.close()
+	hud.sheet.recap = false
+	hud.sheet.fill()
 	sync_view_offset()
 	map.focus(h.prov, map.SEL_ZOOM if settings.follow_sel else 0.0)
 	sfx.play("select")
@@ -863,8 +667,8 @@ func focus_sel() -> void:
 	if game == null:
 		return
 	var p := sel_prov
-	if sel_card.kind == "hero":
-		var h: Dictionary = game.hero(sel_card.hero_id)
+	if sel_kind == "hero":
+		var h: Dictionary = game.hero(sel_hero)
 		if not h.is_empty():
 			p = h.prov
 	if p < 0:
@@ -874,62 +678,58 @@ func focus_sel() -> void:
 	map.ripple(game.provinces[p].pos, UITheme.GOLD_HI)
 
 
-## Tutorial frame on the orders: the column scrolls to them, then their visible
-## part; the whole column if they are out of view.
-func ord_rect() -> Rect2:
-	var r := rect_of(command_bar.hub)
-	for c: Variant in [command_bar.orders_l, command_bar.orders_r]:
-		if rect_of(c).has_area():
-			r = rect_of(c) if not r.has_area() else r.merge(rect_of(c))
-	return r if r.has_area() else rect_of(windows.dock_pc)
-
-
 # --- Refresh: everything shown follows the game ----------------------------------------------
 
-## Refills everything shown from the game: who acts, top bar, cards, map, bottom bar,
-## end of turn, popups and feedback. Called after every change, whatever made it.
+## Refills everything shown from the game. Called after every change, whatever made it.
 func refresh() -> void:
 	if game == null:
 		return
 	if not game.over and game.cur_pid() != last_cur:
-		last_cur = game.cur_pid()
-		undo.clear()   # one can only undo within one's own turn
-		if house_control.get(last_cur, "") == "mj" and online.is_lead():
-			acting_house = last_cur
-		elif player_house != "":
-			acting_house = player_house
-		if last_cur == acting_house and sel_card.recap_since != null and not turns.ai_running:
-			sel_card.build_recap()
-		if my_turn() and not turns.ai_running:
-			feedback.turn_cue()
-		feedback.maybe_voice()
+		_turn_changed()
 	feedback.update()
 	feedback.log_cues()
-	if sel_card.kind == "recap" and sel_card.panel.visible and not turns.ai_running:
-		map.flash = sel_card.recap_flash()
-		_recap_flash_on = true
-	elif _recap_flash_on:
-		map.flash = {}
-		_recap_flash_on = false
 	save_store.autosave()
 	net_sync.push()
-	top_bar.fill()
-	hero_bar.fill()
-	command_bar.fill()
-	panel_layout.fill_rail()
-	players_table.fill()
-	fill_end()
-	if todo_menu.menu and is_instance_valid(todo_menu.menu):
-		todo_menu.open()   # « Actions possibles » menu open: updated (closed if it is no longer your turn)
-	for id: Variant in sel_units.keys():   # ticks on companies gone or no longer yours (battle, other turns)
+	_drop_stale_selection()
+	_fill_map()
+	hud.fill()
+	windows.refresh()
+	todo_menu.refresh()
+	feedback.fill_ribbon()
+	online.fill_away()
+	notifs.show_popups()
+
+
+## Another house plays: who acts on this screen, what the others did, the cue of my turn.
+func _turn_changed() -> void:
+	last_cur = game.cur_pid()
+	undo.clear()   # one can only undo within one's own turn
+	if house_control.get(last_cur, "") == "mj" and online.is_lead():
+		acting_house = last_cur
+	elif player_house != "":
+		acting_house = player_house
+	if last_cur == acting_house and recap.since != null and not turns.ai_running and recap.build():
+		hud.sheet.recap = true
+	if my_turn() and not turns.ai_running:
+		feedback.turn_cue()
+	feedback.maybe_voice()
+
+
+## Raised cards of companies gone, and anything of ours selected while someone else plays.
+func _drop_stale_selection() -> void:
+	for id: Variant in sel_units.keys():
 		if game.unit(id).is_empty() or game.ctrl(game.unit(id).fac) != acting_house:
 			sel_units.erase(id)
-	if not my_turn():   # nothing of ours is selected or in an order while someone else plays
+	if not my_turn():
 		sel_units.clear()
 		if mode == "move" or mode == "hero_move":
 			mode = ""
-		if sel_card.kind == "hero" and game.hero(sel_card.hero_id).get("fac", "") == acting_house:
-			sel_card.kind = "prov"
+		if sel_kind == "hero" and game.hero(sel_hero).get("fac", "") == acting_house:
+			sel_kind = "prov"
+
+
+## What the map lights up: the selection, where the march being aimed can go, its banner.
+func _fill_map() -> void:
 	map.selected = sel_prov
 	map.ready_pid = acting_house if my_turn() and not turns.ai_running else ""
 	map.viewer = acting_house
@@ -937,96 +737,32 @@ func refresh() -> void:
 	map.reach = {}
 	map.reach_starts = []
 	map.why = {}
-	if mode == "move":
-		map.reach = game.unit_reach(acting_house, sel_units.keys())
-		map.reach_col = UITheme.SUCCESS
-		for id: Variant in sel_units:
-			if not game.unit(id).is_empty() and not map.reach_starts.has(game.unit(id).prov):
-				map.reach_starts.append(game.unit(id).prov)
-		map.reach_fac = acting_house
-		var left: int = game.move_budget_left()
-		orders.banner_base = "Déplacement de %s%s · clic droit / Échap : annuler" % [Game.nb(sel_units.size(), "compagnie"), (" · cet ordre peut encore en bouger %d" % left) if left > 0 and left < 3 else ""]
-		orders.move_banner()
-	elif mode == "hero_move":
-		var h: Dictionary = game.hero(mode_hero)
-		map.reach = game.hero_reach(h)
-		map.reach_col = UITheme.GOLD
-		map.reach_starts = [h.prov]
-		map.reach_fac = ""
-		orders.banner_base = "%s se déplace%s · clic droit / Échap : annuler" % [h.name, sel_card.hero_tag(mode_hero, 1)]
-		orders.move_banner()
-	elif mode == "mj_place":
-		map.set_banner("MJ : cliquez sur la province où placer %s · Échap : annuler" % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
-	elif online.halted():
-		map.set_banner("Partie en pause (maître du jeu)" if paused else "Partie suspendue : en attente de %s" % ", ".join(waiting.values()))
-	elif turns.ai_running:
-		map.set_banner("Maison %s joue…   (Échap : accélérer)" % game.fname(game.cur_pid()))
-	else:
-		map.set_banner("")
+	if not turns.ai_running:
+		map.flash = recap.flash() if hud.sheet.recap and my_turn() else {}
+	match mode:
+		"move":
+			map.reach = game.unit_reach(acting_house, sel_units.keys())
+			map.reach_col = UITheme.SUCCESS
+			for id: Variant in sel_units:
+				if not game.unit(id).is_empty() and not map.reach_starts.has(game.unit(id).prov):
+					map.reach_starts.append(game.unit(id).prov)
+			map.reach_fac = acting_house
+			var left: int = game.move_budget_left()
+			orders.banner_base = "Où vont-elles ? %s%s" % [Game.nb(sel_units.size(), "compagnie"), (" (cet ordre peut encore en déplacer %d)" % left) if left > 0 and left < 3 else ""]
+			orders.move_banner()
+		"hero_move":
+			var h: Dictionary = game.hero(mode_hero)
+			map.reach = game.hero_reach(h)
+			map.reach_col = UITheme.GOLD
+			map.reach_starts = [h.prov]
+			map.reach_fac = ""
+			orders.banner_base = "Où va %s ? %s" % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
+			orders.move_banner()
+		"mj_place":
+			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler" % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
+		_:
+			map.set_banner("")
 	map.queue_redraw()
-	sel_card.fill()
-	if windows.open_key == "inf":
-		influence_win.fill()
-	elif windows.open_key == "armies":
-		armies_win.fill()
-	elif windows.open_key == "exch":
-		exchange_win.fill()
-	elif windows.open_key == "info":
-		info_win.fill()
-	elif windows.open_key == "stats":
-		StatsView.fill(self, stats_box, game, acting_house)
-	elif windows.open_key == "end":
-		end_screen.fill()
-	elif windows.open_key == "mj":
-		mj_panel.fill()
-	journal_panel.fill()
-	online.fill_away()
-	notifs.show_popups()
-	windows.queue_fit()
-
-
-## End-of-turn button: its text, badge and whether it can be pressed now.
-func fill_end() -> void:
-	turn_btn.icon = null
-	turn_btn.disabled = not game.over and (turns.ai_running or not my_turn())
-	var left: Array = turns.left_to_play() if not game.over and my_turn() and not turns.ai_running else []
-	# what is left is already counted in the top bar and on the badge: the button only says what it does
-	turn_btn.text = "Nouvelle partie" if game.over else "Fin du tour"
-	if turn_btn.disabled:   # greyed out: who is playing right now, in place of « Fin du tour »
-		var cur: String = game.cur_pid()
-		var who := player_label(cur)
-		turn_btn.text = "Partie suspendue" if online.halted() else "%s joue…" % (who if who.length() <= 28 else game.fname(cur))
-		turn_btn.icon = Icons.tex("hourglass", 22, Color.WHITE)
-		turn_btn.tooltip_text = "Pas votre tour : %s joue%s.\nLe bouton s'allume quand c'est à vous." % [who, " (ordinateur)" if house_control.get(cur, "ai") == "ai" else ""]
-		turn_btn.add_theme_color_override("font_disabled_color", Color.WHITE)
-	else:
-		turn_btn.remove_theme_color_override("font_disabled_color")
-	feedback.turn_glow(not game.over and my_turn() and not turns.ai_running and left.is_empty())
-	var poss: Array = todo_menu.possible() if not left.is_empty() else []
-	# badge: orders still possible, idle heroes left out (a hero with nothing to do kept it from ever reaching 0)
-	var n_todo: int = todo_menu.items().filter(func(it: Variant) -> bool: return it[2] != "heroes").size() if not left.is_empty() else 0
-	turn_badge.text = str(n_todo)
-	turn_badge.visible = n_todo > 0 and my_turn() and not turns.ai_running and not game.over
-	_fit_turn_btn()
-	var head := "Nouvelle partie" if game.over else ("Fin du tour · l'ordinateur joue…" if turns.ai_running else "Fin du tour")
-	if not turn_btn.disabled:   # greyed out: the « who is playing » tooltip set above stays
-		turn_btn.tooltip_text = head + Keybinds.hint("end_turn") + ("\nReste : " + " · ".join(left) if not left.is_empty() else "") + ("\nLa pastille %d : ordres encore possibles ce tour (héros sans ordre utile non comptés)." % n_todo if turn_badge.visible else "") + "".join(poss.map(func(it: Variant) -> Variant: return "\n• " + it[0]))
-	notifs.place_toasts.call_deferred()
-	if not get_viewport().size_changed.is_connected(_on_view_resized):
-		get_viewport().size_changed.connect(_on_view_resized)
-	undo_btn.visible = undo.can_undo() and mode != "move"   # during a march the bar's « Annuler » does it
-	if undo_btn.visible:
-		undo_btn.text = ""
-		undo_btn.tooltip_text = "Annuler : %s\nRevient à l'état d'avant la dernière action (en solo, pendant votre tour, tant qu'aucun dé n'a été lancé) · Ctrl+Z" % undo.stack.back().what
-
-
-## « Fin du tour » as wide as its text, plus the count of orders left on its right.
-func _fit_turn_btn() -> void:
-	turn_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT if turn_badge.visible else HORIZONTAL_ALIGNMENT_CENTER
-	turn_btn.custom_minimum_size.x = 0.0
-	if turn_badge.visible:
-		turn_btn.custom_minimum_size.x = turn_btn.get_minimum_size().x + turn_badge.get_combined_minimum_size().x + UITheme.SP_2
-	turn_badge.reset_size()
 
 
 # --- Orders: the one gateway to the engine (solo, host or sent to the host) ------------------
@@ -1181,30 +917,12 @@ func seat_who(pid: String) -> Array:
 	return ["Ordinateur" + (" (absent)" if away.has(pid) else ""), "bot", UITheme.MUTED]
 
 
-## Who holds house f, for a province's card (BBCode): the player (name, « vous »),
-## the computer, the game master; a neutral house: neutral, or the ally who commands it and who plays it.
-func owner_who(f: String) -> String:
-	var who: Array
-	var pre := "Jouée par"
-	if game.kind(f) == "neutral":
-		var a: String = game.allies.get(f, "")
-		if a == "":
-			return "%s [color=%s]Maison neutre : personne ne la joue[/color]" % [Icons.img("dot", 16, UITheme.MUTED), hex(UITheme.MUTED)]
-		who = seat_who(a)
-		pre = "Alliée de [color=%s]%s[/color], jouée par" % [hex(faction_color(a)), game.fname(a)]
-	else:
-		who = seat_who(f)
-	return "%s %s [color=%s][b]%s[/b][/color]" % [Icons.img(who[1], 16, who[2]), pre, hex(who[2]), who[0]]
-
-
 # --- Screen helpers: banners, map area, small UI bricks (the rest: Widgets) ------------------
 
 ## Short message as a closable notification card (see scripts/ui/components/snackbar.gd).
 func snack(text: String, kind := "info") -> void:
 	if snackbar == null:
 		return
-	if game != null:
-		notifs.place_toasts()
 	notifs.snack_spot()
 	snackbar.show_msg(text, kind)
 	if kind == "ok" or kind == "copy":
@@ -1220,40 +938,15 @@ func copy_text(text: String, what: String) -> void:
 	snack(what, "copy")
 
 
-## Area of the map the panels do not cover: the chosen province is centred in it
-## (map.view_offset) and a click brings it back inside if it leaves.
-func map_safe() -> Rect2:
-	var vp := get_viewport_rect().size
-	var l0 := panel_layout.left
-	var r0 := vp.x - panel_layout.right
-	var l := l0
-	var r := r0
-	if hud_layer.visible:
-		for p: Variant in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
-			if p.pinned():
-				continue   # beside the map, not over it
-			if p.visible and p.position.x < vp.x * 0.3:
-				l = maxf(l, p.position.x + p.size.x)
-		for p: Variant in [sel_card.panel, hero_bar.panel, journal_panel.panel]:
-			if not p.pinned() and p.visible and p.position.x + p.size.x > vp.x * 0.7:
-				r = minf(r, p.position.x)
-	if r - l < (r0 - l0) * 0.35:   # panels too wide: the whole view
-		l = l0
-		r = r0
-	return Rect2(l, TOP_H, r - l, vp.y - TOP_H - windows.dock_height())
-
-
-## Tells the map where its free area is (between columns and bars), so it centres there.
+## Tells the map which part of the window stays free, so it centres there.
 func sync_view_offset() -> void:
 	if map == null:
 		return
-	var s := map_safe()
-	var vp := get_viewport_rect().size
-	var mr: Rect2 = map.get_global_rect()
-	map.view_offset = s.get_center() - Vector2(mr.get_center().x, vp.y / 2.0)
-	# overscroll only as far as panels and bars hide the map (the canvas never resizes)
-	var cov := Vector2(maxf(s.position.x - mr.position.x, mr.end.x - s.end.x), maxf(s.position.y - mr.position.y, mr.end.y - s.end.y))
-	map.pan_pad = (cov / (mr.size / 2.0).max(Vector2.ONE)).clamp(Vector2.ZERO, Vector2(map.PAN_PAD, map.PAN_PAD))
+	var s := hud.free_rect()
+	map.view_offset = s.get_center() - map.size / 2.0
+	# overscroll only as far as the Hud hides the map
+	var cov := Vector2(maxf(s.position.x, map.size.x - s.end.x), maxf(s.position.y, map.size.y - s.end.y))
+	map.pan_pad = (cov / (map.size / 2.0).max(Vector2.ONE)).clamp(Vector2.ZERO, Vector2(map.PAN_PAD, map.PAN_PAD))
 	map.relayout()
 
 
@@ -1271,26 +964,6 @@ func clear_children(n: Node) -> void:
 		c.queue_free()
 
 
-## A wrapping row of buttons.
-func flow() -> HFlowContainer:
-	var f := HFlowContainer.new()
-	f.add_theme_constant_override("h_separation", 6)
-	f.add_theme_constant_override("v_separation", 6)
-	return f
-
-
-## A vertical scrolling list added to parent; returns the list.
-func scroll(parent: Node) -> VBoxContainer:
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	parent.add_child(sc)
-	var v := VBoxContainer.new()
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(v)
-	return v
-
-
 ## Colour as BBCode hex ("#rrggbb").
 func hex(c: Color) -> String:
 	return "#" + c.to_html(false)
@@ -1299,41 +972,3 @@ func hex(c: Color) -> String:
 ## Colour of a house, readable on the panels.
 func faction_color(f: String) -> Color:
 	return UITheme.fac_text(Look.col(f))
-
-
-## Icon button (bottom bar, setup): name, description and shortcut on hover.
-## key « @id »: the keys of action id (scripts/app/keybinds.gd), followed on every change.
-func icon_btn(icon: String, label: String, desc: String, key := "") -> Button:
-	var b := Button.new()
-	b.icon = Icons.tex(icon, 22, Color.WHITE)   # white: tinted by icon_*_color
-	if key.begins_with("@"):
-		b.set_meta("kb", [label, desc, key.substr(1)])
-		keys_win.tip_btns.append(b)
-		key = Keybinds.text(key.substr(1), " ou ")
-	b.tooltip_text = "%s\n%s%s" % [label, desc, ("\nRaccourci : " + key) if key != "" else ""]
-	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(44, 40)
-	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.theme_type_variation = "BareButton"
-	return b
-
-
-## Button or checkbox whose text wraps: it does not force the width of the
-## selection column (bounded to RAIL_FRAC of the view).
-func wrap_btn(b: Button) -> Button:
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	return b
-
-
-## Order button: full width, icon on the left; greyed out with its reason (_btn).
-func order_button(t: String, icon: String, cb: Callable, reason := "", tip := "", variation := "") -> Button:
-	var b := Widgets.btn(t, cb, reason, tip, variation)
-	var col := UITheme.INK if variation == "StrongButton" else (UITheme.DANGER if variation == "DangerButton" else UITheme.GOLD_HI)
-	b.icon = Icons.tex(icon, 20, col if reason == "" else UITheme.DISABLED)
-	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.custom_minimum_size = Vector2(0, 40)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_constant_override("h_separation", 10)
-	return b

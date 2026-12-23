@@ -35,6 +35,10 @@ static func of(game: Game, u: Dictionary, zoom := 1.0) -> UnitCard:
 	return make(u.fac, u.type, game.coh_of(u), zoom)
 
 
+func named() -> bool:
+	return true
+
+
 func _get_minimum_size() -> Vector2:
 	return FULL * k + Vector2(0, UITheme.sans.get_height(UITheme.FS_SMALL) + 4.0 if note != "" else 0.0)
 
@@ -48,7 +52,7 @@ func _paint(off: Vector2) -> void:
 	if dim:
 		ground = Color("#a89f8b")
 		ink = Color("#3a3228")
-	var sb := UITheme.box(ground, int(7 * k), Vector4.ZERO, UITheme.GOLD if chosen or has_focus() or _lift > 0.5 else UITheme.INK, 4 if chosen else 2)
+	var sb := UITheme.box(ground, int(7 * k), Vector4.ZERO, UITheme.GOLD if chosen or has_focus(true) or _lift > 0.5 else UITheme.INK, 4 if chosen else 2)
 	sb.shadow_color = Color(0, 0, 0, 0.4)
 	sb.shadow_size = 6
 	sb.shadow_offset = Vector2(0, 4)

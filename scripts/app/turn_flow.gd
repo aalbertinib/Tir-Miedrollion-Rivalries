@@ -16,19 +16,13 @@ func _init(m: Main) -> void:
 	main = m
 
 
-## « Fin du tour » pressed: lists what is still possible first (once), else ends the turn.
+## The seal: shows what is still possible first (once), else ends the turn.
 func on_turn_button() -> void:
 	if main.game.over:
-		main.net.leave()
-		main.title.build()
+		main.windows.open("end")
 		return
-	# something still possible: the list opens, its last row ends the turn anyway
-	if main.end_ask and not left_to_play().is_empty() and not main.todo_menu.items().is_empty():
-		if main.todo_menu.menu and is_instance_valid(main.todo_menu.menu):
-			main.todo_menu.close()
-			end_turn()   # second press with the list open: end the turn
-		else:
-			main.todo_menu.open()
+	if main.end_ask and not main.ask.is_open("todo") and not left_to_play().is_empty() and not main.todo_menu.items().is_empty():
+		main.todo_menu.open()
 		return
 	main.todo_menu.close()
 	end_turn()
@@ -62,11 +56,9 @@ func end_turn(fast := false) -> void:
 		return
 	main.orders.cancel_mode()
 	main.sel_units.clear()
-	# log marker: the next turn's recap will start from here
-	main.sel_card.recap_since = main.game.logs[0].duplicate() if not main.game.logs.is_empty() else null
-	main.sel_card.recap = []
-	if main.sel_card.kind == "recap":
-		main.sel_card.kind = "prov"
+	main.recap.mark()
+	main.hud.sheet.recap = false
+	main.hud.hand.recruiting = false
 	say_waiting()
 	if main.net.role == "client":
 		main.act("end_turn")
@@ -108,7 +100,7 @@ func run_ai() -> void:
 			guard = 0
 			await main.get_tree().process_frame
 			continue
-		while main.is_inside_tree() and (main.online.halted() or (not ai_fast and is_instance_valid(main.popup_dlg) and main.popup_dlg.visible)):
+		while main.is_inside_tree() and (main.online.halted() or (not ai_fast and main.ask.is_open("event"))):
 			await main.get_tree().process_frame  # paused, or a window (order draw, event) waits for an answer
 		if main.game != g0 or main.game.over or main.game.is_human_turn():
 			break
@@ -146,7 +138,7 @@ func run_ai() -> void:
 			await main.get_tree().create_timer(main.settings.ai_pause).timeout
 		else:
 			await main.get_tree().process_frame
-		while is_instance_valid(main.popup_dlg) and main.popup_dlg.visible:  # an event or the end of the game waits for an answer (dlg redone if the screen is rebuilt)
+		while main.ask.is_open("event"):   # an event waits to be read
 			await main.get_tree().process_frame
 	if main.game != g0 and main.game != null:
 		return   # another game started meanwhile: its own loop owns ai_running
@@ -162,7 +154,7 @@ func ai_beat() -> void:
 	main.refresh()
 	if main.feedback.followed and not ai_fast:
 		await main.get_tree().create_timer(main.feedback.pace_glide() + main.settings.ai_pause).timeout
-	while main.is_inside_tree() and (main.online.halted() or (not ai_fast and is_instance_valid(main.popup_dlg) and main.popup_dlg.visible)):
+	while main.is_inside_tree() and (main.online.halted() or (not ai_fast and main.ask.is_open("event"))):
 		await main.get_tree().process_frame
 
 

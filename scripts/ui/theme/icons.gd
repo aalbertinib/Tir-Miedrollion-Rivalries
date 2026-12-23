@@ -6,6 +6,9 @@ extends RefCounted
 ## (set_size_override): it stays sharp when the interface is scaled up.
 ## Oversampling factor (main.gd raises it on large screens).
 static var oversample := 2.0
+## Icon of each hero object (GameData.ITEMS).
+const ITEMS := {"potion": "potion", "arme": "weapon", "armure": "armor", "banniere_a": "flag_down", "banniere_d": "banner", "bottes": "boots"}
+
 static var _cache := {}
 
 ## Strokes on a 24×24 grid, stroke width 2 (colour applied on the fly).

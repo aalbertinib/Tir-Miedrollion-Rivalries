@@ -27,7 +27,7 @@ func show() -> bool:
 	var mine := main.player_house if main.house_control.get(main.player_house, "") == "player" else ""
 	var online: bool = main.net.is_online()
 	# same table everywhere: each player rolls their die on their screen, the others see it roll
-	main.dice_table.open(seats, source, mine, online or main.settings.dice == "manual", main.game.fname, online)
+	main.dice_table.open(seats, source, mine, online or main.settings.dice == "manual", main.game.fname, online, main.seat_who)
 	if main.net.role != "client":
 		drive()   # the computer rolls its dice; not awaited: the table lives its own life
 	var done: bool = await main.dice_table.closed
@@ -67,6 +67,12 @@ func drive() -> void:
 		if rolled:
 			main.net_sync.push()
 		await main.get_tree().process_frame
+
+
+## « Règle » of the dice table.
+func tell_rule() -> void:
+	main.ask.show("game", "Qui commence ?", "Chaque maison lance deux dés. Le premier dé le plus haut joue en premier, puis les autres dans l'ordre. À égalité, le petit dé départage ; s'il ne suffit pas, les maisons à égalité relancent.",
+		[Order.make("check", "Compris", "", Callable())])
 
 
 ## This screen's player rolls their die: drawn here (host, solo), otherwise requested from the host.

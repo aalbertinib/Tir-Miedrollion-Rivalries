@@ -44,7 +44,7 @@ func on_key_received(key: String, gid: String) -> void:
 
 ## Drop mid-game: try to get back to one's seat alone (same house, same
 ## state: the host sends the whole game again). Stopped by a host refusal, « Oublier »,
-## « Quitter le salon », or after AUTO_TRIES tries.
+## « Quitter », or after AUTO_TRIES tries.
 func start(tries: int) -> void:
 	_gen += 1
 	tries_left = tries
@@ -72,7 +72,7 @@ func _step(gen: int, delay: float) -> void:
 
 
 ## At game launch: if an online game was not finished, one try to go back to it
-## (if it fails, « Reconnecter » is still offered).
+## (if it fails, « Revenir » is still offered).
 func try_at_launch() -> void:
 	var rc := ConfigFile.new()
 	if rc.load(file) != OK or rc.get_value("last", "key", "") == "":
@@ -88,32 +88,30 @@ func try_at_launch() -> void:
 		return   # meanwhile: a game started, a lobby joined, or the link forgotten
 	rc.set_value("last", "asked", true)   # offered: not a second time at the next launch
 	rc.save(file)
-	var d := ConfirmationDialog.new()
-	d.title = "Partie en ligne en cours"
-	d.ok_button_text = "Me reconnecter"
-	d.cancel_button_text = "Pas maintenant"
-	Widgets.dialog_buttons(d)
-	var l := Widgets.label("Vous avez quitté une partie en ligne il y a %s ; son hôte est toujours en ligne. Reprendre votre place (même maison, même état de la partie) ?\n\nCette question ne revient pas ; le bouton « Reconnecter » reste dans le cadre « Jouer en ligne »." % _ago(age))
-	l.custom_minimum_size = Vector2(440, 0)
-	d.add_child(l)
-	main.overlay_root.add_child(d)
-	d.confirmed.connect(func() -> void:
-		d.queue_free()
-		stop()
-		reconnect())
-	d.canceled.connect(d.queue_free)
-	d.popup_centered(Vector2i(500, 0))
+	main.title.offer_return(true)
 
 
-## « 5 min », « 2 h 10 »: elapsed time, short.
-func _ago(s: int) -> String:
-	if s < 60:
-		return "moins d'une minute"
-	if s < 3600:
-		@warning_ignore("integer_division")
-		return "%d min" % (s / 60)
-	@warning_ignore("integer_division")
-	return "%d h %02d" % [s / 3600, (s % 3600) / 60]
+## An online game was left that can still be gone back to.
+func known() -> bool:
+	var rc := ConfigFile.new()
+	return rc.load(file) == OK and rc.get_value("last", "key", "") != ""
+
+
+## Goes back to it, from the title or the join page.
+func go_back() -> void:
+	stop()
+	if not main.setup.shown():
+		main.setup.open("join")
+	reconnect()
+
+
+## « Oublier »: never offers it again.
+func drop() -> void:
+	stop()
+	forget()
+	main.net_msg = ""
+	main.title.fill_notice()
+	main.setup.check()
 
 
 func forget() -> void:
