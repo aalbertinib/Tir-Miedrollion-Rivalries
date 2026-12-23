@@ -158,11 +158,11 @@ func on_province(id: int) -> void:
 		main.refresh()
 		return
 	if main.mode == "hero_move" and main.map.reach.has(id):
-		main.map.commit_path(id)
-		main.act("hero_move", [main.mode_hero, id])
-		main.mode = ""
-		main.sel_prov = id
-		main.refresh()  # the hero's card stays open: they may have an action left
+		var left: Array = main.game.hero_escort(main.mode_hero, id).stay
+		if not left.is_empty():
+			_confirm_hero_move(id, left.size())
+			return
+		_do_hero_move(id)
 		return
 	if main.mode in ["move", "hero_move"] and id != main.sel_prov and id >= 0:
 		# out of range: we say so, the order stays open
@@ -278,3 +278,26 @@ func next_ready() -> void:
 			break
 	main.windows.close_center()
 	main.select_province(nxt, true)
+
+
+func _do_hero_move(id: int) -> void:
+	main.map.commit_path(id)
+	main.act("hero_move", [main.mode_hero, id])
+	main.mode = ""
+	main.sel_prov = id
+	main.refresh()  # the hero's card stays open: they may have an action left
+
+
+## The hero leaves `n` attached companies behind: ask before.
+func _confirm_hero_move(id: int, n: int) -> void:
+	var d := ConfirmationDialog.new()
+	d.title = "Le héros part sans son armée"
+	d.dialog_text = "%s ne peut pas suivre le héros jusqu'à %s : elle quitte son commandement." % [("%d compagnies" % n) if n > 1 else "Une compagnie", main.game.provinces[id].name]
+	d.ok_button_text = "Partir seul"
+	d.cancel_button_text = "Annuler"
+	Widgets.dialog_buttons(d)
+	d.confirmed.connect(func() -> void: _do_hero_move(id))
+	d.canceled.connect(d.queue_free)
+	d.confirmed.connect(d.queue_free)
+	main.overlay_root.add_child(d)
+	d.popup_centered()

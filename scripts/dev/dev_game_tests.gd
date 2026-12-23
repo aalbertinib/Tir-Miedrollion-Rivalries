@@ -603,6 +603,7 @@ func ruletest() -> void:
 	_ruletest_secret_events(check)
 	_ruletest_exchange(check)
 	_ruletest_cohesion(check)
+	_ruletest_audit_choices(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
@@ -1169,3 +1170,42 @@ func autotest() -> void:
 			print("      relevés %d · compteurs %s" % [t.hist.pr[pid].size(), t.tally.get(pid, {})])
 	print("profils (victoires / maisons jouées) : %s" % ", ".join(AI.PROFILES.keys().map(func(k: Variant) -> String: return "%s %d/%d" % [AI.PROFILES[k].n, wins.get(k, 0), seats.get(k, 0)])))
 	main.get_tree().quit()
+
+
+func _ruletest_audit_choices(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 23)
+	var pid: String = g.cur_pid()
+	var o: String = "framee" if pid != "framee" else "ceste"
+	g.players[pid].r = 10
+	g.players[o].r = 10
+	g._conquer(g.provinces[g.capital_of(o)].region, pid)
+	check.call("échange : capitale demandée à la maison automatique refusée", g.exchange_reason(pid, o, [["r", 10]], [["c", g.capital_of(o)]]) != "")
+	var s0: int = g.sympathy(o, pid)
+	g.exchange(pid, o, [["r", 1]], [])
+	check.call("cadeau de 1 R : sympathie inchangée", g.sympathy(o, pid) == s0)
+	g.exchange(pid, o, [["r", 3]], [])
+	check.call("cadeau de 3 R : +1 sympathie", g.sympathy(o, pid) == s0 + 1)
+	var h: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == pid)[0]
+	var att: Array = g.attached_to(h.id)
+	check.call("départ : le héros commande des compagnies", not att.is_empty())
+	var dest: int = g.hero_reach(h).keys()[0]
+	var esc: Dictionary = g.hero_escort(h.id, dest)
+	check.call("escorte : les compagnies mobiles suivent", esc.go.size() == att.size() and esc.stay.is_empty())
+	g.unit(att[0].id)["moves"] = 2
+	esc = g.hero_escort(h.id, dest)
+	check.call("escorte : une compagnie sans déplacement reste", esc.stay.has(att[0].id))
+	g.unit(att[0].id)["moves"] = 0
+	var from: int = h.prov
+	check.call("héros déplacé", g.hero_move(pid, h.id, dest))
+	check.call("escorte : compagnies arrivées avec lui", att.all(func(u: Variant) -> bool: return g.unit(u.id).prov == dest and g.unit(u.id).get("hero", -1) == h.id))
+	check.call("escorte : rien ne reste à l'ancien endroit", g.units_in(from).filter(func(u: Variant) -> bool: return u.get("hero", -1) == h.id).is_empty())
+	var h2: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == pid and x.id != h.id)[0]
+	for u: Dictionary in g.attached_to(h2.id):
+		u.erase("hero")
+	check.call("héros sans compagnie : pas de bonus", g.hero_bonus(pid, h2.prov).b == 0 or g.hero_bonus(pid, h2.prov).h.id != h2.id)
+	var gu: Dictionary = g.units_in(h2.prov).filter(func(u: Variant) -> bool: return u.fac == pid)[0] if not g.units_in(h2.prov).filter(func(u: Variant) -> bool: return u.fac == pid).is_empty() else {}
+	if not gu.is_empty():
+		gu["garrison"] = true
+		gu.erase("hero")
+		check.call("héros avec garnison : bonus", g.hero_bonus(pid, h2.prov, h2.id).b > 0)

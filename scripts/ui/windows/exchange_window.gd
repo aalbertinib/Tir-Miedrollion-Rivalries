@@ -73,7 +73,7 @@ func _column(parent: Control, title: String, who: String, to: String, pick: Dict
 		var lead: String = g.hero(u.hero).get("name", "") if u.has("hero") else ""
 		var t := "%s · %s · Cohésion %d%s" % [GameData.UNITS[u.type].s, g.provinces[u.prov].name, g.coh_of(u), " · sous " + lead if lead != "" else ""]
 		col.add_child(_line(t, "u%d" % u.id, g.exchange_value([["u", u.id]]), why, pick))
-	var caps: Array = g.owned_capitals(who).filter(func(c: Variant) -> bool: return g.cede_reason(who, to, [["c", c]]) == "")
+	var caps: Array = g.owned_capitals(who).filter(func(c: Variant) -> bool: return g.humans.get(who, false) and g.cede_reason(who, to, [["c", c]]) == "")
 	if not caps.is_empty():
 		Widgets.section(col, "Capitales (toute la région)")
 	for c: Variant in caps:

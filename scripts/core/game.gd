@@ -1246,12 +1246,16 @@ func battle_targets(c: String, p: int) -> Array:
 
 ## Hero who declares for side c in province p and their bonus. hid: -2 = the best one
 ## present (defender, computer), -1 = none, otherwise that hero if they are there.
+func _has_garrison(c: String, p: int) -> bool:
+	return units_in(p).any(func(u: Variant) -> bool: return u.fac == c and u.get("garrison", false))
+
+
 func hero_bonus(c: String, p: int, hid := -2, side := "") -> Dictionary:
 	var best := {}
 	var bonus := 0
 	for h: Variant in heroes_in(p):
 		var friend: bool = ctrl(h.fac) == c or (hid == -2 and is_pact(c, ctrl(h.fac)))
-		if friend and (hid == -2 or h.id == hid) and (not players.has(h.fac) or not attached_to(h.id).is_empty()):
+		if friend and (hid == -2 or h.id == hid) and (not players.has(h.fac) or not attached_to(h.id).is_empty() or _has_garrison(h.fac, p)):
 			var b := 3 if h.type == "str" else 2
 			if side == "a" and has_item(h, "banniere_a") or side == "d" and has_item(h, "banniere_d"):
 				b += 1
@@ -1780,15 +1784,36 @@ func hero_move_reason(pid: String, hid: int, dest: int) -> String:
 	return hero_ready_reason(pid, hid)
 
 
+## Attached companies that follow the hero to dest ("go": they can march there) and those that stay ("stay").
+func hero_escort(hid: int, dest: int) -> Dictionary:
+	var go: Array = []
+	var stay: Array = []
+	var h := hero(hid)
+	for u: Dictionary in attached_to(hid):
+		if u.get("stuck", false) or unit_range(u) <= 0 or not reach_from(u.prov, unit_range(u), h.fac, false).has(dest):
+			stay.append(u.id)
+		else:
+			go.append(u.id)
+	return {"go": go, "stay": stay}
+
+
 func hero_move(pid: String, hid: int, dest: int) -> bool:
 	if dest < 0 or hero_move_reason(pid, hid, dest) != "":
 		return false
 	var h := hero(hid)
+	var esc := hero_escort(hid, dest)
 	_ready_hero(pid, hid)
 	hap -= 1
 	h.moves += 1
 	h.prov = dest
+	for id: Variant in esc.go:
+		var u := unit(id)
+		u.prov = dest
+		u.moves += 1
+		u.abroad = false
 	_sync_attachments()
+	if not esc.go.is_empty():
+		check_capture(dest, pid)
 	log_msg("%s se rend à %s." % [h.name, provinces[dest].name], pid, dest, "hero")
 	return true
 
@@ -2224,6 +2249,8 @@ func exchange_reason(pid: String, other: String, offer: Array, ask: Array) -> St
 		return "Rien à échanger."
 	if sympathy(other, pid) < 0:
 		return "%s ne veut pas traiter avec vous." % fname(other)
+	if ask.any(func(it: Variant) -> bool: return it is Array and it.size() == 2 and it[0] == "c"):
+		return "%s ne cède pas ses capitales." % fname(other)
 	var r := _exchange_items_reason(pid, other, offer)
 	if r == "":
 		r = _exchange_items_reason(other, pid, ask)
@@ -2240,7 +2267,8 @@ func exchange(pid: String, other: String, offer: Array, ask: Array) -> bool:
 	_spend_act(pid)
 	_exchange_move(pid, other, offer)
 	_exchange_move(other, pid, ask)
-	_sym_add(other, pid, 1)
+	if exchange_value(offer) >= 3:
+		_sym_add(other, pid, 1)
 	var t := "%s et %s échangent : %s contre %s." % [fname(pid), fname(other), _exchange_text(offer), _exchange_text(ask)]
 	log_msg(t, pid, -1, "influence")
 	_sync_attachments()
