@@ -124,6 +124,7 @@ var settings_win := SettingsWindow.new(self)
 var keys_win := KeybindsWindow.new(self)
 ## Rules window (scripts/ui/windows/rules_window.gd).
 var rules_win := RulesWindow.new(self)
+var exchange_win := ExchangeWindow.new(self)   # diplomatic exchange with a computer house
 var err_win := ErrorWindow.new(self)   # error details, copy, report (CrashReport.watch)
 var setup := SetupScreen.new(self)              # scripts/ui/windows/setup_screen.gd
 var title := TitleMenu.new(self)                # scripts/ui/windows/title_menu.gd: the screen at launch
@@ -1086,6 +1087,8 @@ func refusal(method: String, a: Array) -> String:
 			return game.diplo_reason(acting_house, a[0], a[1])
 		"sell_company":
 			return game.sell_company_reason(acting_house, a[0], a[1])
+		"exchange":
+			return game.exchange_reason(acting_house, a[0], a[1], a[2])
 		"sell_province":
 			return game.sell_province_reason(acting_house, a[0], a[1])
 		"assign_company":

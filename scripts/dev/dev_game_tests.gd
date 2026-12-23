@@ -584,6 +584,7 @@ func ruletest() -> void:
 	_ruletest_tie(check)
 	_ruletest_truce_moves(check)
 	_ruletest_secret_events(check)
+	_ruletest_exchange(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
@@ -673,6 +674,43 @@ func _ruletest_secret_events(check: Callable) -> void:
 	h["items"] = []
 	g.fire_event(18)
 	check.call("événement largesse : un objet", h.items.size() == 1 or g.heroes.filter(func(x: Variant) -> bool: return x.fac == a).size() > 1)
+
+
+func _ruletest_exchange(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 21)
+	var pid: String = g.cur_pid()
+	var o: String = "framee" if pid != "framee" else "ceste"
+	g.players[pid].r = 10
+	g.players[o].r = 10
+	check.call("échange : vide refusé", g.exchange_reason(pid, o, [], []) != "")
+	check.call("échange : R contre R", g.exchange_reason(pid, o, [["r", 5]], [["r", 3]]) == "")
+	check.call("échange : offre trop faible refusée", g.exchange_reason(pid, o, [["r", 2]], [["r", 6]]) != "")
+	check.call("échange : plus de R qu'on n'en a", g.exchange_reason(pid, o, [["r", 50]], []) != "")
+	g.exchange(pid, o, [["r", 5]], [["r", 3]])
+	check.call("échange : R transférés", g.players[pid].r == 8 and g.players[o].r == 12)
+	var mine: Dictionary = g.units.filter(func(x: Variant) -> bool: return x.fac == pid)[0]
+	var theirs: Dictionary = g.units.filter(func(x: Variant) -> bool: return x.fac == o)[0]
+	g.exchange(pid, o, [["u", mine.id]], [["u", theirs.id]])
+	check.call("échange : compagnies échangées", mine.fac == o and theirs.fac == pid)
+	check.call("échange : dernière capitale refusée", g.exchange_reason(pid, o, [["c", g.capital_of(pid)]], []) != "")
+	g._conquer(g.provinces[g.capital_of(o)].region, pid)
+	var cap: int = g.capital_of(o)
+	check.call("échange : capitale cédée", g.exchange_reason(pid, o, [["c", cap]], []) == "" and g.exchange(pid, o, [["c", cap]], []) and g.provinces[cap].owner == o)
+	g.players[pid].acts = 3
+	g.recruit(pid, g.capital_of(pid), "dhuir", true)
+	g.players[pid].pending[0].cap = g.capital_of(pid)
+	g._deploy(pid)
+	check.call("recrutement en garnison", g.units.any(func(x: Variant) -> bool: return x.fac == pid and x.get("garrison", false) and x.type == "dhuir" and x.id > mine.id + 5))
+	g.turn = 3
+	g.quests.clear()
+	g._secret_quests()
+	var provs := {}
+	var fors := {}
+	for q: Dictionary in g.quests:
+		provs[q.prov] = true
+		fors[q["for"]] = true
+	check.call("quêtes secrètes : une par maison, provinces distinctes", g.quests.size() == g.order.size() and provs.size() == g.order.size() and fors.size() == g.order.size())
 
 
 func _ruletest_regions(check: Callable) -> void:

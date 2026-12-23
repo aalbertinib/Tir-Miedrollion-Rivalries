@@ -334,6 +334,7 @@ func _diplomacy(foot: Control, p: Dictionary) -> void:
 		var rows := []
 		rows.append(main.order_button("Trêve %d tours (%d R)" % [g.TRUCE_TURNS, g.truce_price(me, o, "truce")], "supply", func() -> void: main.act("propose_truce", [o, "truce"]); main.refresh(), g.diplo_reason(me, o, "truce"), "Pas d'attaque entre vos deux maisons pendant la trêve."))
 		rows.append(main.order_button("Alliance temporaire %d tours (%d R)" % [g.PACT_TURNS, g.truce_price(me, o, "pact")], "influence", func() -> void: main.act("propose_truce", [o, "pact"]); main.refresh(), g.diplo_reason(me, o, "pact"), "Comme une trêve, plus longue ; demande une sympathie de 2."))
+		rows.append(main.order_button("Échange diplomatique…", "influence", func() -> void: main.exchange_win.open(o), "" if g.players[me].acts > 0 else "Plus aucune Action d'Autorité.", "Échanger des Richesses, des compagnies ou des capitales. La maison accepte si elle y gagne."))
 		for id: Variant in main.sel_here():
 			rows.append(main.order_button("Vendre la compagnie cochée (%d R)" % g.sell_company_price(id), "recruit", func() -> void: main.act("sell_company", [o, id]); main.refresh(), g.sell_company_reason(me, o, id), "%s l'achète aux trois quarts de son prix." % g.fname(o)))
 			break

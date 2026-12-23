@@ -645,6 +645,11 @@ func _recruit_menu(anchor: Control) -> void:
 	var r := HBoxContainer.new()
 	r.add_theme_constant_override("separation", UITheme.SP_2)
 	v.add_child(r)
+	var gar := CheckBox.new()
+	gar.text = "En garnison"
+	gar.tooltip_text = "La compagnie arrive en garnison : elle reste dans la capitale et renforce les héros qui s'y trouvent. Pas besoin de héros."
+	gar.focus_mode = Control.FOCUS_NONE
+	v.add_child(gar)
 	for t: Variant in GameData.RECRUITABLE:
 		var ut: Dictionary = GameData.UNITS[t]
 		var why: String = g.recruit_reason(main.acting_house, p, t)
@@ -660,7 +665,7 @@ func _recruit_menu(anchor: Control) -> void:
 		b.tooltip_text = (("✕ " + why + "\n\n") if why != "" else "") + main.hints.tip(t)
 		b.pressed.connect(func() -> void:
 			popup.hide()
-			main.act("recruit", [p, t])
+			main.act("recruit", [p, t, gar.button_pressed] if gar.button_pressed else [p, t])
 			main.refresh())
 		r.add_child(b)
 	main.add_child(popup)

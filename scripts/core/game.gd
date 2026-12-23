@@ -612,7 +612,7 @@ func begin_round() -> void:
 ## Triggers the event scheduled for turn t (GameData.EVENTS), once per game.
 func fire_event(t: int) -> void:
 	fired[t] = true
-	var e: Array = GameData.EVENTS[t]
+	var e: Array = GameData.EVENTS.get(t, GameData.EVENTS_SPARE.get(t, []))
 	if t == 5:
 		_event_routiers()
 	elif t == 10:
@@ -802,8 +802,11 @@ func _deploy(pid: String) -> void:
 		if dest < 0:
 			keep.append(pd)
 		else:
-			_spawn(pd.type, pid, dest)
-			_auto_assign(pid, dest)
+			var nu := _spawn(pd.type, pid, dest)
+			if pd.get("garrison", false):
+				nu["garrison"] = true
+			else:
+				_auto_assign(pid, dest)
 			log_msg("%s : %s déployé à %s." % [fname(pid), GameData.UNITS[pd.type].n, provinces[dest].name], pid, dest, "recruit")
 	P.pending = keep
 
@@ -835,15 +838,11 @@ func _new_quest() -> void:
 			q.prov = pool[rng.randi_range(0, pool.size() - 1)]
 			q.req = ["dip", "str", "cha"][rng.randi_range(0, 2)]
 		if (turn / 3) % 4 == 1 and not order.is_empty():
-			q["for"] = order[rng.randi_range(0, order.size() - 1)]
-		if q.get("for", "") != "":
-			var ts := "%sQuête secrète : %s doit se rendre à %s (2 actions de héros). +3 Prestige, vous seul la connaissez." % [quest_head(q), quest_who(q.req), provinces[q.prov].name]
-			if humans.get(q["for"], false):
-				popup("Tour %d · Quête secrète" % turn, ts, "quest", q.prov, [q["for"]])
-		else:
-			var t := "%sQuête de province : %s doit se rendre à %s (2 actions de héros). 1er : +3 Prestige, 2e : +2." % [quest_head(q), quest_who(q.req), provinces[q.prov].name]
-			log_msg(t, "", q.prov, "quest")
-			popup("Tour %d · Nouvelle quête" % turn, t, "quest", q.prov)
+			_secret_quests()
+			return
+		var t := "%sQuête de province : %s doit se rendre à %s (2 actions de héros). 1er : +3 Prestige, 2e : +2." % [quest_head(q), quest_who(q.req), provinces[q.prov].name]
+		log_msg(t, "", q.prov, "quest")
+		popup("Tour %d · Nouvelle quête" % turn, t, "quest", q.prov)
 	else:
 		q.title = GameData.DUEL_QUEST[0]
 		q.text = GameData.DUEL_QUEST[1] % GameData.DUEL_QUEST_MIN_COMB
@@ -851,6 +850,22 @@ func _new_quest() -> void:
 		log_msg(t, "", -1, "quest")
 		popup("Tour %d · Nouvelle quête" % turn, t, "quest")
 	quests.append(q)
+
+
+## One secret quest per house, each in its own province: only that house sees it.
+func _secret_quests() -> void:
+	var pool := _quest_pool()
+	for i in range(pool.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var tmp: Variant = pool[i]
+		pool[i] = pool[j]
+		pool[j] = tmp
+	for i in order.size():
+		var pid: String = order[i]
+		var q := {"ann": turn, "closed": false, "done": [], "kind": "prov", "prov": pool[i % pool.size()], "req": ["dip", "str", "cha"][rng.randi_range(0, 2)], "title": "", "text": "", "for": pid}
+		quests.append(q)
+		if humans.get(pid, false):
+			popup("Tour %d · Quête secrète" % turn, "Quête secrète : %s doit se rendre à %s (2 actions de héros). +3 Prestige, vous seul la connaissez." % [quest_who(q.req), provinces[q.prov].name], "quest", q.prov, [pid])
 
 
 ## « Title » — text, then a space; "" for a quest without a name (older saves).
@@ -936,14 +951,14 @@ func recruit_reason(pid: String, p: int, t: String) -> String:
 	return ""
 
 
-func recruit(pid: String, p: int, t: String) -> bool:
+func recruit(pid: String, p: int, t: String, garrison := false) -> bool:
 	if recruit_reason(pid, p, t) != "":
 		return false
 	var P: Dictionary = players[pid]
 	_spend_act(pid)
 	P.r -= GameData.UNITS[t].c
 	P.rec.append(p)
-	P.pending.append({"type": t, "cap": p})
+	P.pending.append({"type": t, "cap": p, "garrison": garrison})
 	_count(pid, "rec")
 	log_msg("%s recrute %s à %s (arrive au prochain tour)." % [fname(pid), GameData.UNITS[t].n, provinces[p].name], pid, p, "recruit")
 	return true
@@ -2113,6 +2128,138 @@ func sell_province(pid: String, other: String, p: int) -> bool:
 	_sym_add(other, pid, 1)
 	log_msg("%s vend %s à %s pour %d R." % [fname(pid), provinces[p].name, fname(other), price], pid, p, "conquest")
 	return true
+
+
+# --- Exchange between houses (no hero needed) -------------------------------------
+## offer / ask: lists of ["r", amount], ["u", company id] or ["c", capital province].
+
+func exchange_value(items: Array) -> int:
+	var t := 0
+	for it: Variant in items:
+		if not it is Array or it.size() != 2:
+			continue
+		match it[0]:
+			"r":
+				t += int(it[1])
+			"u":
+				var u := unit(int(it[1]))
+				if not u.is_empty():
+					t += maxi(2, GameData.UNITS[u.type].c)
+			"c":
+				var inc := 0
+				for q: Variant in regions[provinces[int(it[1])].region].provs:
+					if provinces[q].owner == provinces[int(it[1])].owner:
+						inc += provinces[q].inc
+				t += 8 + 4 * inc
+	return t
+
+
+func _exchange_items_reason(who: String, to: String, items: Array) -> String:
+	var seen := {}
+	var caps := 0
+	var types := {}
+	for it: Variant in items:
+		if not it is Array or it.size() != 2 or not (it[0] in ["r", "u", "c"]) or not (it[1] is int or it[1] is float):
+			return "Échange mal formé."
+		var k := "%s%d" % [it[0], int(it[1])]
+		if seen.has(k) or (it[0] == "r" and seen.has("r")):
+			return "Même élément en double."
+		seen[k] = true
+		var v := int(it[1])
+		match it[0]:
+			"r":
+				if v < 1 or v > players[who].r:
+					return "%s n'a pas %d R." % [fname(who), v]
+			"u":
+				var u := unit(v)
+				if u.is_empty() or u.fac != who:
+					return "Compagnie inconnue."
+				var tp: String = u.type
+				types[tp] = int(types.get(tp, 0)) + 1
+				if GameData.UNITS[tp].rec and count_type(to, tp) + int(types[tp]) > type_limit(to, tp):
+					return "%s a déjà le maximum de ce type de compagnie." % fname(to)
+			"c":
+				if not _prov_ok(v) or not provinces[v].capital or provinces[v].owner != who:
+					return "Capitale inconnue."
+				for q: Variant in regions[provinces[v].region].provs:
+					if not units_in(q).filter(func(u: Variant) -> bool: return ctrl(u.fac) == who).is_empty() or not heroes_in(q).filter(func(h: Variant) -> bool: return h.fac == who).is_empty():
+						return "Retirez les troupes et héros de la région de %s." % provinces[v].name
+				caps += 1
+	if caps > 0 and owned_capitals(who).size() <= caps:
+		return "%s ne peut pas céder sa dernière capitale." % fname(who)
+	var n_units := items.filter(func(it: Variant) -> bool: return it is Array and it.size() == 2 and it[0] == "u").size()
+	if n_units > 0 and _free_capital(to) < 0:
+		return "%s n'a pas de capitale libre." % fname(to)
+	return ""
+
+
+func exchange_reason(pid: String, other: String, offer: Array, ask: Array) -> String:
+	if over or cur_pid() != pid:
+		return "Ce n'est pas votre tour."
+	if not players.has(other) or other == pid:
+		return "Maison inconnue."
+	if humans.get(other, false):
+		return "Seules les maisons du joueur automatique répondent pour l'instant."
+	if players[pid].acts < 1:
+		return "Plus aucune Action d'Autorité."
+	if offer.is_empty() and ask.is_empty():
+		return "Rien à échanger."
+	if sympathy(other, pid) < 0:
+		return "%s ne veut pas traiter avec vous." % fname(other)
+	var r := _exchange_items_reason(pid, other, offer)
+	if r == "":
+		r = _exchange_items_reason(other, pid, ask)
+	if r != "":
+		return r
+	if exchange_value(offer) < exchange_value(ask):
+		return "%s refuse : l'offre vaut %d, sa demande %d." % [fname(other), exchange_value(offer), exchange_value(ask)]
+	return ""
+
+
+func exchange(pid: String, other: String, offer: Array, ask: Array) -> bool:
+	if exchange_reason(pid, other, offer, ask) != "":
+		return false
+	_spend_act(pid)
+	_exchange_move(pid, other, offer)
+	_exchange_move(other, pid, ask)
+	_sym_add(other, pid, 1)
+	var t := "%s et %s échangent : %s contre %s." % [fname(pid), fname(other), _exchange_text(offer), _exchange_text(ask)]
+	log_msg(t, pid, -1, "influence")
+	_sync_attachments()
+	return true
+
+
+func _exchange_text(items: Array) -> String:
+	var out := []
+	for it: Variant in items:
+		match it[0]:
+			"r":
+				out.append("%d R" % int(it[1]))
+			"u":
+				out.append(GameData.UNITS[unit(int(it[1])).type].s)
+			"c":
+				out.append(provinces[int(it[1])].name)
+	return "rien" if out.is_empty() else ", ".join(out)
+
+
+func _exchange_move(from: String, to: String, items: Array) -> void:
+	for it: Variant in items:
+		var v := int(it[1])
+		match it[0]:
+			"r":
+				players[from].r -= v
+				players[to].r += v
+			"u":
+				var u := unit(v)
+				u.fac = to
+				u.prov = _free_capital(to)
+				u.erase("stuck")
+				u.erase("garrison")
+				u.erase("hero")
+			"c":
+				for q: Variant in regions[provinces[v].region].provs:
+					if provinces[q].owner == from:
+						provinces[q].owner = to
 
 
 # --- Heroes: command, items, garrisons -------------------------------------------

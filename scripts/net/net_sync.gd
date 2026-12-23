@@ -8,7 +8,7 @@ extends RefCounted
 
 ## Orders a client may ask the host for: accepted argument signatures (without the house).
 const NET_ACTS := {
-	"recruit": [[TYPE_INT, TYPE_STRING]], "resupply": [[TYPE_INT], [TYPE_INT, TYPE_ARRAY]],
+	"recruit": [[TYPE_INT, TYPE_STRING], [TYPE_INT, TYPE_STRING, TYPE_BOOL]], "exchange": [[TYPE_STRING, TYPE_ARRAY, TYPE_ARRAY]], "resupply": [[TYPE_INT], [TYPE_INT, TYPE_ARRAY]],
 	"influence": [[TYPE_STRING], [TYPE_STRING, TYPE_INT]], "levy": [[TYPE_STRING]], "curie_dhuir": [[]],
 	"hero_move": [[TYPE_INT, TYPE_INT]], "do_quest": [[TYPE_INT, TYPE_STRING]],
 	"duel": [[TYPE_INT, TYPE_INT, TYPE_BOOL]], "ether": [[TYPE_INT, TYPE_STRING]],

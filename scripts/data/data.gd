@@ -67,8 +67,8 @@ const NEUTRAL_START := {
 	"carmes": {"units": ["garde", "garde"], "hero": ["Reynalt", "str"]},
 	"lucerne": {"units": ["garde"], "hero": ["Veinhild", "dip"]},
 	"seurin": {"units": ["dhuir", "dhuir", "dhuir"], "hero": []},
-	"curie": {"units": ["garde", "curie", "curie"], "hero": []},  # not specified in the game aid: prototype choice
-	"beuvron": {"units": ["dhuir", "dhuir"], "hero": []},  # prototype choice
+	"curie": {"units": ["garde", "curie", "curie"], "hero": ["Isembard", "str"]},  # units: prototype choice; Stratège: meeting 23/12
+	"beuvron": {"units": ["dhuir", "dhuir"], "hero": ["Gaudric", "cha"]},  # name provisional; Champion: meeting 23/12
 }
 
 # Battle resolution table: D10 + (Attack − Defence), clamped to 2..10.
@@ -86,10 +86,14 @@ const OUTCOMES := {
 
 const EVENTS := {
 	5: ["Les Routiers", "« Les anciennes bandes de mercenaires privées d'employeur reprennent les armes et ravagent les campagnes. » Une compagnie de Routiers apparaît dans une province inoccupée de chaque joueur."],
-	7: ["Bonnes récoltes", "Les greniers sont pleins. Chaque maison gagne 3 R."],
 	10: ["Émanation d'Éther", "Une province est marquée. Un héros qui s'y trouve peut, pour 1 action de héros, gagner 3 R ou +2 paliers d'Influence (une fois par maison)."],
-	13: ["Mauvaises récoltes", "Une saison maigre. Chaque maison perd 2 R (sans passer sous 0)."],
 	15: ["Varhliges", "Chaque maison peut recruter 1 compagnie de Varhliges (6 R, Att 4, Déf 3)."],
+}
+
+## Events taken out on 23/12 (meeting): move an entry into EVENTS to bring it back.
+const EVENTS_SPARE := {
+	7: ["Bonnes récoltes", "Les greniers sont pleins. Chaque maison gagne 3 R."],
+	13: ["Mauvaises récoltes", "Une saison maigre. Chaque maison perd 2 R (sans passer sous 0)."],
 	18: ["Largesse du trône", "Le trône vacant récompense ses fidèles. Chaque maison dont un héros a de la place reçoit un objet."],
 }
 
