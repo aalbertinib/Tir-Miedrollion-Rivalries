@@ -1,7 +1,7 @@
 class_name Icons
 extends RefCounted
-## Interface icons: small vector drawings (SVG written here, specific to the
-## project), rendered to a texture on demand and cached. Display only.
+## Interface icons: small vector drawings (SVG; some taken or adapted from
+## Lucide and Feather, notices in Licenses), rendered to a texture on demand and cached. Display only.
 ## The texture is rendered OVERSAMPLE times larger than its displayed size
 ## (set_size_override): it stays sharp when the interface is scaled up.
 ## Oversampling factor (main.gd raises it on large screens).

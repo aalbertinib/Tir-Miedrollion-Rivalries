@@ -66,6 +66,9 @@ nothing here restricts rights those licences give you:
   assets/fonts/OFL.txt.
 - Music in assets/musics: sourced from Pixabay, subject to the Pixabay
   content licence.
+- Some interface icons (scripts/ui/theme/icons.gd): taken or adapted from
+  Lucide (ISC licence) and Feather (MIT licence); notices in the game's
+  licences window (scripts/app/licenses.gd).
 - Godot Engine: MIT licence, see https://godotengine.org/license.
 
 THE TIR-MIEDROLLION UNIVERSE
