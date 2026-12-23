@@ -306,6 +306,7 @@ func build() -> void:
 		ai_grid.add_child(pc)
 		ai_rows[f] = pc
 	ai_v.add_child(ai_grid)
+	ai_v.add_child(ai_level_row(str(ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void: ai_styles[AI.LEVEL_KEY] = k))
 	ai_box = ai_v
 	v.add_child(ai_v)
 	ai_v.add_child(Widgets.label("« Au hasard » : un style tiré au début de la partie.", "MutedLabel"))
@@ -536,6 +537,25 @@ static func ai_style_button(cur: String, on_pick: Callable) -> OptionButton:
 	ob.select(style_index(cur))
 	ob.item_selected.connect(func(i: int) -> void: on_pick.call(str(ob.get_item_metadata(i))))
 	return ob
+
+
+## « Niveau de l'ordinateur » and its picker (AI.LEVELS); on_pick(key).
+static func ai_level_row(cur: String, on_pick: Callable) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UITheme.SP_2)
+	var l := Widgets.nowrap(Widgets.label("Niveau de l'ordinateur :", "MutedLabel"))
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var ob := OptionButton.new()
+	ob.tooltip_text = "Facile : l'ordinateur oublie des ordres, attaque sans calculer et ne soigne pas ses troupes.\nNormal : il joue chaque armée au mieux.\nDifficile : plus offensif, il active un second héros pour les quêtes et l'Influence, vise la maison en tête et rachète des compagnies aux autres maisons de l'ordinateur.\nAucun niveau ne reçoit de Richesses ni de troupes en plus."
+	for k: Variant in AI.LEVELS:
+		ob.add_item(AI.LEVELS[k].n)
+		ob.set_item_metadata(ob.item_count - 1, k)
+		if k == cur:
+			ob.select(ob.item_count - 1)
+	ob.item_selected.connect(func(i: int) -> void: on_pick.call(str(ob.get_item_metadata(i))))
+	row.add_child(ob)
+	return row
 
 
 ## Item of ai_style_button for a style: "" 0, a profile its row, anything else -1 (none shown).

@@ -1135,15 +1135,18 @@ func tutotest() -> void:
 
 func autotest() -> void:
 	var seeds := [11, 22, 33, 44, 55]
-	for a in OS.get_cmdline_user_args():   # --autotest-seeds=20: more games, to tune the AI profiles
+	var level := AI.LEVEL_DEFAULT
+	for a in OS.get_cmdline_user_args():   # --autotest-seeds=20: more games, to tune the AI profiles; --autotest-level=facile
 		if a.begins_with("--autotest-seeds="):
 			seeds = range(1, int(a.split("=")[1]) + 1).map(func(i: int) -> Variant: return i * 11)
+		elif a.begins_with("--autotest-level="):
+			level = a.split("=")[1]
 	var wins := {}    # profile -> games won
 	var seats := {}   # profile -> houses played
 	for s: Variant in seeds:
 		var t := Game.new()
 		t.setup({}, s)
-		AI.assign(t)
+		AI.assign(t, {AI.LEVEL_KEY: level})
 		var guard := 0
 		while not t.over and guard < 200:
 			guard += 1

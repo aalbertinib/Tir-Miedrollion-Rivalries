@@ -121,7 +121,7 @@ func run_ai() -> void:
 			var g := main.game
 			main.map.flash = {}
 			var n := 0
-			while n < 10 and main.game == g and AI.step(main.game, pid):
+			while n < AI.MAX_STEPS and main.game == g and AI.step(main.game, pid):
 				n += 1
 				await ai_beat()
 			if main.game != g or not main.is_inside_tree():

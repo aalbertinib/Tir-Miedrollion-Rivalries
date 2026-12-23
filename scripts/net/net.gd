@@ -889,7 +889,7 @@ func ai_style(pid: String) -> String:
 ## Lead: the style of a computer house ("" = at random; pid "*" = every house).
 ## The host applies and broadcasts.
 func set_ai_style(pid: String, v: String) -> void:
-	if not (pid == "*" or pid in GameData.PLAYERS) or not (v == "" or AI.PROFILES.has(v)) or in_game:
+	if not ai_style_ok(pid, v) or in_game:
 		return
 	if role == "host" and lead_peer() == 1:
 		_apply_ai_style(pid, v)
@@ -897,7 +897,18 @@ func set_ai_style(pid: String, v: String) -> void:
 		_c_ai_style.rpc_id(1, pid, v)
 
 
+## A style for a house (or "*"), or a level for AI.LEVEL_KEY.
+static func ai_style_ok(pid: String, v: String) -> bool:
+	if pid == AI.LEVEL_KEY:
+		return AI.LEVELS.has(v)
+	return (pid == "*" or pid in GameData.PLAYERS) and (v == "" or AI.PROFILES.has(v))
+
+
 func _apply_ai_style(pid: String, v: String) -> void:
+	if pid == AI.LEVEL_KEY:
+		ai_styles[pid] = v
+		_push_lobby()
+		return
 	for f: Variant in (GameData.PLAYERS if pid == "*" else [pid]):
 		if v == "":
 			ai_styles.erase(f)
@@ -1068,7 +1079,7 @@ func _c_seat(pid: String, v: String) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func _c_ai_style(pid: String, v: String) -> void:
-	if role == "host" and not _flood(multiplayer.get_remote_sender_id()) and not in_game and multiplayer.get_remote_sender_id() == mj_peer() and (pid == "*" or pid in GameData.PLAYERS) and (v == "" or AI.PROFILES.has(v)):
+	if role == "host" and not _flood(multiplayer.get_remote_sender_id()) and not in_game and multiplayer.get_remote_sender_id() == mj_peer() and ai_style_ok(pid, v):
 		_apply_ai_style(pid, v)
 
 

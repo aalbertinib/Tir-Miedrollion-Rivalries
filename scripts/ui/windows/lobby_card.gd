@@ -434,6 +434,9 @@ func _fill_seats() -> void:
 		all_btn.tooltip_text = "Donne ce style à toutes les maisons de l'ordinateur."
 		ar.add_child(all_btn)
 		box.add_child(ar)
+		box.add_child(SetupScreen.ai_level_row(str(main.net.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void: main.net.set_ai_style(AI.LEVEL_KEY, k)))
+	elif styles_on:
+		box.add_child(Widgets.label("Niveau de l'ordinateur : %s" % AI.LEVELS.get(str(main.net.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), AI.LEVELS[AI.LEVEL_DEFAULT]).n, "MutedLabel"))
 	for f: String in GameData.PLAYERS:
 		var holder: int = main.net.peer_of(f)
 		var mine: bool = holder != 0 and holder == main.net.my_id()
