@@ -32,22 +32,6 @@ static func lore(t: String) -> String:
 	return t
 
 
-## Wrapped rich text sized like a label (FS_SMALL or FS_BODY), lore in italics.
-static func lore_rich(bb: String, fs := UITheme.FS_BODY, col: Color = UITheme.TEXT) -> RichTextLabel:
-	var r := RichTextLabel.new()
-	r.bbcode_enabled = true
-	r.fit_content = true
-	r.scroll_active = false
-	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	r.mouse_filter = Control.MOUSE_FILTER_PASS
-	for k: Variant in ["normal_font_size", "bold_font_size", "italics_font_size"]:
-		r.add_theme_font_size_override(k, fs)
-	r.add_theme_color_override("default_color", col)
-	r.text = lore(bb)
-	return r
-
-
-## Label with theme variation (BodyLabel, MutedLabel, HeadingLabel…), optional colour.
 ## The colour if the condition holds, otherwise nothing (null: the theme colour), for the
 ## last argument of label().
 static func color_if(condition: bool, col: Color) -> Variant:
@@ -56,6 +40,7 @@ static func color_if(condition: bool, col: Color) -> Variant:
 	return null
 
 
+## Label with theme variation (BodyLabel, MutedLabel, HeadingLabel…), optional colour.
 static func label(t: String, variation := "BodyLabel", col: Variant = null) -> Label:
 	var l := Label.new()
 	l.text = t
@@ -94,14 +79,6 @@ static func card(parent: Node, accent: Variant = null) -> VBoxContainer:
 	return v
 
 
-## Floating panel above the map: almost opaque dark background, thin border.
-static func float_panel(parent: Node) -> PanelContainer:
-	var pc := PanelContainer.new()
-	pc.add_theme_stylebox_override("panel", UITheme.box(Color(UITheme.SURFACE, 0.96), 10, Vector4(14, 12, 14, 12), UITheme.BORDER, 1))
-	parent.add_child(pc)
-	return pc
-
-
 static func btn(t: String, cb: Callable, reason := "", tip := "", variation := "") -> Button:
 	var b := Button.new()
 	b.text = t
@@ -122,16 +99,6 @@ static func refuse(b: BaseButton, why: String) -> void:
 		b.set_meta("reason", why)
 
 
-## Confirmation dialog buttons as in the windows: the action filled (DangerButton when
-## it destroys or leaves), the way back flat.
-static func dialog_buttons(d: ConfirmationDialog, variation := "StrongButton") -> void:
-	d.get_ok_button().theme_type_variation = variation
-	d.get_cancel_button().theme_type_variation = "RowButton"
-	d.window_input.connect(func(ev: InputEvent) -> void:   # right click: cancel
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
-			d.get_cancel_button().pressed.emit())
-
-
 ## Under a row of buttons: why the greyed-out buttons are so (one line per
 ## reason; the button name first when the reasons differ).
 static func why(box: Node, buttons: Array) -> void:
@@ -145,59 +112,3 @@ static func why(box: Node, buttons: Array) -> void:
 	for r: Variant in by:
 		var who := "" if by.size() == 1 else ", ".join(by[r]) + " : "
 		box.add_child(label("✕ " + who + r, "MutedLabel"))
-
-
-## Outcome bar of a roll: one coloured segment per result, as wide as its odds;
-## parts: [[weight, colour, name]…] (weight 0: no segment). set_outcomes() refills it.
-static func outcome_bar(parts: Array) -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 1)
-	h.custom_minimum_size = Vector2(0, 10)
-	set_outcomes(h, parts)
-	return h
-
-
-static func set_outcomes(h: HBoxContainer, parts: Array) -> void:
-	for c in h.get_children():
-		c.queue_free()
-	var total := 0.0
-	for p: Variant in parts:
-		total += float(p[0])
-	for p: Variant in parts:
-		if float(p[0]) <= 0.0:
-			continue
-		var r := ColorRect.new()
-		r.color = p[1]
-		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		r.size_flags_stretch_ratio = float(p[0])
-		r.tooltip_text = "%s : %d %%" % [p[2], roundi(float(p[0]) * 100.0 / total)]
-		r.mouse_filter = Control.MOUSE_FILTER_STOP
-		h.add_child(r)
-
-
-## A fade over the last 28 px of sc while there is more below: a row cut at the edge then
-## reads as « more to scroll », not as clipped. holder: a container sc fills (PanelContainer,
-## MarginContainer); col: the colour behind sc.
-static func scroll_fade(sc: ScrollContainer, holder: Container, col: Color) -> void:
-	var g := Gradient.new()
-	g.set_color(0, Color(col, 0.0))
-	g.set_color(1, Color(col, 0.95))
-	var tex := GradientTexture2D.new()
-	tex.gradient = g
-	tex.fill_from = Vector2(0, 0)
-	tex.fill_to = Vector2(0, 1)
-	tex.width = 4
-	tex.height = 32
-	var fade := TextureRect.new()
-	fade.texture = tex
-	fade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fade.stretch_mode = TextureRect.STRETCH_SCALE
-	fade.custom_minimum_size = Vector2(0, 28)
-	fade.size_flags_vertical = Control.SIZE_SHRINK_END
-	fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.add_child(fade)
-	var bar := sc.get_v_scroll_bar()
-	var sync := func(_x: Variant = 0.0) -> void: fade.visible = bar.max_value - bar.page - bar.value > 1.0
-	bar.changed.connect(sync)
-	bar.value_changed.connect(sync)
-	sync.call()

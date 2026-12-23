@@ -87,20 +87,22 @@ func _follow() -> void:
 		return
 	_at = at
 	var on := p >= 0 and Rect2(Vector2.ZERO, size).grow(60.0).has_point(at)
-	var step := minf(0.76, TAU / maxf(1.0, tokens.size()))
+	for t in tokens:
+		t.visible = on
+	queue_redraw()
+	if not on:
+		return
+	var step := minf(0.84, TAU / maxf(1.0, tokens.size()))
 	var c := at
-	if on:
-		var safe := main.hud.free_rect().grow_individual(-190, -170, -190, -150)
-		if safe.size.x > 0.0 and safe.size.y > 0.0:
-			c = at.clamp(safe.position, safe.end)
+	var safe := main.hud.free_rect().grow_individual(-190, -170, -190, -150)
+	if safe.size.x > 0.0 and safe.size.y > 0.0:
+		c = at.clamp(safe.position, safe.end)
 	for i in tokens.size():
 		var t := tokens[i]
-		t.visible = on
 		t.size = t.get_combined_minimum_size()
 		var a := START + step * i
 		var o := c + Vector2(cos(a) * FAR * 1.08, sin(a) * FAR)
 		t.position = (o - Vector2(t.size.x / 2.0, t.side / 2.0)).round()
-	queue_redraw()
 
 
 func _draw() -> void:

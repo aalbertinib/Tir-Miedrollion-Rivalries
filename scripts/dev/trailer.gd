@@ -22,7 +22,7 @@ var card_box: Control
 var title_lbl: Label
 var sub_lbl: Label
 var small_lbl: Label
-var lt_box: VBoxContainer  # bottom caption
+var lt_box: PanelContainer  # bottom caption
 var lt_lbl: Label
 var _lt_tw: Tween
 var _drift_tw: Tween
@@ -36,7 +36,6 @@ func _init(main: Main) -> void:
 
 func run(kind: String) -> void:
 	seed(SEED)
-	m.windows.layout_io = false
 	m.settings.anim = true
 	m.settings.voices = true
 	m.settings.first_steps = false
@@ -62,7 +61,6 @@ func _bande() -> void:
 	veil.color.a = 1.0   # the setup stays hidden; cut at the editing stage (TRIM)
 	m.setup.pick_house = HOUSE
 	m.setup.pick_heroes = {"str": true, "cha": true}
-	m.setup.house_btns[HOUSE].button_pressed = true
 	m.settings.ai_pause = 0.0
 	m.turns.ai_fast = true
 	m.start_game()
@@ -103,11 +101,11 @@ func _bande() -> void:
 	_lower("Des héros : duels, quêtes, Éther.", 2.6)
 	await _wait(3.0)
 	_cut()
-	m.windows.open_center("inf")
+	m.windows.open("inf")
 	_lower("Ralliez les maisons neutres.", 2.6)
 	await _wait(3.0)
-	m.windows.close_center()
-	m.orders.cancel_mode()
+	m.windows.close()
+	m.orders.cancel()
 	# 7 · build-up: short shots, cut sharp
 	_fast_turns(3)
 	_ui(false)
@@ -116,22 +114,22 @@ func _bande() -> void:
 	# 8 · statistics
 	_cut()
 	_ui(true)
-	m.windows.open_center("stats")
+	m.windows.open("stats")
 	_lower("Seul contre l'ordinateur, ou en ligne.", 2.4)
 	await _wait(2.8)
-	m.windows.close_center()
+	m.windows.close()
 	# 9 · climax: one last conquest, then the victory
 	_ui(false)
 	await _film(["conquest"], 3.2, 2.0, "", false)
 	_cut()
 	_ui(true)
-	m.popup_dlg.hide()
+	m.dev.hush()
 	m.game._win(m.acting_house, "%s monte sur le trône d'Almyr." % m.game.fname(m.acting_house))
-	m.refresh()
+	m.windows.open("end")
 	await _wait(3.2)
 	# 10 · title, short, on the map
 	_cut(0.5)
-	m.windows.close_center()
+	m.windows.close()
 	_ui(false)
 	_at_point(Vector2(MapData.SIZE) / 2.0, 1.35)
 	_drift(1.06, Vector2(30, 0), 5.0)
@@ -149,15 +147,16 @@ func _demo() -> void:
 	_chapter("Tir-Miedrollion : Rivalries · présentation du jeu")
 	await _wait(1.2)
 	_lower("Choisissez votre maison : cinq maisons jouables.", 3.6)
-	for pid: Variant in ["pertuisane", "contus", "framee", HOUSE]:
-		m.setup.house_btns[pid].button_pressed = true
+	m.setup.open("house")
+	for pid: String in ["pertuisane", "contus", "framee", HOUSE]:
+		m.setup.choose_house(pid)
 		await _wait(0.9)
 	await _wait(0.6)
 	_lower("Puis deux héros, de profils différents.", 3.0)
 	await _wait(0.8)
-	m.setup.hero_cbs["str"].button_pressed = true
+	m.setup.toggle_hero("str")
 	await _wait(0.8)
-	m.setup.hero_cbs["cha"].button_pressed = true
+	m.setup.toggle_hero("cha")
 	await _wait(1.8)
 	# dice for the turn order
 	_cut()
@@ -172,8 +171,7 @@ func _demo() -> void:
 	m.dice_table.close(true)
 	_lower("Les maisons sans joueur sont jouées par l'ordinateur.", 3.0)
 	await _until(func() -> bool: return m.game != null and m.game.is_human_turn() and not m.turns.ai_running)
-	m.popup_dlg.hide()
-	m.game.popups.clear()
+	m.dev.hush()
 	m.refresh()
 	# the map, without interface
 	_cut()
@@ -211,7 +209,7 @@ func _demo() -> void:
 		m.orders.on_province(dest)
 		_lower("Une province libre est conquise en y entrant.", 3.0)
 		await _wait(3.2)
-	m.orders.cancel_mode()
+	m.orders.cancel()
 	_cut()
 	_chapter("Batailles")
 	await _battle_pick(5.0, "Choisissez vos compagnies ; le défenseur engage les siennes.")
@@ -229,16 +227,16 @@ func _demo() -> void:
 	await _wait(5.0)
 	_cut()
 	_chapter("Influence")
-	m.windows.open_center("inf")
+	m.windows.open("inf")
 	_lower("Palier 5 : une maison neutre s'allie. Palier 10 : elle vous rejoint.", 4.6)
 	await _wait(5.0)
-	m.windows.close_center()
+	m.windows.close()
 	_cut()
-	m.rules_win.open("Bataille")
+	m.windows.open_rule("Bataille")
 	_lower("Toutes les règles sont dans le jeu, avec une recherche.", 3.6)
 	await _wait(4.0)
-	m.windows.close_center()
-	m.orders.cancel_mode()
+	m.windows.close()
+	m.orders.cancel()
 	m.sel_units.clear()
 	# end of the turn: the other houses play, the camera follows them
 	_cut()
@@ -254,10 +252,10 @@ func _demo() -> void:
 	_cut()
 	_ui(true)
 	_chapter("Quelques tours plus tard")
-	m.windows.open_center("stats")
+	m.windows.open("stats")
 	_lower("Richesses, Prestige, territoire, batailles : tour par tour.", 4.4)
 	await _wait(5.0)
-	m.windows.close_center()
+	m.windows.close()
 	_cut()
 	_ui(false)
 	_at_point(Vector2(MapData.SIZE) / 2.0, 1.3)
@@ -269,13 +267,13 @@ func _demo() -> void:
 	await _wait(3.4)
 	_cut()
 	_ui(true)
-	m.popup_dlg.hide()
+	m.dev.hush()
 	m.game._win(m.acting_house, "%s monte sur le trône d'Almyr." % m.game.fname(m.acting_house))
-	m.refresh()
+	m.windows.open("end")
 	_lower("Seul contre l'ordinateur, ou en ligne avec un lien d'invitation.", 3.6)
 	await _wait(4.0)
 	_cut(0.5)
-	m.windows.close_center()
+	m.windows.close()
 	_ui(false)
 	_at_point(Vector2(MapData.SIZE) / 2.0, 1.35)
 	_drift(1.05, Vector2(30, 0), 5.0)
@@ -374,8 +372,7 @@ func _fast_turns(n: int) -> void:
 
 ## The display put back to the present state without replaying anything (no march or burst).
 func _sync() -> void:
-	m.game.popups.clear()
-	m.popup_dlg.hide()
+	m.dev.hush()
 	m.map.flash = {}
 	m.turns.ai_fast = true
 	m.refresh()
@@ -438,11 +435,9 @@ func _battle_pick(hold: float, label: String) -> void:
 	m.orders.attack(foe)
 	_lower(label, hold - 0.4)
 	await _wait(hold)
-	for c in m.overlay_root.get_children() + m.get_children():
-		if c is ConfirmationDialog and c.title.begins_with("Bataille"):
-			c.queue_free()
+	m.windows.close()
 	game.units.erase(tmp)
-	m.orders.cancel_mode()
+	m.orders.cancel()
 	_sync()
 
 
@@ -557,18 +552,16 @@ func _build_overlay() -> void:
 	for l: Variant in [title_lbl, sub_lbl, small_lbl]:
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(l)
-	# bottom caption: text on a gold rule, no frame
-	lt_box = VBoxContainer.new()
-	lt_box.add_theme_constant_override("separation", 4)
+	# bottom caption: light text on a dark plate, readable over the map and the sheets
+	lt_box = PanelContainer.new()
+	var plate := UITheme.box(Color(UITheme.BG, 0.92), UITheme.R_CARD, Vector4(24, 8, 24, 10), UITheme.GOLD, 0)
+	plate.border_width_bottom = 3
+	lt_box.add_theme_stylebox_override("panel", plate)
 	lt_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	lt_box.modulate.a = 0.0
 	root.add_child(lt_box)
 	lt_lbl = _text(UITheme.serif_bold, 36, Color(0.97, 0.95, 0.9), 9)
 	lt_box.add_child(lt_lbl)
-	var rule := ColorRect.new()
-	rule.color = UITheme.GOLD
-	rule.custom_minimum_size = Vector2(0, 3)
-	lt_box.add_child(rule)
 
 
 func _text(font: Font, fs: int, col: Color, outline: int) -> Label:
@@ -596,7 +589,7 @@ func _lower(text: String, hold: float) -> void:
 	lt_lbl.text = text
 	lt_box.reset_size()
 	var vp := lt_box.get_viewport_rect().size
-	var y := vp.y - lt_box.size.y - (150.0 if _ui_on else 70.0)
+	var y := vp.y - lt_box.size.y - (230.0 if _ui_on else 70.0)
 	var x := 64.0 if not _ui_on else roundf((vp.x - lt_box.size.x) / 2.0)
 	lt_box.position = Vector2(x - 24.0, y)
 	lt_box.modulate.a = 0.0

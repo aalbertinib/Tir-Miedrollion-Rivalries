@@ -189,31 +189,6 @@ func ghost_out(c: Control, dur := T_FAST) -> void:
 	tw.chain().tween_callback(g.queue_free)
 
 
-## Disappearance: fade (and slight shrink) then hidden, alpha and scale reset;
-## then (optional) called afterwards; shrink false: fade only (full-screen layers).
-## A pop_in on c cancels it.
-func fade_hide(c: CanvasItem, dur := 0.14, then := Callable(), shrink := true) -> void:
-	if not is_instance_valid(c):
-		return
-	var done := func() -> void:
-		c.visible = false
-		c.modulate.a = 1.0
-		if c is Control:
-			c.scale = Vector2.ONE
-		if then.is_valid():
-			then.call()
-	if not anim or not c.visible:
-		_stop(c, "vis")
-		done.call()
-		return
-	var tw := _tw(c, "vis").set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.tween_property(c, "modulate:a", 0.0, dur)
-	if c is Control and shrink:
-		c.pivot_offset = c.size / 2.0
-		tw.tween_property(c, "scale", Vector2(0.97, 0.97), dur)
-	tw.chain().tween_callback(done)
-
-
 ## Fade out then free.
 func fade_free(c: Node, dur := 0.2) -> void:
 	if not is_instance_valid(c):
@@ -224,29 +199,6 @@ func fade_free(c: Node, dur := 0.2) -> void:
 	var tw := _tw(c, "vis")
 	tw.tween_property(c, "modulate:a", 0.0, dur)
 	tw.tween_callback(c.queue_free)
-
-
-## Cascading entrance of a list (rows, menu buttons): each one fades in,
-## a slight slide from the left (via scale: without touching the layout
-## of containers), offset by `step` s. Beyond `cap` items, no more offset.
-func stagger(items: Array, step := 0.03, dur := 0.2, cap := 12) -> void:
-	var i := 0
-	for c: Variant in items:
-		if not (c is Control) or not is_instance_valid(c):
-			continue
-		if not anim:
-			c.modulate.a = 1.0
-			continue
-		# horizontal scale from the left edge (pivot x = 0, y scale stays 1):
-		# unfolds without moving neighbours, even before the first layout
-		c.modulate.a = 0.0
-		c.pivot_offset = Vector2.ZERO
-		c.scale = Vector2(0.96, 1.0)
-		var tw := _tw(c, "vis").set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		var d := step * mini(i, cap)
-		tw.tween_property(c, "modulate:a", 1.0, dur).set_delay(d)
-		tw.tween_property(c, "scale", Vector2.ONE, dur).set_delay(d)
-		i += 1
 
 
 ## Pulse: grows then returns, temporary tint col.

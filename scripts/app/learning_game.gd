@@ -23,7 +23,7 @@ func offer(force := false) -> void:
 	var keep := func() -> void:
 		if never.button_pressed:
 			main.prefs.set_value("tutorial_ask", false)
-	main.ask.show("tutorial", "Apprendre en jouant ?", "Dix étapes sur votre seul domaine, avec cette maison et ces héros, contre une bande de Routiers. Environ 5 minutes. La partie qui vient de commencer est alors abandonnée.",
+	main.ask.show("tutorial", "Apprendre en jouant ?", "Onze étapes sur votre seul domaine, avec cette maison et ces héros, contre une bande de Routiers. Environ 5 minutes. La partie qui vient de commencer est alors abandonnée.",
 		[Order.make("play", "Jouer", "Garde cette partie.", keep), Order.make("tutorial", "Apprendre", "Lance la partie d'apprentissage.", func() -> void:
 			keep.call()
 			_swap_for_lesson())], keep, never)
@@ -141,12 +141,17 @@ func steps() -> Array:
 	var cname: String = main.game.provinces[cap].name if cap >= 0 else "votre capitale"
 	var kname: String = main.game.provinces[camp].name if camp >= 0 else "la province voisine"
 	var prov_r := func(p: Variant) -> Variant: return main.map.screen_rect(p) if p >= 0 and main.map else Rect2()
-	var ring := func(p: int) -> Rect2:   # the place and the counters around it
-		var r: Rect2 = prov_r.call(p)
-		for t in main.hud.ring.tokens:
-			if t.visible:
-				r = r.merge(t.get_global_rect())
-		return r
+	var order := func(p: int, name: String) -> Rect2:   # the place, then its counter once chosen
+		if main.hud.ring.place() == p:
+			for t in main.hud.ring.tokens:
+				if t.visible and t.caption.begins_with(name):
+					return t.get_global_rect()
+		return prov_r.call(p)
+	var cards := func() -> Rect2:
+		var r := Rect2()
+		for c in main.hud.hand.cards:
+			r = c.get_global_rect() if not r.has_area() else r.merge(c.get_global_rect())
+		return r if r.has_area() else main.rect_of(main.hud.bench)
 	var at := func(c: Control) -> Callable: return func() -> Rect2: return main.rect_of(c)
 	var st := []
 	st.append({"t": "La table d'Almyr", "b": "Vous menez la maison %s. Le plus de Prestige au tour %d gagne ; %d capitales sur 12 gagnent tout de suite.\n\nIci, la carte se limite à votre domaine et les autres maisons attendent. Des Routiers campent à %s : chassez-les.\n\nChaque étape demande un geste. Faites-les dans l'ordre que vous voulez." % [main.game.fname(main.acting_house), GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, kname]})
@@ -157,7 +162,7 @@ func steps() -> Array:
 		"target": prov_r.bind(cap), "wait": func() -> bool: return seen.has("prov_%d" % cap)})
 	st.append({"t": "Recruter", "b": "Les pièces rondes autour du lieu sont vos ordres. En pointillé avec un cadenas, un ordre est impossible : le survol dit pourquoi.\n\nOn recrute dans une capitale : 1 Action et des Richesses. La compagnie arrive au début du prochain tour.",
 		"todo": "à %s, choisissez Recruter puis une carte." % cname, "prov": cap,
-		"target": ring.bind(cap), "wait": func() -> bool: return seen.has("recruit")})
+		"target": func() -> Rect2: return cards.call() if main.hud.hand.recruiting else order.call(cap, "Recruter"), "wait": func() -> bool: return seen.has("recruit")})
 	st.append({"t": "Marcher", "b": "Un clic lève une carte. Jusqu'à 3 cartes levées marchent ensemble pour une seule Action. « Marcher » éclaire les provinces à portée : cliquez la destination.\n\nEntrer chez l'ennemi arrête la marche. Échap renonce ; %s passe aux prochaines compagnies prêtes." % Keybinds.first_label("next_ready"),
 		"todo": "envoyez des compagnies de %s à %s." % [cname, kname], "prov": camp,
 		"target": func() -> Rect2:
@@ -166,12 +171,12 @@ func steps() -> Array:
 			return a.merge(b) if a.has_area() and b.has_area() else a, "wait": func() -> bool: return seen.has("move_units")})
 	st.append({"t": "Attaquer", "b": "Avec l'ennemi au même endroit, « Attaquer » apparaît et donne déjà vos chances. L'écran de bataille laisse choisir les compagnies et un héros qui commande sur place (+2, Stratège +3).\n\nLe sceau de cire lance le dé : un sceau ne se reprend jamais. Contre ces Routiers, la victoire vous est acquise.",
 		"todo": "choisissez %s, puis Attaquer, puis le sceau." % kname, "prov": camp,
-		"target": ring.bind(camp), "wait": func() -> bool: return seen.has("battle") or not main.game.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers")})
+		"target": order.bind(camp, "Attaquer"), "wait": func() -> bool: return seen.has("battle") or not main.game.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers")})
 	st.append({"t": "Vos héros", "b": "Vos héros se tiennent en bas à gauche. Les choisir montre leurs ordres : voyager, quête, Influence, duel, troupes.\n\nActiver un héros lui donne 2 actions. La première activation du tour est gratuite, une seconde coûte 1 Action. Cœurs : points de vie.",
 		"todo": "cliquez sur un de vos héros.",
 		"target": at.call(main.hud.bench), "wait": func() -> bool: return main.sel_kind == "hero"})
 	st.append({"t": "Mener des troupes", "b": "Un héros commande 2 compagnies, le Stratège 3. Le camp (%s) montre qui mène quoi et laisse changer. Sans compagnie, un héros n'apporte rien en bataille.\n\nLes recrues rejoignent d'elles-mêmes un héros qui a de la place. En garnison, une compagnie garde sa capitale sans héros. Quand un héros voyage, ses compagnies le suivent si elles le peuvent." % Keybinds.first_label("p_armies"),
-		"target": at.call(main.hud.hand)})
+		"target": cards})
 	st.append({"t": "Les faveurs", "b": "Sept maisons ne jouent pas : gagnez leurs faveurs. Au palier 3, une compagnie offerte ; au palier 5, l'alliance ; au palier 10, leurs provinces sont à vous. Un Diplomate ou un Champion sans armée les gagne, dans leur capitale.",
 		"todo": "ouvrez « Fenêtres », puis Influence.",
 		"target": at.call(main.hud.corner.menu), "wait": func() -> bool: return main.windows.is_open("inf")})

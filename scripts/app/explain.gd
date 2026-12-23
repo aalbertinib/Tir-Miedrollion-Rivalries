@@ -83,11 +83,6 @@ func turn(t: int) -> String:
 
 # --- Battle ----------------------------------------------------------------------------------
 
-## Segments [weight, colour, name] of a battle's outcomes.
-func battle_parts(od: Dictionary) -> Array:
-	return [[od.lose, UITheme.DANGER, "Repli ou défaite"], [od.draw, UITheme.GOLD, "Statu quo"], [od.win, UITheme.SUCCESS, "Victoire"]]
-
-
 ## Forces, gap and faces of the die for each outcome.
 func battle(od: Dictionary) -> String:
 	var side := func(list: Array, hero: Array, what: String) -> String:

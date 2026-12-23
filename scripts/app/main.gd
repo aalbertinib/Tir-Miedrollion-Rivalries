@@ -662,22 +662,6 @@ func show_hero(hid: int) -> void:
 	refresh()
 
 
-## Recentres the map on the selection (province, or the hero's), selection zoom.
-func focus_sel() -> void:
-	if game == null:
-		return
-	var p := sel_prov
-	if sel_kind == "hero":
-		var h: Dictionary = game.hero(sel_hero)
-		if not h.is_empty():
-			p = h.prov
-	if p < 0:
-		return
-	sync_view_offset()
-	map.focus(p, MapView.SEL_ZOOM)
-	map.ripple(game.provinces[p].pos, UITheme.GOLD_HI)
-
-
 # --- Refresh: everything shown follows the game ----------------------------------------------
 
 ## Refills everything shown from the game. Called after every change, whatever made it.
@@ -967,8 +951,3 @@ func clear_children(n: Node) -> void:
 ## Colour as BBCode hex ("#rrggbb").
 func hex(c: Color) -> String:
 	return "#" + c.to_html(false)
-
-
-## Colour of a house, readable on the panels.
-func faction_color(f: String) -> Color:
-	return UITheme.fac_text(Look.col(f))

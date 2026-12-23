@@ -149,13 +149,14 @@ func _first_steps() -> void:
 func _fill_hero(h: Dictionary) -> void:
 	var g := main.game
 	var head := GameScreen.row(col, UITheme.SP_2)
-	head.add_child(Mark.figure(Look.hero_tex(h), 92.0, GameData.HERO_TYPES[h.type].n))
+	var px := 60.0 if main.hud.small else 92.0
+	head.add_child(Mark.figure(Look.hero_tex(h), px, GameData.HERO_TYPES[h.type].n))
 	var v := GameScreen.column(head, 4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_row := GameScreen.row(v, 4)
-	var nm := GameScreen.text(name_row, h.name, "HeadingLabel")
+	var nm := GameScreen.text(name_row, h.name, "NameLabel" if main.hud.small else "HeadingLabel")
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	GameScreen.widen(nm, _wide() - 190.0)
+	GameScreen.widen(nm, _wide() - px - 98.0)
 	if h.fac == main.acting_house and main.my_turn():
 		_rename(name_row, nm, h)
 	GameScreen.text(v, "%s, à %s" % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name], "MutedLabel")

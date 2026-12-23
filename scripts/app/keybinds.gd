@@ -55,7 +55,6 @@ const HINTS := {"undo": "Annuler la dernière action (en solo, sans jet de dé)"
 	"next_path": "Pendant un déplacement : montrer un autre chemin vers la province survolée",
 	"mute": "Bruitages et voix ; la musique a sa propre touche", "mute_music": "Musique de fond ; les bruitages ont leur propre touche", "hide": "Cache ou ramène tout ce qui est posé sur la carte",
 	"todo": "Ce qui reste possible ce tour : un clic le joue ou vous y amène"}
-const GROUPS := ["Partie", "Écrans", "Carte"]
 
 
 static func action(id: String) -> StringName:

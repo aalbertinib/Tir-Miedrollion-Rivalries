@@ -35,10 +35,6 @@ static func kind_color(kind: String) -> Color:
 	return UITheme.OUTLINE
 
 
-static func has_kind_color(kind: String) -> bool:
-	return kind in ["battle", "conquest", "duel", "quest", "influence", "event"]
-
-
 ## The column of notices, over the map.
 func build(parent: Control) -> void:
 	toasts = VBoxContainer.new()
@@ -72,7 +68,7 @@ func snack_spot() -> void:
 	if main.snackbar == null:
 		return
 	var over_hand := main.game != null and is_instance_valid(main.hud.layer) and not main.windows.is_open() and not main.ask.is_open()
-	main.snackbar.low = (190.0 if main.hud.small else 250.0) if over_hand else 28.0
+	main.snackbar.low = (190.0 if main.hud.small else 250.0) if over_hand else (150.0 if main.windows.is_open() else 28.0)
 	main.snackbar.clear_left = main.hud.sheet.get_rect().end.x if over_hand and main.hud.sheet.visible else 0.0
 	main.snackbar.clear_right = WIDE + Hud.EDGE if over_hand and is_instance_valid(toasts) and toasts.get_child_count() > 0 else 0.0
 	main.snackbar.place()

@@ -2,7 +2,7 @@ class_name RuleHints
 extends RefCounted
 ## Rule terms on hover and click: tooltips built from the game aid (RulesData), dotted
 ## [hint] links in rich text that open the rules window, stat icons, and the rich-text
-## builders that wire those links (rich, line_rich, check_row, faction_title).
+## builder that wires those links (rich).
 
 ## Terms explained on hover: key -> [index entry, rules section].
 ## The texts come from the game aid (rules_data.gd): the aid's tooltips,
@@ -51,8 +51,6 @@ const RULE_GROUPS := [
 	["Références", ["Lexique", "Choix de cette version", "Dans ce prototype"]],
 ]
 
-## Icon of each unit and hero stat: shown in place of its abbreviation (Att, Déf, Comb, PV).
-const STAT_ICONS := {"att": "attack", "def": "shield", "comb": "helm", "pv": "heart"}
 
 ## Icon of each rules section (exact title), and of the subtitles that name an action.
 const RULE_ICONS := {
@@ -73,23 +71,6 @@ var terms := {}   # term -> [description, section] (index built on demand)
 
 func _init(m: Main) -> void:
 	main = m
-
-
-## House header: the house crest before the title;
-## without a house (neutral province), the title alone.
-func faction_title(parent: Node, fid: String, text: String) -> void:
-	var h := HBoxContainer.new()
-	parent.add_child(h)
-	if fid != "" and main.game != null and main.game.players.has(fid):
-		var em := TextureRect.new()
-		em.texture = Icons.crest(fid, 28, Look.col(fid))
-		em.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		em.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		em.tooltip_text = "Maison %s" % main.game.fname(fid)
-		h.add_child(em)
-	var t := Widgets.label(text, "TitleLabel")
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	h.add_child(t)
 
 
 ## Rich text of one or more lines (colours in BBCode, [hint] on hover), height adjusted.
@@ -204,43 +185,6 @@ func tip_section(key: String) -> String:
 	return term_index().get(key, ["", ""])[1]
 
 
-## Makes an explanatory control: tooltip of the term, help cursor, click = its rule.
-func hintify(c: Control, key: String, dots := true) -> Control:
-	var t := tip(key)
-	if t == "":
-		return c
-	c.tooltip_text = t
-	c.mouse_filter = Control.MOUSE_FILTER_PASS
-	c.mouse_default_cursor_shape = Control.CURSOR_HELP
-	var sec := tip_section(key)
-	c.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and sec != "":
-			main.rules_win.open(sec, tip_name(key)))
-	if sec != "" and dots:
-		_dot_under(c)
-	return c
-
-
-## Dotted line under the text of the labels inside c (c itself, or its children): the control opens a rule.
-func _dot_under(c: Control) -> void:
-	c.set_meta("dotted", true)   # dottest finds the controls that draw dots
-	c.draw.connect(func() -> void:
-		var labels: Array = [c] if c is Label else c.find_children("*", "Label", true, false)
-		for n: Variant in labels:
-			var l: Label = n
-			if l.text == "" or not l.is_visible_in_tree() or l.mouse_filter == Control.MOUSE_FILTER_STOP:   # a label that keeps the click is not a link
-				continue
-			var off := l.get_global_rect().position - c.get_global_rect().position
-			var w := minf(l.get_minimum_size().x, l.size.x)
-			var y := off.y + l.size.y - 2.0
-			var col: Color = l.get_theme_color("font_color")
-			c.draw_dashed_line(Vector2(off.x, y), Vector2(off.x + w, y), Color(col, 0.75), 1.0, 2.0))
-	if c is Container:
-		c.sort_children.connect(c.queue_redraw)
-	else:
-		c.resized.connect(c.queue_redraw)
-
-
 ## Term underlined with dots in rich text: only when a click opens its rule (the [hint] tag
 ## draws the dots, so a tooltip-only term stays plain).
 func bbh(text: String, key: String) -> String:
@@ -308,72 +252,6 @@ static func _re_escape(w: String) -> String:
 ## Text with a tooltip only, no underline (needs a label wired with wire_tips).
 func tipped(text: String, key: String) -> String:
 	return "[url=tip:%s]%s[/url]" % [key, text] if tip_text(key) != "" else text
-
-
-## Stat for a rich text: its icon and value; link: a click opens the rule (dotted), otherwise a tooltip-only span.
-func stat_bb(key: String, val: String, col: Color, link := true) -> String:
-	var t := "%s\u00a0%s" % [Icons.img(STAT_ICONS[key], 14, col), val]   # icon and value stay on one line
-	return bbh(t, key) if link else tipped(t, key)
-
-
-## Stat as nodes (icon, then value) for a plain row; tooltip: the rule term.
-func stat_chip(key: String, val: String, col: Color, variation := "MutedLabel") -> HBoxContainer:
-	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
-	var ic := TextureRect.new()
-	ic.texture = Icons.tex(STAT_ICONS[key], 14, col)
-	ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(ic)
-	var l := Widgets.nowrap(Widgets.label(val, variation, col))
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(l)
-	h.tooltip_text = tip(key)
-	h.mouse_filter = Control.MOUSE_FILTER_PASS
-	return h
-
-
-## A body-size rich line (unit, hero) in colour col.
-func line_rich(bb: String, col: Color) -> RichTextLabel:
-	var r := rich(bb)
-	r.add_theme_font_size_override("normal_font_size", UITheme.FS_BODY)
-	r.add_theme_color_override("default_color", col)
-	return r
-
-
-## Check box with a rich label (stat icons), which toggles it too: [row, box, label].
-func check_row(bb: String, col: Color, min_w := 0.0) -> Array:
-	var row := PanelContainer.new()   # the hover band covers the box and its text, as on a plain CheckBox
-	var calm: StyleBox = main.get_window().theme.get_stylebox("normal", "CheckBox")
-	var lit: StyleBox = main.get_window().theme.get_stylebox("hover", "CheckBox")
-	row.add_theme_stylebox_override("panel", calm)
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", 6)   # box to text, as CheckBox's own h_separation
-	row.add_child(hb)
-	var cb := CheckBox.new()
-	cb.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	for st: Variant in ["normal", "pressed", "hover", "hover_pressed", "disabled"]:
-		cb.add_theme_stylebox_override(st, StyleBoxEmpty.new())   # the row draws the band and its padding
-	hb.add_child(cb)
-	var r := line_rich(bb, col)
-	r.custom_minimum_size.x = min_w   # wrapped height known before a dialog is measured
-	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	r.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	r.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	r.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT and not cb.disabled:
-			cb.button_pressed = not cb.button_pressed)
-	hb.add_child(r)
-	var inside := {}   # the box or the text under the mouse: moving from one to the other keeps it lit
-	for c: Variant in [cb, r]:
-		var hl := func(on: bool) -> void:
-			if on: inside[c] = true
-			else: inside.erase(c)
-			row.add_theme_stylebox_override("panel", lit if not inside.is_empty() and not cb.disabled else calm)
-		c.mouse_entered.connect(hl.bind(true))
-		c.mouse_exited.connect(hl.bind(false))
-	return [row, cb, r]
 
 
 ## Click on an underlined term of a rich text (bbh): the rule section; hero:<id>: his sheet.

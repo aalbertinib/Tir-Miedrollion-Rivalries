@@ -209,15 +209,6 @@ static func crest(f: String, px := 20, col := UITheme.TEXT) -> Texture2D:
 	return t
 
 
-## The crest as BBCode for a RichTextLabel (see img()).
-static func crest_img(f: String, px := 16, col := UITheme.TEXT) -> String:
-	var t := crest(f, px, col)
-	var path := "res://__icones/%s.png" % ("crest|%s|%d|%s|%.2f" % [f, px, col.to_html(), oversample]).md5_text()
-	if t.resource_path != path:
-		t.take_over_path(path)
-	return "[img=%dx%d]%s[/img]" % [px, px, path]
-
-
 ## Clears the cache (after an oversampling change).
 static func clear() -> void:
 	_cache.clear()

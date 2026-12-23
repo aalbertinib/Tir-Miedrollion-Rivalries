@@ -25,11 +25,6 @@ const EMBLEM := {
 	"bravecoeur": "star", "danebois": "hexagon", "hautecime": "down", "lanceau": "cross",
 	"carmes": "pentagon", "lucerne": "ring", "seurin": "bar", "curie": "x", "beuvron": "dot", "routiers": "dot",
 }
-const EMBLEM_NAMES := {
-	"circle": "rond", "square": "carré", "triangle": "triangle", "diamond": "losange", "star": "étoile",
-	"hexagon": "hexagone", "down": "triangle pointe en bas", "cross": "croix", "pentagon": "pentagone",
-	"ring": "anneau", "bar": "barre", "x": "croix de saint André", "dot": "point",
-}
 
 
 ## True when house f has a crest emblem (assets/houses/<f>.png).

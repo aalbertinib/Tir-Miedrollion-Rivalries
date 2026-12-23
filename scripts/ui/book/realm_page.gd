@@ -37,10 +37,12 @@ const COLS := [["Prestige", 84.0], ["Richesses", 92.0], ["Capitales", 90.0], ["T
 
 func _ranking(parent: Node) -> void:
 	var g := main.game
-	var head := row(parent)
+	var k_w := 0.84 if compact() else 1.0
+	var gap := UITheme.SP_2 if compact() else UITheme.SP_3
+	var head := row(parent, gap)
 	spring(head)
 	for c: Array in COLS:
-		line(head, c[0], "SectionLabel").custom_minimum_size.x = c[1]
+		line(head, c[0], "SectionLabel").custom_minimum_size.x = c[1] * k_w
 	var ranked: Array = g.order.duplicate()
 	ranked.sort_custom(func(a: String, b: String) -> bool: return g.players[a].pr > g.players[b].pr)
 	for i in ranked.size():
@@ -49,14 +51,15 @@ func _ranking(parent: Node) -> void:
 		var r := entry(parent, main.explain.house(f), f == main.acting_house, func() -> void:
 			main.windows.close()
 			main.select_province(g.capital_of(f), true))
+		r.add_theme_constant_override("separation", int(gap))
 		line(r, str(i + 1), "HeadingLabel").custom_minimum_size.x = 24.0
-		r.add_child(Mark.of_house(f, 44.0))
+		r.add_child(Mark.of_house(f, 34.0 if compact() else 44.0))
 		words(r, g.fname(f), main.seat_who(f)[0])
 		var caps := g.capitals_for_victory(f)
 		var vals := [P.pr, P.r, caps, g.own_units(f).size()]
 		for k in vals.size():
 			var near: bool = k == 2 and f != main.acting_house and GameData.CAPITAL_MAJORITY - caps <= 2
-			line(r, str(vals[k]), "StrongLabel" if k == 0 or near else "BodyLabel", Widgets.color_if(near, UITheme.INK_DANGER)).custom_minimum_size.x = COLS[k][1]
+			line(r, str(vals[k]), "StrongLabel" if k == 0 or near else "BodyLabel", Widgets.color_if(near, UITheme.INK_DANGER)).custom_minimum_size.x = COLS[k][1] * k_w
 
 
 func _quests(parent: Node) -> void:

@@ -229,9 +229,3 @@ func toggle_music() -> void:
 	main.sfx.play("confirm")
 	if is_instance_valid(main.snackbar):
 		main.snack("Musique coupée (%s pour la rétablir)" % Keybinds.first_label("mute_music") if music_muted() else "Musique rétablie")
-
-
-## Restarts the game with the same arguments.
-func restart() -> void:
-	OS.set_restart_on_exit(true, OS.get_cmdline_args())
-	main.get_tree().quit()

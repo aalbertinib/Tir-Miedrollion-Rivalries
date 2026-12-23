@@ -21,9 +21,14 @@ func shot() -> void:
 
 
 ## The same tour in a small window, a large one, and with big text; exit 1 on a misfit.
+## « --size=n » keeps the nth of them (from 0).
 func shot_sizes() -> void:
 	var bad := 0
-	for size: Array in [[Vector2i(1280, 720), 1.0], [Vector2i(1920, 1080), 1.5], [Vector2i(2560, 1080), 1.0], [Vector2i(1280, 960), 1.0]]:
+	var sizes := [[Vector2i(1280, 720), 1.0], [Vector2i(1920, 1080), 1.5], [Vector2i(2560, 1080), 1.0], [Vector2i(1280, 960), 1.0]]
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--size="):
+			sizes = [sizes[a.get_slice("=", 1).to_int()]]
+	for size: Array in sizes:
 		main.get_window().size = size[0]
 		main.settings.scale = size[1]
 		main.prefs.apply()
@@ -99,7 +104,7 @@ func _front_steps() -> Array:
 ## The online table as its host sees it, two guests seated.
 func _show_table() -> void:
 	main.player_name = "Aldric"
-	main.net.host(Net.PORT + 40, {})
+	main.net.host(Net.PORT + 40 + randi() % 400, {})
 	await main.dev.frames(3)
 	main.net.lobby[2] = {"name": "Bérénice", "house": "contus", "heroes": ["dip", "str"], "set": "", "genders": {}, "ready": true, "mj": false}
 	main.net.lobby[3] = {"name": "Colin", "house": "", "heroes": [], "set": "", "genders": {}, "ready": false, "mj": false}
@@ -248,6 +253,8 @@ func _game_steps() -> Array:
 		["look", _open("look")], ["keys", _open("keys")], ["licences", _open("licences")],
 		["error", func() -> void: main.err_win.lay()],
 		["end", func() -> void:
+			for i in 8:
+				main.game.log_msg("Ceste prend Bassane : toute la région rejoint son domaine.", main.acting_house, main.sel_prov, "conquest")
 			main.game._win(main.acting_house, "Le plus de Prestige à la fin du tour 20.")
 			main.end_screen.reason = "Le plus de Prestige à la fin du tour 20."
 			main.windows.open("end")],

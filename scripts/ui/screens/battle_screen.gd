@@ -42,7 +42,7 @@ func fill() -> void:
 	var od := g.battle_odds(me, p, _in.keys(), foe, _hero)
 	_hang(me, Control.PRESET_TOP_LEFT)
 	_hang(foe, Control.PRESET_TOP_RIGHT)
-	var v := page(56.0, 24.0, UITheme.SP_3)
+	var v := page(56.0, 24.0, UITheme.SP_2 if compact() else UITheme.SP_3)
 	title_centred(v, "Bataille à %s" % g.provinces[p].name)
 	var field := row(v, UITheme.SP_5)
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -62,8 +62,8 @@ func fill() -> void:
 
 
 func _hang(f: String, where: Control.LayoutPreset) -> void:
-	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 130.0 if compact() else 146.0)
-	b.top_pad = 24.0
+	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 96.0 if compact() else 146.0)
+	b.top_pad = 12.0 if compact() else 24.0
 	b.say("Maison %s" % main.game.fname(f), main.explain.house(f) if main.game.players.has(f) else "")
 	b.focus_mode = Control.FOCUS_NONE
 	root.add_child(b)
@@ -106,7 +106,8 @@ func _own_side(parent: Node, able: Array) -> void:
 	if mine.is_empty():
 		text(col, "Cliquez une carte pour l'engager ou la garder hors de la bataille.", "MutedLabel")
 		return
-	text(col, "Cliquez une carte pour l'engager ou la retirer. Un héros qui commande ajoute sa force, mais perd 1 point de vie si vous reculez.", "MutedLabel")
+	if not compact():
+		text(col, "Cliquez une carte pour l'engager ou la retirer. Un héros qui commande ajoute sa force, mais perd 1 point de vie si vous reculez.", "MutedLabel")
 	var who := row(col, UITheme.SP_4)
 	_commander(who, {})
 	for h: Dictionary in mine:

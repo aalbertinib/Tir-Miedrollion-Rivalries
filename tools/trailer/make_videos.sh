@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tir-Miedrollion : Rivalries trailer and presentation: recording (Godot's Movie Maker, scripts/app/trailer.gd),
+# Tir-Miedrollion : Rivalries trailer and presentation: recording (Godot's Movie Maker, scripts/dev/trailer.gd),
 # then H.264 1080p MP4 with the music mixed with the game sounds (ffmpeg).
 #   GODOT=/path/godot_console.exe FFMPEG=/path/ffmpeg.exe tools/trailer/make_videos.sh [bande|demo]...
 # Outputs: build/video/tir-miedrollion-*.mp4 (full quality) and tir-miedrollion-*-20mo.mp4 (≤ 20 MB, Discord / Facebook)
@@ -23,7 +23,7 @@ for k in "${kinds[@]}"; do
 	esac
 	if [ "${SKIP_RECORD:-}" = "" ]; then
 		rm -f "$OUT/rec-$k.avi"
-		"$GODOT" --path . --write-movie "$OUT/rec-$k.avi" --fixed-fps 30 -- --trailer=$k --palette=parchemin | tee "$OUT/rec-$k.txt"
+		"$GODOT" --path . --write-movie "$OUT/rec-$k.avi" --fixed-fps 30 -- --trailer=$k | tee "$OUT/rec-$k.txt"
 	fi
 	# TRIM: end of the hidden setup; FIN: last useful frame
 	trim=$(grep -o "^TRIM [0-9.]*" "$OUT/rec-$k.txt" | tail -1 | cut -d' ' -f2)

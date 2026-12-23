@@ -10,7 +10,7 @@ var _back_row: Control
 
 func build() -> void:
 	var st := main.setup
-	var v := page(56.0, 34.0, UITheme.SP_5)
+	var v := page(56.0, 34.0, UITheme.SP_3 if compact() else UITheme.SP_5)
 	title(v, "Jouer en ligne", "Votre nom, puis une table : la vôtre ou celle d'un ami.")
 	var name := _edit(main.player_name, "Obligatoire", func(t: String) -> void:
 		main.player_name = t.strip_edges()

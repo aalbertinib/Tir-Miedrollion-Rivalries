@@ -8,6 +8,7 @@ const STEP := 77.0
 var main: Main
 var by_house := {}      # house -> HouseBanner
 var _ranked: Array = []
+var _long := {}         # house -> how far its banner hangs at full size
 var _small := false
 
 
@@ -36,7 +37,7 @@ func fill() -> void:
 		var pr: int = g.players[f].pr
 		b.value = str(pr)
 		b.mine = f == main.acting_house
-		b.length = 112.0 + 62.0 * clampf(pr / top, 0.0, 1.0)
+		_long[f] = 112.0 + 62.0 * clampf(pr / top, 0.0, 1.0)
 		b.tooltip_text = main.explain.house(f)
 		b.queue_redraw()
 
@@ -62,9 +63,9 @@ func place(view: Vector2, small: bool) -> void:
 		b.breadth = 66.0 * k
 		b.crest_px = 36.0 * k
 		b.top_pad = 12.0 * k
-		b.size = Vector2(66.0, b.length) * k
-		if small:
-			b.length = b.size.y
+		b.length = _long.get(f, 112.0) * k
+		b.update_minimum_size()
+		b.size = Vector2(b.breadth, b.length)
 		b.position = Vector2(shown.find(f) * STEP * k, 0)
 
 

@@ -69,13 +69,13 @@ func _banners(h: HBoxContainer, most: float) -> void:
 		var on := f == st.pick_house
 		var b := HouseBanner.make(f, w * (1.5 if on else 1.0), most * (1.0 if on else 0.7))
 		b.crest_px = b.breadth * (0.42 if on else 0.5)
-		b.top_pad = 26.0
+		b.top_pad = 14.0 if compact() else 26.0
 		b.dye = Color(Look.SETS[st.set_of(f)])
 		b.name_under = GameData.FACTIONS[f].n
 		b.name_px = UITheme.FS_TITLE - 8 if on else UITheme.FS_H2
 		b.mine = on
 		var home := lands(f)
-		if on:
+		if on and not compact():
 			b.notes = ["Capitale : " + home[0], ", ".join(home.slice(1))]
 		b.say(b.name_under, "Capitale : %s. Provinces : %s." % [home[0], ", ".join(home.slice(1))])
 		b.refuse(st.house_reason(f))

@@ -99,8 +99,6 @@ const FS_HERO := 64
 const T_HOVER := 0.12
 const T_PRESS := 0.08
 const T_SHEET := 0.18
-const T_SEAL := 0.35
-const T_DIE := 0.9
 
 const FONT_DIR := "res://assets/fonts/"
 
@@ -203,13 +201,6 @@ static func readable(c: Color, bg: Color, ratio := 4.5) -> Color:
 			break
 		out = out.lightened(0.07) if lighten else out.darkened(0.07)
 	return out
-
-
-## Colour of a house for text on slate, or on vellum.
-static func fac_text(c: Color, on_vellum := false) -> Color:
-	if c.s < 0.15:
-		return INK if on_vellum else TEXT   # a grey house would read as muted, disabled text
-	return readable(c, VELLUM if on_vellum else CARD)
 
 
 ## Readable ink on a flat colour c.

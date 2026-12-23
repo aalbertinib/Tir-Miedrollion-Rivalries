@@ -4,7 +4,7 @@ extends GameScreen
 ## the moments that made the game, what to do next.
 
 const PLACE := [2, 1, 3, 0, 4]   # where the 1st, 2nd… hang, left to right
-const KEY_MOMENTS := 6
+const KEY_MOMENTS := 4
 
 var reason := ""         # why the game ended (TurnFlow)
 
@@ -47,15 +47,15 @@ func _banners(parent: Node, ranked: Array) -> void:
 	var g := main.game
 	var small := compact()
 	var r := row(parent, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
-	r.custom_minimum_size.y = 330.0 if small else 520.0
+	r.custom_minimum_size.y = 290.0 if small else 520.0
 	var hung := {}
 	for i in ranked.size():
 		var f: String = ranked[i]
 		var first := i == 0
-		var tall := (320.0 if small else 510.0) if first else (250.0 if small else 400.0) - i * (24.0 if small else 40.0)
+		var tall := (284.0 if small else 510.0) if first else (214.0 if small else 400.0) - i * (12.0 if small else 40.0)
 		var b := HouseBanner.make(f, (170.0 if small else 260.0) if first else (120.0 if small else 160.0), tall)
-		b.crest_px = b.breadth * (0.42 if first else 0.4)
-		b.top_pad = 26.0
+		b.crest_px = b.breadth * ((0.34 if small else 0.42) if first else (0.3 if small else 0.4))
+		b.top_pad = 14.0 if small else 26.0
 		b.name_under = g.fname(f)
 		b.value = str(g.players[f].pr)
 		b.crown = first

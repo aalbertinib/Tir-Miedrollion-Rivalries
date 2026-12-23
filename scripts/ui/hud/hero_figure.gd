@@ -11,7 +11,6 @@ var _most := 0
 var _sign := ""
 var _lit := false
 var _chosen := false
-var _ink := UITheme.INK
 var _ground := UITheme.VELLUM_MARK
 
 
@@ -30,7 +29,7 @@ func show_hero(h: Dictionary, w: float) -> void:
 	var g := main.game
 	id = h.id
 	_tex = Look.hero_tex(h)
-	_name = str(h.name)
+	_name = str(h.name).trim_suffix(" de " + g.fname(h.fac))   # « Stratège »: whose it is goes without saying here
 	_pv = h.pv
 	_most = g.max_pv(h)
 	_chosen = main.sel_kind == "hero" and main.sel_hero == id
@@ -42,7 +41,7 @@ func show_hero(h: Dictionary, w: float) -> void:
 	if _pv <= 1 and _sign == "":
 		_sign = "heart"
 		_ground = UITheme.DANGER
-	say(_name, "%s, à %s.\nCombativité %d, %d points de vie sur %d.\n%s\nClic : le choisir et voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
+	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d.\n%s\nClic : le choisir et voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
 		"Activé : il reste %s." % Game.nb(g.hap, "action") if active else ("Peut agir ce tour." if why == "" else why)])
 	size = Vector2(w, HeroBench.FIGURE + HeroBench.PLATE - 16.0)
 	custom_minimum_size = size

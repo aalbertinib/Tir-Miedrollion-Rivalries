@@ -3,7 +3,12 @@ extends Control
 ## Top centre: « Tour 7 » and one mark per turn: a flag for an event, a compass for a quest,
 ## a crown on the current one. Small window: « Tour 7 sur 20 » alone.
 
-var small := false
+var small := false:
+	set(on):
+		if on != small:
+			small = on
+			update_minimum_size()
+			queue_redraw()
 var main: Main
 var _at := 0      # turn under the mouse
 
