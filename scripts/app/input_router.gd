@@ -234,6 +234,8 @@ func run_action(id: String) -> bool:
 			main.windows.set_panel("journal", not main.journal_panel.panel.visible)
 		"p_inf":
 			main.windows.toggle_center("inf")
+		"p_armies":
+			main.windows.toggle_center("armies")
 		"p_info":
 			main.windows.toggle_center("info")
 		"p_stats":

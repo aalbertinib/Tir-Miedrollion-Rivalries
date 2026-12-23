@@ -992,19 +992,20 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
           <div class="tbl"><table id="refBT">
             <tr><th>Jet</th><th>Effet</th></tr>
             <tr class="hors"><td class="n">1 ou moins</td><td>Absent de la table : compte comme 2.</td></tr>
-            <tr><td class="n">2</td><td>Attaquant perd 1 compagnie (choix défenseur) et recule là où le défenseur veut.</td></tr>
-            <tr><td class="n">3–4</td><td>Attaquant recule.</td></tr>
+            <tr><td class="n">2</td><td>Attaquant perd 1 Cohésion de plus sur chaque compagnie et recule là où le défenseur veut.</td></tr>
+            <tr><td class="n">3</td><td>Attaquant perd 1 Cohésion de plus sur chaque compagnie et recule.</td></tr>
+            <tr><td class="n">4</td><td>Attaquant recule.</td></tr>
             <tr><td class="n">5–6</td><td>Personne ne bouge.</td></tr>
-            <tr><td class="n">7–8</td><td>Défenseur recule.</td></tr>
-            <tr><td class="n">9</td><td>Défenseur recule là où l'attaquant veut.</td></tr>
-            <tr><td class="n">10</td><td>Défenseur perd 1 compagnie (choix attaquant) et recule là où l'attaquant veut.</td></tr>
+            <tr><td class="n">7–8</td><td>Défenseur perd 1 Cohésion de plus sur chaque compagnie et recule.</td></tr>
+            <tr><td class="n">9</td><td>Défenseur perd 2 Cohésion de plus sur chaque compagnie et recule.</td></tr>
+            <tr><td class="n">10</td><td>Défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut.</td></tr>
             <tr class="hors"><td class="n">11 ou plus</td><td>Absent de la table : compte comme 10.</td></tr>
           </table></div>
           <ul>
             <li>Calculateur et chances de chaque issue : onglet Calculs.</li>
             <li>Attaquant choisit ses compagnies. Défenseur engage toutes les siennes.</li>
             <li>Héros dans la province, déclaré au lancement de la bataille : +2 à son camp (Stratège +3). Il perd 1 PV seulement si son camp perd.</li>
-            <li>Toutes les compagnies engagées deviennent <b class="tt" tabindex="0" data-tip-t="Désorganisée" data-tip="État après toute bataille, quelle qu'en soit l'issue. Une compagnie Désorganisée qui perd une bataille est détruite. Le ravitaillement (2 R par compagnie) la réorganise.">Désorganisées</b>. Désorganisée + défaite = détruite.</li>
+            <li>Toutes les compagnies engagées perdent 1 <b class="tt" tabindex="0" data-tip-t="Cohésion" data-tip="5 au maximum. 4 : −1 Attaque. 3 : −1 Défense. 2 : −1 Attaque. 1 : −1 Défense. 0 : compagnie détruite. Le ravitaillement (2 R par compagnie) rend 1 point.">Cohésion</b>, plus 1 ou 2 pour le perdant selon le résultat. À 0, la compagnie est détruite. (Le suivi du Registre garde pour l'instant l'ancien état « Désorganisée ».)</li>
             <li>Repli vers une province sans ennemi. Aucune ? Compagnie détruite.</li>
           </ul>
         </div>
@@ -1154,14 +1155,11 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
       </details>
 
       <details class="acc">
-        <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Événements</h3><span>tours 5, 7, 10, 13, 15, 18</span></summary>
+        <summary><h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Événements</h3><span>tours 5, 10, 15</span></summary>
         <div class="body ev">
           <div><span class="eyebrow">Tour 5</span><h3><svg class="ic" aria-hidden="true"><use href="#i-torch"/></svg>Les Routiers</h3><p>Chacun pose 1 Routier dans une province libre du voisin de gauche. Province sans revenu tant qu'ils restent.</p></div>
-          <div><span class="eyebrow">Tour 7</span><h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Bonnes récoltes</h3><p>Chaque maison gagne 3 R.</p></div>
           <div><span class="eyebrow">Tour 10</span><h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Émanation d'Éther</h3><p>Province tirée dans la pioche de quêtes. Héros sur place, 1 action : 3 R ou +2 paliers d'Influence auprès d'une maison neutre. Ne bloque ni déplacements ni combats.</p></div>
-          <div><span class="eyebrow">Tour 13</span><h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Mauvaises récoltes</h3><p>Chaque maison perd 2 R, sans passer sous 0.</p></div>
           <div><span class="eyebrow">Tour 15</span><h3><svg class="ic" aria-hidden="true"><use href="#i-wings"/></svg>Varhliges</h3><p>Chaque joueur peut recruter 1 compagnie de Varhliges (6 R), selon les règles normales de recrutement.</p></div>
-          <div><span class="eyebrow">Tour 18</span><h3><svg class="ic" aria-hidden="true"><use href="#i-spark"/></svg>Largesse du trône</h3><p>Chaque maison dont un héros a de la place reçoit un objet.</p></div>
         </div>
       </details>
 
@@ -1171,7 +1169,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
           <li>Négociation libre : Richesses, droit de passage, toute autre entente.</li>
           <li>Trêve : tant qu'elle dure, ni bataille, ni duel, ni prise de capitale, et on n'entre pas dans les provinces du partenaire.</li>
           <li>Alliance temporaire : mêmes protections, mais passage libre dans les provinces et à travers les compagnies du partenaire, et le bonus de ses héros joue avec vous.</li>
-          <li>Compagnies : elles ne bougent que rattachées à un héros, qui les suit. Pas de plafond global de compagnies, seulement celui de chaque héros.</li>
+          <li>Compagnies : elles ne bougent que rattachées à un héros, qui les suit. Pas de plafond global de compagnies, seulement celui de chaque héros. Sans héros, un joueur peut recruter une compagnie directement en garnison dans une capitale.</li>
+          <li>Échange diplomatique : avec une maison de l'ordinateur, contre 1 Action, on échange des Richesses, des compagnies ou des capitales (une région entière, sans troupe ni héros du cédant, jamais sa dernière capitale). La maison accepte si l'échange ne lui coûte pas plus qu'il ne lui rapporte.</li>
+          <li>Cohésion : chaque compagnie a 5 de Cohésion. Chaque bataille en retire 1 à toutes les compagnies engagées, plus 1 ou 2 au perdant selon le résultat. 4 : −1 Attaque ; 3 : −1 Défense ; 2 : −1 Attaque ; 1 : −1 Défense ; 0 : détruite. Ravitailler rend 1 de Cohésion (2 R par compagnie).
           <li>Aucun coût en Richesses ni en Influence.</li>
           <li>Richesses promises : versées au début du prochain tour du joueur qui les reçoit.</li>
           <li>Les accords reposent sur la parole donnée. Chacun peut les changer ou les rompre.</li>
@@ -1255,7 +1255,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
           <li>Victoire militaire : le nombre de capitales n'est pas chiffré. Retenu : 7 capitales sur 12, la majorité.</li>
           <li>Bataille : un résultat sous 2 compte comme 2, au-dessus de 10 comme 10.</li>
           <li>Défaite sévère et victoire décisive : le perdant perd sa compagnie la plus chère (les règles laissent le choix au vainqueur).</li>
-          <li>Quêtes secrètes : une quête de province sur deux (tours 3 et 15) n'est connue que de la maison désignée, qui seule peut la faire (+3 Prestige) ; elle est révélée à tous à son accomplissement.</li>
+          <li>Quêtes secrètes : aux tours 3 et 15, chaque maison reçoit sa propre quête de province, différente de celles des autres et connue d'elle seule (+3 Prestige) ; elle est révélée à tous à son accomplissement.</li>
           <li>Première quête au tour 3, puis aux tours 6, 9, 12…</li>
           <li>Alliance : l'Influence ne baisse jamais ici ; une alliance prend fin quand la capitale alliée est conquise.</li>
           <li>Activation de héros : 1 fois par tour, sans dépenser d'Action d'Autorité.</li>
@@ -1583,7 +1583,7 @@ $("resetChecks").onclick=()=>act(()=>{if(!Object.values(G.checks).some(Boolean))
 
 /* piste des tours */
 const EV={5:"Routiers",10:"Émanation d'Éther",15:"Varhliges"};
-const EVD={5:"Chaque joueur place 1 Routier (Att 2, Déf 1) dans une province libre de la région de son voisin de gauche. Cette province ne rapporte plus rien.",7:"Chaque maison gagne 3 R.",10:"Une province est tirée dans la pioche de quêtes. Un héros sur place, pour 1 action : 3 R ou +2 paliers d'Influence.",13:"Chaque maison perd 2 R, sans passer sous 0.",15:"Dès ce tour, chaque joueur peut recruter 1 compagnie de Varhliges (6 R, Att 4, Déf 3).",18:"Chaque maison dont un héros a de la place reçoit un objet."};
+const EVD={5:"Chaque joueur place 1 Routier (Att 2, Déf 1) dans une province libre de la région de son voisin de gauche. Cette province ne rapporte plus rien.",10:"Une province est tirée dans la pioche de quêtes. Un héros sur place, pour 1 action : 3 R ou +2 paliers d'Influence.",15:"Dès ce tour, chaque joueur peut recruter 1 compagnie de Varhliges (6 R, Att 4, Déf 3)."};
 const EVIC={5:"torch",10:"spark",15:"wings"};
 const QD="Province : 1er +3 Prestige, 2e +2. Duel : 1er +2. Tours d'annonce supposés (3, 6, 9…), à confirmer.";
 function renderTrack(){

@@ -124,6 +124,7 @@ var settings_win := SettingsWindow.new(self)
 var keys_win := KeybindsWindow.new(self)
 ## Rules window (scripts/ui/windows/rules_window.gd).
 var rules_win := RulesWindow.new(self)
+var armies_win := ArmiesWindow.new(self)   # companies by hero
 var exchange_win := ExchangeWindow.new(self)   # diplomatic exchange with a computer house
 var err_win := ErrorWindow.new(self)   # error details, copy, report (CrashReport.watch)
 var setup := SetupScreen.new(self)              # scripts/ui/windows/setup_screen.gd
@@ -670,6 +671,7 @@ func build_game_ui() -> void:
 	notifs.place_toasts()
 	notifs.toasts.minimum_size_changed.connect(notifs.place, CONNECT_DEFERRED)   # short messages follow the toasts' top
 	influence_win.box = windows.build_center_window(center_host, "inf", "Influence")
+	armies_win.box = windows.build_center_window(center_host, "armies", "Armées")
 	info_win.box = windows.build_center_window(center_host, "info", "Partie")
 	stats_box = windows.build_center_window(center_host, "stats", "Statistiques", Vector2(1120, 780))
 	Widgets.scroll_fade(stats_box.get_parent(), windows.center_windows.stats, UITheme.SURFACE)   # long page: show there is more below
@@ -955,6 +957,8 @@ func refresh() -> void:
 	sel_card.fill()
 	if windows.open_key == "inf":
 		influence_win.fill()
+	elif windows.open_key == "armies":
+		armies_win.fill()
 	elif windows.open_key == "info":
 		info_win.fill()
 	elif windows.open_key == "stats":

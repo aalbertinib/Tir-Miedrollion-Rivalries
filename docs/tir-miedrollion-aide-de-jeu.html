@@ -432,14 +432,11 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
       </details>
 
       <details class="acc">
-        <summary><h3>Événements</h3><span>tours 5, 7, 10, 13, 15, 18</span></summary>
+        <summary><h3>Événements</h3><span>tours 5, 10, 15</span></summary>
         <div class="body ev">
           <div><span class="eyebrow">Tour 5</span><h3>Les Routiers</h3><p>Chacun pose 1 Routier dans une province libre du voisin de gauche. Province sans revenu tant qu'ils restent.</p></div>
-          <div><span class="eyebrow">Tour 7</span><h3>Bonnes récoltes</h3><p>Chaque maison gagne 3 R.</p></div>
           <div><span class="eyebrow">Tour 10</span><h3>Émanation d'Éther</h3><p>Province tirée dans la pioche de quêtes. Héros sur place, 1 action : 3 R ou +2 paliers.</p></div>
-          <div><span class="eyebrow">Tour 13</span><h3>Mauvaises récoltes</h3><p>Chaque maison perd 2 R, sans passer sous 0.</p></div>
           <div><span class="eyebrow">Tour 15</span><h3>Varhliges</h3><p>Chaque joueur peut recruter 1 compagnie de Varhliges.</p></div>
-          <div><span class="eyebrow">Tour 18</span><h3>Largesse du trône</h3><p>Chaque maison dont un héros a de la place reçoit un objet.</p></div>
         </div>
       </details>
 
@@ -551,7 +548,7 @@ $('hcards').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.getAttribu
 /* checklist */
 const PH=[
   {t:"Début de tour",who:"pour toute la table",tip:"À vérifier une fois par tour, avant que le premier joueur joue.",items:[
-    ["Événement ?","Tours 5, 7, 10, 13, 15, 18. Voir Référence › Événements."],
+    ["Événement ?","Tours 5, 10, 15. Voir Référence › Événements."],
     ["Nouvelle quête ?","Tous les 3 tours. Retirer l'ancienne. Province : 1er +3, 2e +2. Duel : 1er +2."],
     ["Neutres sans troupe","Elles recrutent 1 Hommes d'armes dans leur capitale, si aucun ennemi n'y est."]]},
   {t:"Revenus",who:"votre tour",items:[
@@ -601,8 +598,8 @@ function clear(from){box.querySelectorAll('input').forEach(b=>{if(+b.id.slice(1)
 
 /* piste */
 let turn=Math.min(20,Math.max(1,parseInt(st('turn'))||1));
-const EV={5:"Routiers",7:"Bonnes récoltes",10:"Émanation d'Éther",13:"Mauvaises récoltes",15:"Varhliges",18:"Largesse du trône"};
-const EVD={5:"Chaque joueur place 1 Routier (Att 2, Déf 1) dans une province libre de la région de son voisin de gauche. Cette province ne rapporte plus rien.",7:"Chaque maison gagne 3 R.",10:"Une province est tirée dans la pioche de quêtes. Un héros sur place, pour 1 action : 3 R ou +2 paliers d'Influence.",13:"Chaque maison perd 2 R, sans passer sous 0.",15:"Dès ce tour, chaque joueur peut recruter 1 compagnie de Varhliges (6 R, Att 4, Déf 3).",18:"Chaque maison dont un héros a de la place reçoit un objet."};
+const EV={5:"Routiers",10:"Émanation d'Éther",15:"Varhliges"};
+const EVD={5:"Chaque joueur place 1 Routier (Att 2, Déf 1) dans une province libre de la région de son voisin de gauche. Cette province ne rapporte plus rien.",10:"Une province est tirée dans la pioche de quêtes. Un héros sur place, pour 1 action : 3 R ou +2 paliers d'Influence.",15:"Dès ce tour, chaque joueur peut recruter 1 compagnie de Varhliges (6 R, Att 4, Déf 3)."};
 const QD="Province : 1er +3 Prestige, 2e +2. Duel : 1er +2. Tours d'annonce supposés (3, 6, 9…), à confirmer.";
 function renderTrack(){
   sv('turn',turn);

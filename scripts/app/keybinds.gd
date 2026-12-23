@@ -25,6 +25,7 @@ const ACTIONS := [
 	["p_heroes", "Héros", "Panneaux", [{"k": KEY_2}]],
 	["p_journal", "Journal", "Panneaux", [{"k": KEY_J}]],
 	["p_inf", "Influence", "Panneaux", [{"k": KEY_I}]],
+	["p_armies", "Armées", "Panneaux", [{"k": KEY_B}]],
 	["p_info", "Partie", "Panneaux", [{"k": KEY_P}]],
 	["p_stats", "Statistiques", "Panneaux", [{"k": KEY_G}]],
 	["p_rules", "Règles", "Panneaux", [{"k": KEY_F1}]],

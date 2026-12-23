@@ -11,6 +11,7 @@ const DOCK := [
 	["journal", "journal", "Journal", "Tout ce qui s'est passé, filtrable ; un clic montre la province.", "@p_journal"],
 	["notifs", "bell", "Notifications", "Liste de toutes les notifications de la partie (combats, quêtes, Influence…), au-dessus de ce bouton, regroupées par tour ; le nombre : celles pas encore vues. Un clic sur l'une montre sa province.", ""],
 	["inf", "influence", "Influence", "Paliers d'Influence auprès des autres maisons et de la Curie.", "@p_inf"],
+	["armies", "shield", "Armées", "Une colonne par héros avec ses compagnies, et les compagnies sans héros.", "@p_armies"],
 	["info", "game", "Partie", "Classement, quêtes, événements et commandes.", "@p_info"],
 	["stats", "chart", "Statistiques", "Courbes tour par tour, comparaison des maisons, bilan des combats, territoire.", "@p_stats"],
 	["rules", "rules", "Règles", "Règles du jeu, par section, avec recherche.", "@p_rules"],
@@ -220,7 +221,7 @@ func set_panel(k: String, on: bool) -> void:
 				main.notifs.fill()
 			else:
 				main.notifs.close()
-		"inf", "info", "stats", "rules", "mj", "settings", "keys", "licences":
+		"inf", "armies", "info", "stats", "rules", "mj", "settings", "keys", "licences":
 			if on:
 				open_center(k)
 			else:
