@@ -8,6 +8,8 @@ paths:
 
 # Tir-Miedrollion : Rivalries — generated scripts and tools/
 
+_Last verified: 2026-12-17._
+
 - `scripts/data/map_data.gd` and `scripts/data/rules_data.gd` are GENERATED: never edit them by hand. Fix the source or the extractor, then rerun it.
 
 | Output | Source | Command (from the project root) |

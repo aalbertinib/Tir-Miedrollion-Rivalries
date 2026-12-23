@@ -11,6 +11,8 @@ paths:
 
 # Tir-Miedrollion : Rivalries — online play, protocol, self-update
 
+_Last verified: 2026-12-17._
+
 - **Host-authoritative.** Clients send orders; the host runs `game.gd` and sends the whole state back (`Game.to_state` / `load_state`).
 - **Bump `NET_PROTOCOL`** (`scripts/net/version.gd`) on every breaking change the RPC fingerprint misses: the format of `Game.to_state` or of the sent save, the names or arguments of actions passed through `_c_act`, the content of the lobby cards, the start config or the server messages. The RPCs of `net.gd` (names, arguments, modes) and the Godot version count by themselves. Note the reason in that line's comment, as for 2–4.
 - Two games play together only when their protocols are equal; the older side must upgrade, never the reverse.
