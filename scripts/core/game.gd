@@ -909,8 +909,6 @@ func recruit_reason(pid: String, p: int, t: String) -> String:
 		return "Pas assez de Richesses."
 	if count_type(pid, t) >= type_limit(pid, t):
 		return "Nombre maximal atteint pour ce type de compagnie."
-	if field_count(pid) >= command_cap(pid):
-		return "Commandement plein : %d compagnies pour vos héros (garnisons exclues)." % command_cap(pid)
 	return ""
 
 
@@ -1087,6 +1085,8 @@ func move_reason(pid: String, ids: Array, dest: int) -> String:
 			return "%s est en garnison : elle ne bouge pas." % GameData.UNITS[u.type].s
 		if u.get("stuck", false):
 			return "%s est immobilisée : un héros doit la rejoindre." % GameData.UNITS[u.type].s
+		if not u.has("hero"):
+			return "%s doit être rattachée à un héros pour se déplacer." % GameData.UNITS[u.type].s
 		if unit_range(u) <= 0:
 			return "%s a déjà fait 2 déplacements ce tour." % GameData.UNITS[u.type].s
 	if dest >= 0 and not unit_reach(pid, ids).has(dest):
@@ -1111,6 +1111,12 @@ func move_units(pid: String, ids: Array, dest: int) -> bool:
 		u.moves += 1
 		u.abroad = false
 		move_order.ids[id] = true
+	var leaders := {}
+	for id: Variant in ids:
+		leaders[unit(id).get("hero", -1)] = true
+	for hid: Variant in leaders:
+		if hid >= 0 and not hero(hid).is_empty():
+			hero(hid).prov = dest
 	log_msg("%s déplace %s de %s vers %s." % [fname(pid), nb(ids.size(), "compagnie"), " et ".join(froms) if froms.size() < 3 else ", ".join(froms.slice(0, -1)) + " et " + froms[-1], provinces[dest].name], pid, dest, "move")
 	_sync_attachments()
 	check_capture(dest, pid)
@@ -1209,7 +1215,7 @@ func battle_reason(pid: String, p: int, target: String) -> String:
 ## Companies that fight for pid in p: the chosen ones, else all; immobilised ones never attack.
 func _attackers(pid: String, p: int, att_ids: Array) -> Array:
 	var lead := not heroes_in(p).filter(func(h: Variant) -> bool: return ctrl(h.fac) == pid).is_empty()
-	var free: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and not u.get("stuck", false) and (lead or not u.get("garrison", false)))
+	var free: Array = units_in(p).filter(func(u: Variant) -> bool: return ctrl(u.fac) == pid and not u.get("stuck", false) and (lead if u.get("garrison", false) else u.has("hero")))
 	var chosen: Array = free.filter(func(u: Variant) -> bool: return att_ids.has(u.id))
 	return chosen if not att_ids.is_empty() and not chosen.is_empty() else free
 
@@ -1606,6 +1612,7 @@ func curie_dhuir(pid: String) -> bool:
 	players[pid].r -= 3 * infl_cost(pid, "curie")
 	var dest := _free_capital(pid)
 	_spawn("curie", pid, dest)
+	_auto_assign(pid, dest)
 	log_msg("La Curie envoie un Dhuir de la Curie à %s, pour %s." % [provinces[dest].name, fname(pid)], pid, dest, "recruit")
 	return true
 
@@ -1899,7 +1906,9 @@ func _strand_army(h: Dictionary, army: Array) -> String:
 		list = units_in(h.prov).filter(func(u: Variant) -> bool: return ctrl(u.fac) == h.fac and not u.get("garrison", false))
 		if list.is_empty():
 			return ""
-		text = _retreat(list, h.fac, h.prov)
+		var home_ground: bool = provinces[h.prov].owner == h.fac or ctrl(provinces[h.prov].owner) == h.fac
+		if not home_ground:
+			text = _retreat(list, h.fac, h.prov)
 	var kept: Array = list.filter(func(u: Variant) -> bool: return units.has(u))
 	for u: Variant in kept:
 		u["stuck"] = true
@@ -2010,8 +2019,6 @@ func sell_company_reason(pid: String, other: String, uid: int) -> String:
 		return "%s a déjà le maximum de ce type de compagnie." % fname(other)
 	if _free_capital(other) < 0:
 		return "%s n'a pas de capitale libre." % fname(other)
-	if field_count(other) >= command_cap(other):
-		return "%s n'a pas assez de commandement." % fname(other)
 	if players[other].r < sell_company_price(uid):
 		return "%s ne peut pas payer %d R." % [fname(other), sell_company_price(uid)]
 	return ""
@@ -2106,7 +2113,7 @@ func assign_reason(pid: String, uid: int, hid: int) -> String:
 	var h := hero(hid)
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
-	if u.is_empty() or h.is_empty() or u.fac != pid or h.fac != pid:
+	if u.is_empty() or h.is_empty() or ctrl(u.fac) != pid or h.fac != pid:
 		return "Compagnie ou héros inconnu."
 	if u.get("garrison", false):
 		return "Une garnison n'a pas de héros."
@@ -2149,7 +2156,7 @@ func detach_company(pid: String, uid: int) -> bool:
 ## Free companies of pid in province p go under heroes that have room (new recruits, start).
 func _auto_assign(pid: String, p: int) -> void:
 	for u: Dictionary in units_in(p):
-		if u.fac != pid or u.has("hero") or u.get("garrison", false):
+		if ctrl(u.fac) != pid or u.has("hero") or u.get("garrison", false):
 			continue
 		for h: Dictionary in heroes_in(p):
 			if h.fac == pid and attached_to(h.id).size() < hero_cmd(h):
@@ -2162,7 +2169,7 @@ func _sync_attachments() -> void:
 	for u: Dictionary in units:
 		if u.has("hero"):
 			var h := hero(u.hero)
-			if h.is_empty() or h.prov != u.prov or h.fac != u.fac:
+			if h.is_empty() or h.prov != u.prov or h.fac != ctrl(u.fac):
 				u.erase("hero")
 
 
@@ -2271,8 +2278,6 @@ func garrison_reason(pid: String, uid: int, on := true) -> String:
 			return "La garnison se place dans une de vos capitales."
 	elif not u.get("garrison", false):
 		return "Cette compagnie n'est pas en garnison."
-	elif field_count(pid) >= command_cap(pid):
-		return "Commandement plein : %d compagnies pour vos héros." % command_cap(pid)
 	return ""
 
 

@@ -461,7 +461,7 @@ func ruletest() -> void:
 	while g.field_count(pid) < cmd and guard < 20:
 		P.pending.append({"type": "levee", "cap": cap})
 		guard += 1
-	check.call("commandement : recrutement refusé au plafond", g.recruit_reason(pid, cap, "dhuir") != "")
+	check.call("commandement : pas de plafond global au recrutement", g.recruit_reason(pid, cap, "dhuir") == "" or g.count_type(pid, "dhuir") >= g.type_limit(pid, "dhuir"))
 	P.pending.clear()
 	var h: Dictionary = heroes[0]
 	var h2: Dictionary = heroes[1]
@@ -581,6 +581,7 @@ func ruletest() -> void:
 	_ruletest_holes(check)
 	_ruletest_influence(check)
 	_ruletest_regions(check)
+	_ruletest_tie(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
@@ -588,6 +589,44 @@ func ruletest() -> void:
 
 
 ## Audit cases: cap after ungarrison, truce holds against capture and duel, garrison leaves on retreat or stranding.
+func _ruletest_tie(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 15)
+	var pid: String = g.cur_pid()
+	var P: Dictionary = g.players[pid]
+	var cap: int = g.capital_of(pid)
+	P.acts = 3
+	var hs: Array = g.heroes.filter(func(x: Variant) -> bool: return x.fac == pid)
+	var h: Dictionary = hs[0]
+	var mine: Array = g.units.filter(func(x: Variant) -> bool: return x.fac == pid)
+	var a: Dictionary = mine[0]
+	var b: Dictionary = mine[1]
+	var dest: int = g.provinces[cap].adj[0]
+	for x: Dictionary in mine:
+		x.erase("hero")
+	check.call("lien : compagnie sans héros ne bouge pas", g.move_reason(pid, [a.id], dest) != "")
+	check.call("lien : sans héros n'attaque pas", g._attackers(pid, cap, []).is_empty())
+	check.call("lien : rattachement", g.assign_company(pid, a.id, h.id) and g.assign_company(pid, b.id, h.id))
+	var nxt: int = -1
+	for n: Variant in g.provinces[cap].adj:
+		if g.hostile_in(n, pid).is_empty() and g.units_in(n).is_empty() and g.heroes_in(n).is_empty():
+			nxt = n
+			break
+	check.call("lien : province libre trouvée", nxt >= 0)
+	check.call("lien : compagnie rattachée avance", g.move_reason(pid, [a.id], nxt) == "")
+	g.move_units(pid, [a.id], nxt)
+	check.call("lien : le héros suit sa compagnie", h.prov == nxt and a.prov == nxt)
+	check.call("lien : compagnie laissée détachée", not b.has("hero") and b.prov == cap)
+	check.call("lien : la compagnie laissée ne bouge plus", g.move_reason(pid, [b.id], nxt) != "")
+	var c: Dictionary = g._spawn("levee", pid, nxt)
+	g._auto_assign(pid, nxt)
+	check.call("lien : arrivée auto-rattachée si place", c.has("hero") or g.attached_to(h.id).size() >= g.hero_cmd(h))
+	h.pv = 1
+	g.provinces[nxt].owner = pid
+	var lost: String = g._hurt_hero(h, 1)
+	check.call("lien : KO en territoire ami, l'armée reste", a.prov == nxt and a.get("stuck", false) and lost.contains("immobilisée"))
+
+
 func _ruletest_regions(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 14)
@@ -658,7 +697,7 @@ func _ruletest_holes(check: Callable) -> void:
 	g.garrison(pid, u.id)
 	while g.field_count(pid) < g.command_cap(pid):
 		P.pending.append({"type": "levee", "cap": cap})
-	check.call("garnison : levée refusée au plafond", g.garrison_reason(pid, u.id, false) != "")
+	check.call("garnison : levée sans plafond global", g.garrison_reason(pid, u.id, false) == "")
 	P.pending.clear()
 	var cap_o: int = g.capital_of(o)
 	g.units = g.units.filter(func(x: Variant) -> bool: return x.prov != cap_o)

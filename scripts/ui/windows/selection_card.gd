@@ -123,6 +123,8 @@ func unit_line(u: Dictionary, col := UITheme.TEXT, link := false) -> String:
 		s += "  ·  immobilisée"
 	elif u.get("hero", -1) >= 0:
 		s += "  ·  sous %s" % main.game.hero(u.hero).get("name", "un héros")
+	elif main.game.ctrl(u.fac) == main.acting_house:
+		s += "  ·  sans héros : ne bouge pas"
 	if main.game.ctrl(u.fac) == main.acting_house:
 		s += "  ·  %s" % "%s\u00a0%d/2" % [Icons.img("move", 14, col), u.moves]
 	return s
