@@ -838,6 +838,8 @@ func _ruletest_holes(check: Callable) -> void:
 	g.units.append({"id": 9203, "type": "dhuir", "fac": pid, "prov": hm.prov, "dis": false, "moves": 0, "abroad": false, "garrison": true})
 	g._strand_army(hm, [])
 	check.call("0 PV : la garnison reste", g.unit(9203).prov == hm.prov and not g.unit(9203).get("stuck", false))
+	var qs := [{"for": "ceste"}, {"for": "framee"}, {"for": ""}, {}]
+	check.call("en ligne : quêtes secrètes des autres retirées", NetSync.quests_for(qs, {"house": "ceste"}).size() == 3 and NetSync.quests_for(qs, {"mj": true}).size() == 4)
 
 
 ## Tutorial trial (godot --headless -- --tutotest): the learning game (scenario, no save,

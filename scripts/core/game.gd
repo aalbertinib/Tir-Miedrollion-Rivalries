@@ -2336,7 +2336,7 @@ func detach_reason(pid: String, uid: int) -> String:
 	var u := unit(uid)
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
-	if u.is_empty() or u.fac != pid:
+	if u.is_empty() or ctrl(u.fac) != pid:
 		return "Compagnie inconnue."
 	if u.get("hero", -1) < 0:
 		return "Cette compagnie n'est rattachée à aucun héros."

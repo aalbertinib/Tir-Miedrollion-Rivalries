@@ -887,3 +887,97 @@ func _click(c: Control, button := MOUSE_BUTTON_LEFT, at := Vector2.INF) -> void:
 		main.get_viewport().push_input(ev)
 		await main.dev.frames(2)
 	await main.dev.frames(2)
+
+
+## Outside your turn, by real keys and clicks (godot -- --turnlocktest): Entrée, N, A, B,
+## Ctrl+Z, a click on the map and on windows left open play nothing; back on your turn they do.
+func turnlocktest() -> void:
+	main.windows.layout_io = false
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	main.setup.pick_house = "ceste"
+	await main.start_game()
+	if main.dice_table.is_open():
+		main.dice_table.close(true)
+	main.popup_dlg.hide()
+	main.game.popups.clear()
+	main.settings.first_steps = false
+	await main.dev.frames(4)
+	var bad := []
+	var check := func(name: String, ok: bool, detail := "") -> void:
+		print("tour verrouillé %s : %s%s" % [name, "ok" if ok else "ÉCHEC", (" (%s)" % detail) if detail != "" else ""])
+		if not ok:
+			bad.append(name)
+	var g: Game = main.game
+	var me: String = main.acting_house
+	var fp := func() -> String: return var_to_str([g.cur, g.units, g.heroes, g.players, g.truces, g.provinces.map(func(p: Dictionary) -> String: return p.owner)])
+	var other := ""
+	for o: String in g.order:
+		if o != me:
+			other = o
+			break
+	main.exchange_win.open(other)
+	await main.dev.frames(3)
+	main.exchange_win._r_give.value = 1
+	g.cur = g.order.find(other)
+	main.refresh()
+	await main.dev.frames(3)
+	var before: String = fp.call()
+	check.call("pas votre tour", not main.my_turn())
+	await _click(main.exchange_win.dlg.get_ok_button())
+	check.call("échange laissé ouvert : rien joué", fp.call() == before)
+	if is_instance_valid(main.exchange_win.dlg):
+		main.exchange_win.dlg.hide()
+	for k: Variant in [KEY_ENTER, KEY_N, KEY_A, KEY_Z]:
+		await _key(k, k == KEY_Z)
+		main.windows.close_center()
+	check.call("Entrée, N, A, Ctrl+Z : rien joué", fp.call() == before)
+	main.windows.close_center()
+	await main.dev.frames(2)
+	await _key(KEY_B)
+	check.call("B ouvre les Armées", main.windows.open_key == "armies", main.windows.open_key)
+	var live := 0
+	for b: Variant in main.armies_win.box.find_children("*", "Button", true, false):
+		if b is Button and not b.disabled and b.text.contains("détacher"):
+			live += 1
+	check.call("Armées : boutons grisés", live == 0, "%d actifs" % live)
+	for b: Variant in main.armies_win.box.find_children("*", "Button", true, false):
+		if b is Button and b.text.contains("détacher") and b.is_visible_in_tree():
+			await _click(b)
+			break
+	check.call("Armées : clic sans effet", fp.call() == before)
+	main.windows.close_center()
+	await main.dev.frames(2)
+	var cap: int = main.my_capital()
+	var at: Vector2 = main.map.to_screen(g.provinces[cap].pos) + main.map.global_position
+	await _click(main.map, MOUSE_BUTTON_LEFT, at)
+	check.call("clic carte : rien joué, aucun ordre", fp.call() == before and main.mode == "")
+	g.cur = g.order.find(me)
+	main.refresh()
+	await main.dev.frames(3)
+	await _key(KEY_B)
+	var on := 0
+	for b: Variant in main.armies_win.box.find_children("*", "Button", true, false):
+		if b is Button and not b.disabled and b.text.contains("détacher"):
+			on += 1
+	check.call("votre tour : Armées actives", on > 0, "%d actifs" % on)
+	main.windows.close_center()
+	await _key(KEY_ENTER)   # 1st: the list of what is left, 2nd: ends the turn
+	await _key(KEY_ENTER)
+	await main.dev.frames(4)
+	check.call("votre tour : Entrée finit le tour", g.cur_pid() != me or g.turn > 1)
+	print("turnlocktest : %s" % ("ok" if bad.is_empty() else "%d échec(s) : %s" % [bad.size(), ", ".join(bad)]))
+	main.get_tree().quit(1 if not bad.is_empty() else 0)
+
+
+## A real key press and release (keycode and physical key).
+func _key(k: Key, ctrl := false) -> void:
+	for pressed: Variant in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = k
+		ev.physical_keycode = k
+		ev.ctrl_pressed = ctrl
+		ev.pressed = pressed
+		Input.parse_input_event(ev)
+		await main.dev.frames(2)
+	await main.dev.frames(2)
