@@ -266,9 +266,11 @@ func build() -> void:
 	var ai_head := HBoxContainer.new()
 	ai_head.add_theme_constant_override("separation", UITheme.SP_2)
 	ai_head.add_child(Widgets.nowrap(Widgets.label("3 · Les maisons de l'ordinateur", "HeadingLabel")))
-	var ahn := Widgets.nowrap(Widgets.label("un style par maison", "MutedLabel"))
+	var ahn := Widgets.nowrap(Widgets.label("un style par maison ; « Au hasard » : tiré au début", "MutedLabel"))
 	ahn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ai_head.add_child(ahn)
+	ai_head.add_child(Widgets.nowrap(Widgets.label("Niveau :", "MutedLabel")))
+	ai_head.add_child(ai_level_button(str(ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void: ai_styles[AI.LEVEL_KEY] = k))
 	ai_head.add_child(Widgets.nowrap(Widgets.label("Tout mettre à :", "MutedLabel")))
 	ai_btns = {}
 	ai_btns["*"] = ai_style_button(common_ai_style(ai_styles), func(k: Variant) -> void:
@@ -287,7 +289,7 @@ func build() -> void:
 	for f: String in GameData.PLAYERS:
 		var pc := PanelContainer.new()
 		pc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pc.add_theme_stylebox_override("panel", UITheme.box(UITheme.RAISED, UITheme.R_CARD, Vector4(12, 8, 12, 8), UITheme.BORDER, 1))
+		pc.add_theme_stylebox_override("panel", UITheme.box(UITheme.RAISED, UITheme.R_CARD, Vector4(12, 4, 12, 4), UITheme.BORDER, 1))
 		var ar := HBoxContainer.new()
 		ar.add_theme_constant_override("separation", UITheme.SP_2)
 		pc.add_child(ar)
@@ -306,10 +308,8 @@ func build() -> void:
 		ai_grid.add_child(pc)
 		ai_rows[f] = pc
 	ai_v.add_child(ai_grid)
-	ai_v.add_child(ai_level_row(str(ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void: ai_styles[AI.LEVEL_KEY] = k))
 	ai_box = ai_v
 	v.add_child(ai_v)
-	ai_v.add_child(Widgets.label("« Au hasard » : un style tiré au début de la partie.", "MutedLabel"))
 	main.lobby_card.build(cols)
 	main.lobby_card.fill_saves()
 	# fixed footer, as in most strategy games: back at the left, start at the right (solo and in the salon)
@@ -546,6 +546,12 @@ static func ai_level_row(cur: String, on_pick: Callable) -> HBoxContainer:
 	var l := Widgets.nowrap(Widgets.label("Niveau de l'ordinateur :", "MutedLabel"))
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
+	row.add_child(ai_level_button(cur, on_pick))
+	return row
+
+
+## Level picker alone (AI.LEVELS, hidden ones left out unless current); on_pick(key).
+static func ai_level_button(cur: String, on_pick: Callable) -> OptionButton:
 	var ob := OptionButton.new()
 	ob.tooltip_text = "Facile : l'ordinateur oublie des ordres, attaque sans calculer et ne soigne pas ses troupes.\nNormal : il joue chaque armée au mieux.\nAucun niveau ne reçoit de Richesses ni de troupes en plus."
 	for k: Variant in AI.LEVELS:
@@ -556,8 +562,7 @@ static func ai_level_row(cur: String, on_pick: Callable) -> HBoxContainer:
 		if k == cur:
 			ob.select(ob.item_count - 1)
 	ob.item_selected.connect(func(i: int) -> void: on_pick.call(str(ob.get_item_metadata(i))))
-	row.add_child(ob)
-	return row
+	return ob
 
 
 ## Item of ai_style_button for a style: "" 0, a profile its row, anything else -1 (none shown).
