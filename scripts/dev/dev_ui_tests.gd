@@ -917,17 +917,19 @@ func turnlocktest() -> void:
 			other = o
 			break
 	main.exchange_win.open(other)
+	main.exchange_win._give["r"] = 1
+	main.refresh()
 	await main.dev.frames(3)
-	main.exchange_win._r_give.value = 1
+	check.call("échange : fenêtre centrale", main.windows.open_key == "exch" and not main.exchange_win._send_btn.disabled, main.exchange_win._status.text)
 	g.cur = g.order.find(other)
 	main.refresh()
 	await main.dev.frames(3)
 	var before: String = fp.call()
 	check.call("pas votre tour", not main.my_turn())
-	await _click(main.exchange_win.dlg.get_ok_button())
+	check.call("échange laissé ouvert : Proposer grisé", main.exchange_win._send_btn.disabled)
+	await _click(main.exchange_win._send_btn)
 	check.call("échange laissé ouvert : rien joué", fp.call() == before)
-	if is_instance_valid(main.exchange_win.dlg):
-		main.exchange_win.dlg.hide()
+	main.windows.close_center()
 	for k: Variant in [KEY_ENTER, KEY_N, KEY_A, KEY_Z]:
 		await _key(k, k == KEY_Z)
 		main.windows.close_center()
@@ -938,11 +940,11 @@ func turnlocktest() -> void:
 	check.call("B ouvre les Armées", main.windows.open_key == "armies", main.windows.open_key)
 	var live := 0
 	for b: Variant in main.armies_win.box.find_children("*", "Button", true, false):
-		if b is Button and not b.disabled and b.text.contains("détacher"):
+		if b is Button and not b.disabled and b.text.to_lower().contains("détacher"):
 			live += 1
 	check.call("Armées : boutons grisés", live == 0, "%d actifs" % live)
 	for b: Variant in main.armies_win.box.find_children("*", "Button", true, false):
-		if b is Button and b.text.contains("détacher") and b.is_visible_in_tree():
+		if b is Button and b.text.to_lower().contains("détacher") and b.is_visible_in_tree():
 			await _click(b)
 			break
 	check.call("Armées : clic sans effet", fp.call() == before)
@@ -958,7 +960,7 @@ func turnlocktest() -> void:
 	await _key(KEY_B)
 	var on := 0
 	for b: Variant in main.armies_win.box.find_children("*", "Button", true, false):
-		if b is Button and not b.disabled and b.text.contains("détacher"):
+		if b is Button and not b.disabled and b.text.to_lower().contains("détacher"):
 			on += 1
 	check.call("votre tour : Armées actives", on > 0, "%d actifs" % on)
 	main.windows.close_center()

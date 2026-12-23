@@ -671,7 +671,8 @@ func build_game_ui() -> void:
 	notifs.place_toasts()
 	notifs.toasts.minimum_size_changed.connect(notifs.place, CONNECT_DEFERRED)   # short messages follow the toasts' top
 	influence_win.box = windows.build_center_window(center_host, "inf", "Influence")
-	armies_win.box = windows.build_center_window(center_host, "armies", "Armées")
+	armies_win.box = windows.build_center_window(center_host, "armies", "Armées", Vector2(960, 520))
+	exchange_win.box = windows.build_center_window(center_host, "exch", "Échange diplomatique", Vector2(860, 640))
 	info_win.box = windows.build_center_window(center_host, "info", "Partie")
 	stats_box = windows.build_center_window(center_host, "stats", "Statistiques", Vector2(1120, 780))
 	Widgets.scroll_fade(stats_box.get_parent(), windows.center_windows.stats, UITheme.SURFACE)   # long page: show there is more below
@@ -965,6 +966,8 @@ func refresh() -> void:
 		influence_win.fill()
 	elif windows.open_key == "armies":
 		armies_win.fill()
+	elif windows.open_key == "exch":
+		exchange_win.fill()
 	elif windows.open_key == "info":
 		info_win.fill()
 	elif windows.open_key == "stats":

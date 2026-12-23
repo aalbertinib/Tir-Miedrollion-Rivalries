@@ -112,7 +112,8 @@ func march_used(u: Dictionary) -> String:
 ## Rich line of a company (stat icons, in colour col); link: its name opens the rule.
 func unit_line(u: Dictionary, col := UITheme.TEXT, link := false) -> String:
 	var ut: Dictionary = GameData.UNITS[u.type]
-	var s := "%s  ·  %s  %s" % [main.hints.bbh(ut.s, u.type) if link else ut.s, main.hints.stat_bb("att", str(ut.a), col), main.hints.stat_bb("def", str(ut.d), col)]
+	var g: Game = main.game
+	var s := "%s  ·  %s  %s" % [main.hints.bbh(ut.s, u.type) if link else ut.s, main.hints.stat_bb("att", str(maxi(0, ut.a - g.coh_penalty(u, "a"))), col), main.hints.stat_bb("def", str(maxi(0, ut.d - g.coh_penalty(u, "d"))), col)]
 	if u.fac != main.acting_house and main.game.ctrl(u.fac) == main.acting_house:
 		s += "  ·  allié %s" % main.game.fname(u.fac)
 	if u.dis:
@@ -126,7 +127,8 @@ func unit_line(u: Dictionary, col := UITheme.TEXT, link := false) -> String:
 	elif main.game.ctrl(u.fac) == main.acting_house:
 		s += "  ·  sans héros : ne bouge pas"
 	if main.game.ctrl(u.fac) == main.acting_house:
-		s += "  ·  %s" % "%s\u00a0%d/2" % [Icons.img("move", 14, col), u.moves]
+		var left: int = g.unit_range(u)
+		s += "  ·  " + ("plus de déplacement ce tour" if left <= 0 else "encore %s" % Game.nb(left, "déplacement"))
 	return s
 
 

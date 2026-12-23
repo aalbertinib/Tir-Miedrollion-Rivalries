@@ -2206,6 +2206,11 @@ func _exchange_items_reason(who: String, to: String, items: Array) -> String:
 	return ""
 
 
+## Why `who` may not hand these items to `to` ("": it may), before any price is weighed.
+func cede_reason(who: String, to: String, items: Array) -> String:
+	return _exchange_items_reason(who, to, items)
+
+
 func exchange_reason(pid: String, other: String, offer: Array, ask: Array) -> String:
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."

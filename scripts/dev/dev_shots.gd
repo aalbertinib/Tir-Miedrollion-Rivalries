@@ -1093,8 +1093,9 @@ func shot_armies() -> void:
 			other = o
 			break
 	main.exchange_win.open(other)
+	main.exchange_win._give["r"] = 3
 	await save.call("exchange")
-	main.exchange_win.dlg.hide()
+	main.windows.close_center()
 	main.select_province(g.capital_of(other), false)
 	await save.call("enemy")
 	var aul: int = g.capital_of("beuvron")
