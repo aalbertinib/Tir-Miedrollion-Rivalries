@@ -585,6 +585,7 @@ func ruletest() -> void:
 	_ruletest_truce_moves(check)
 	_ruletest_secret_events(check)
 	_ruletest_exchange(check)
+	_ruletest_cohesion(check)
 	for f: Variant in fails:
 		print("ruletest ÉCHEC : ", f)
 	print("ruletest : %d échec(s)" % fails.size())
@@ -711,6 +712,24 @@ func _ruletest_exchange(check: Callable) -> void:
 		provs[q.prov] = true
 		fors[q["for"]] = true
 	check.call("quêtes secrètes : une par maison, provinces distinctes", g.quests.size() == g.order.size() and provs.size() == g.order.size() and fors.size() == g.order.size())
+
+
+func _ruletest_cohesion(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 22)
+	var u: Dictionary = g.units.filter(func(x: Variant) -> bool: return x.type == "garde")[0]
+	var a0: int = GameData.UNITS.garde.a
+	var d0: int = GameData.UNITS.garde.d
+	g._set_coh(u, 4)
+	check.call("cohésion 4 : −1 Attaque", g.strength([u], "a") == a0 - 1 and g.strength([u], "d") == d0)
+	g._set_coh(u, 3)
+	check.call("cohésion 3 : −1 Défense", g.strength([u], "a") == a0 - 1 and g.strength([u], "d") == d0 - 1)
+	g._set_coh(u, 1)
+	check.call("cohésion 1 : −2 / −2", g.strength([u], "a") == maxi(0, a0 - 2) and g.strength([u], "d") == maxi(0, d0 - 2))
+	g._set_coh(u, 5)
+	check.call("cohésion pleine : stats de base", g.strength([u], "a") == a0 and not u.dis)
+	var old := {"type": "garde", "dis": true}
+	check.call("ancienne sauvegarde : désorganisée = 4", g.coh_of(old) == 4)
 
 
 func _ruletest_regions(check: Callable) -> void:

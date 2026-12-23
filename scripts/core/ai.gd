@@ -41,7 +41,7 @@ static func step(game: Game, pid: String) -> bool:
 	var P: Dictionary = game.players[pid]
 	if P.acts <= 0 or game.over:
 		return false
-	return _try_assign(game, pid) or _try_battle(game, pid) or _try_recruit(game, pid) or (P.r >= prof(game, pid).rich and _try_influence(game, pid)) \
+	return _try_assign(game, pid) or _try_battle(game, pid) or _try_garrison(game, pid) or _try_recruit(game, pid) or (P.r >= prof(game, pid).rich and _try_influence(game, pid)) \
 		or _try_move(game, pid) or _try_influence(game, pid) or _try_resupply(game, pid)
 
 
@@ -63,6 +63,16 @@ static func _try_assign(game: Game, pid: String) -> bool:
 				did = true
 				break
 	return did
+
+
+## A company with no hero cannot march: in a capital it goes into garrison (it still defends).
+static func _try_garrison(game: Game, pid: String) -> bool:
+	if game.players[pid].acts < 2:
+		return false
+	for u: Variant in game.own_units(pid):
+		if not u.has("hero") and not u.get("garrison", false) and game.garrison_reason(pid, u.id) == "":
+			return game.garrison(pid, u.id)
+	return false
 
 
 static func _try_battle(game: Game, pid: String) -> bool:
@@ -177,6 +187,9 @@ static func _hero_turn(game: Game, pid: String) -> void:
 	var mine: Array = game.heroes.filter(func(hero: Dictionary) -> bool: return hero.fac == pid)
 	if mine.is_empty():
 		return
+	for h: Variant in mine:
+		if game.potion_reason(pid, h.id) == "" and h.pv < game.max_pv(h) - 1:
+			game.use_potion(pid, h.id)
 	for h: Variant in mine:
 		if h.type == "cha":
 			for o: Variant in game.duel_targets(h):

@@ -116,7 +116,7 @@ func unit_line(u: Dictionary, col := UITheme.TEXT, link := false) -> String:
 	if u.fac != main.acting_house and main.game.ctrl(u.fac) == main.acting_house:
 		s += "  ·  allié %s" % main.game.fname(u.fac)
 	if u.dis:
-		s += "  ·  désorganisée"
+		s += "  ·  Cohésion %d/%d" % [main.game.coh_of(u), GameData.COH_MAX]
 	if u.get("garrison", false):
 		s += "  ·  garnison"
 	elif u.get("stuck", false):
@@ -445,10 +445,10 @@ func _odds_text(od: Dictionary) -> String:
 		s += " (dont perte d'une compagnie %d %%)" % (n[2] * 10)
 	if n.get(10, 0) > 0:
 		s += " · l'ennemi perd une compagnie %d %%" % (n[10] * 10)
-	if od.att_dis > 0 and od.lose > 0:
-		s += " · en cas de repli, %s" % Game.nb(od.att_dis, "compagnie désorganisée détruite")
-	if od.def_dis > 0 and od.win > 0:
-		s += " · en cas de victoire, %s" % Game.nb(od.def_dis, "compagnie ennemie détruite")
+	if od.att_dis > 0:
+		s += " · %s" % Game.nb(od.att_dis, "de vos compagnies à 1 Cohésion détruite")
+	if od.def_dis > 0:
+		s += " · %s" % Game.nb(od.def_dis, "compagnie ennemie à 1 Cohésion détruite")
 	return s
 
 

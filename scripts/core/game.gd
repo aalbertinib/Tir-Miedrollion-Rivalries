@@ -292,7 +292,7 @@ func _link(a: int, b: int) -> void:
 
 
 func _spawn(t: String, f: String, p: int) -> Dictionary:
-	var u := {"id": next_id, "type": t, "fac": f, "prov": p, "dis": false, "moves": 0, "abroad": false}
+	var u := {"id": next_id, "type": t, "fac": f, "prov": p, "dis": false, "coh": 5, "moves": 0, "abroad": false}
 	next_id += 1
 	units.append(u)
 	return u
@@ -463,8 +463,26 @@ func comb(h: Dictionary) -> int:
 func strength(list: Array, key: String) -> int:
 	var t := 0
 	for u: Variant in list:
-		t += GameData.UNITS[u.type][key]
+		t += maxi(0, GameData.UNITS[u.type][key] - coh_penalty(u, key))
 	return t
+
+
+## Cohésion of a company (5 at full strength); saves without the key read the old « désorganisée ».
+func coh_of(u: Dictionary) -> int:
+	return u.get("coh", GameData.COH_MAX - (1 if u.get("dis", false) else 0))
+
+
+## Stat lost to damage, cumulative: 4 −1 Attack, 3 −1 Defence, 2 −1 Attack, 1 −1 Defence.
+func coh_penalty(u: Dictionary, key: String) -> int:
+	var c := coh_of(u)
+	if key == "a":
+		return (1 if c <= 4 else 0) + (1 if c <= 2 else 0)
+	return (1 if c <= 3 else 0) + (1 if c <= 1 else 0)
+
+
+func _set_coh(u: Dictionary, v: int) -> void:
+	u["coh"] = clampi(v, 0, GameData.COH_MAX)
+	u["dis"] = u["coh"] < GameData.COH_MAX
 
 
 ## p: province concerned (-1 if none). k: kind ("battle", "move"…).
@@ -659,7 +677,7 @@ func begin_turn() -> void:
 	var n := 0
 	for u: Dictionary in units:
 		if n < 3 and u.dis and u.fac != pid and ctrl(u.fac) == pid:
-			u.dis = false
+			_set_coh(u, coh_of(u) + 1)
 			n += 1
 	log_msg("%s encaisse %d R (total %d)." % [fname(pid), inc, P.r], pid, -1, "income")
 
@@ -1284,11 +1302,8 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 	var roll := _learn_roll(p, target, rng.randi_range(1, 10), A, Df)
 	var total := roll + A - Df
 	var eff := clampi(total, 2, 10)  # outside the table: counts as 2 or 10 (game aid, « Choix de cette version »)
-	var pre_dis := {}
 	for u: Variant in att + dfn:
-		if u.dis:
-			pre_dis[u.id] = true
-		u.dis = true
+		_set_coh(u, coh_of(u) - 1)
 	var res: Array = GameData.OUTCOMES[eff]
 	var lines := ["%s attaque %s à %s." % [fname(pid), fname(target), provinces[p].name],
 		"Attaque %d%s contre Défense %d%s, D10 = %d → %d%s : %s." % [A, (" (héros +%d)" % ha.b) if ha.b else "", Df, (" (héros +%d)" % hd.b) if hd.b else "", roll, total, (" (lu %d)" % eff) if eff != total else "", res[0]]]
@@ -1300,19 +1315,17 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 	elif eff >= 7:
 		loser = target; winner_c = pid; losers = dfn
 	if loser != "":
-		var dead := 0
 		for u: Variant in losers:
-			if pre_dis.has(u.id):
-				units.erase(u)
-				dead += 1
-		if dead:
-			lines.append("%s : %s." % [fname(loser), nb(dead, "compagnie déjà désorganisée détruite")])
+			_set_coh(u, coh_of(u) - int(GameData.COH_LOSS.get(eff, 0)))
+	var dead := {}
+	for u: Variant in att + dfn:
+		if coh_of(u) <= 0:
+			units.erase(u)
+			dead[ctrl(u.fac)] = int(dead.get(ctrl(u.fac), 0)) + 1
+	for f: Variant in dead:
+		lines.append("%s : %s." % [fname(f), nb(dead[f], "compagnie détruite")])
+	if loser != "":
 		var left: Array = losers.filter(func(u: Variant) -> bool: return units.has(u))
-		if (eff == 2 or eff == 10) and not left.is_empty():
-			left.sort_custom(func(a: Variant, b: Variant) -> bool: return GameData.UNITS[a.type].c > GameData.UNITS[b.type].c)
-			units.erase(left[0])
-			lines.append("%s perd sa compagnie %s." % [fname(loser), GameData.UNITS[left[0].type].s])
-			left.remove_at(0)
 		if not left.is_empty():
 			lines.append(_retreat(left, loser, p))
 		var gone: int = losers.filter(func(u: Variant) -> bool: return not units.has(u)).size()   # also without a possible retreat
@@ -1354,8 +1367,8 @@ func battle_odds(pid: String, p: int, att_ids: Array, target: String, hid := -2)
 		"def": dfn.map(func(u: Variant) -> Variant: return [u.type, GameData.UNITS[u.type].d]),
 		"att_hero": [ha.h.get("name", ""), ha.h.get("type", ""), ha.b], "def_hero": [hd.h.get("name", ""), hd.h.get("type", ""), hd.b],
 		"rolls": {},
-		"att_dis": att.filter(func(u: Variant) -> Variant: return u.dis).size(),
-		"def_dis": dfn.filter(func(u: Variant) -> Variant: return u.dis).size()}
+		"att_dis": att.filter(func(u: Variant) -> Variant: return coh_of(u) <= 1).size(),
+		"def_dis": dfn.filter(func(u: Variant) -> Variant: return coh_of(u) <= 1).size()}
 	for r in range(1, 11):
 		var roll := _learn_roll(p, target, r, A, Df)
 		var eff := clampi(roll + A - Df, 2, 10)
@@ -1471,7 +1484,7 @@ func resupply(pid: String, p: int, ids: Array = []) -> bool:
 	_spend_act(pid)
 	players[pid].r -= 2 * t.size()
 	for u: Variant in t:
-		u.dis = false
+		_set_coh(u, coh_of(u) + 1)
 		if provinces[p].owner != pid:
 			u.abroad = true
 	for h: Variant in heroes_in(p):

@@ -131,7 +131,7 @@ func fill() -> void:
 	box.add_child(arow)
 	for u: Variant in main.game.units_in(main.sel_prov):
 		var ur := HBoxContainer.new()
-		var ul := Widgets.label("%s · %s%s" % [GameData.UNITS[u.type].s, main.game.fname(u.fac), " · désorganisée" if u.dis else ""], "BodyLabel", main.faction_color(u.fac))
+		var ul := Widgets.label("%s · %s%s" % [GameData.UNITS[u.type].s, main.game.fname(u.fac), " · Cohésion %d/5" % main.game.coh_of(u) if u.dis else ""], "BodyLabel", main.faction_color(u.fac))
 		ul.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ur.add_child(ul)
 		ur.add_child(Widgets.btn("Placer ailleurs", func() -> void: start_placing("unit", u.id)))

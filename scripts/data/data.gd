@@ -72,16 +72,20 @@ const NEUTRAL_START := {
 }
 
 # Battle resolution table: D10 + (Attack − Defence), clamped to 2..10.
+## Extra Cohésion lost by the loser of a battle, by result read (every company engaged also loses 1).
+const COH_LOSS := {2: 1, 3: 1, 4: 0, 7: 1, 8: 1, 9: 2, 10: 2}
+const COH_MAX := 5
+
 const OUTCOMES := {
-	2: ["Défaite sévère", "L'attaquant perd sa compagnie la plus chère et recule."],
-	3: ["Repli de l'attaquant", "L'attaquant recule."],
+	2: ["Défaite sévère", "L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule."],
+	3: ["Repli de l'attaquant", "L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule."],
 	4: ["Repli de l'attaquant", "L'attaquant recule."],
 	5: ["Statu quo", "Personne ne bouge."],
 	6: ["Statu quo", "Personne ne bouge."],
-	7: ["Victoire mineure", "Le défenseur recule."],
-	8: ["Victoire mineure", "Le défenseur recule."],
-	9: ["Victoire majeure", "Le défenseur recule là où l'attaquant veut."],
-	10: ["Victoire décisive", "Le défenseur perd sa compagnie la plus chère et recule."],
+	7: ["Victoire mineure", "Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule."],
+	8: ["Victoire", "Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule."],
+	9: ["Victoire majeure", "Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule."],
+	10: ["Victoire décisive", "Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut."],
 }
 
 const EVENTS := {

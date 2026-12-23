@@ -92,7 +92,7 @@ func _events() -> void:
 
 func _battle() -> void:
 	Widgets.section(box, "Bataille")
-	box.add_child(Widgets.label("D10 + (Attaque − Défense). 2 : l'attaquant perd 1 compagnie et recule · 3–4 : il recule · 5–6 : statu quo · 7–8 : le défenseur recule · 9 : repli imposé · 10 : le défenseur perd 1 compagnie et recule. Héros présent +2 (Stratège +3). Toutes les compagnies engagées sont désorganisées ; désorganisée + défaite = détruite.", "MutedLabel"))
+	box.add_child(Widgets.label("D10 + (Attaque − Défense). 2 : l'attaquant recule, −1 Cohésion de plus · 3 : idem · 4 : il recule · 5–6 : statu quo · 7–8 : le défenseur recule, −1 Cohésion de plus · 9 : −2 et repli · 10 : −2, repli imposé. Héros présent +2 (Stratège +3). Toutes les compagnies engagées perdent 1 Cohésion (sur 5) ; à 0, détruite. 4 : −1 Attaque, 3 : −1 Défense, 2 : −1 Attaque, 1 : −1 Défense.", "MutedLabel"))
 
 
 func _map() -> void:
