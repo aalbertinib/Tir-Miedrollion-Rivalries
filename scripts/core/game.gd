@@ -2206,6 +2206,11 @@ func _exchange_items_reason(who: String, to: String, items: Array) -> String:
 	return ""
 
 
+## Why `who` may not hand these items to `to` ("": it may), before any price is weighed.
+func cede_reason(who: String, to: String, items: Array) -> String:
+	return _exchange_items_reason(who, to, items)
+
+
 func exchange_reason(pid: String, other: String, offer: Array, ask: Array) -> String:
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
@@ -2336,7 +2341,7 @@ func detach_reason(pid: String, uid: int) -> String:
 	var u := unit(uid)
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
-	if u.is_empty() or u.fac != pid:
+	if u.is_empty() or ctrl(u.fac) != pid:
 		return "Compagnie inconnue."
 	if u.get("hero", -1) < 0:
 		return "Cette compagnie n'est rattachée à aucun héros."

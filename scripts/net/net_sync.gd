@@ -98,6 +98,7 @@ func push(force := false) -> void:
 	for id: Variant in out:
 		var c := s.duplicate()   # shallow: only the keys specific to the client change
 		c["popups"] = out[id]
+		c["quests"] = quests_for(s.quests, main.net.lobby[id])
 		c["ack"] = _acks.get(id, 0)
 		# Client already served: the map changes only through its owners (regions, names,
 		# positions, neighbours fixed by _build_map), and the journal (3/4 of the state) through its
@@ -115,6 +116,14 @@ func push(force := false) -> void:
 		c["logs_seq"] = main.game.log_seq
 		_logs_sent[id] = main.game.log_seq
 		main.net.send_state(id, c)
+
+
+## Quests a lobby seat may see: secret ones only for their house (the game master sees all).
+static func quests_for(quests: Array, seat: Dictionary) -> Array:
+	if seat.get("mj", false):
+		return quests
+	var pid: String = seat.get("house", "")
+	return quests.filter(func(q: Variant) -> bool: return q.get("for", "") == "" or q["for"] == pid)
 
 
 ## Host: a client asks for an order (or a game master command). Refused if it is not
@@ -308,7 +317,9 @@ func on_peer_back(peer: int, e: Dictionary) -> void:
 		main.last_cur = ""
 	main.game.log_msg(t, pid, -1, "mj")
 	main.game.popup("Retour", t, "info")
-	main.net.send_rejoin(peer, {"state": main.game.to_state(), "ctrl": main.house_control,
+	var st: Dictionary = main.game.to_state()
+	st["quests"] = quests_for(st.quests, e)
+	main.net.send_rejoin(peer, {"state": st, "ctrl": main.house_control,
 		"id": main.game_id, "lead": main.lead_peer, "you": e}.merged(Look.to_state()))
 	force_push = true
 	main.refresh()

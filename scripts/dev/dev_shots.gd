@@ -1049,3 +1049,63 @@ func shot_rules() -> void:
 		main.windows.close_center()
 	print("shot-rules: ", dir)
 	main.get_tree().quit()
+
+
+## Panels of 0.7 (godot -- --shot-armies): hero sheet with its companies, capital card,
+## « Armées » window, exchange window, enemy province, Beuvron on the map, outside your turn.
+func shot_armies() -> void:
+	var dir := OS.get_user_data_dir()
+	main.get_window().size = Vector2i(1600, 900)
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.turns.ai_fast = true
+	await main.start_game()
+	main.dice_table.close(true)
+	main.game.popups.clear()
+	main.popup_dlg.hide()
+	main.settings.first_steps = false
+	await main.dev.frames(5)
+	var g: Game = main.game
+	var me: String = main.acting_house
+	var cap: int = main.my_capital()
+	var mine: Array = g.heroes.filter(func(h: Variant) -> bool: return h.fac == me)
+	mine[0]["items"] = ["potion", "banniere_a"]
+	mine[0].pv = 1
+	var save := func(n: String) -> void:
+		main.refresh()
+		await main.dev.frames(6)
+		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_v07_%s.png" % n)
+	main.show_hero(mine[0].id)
+	await save.call("hero")
+	main.select_province(cap, false)
+	main.sel_units.clear()
+	for u: Variant in g.units_in(cap):
+		if u.fac == me:
+			main.sel_units[u.id] = true
+			break
+	await save.call("capital")
+	main.windows.open_center("armies")
+	await save.call("armies")
+	main.windows.close_center()
+	var other := ""
+	for o: String in g.order:
+		if o != me and not g.humans.get(o, false):
+			other = o
+			break
+	main.exchange_win.open(other)
+	main.exchange_win._give["r"] = 3
+	await save.call("exchange")
+	main.windows.close_center()
+	main.select_province(g.capital_of(other), false)
+	await save.call("enemy")
+	var aul: int = g.capital_of("beuvron")
+	main.select_province(aul, true)
+	main.map._zoom_at(main.map.size / 2.0, 2.2)
+	main.map.center = g.provinces[aul].pos
+	main.map.relayout()
+	await save.call("beuvron")
+	g.cur = (g.order.find(me) + 1) % g.order.size()
+	main.select_province(cap, false)
+	await save.call("other_turn")
+	print("shot-armies: ", dir)
+	main.get_tree().quit()

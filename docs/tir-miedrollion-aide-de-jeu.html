@@ -313,24 +313,26 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
         <div class="body">
           <span class="formula">D10 + (Attaque − Défense)</span>
           <div class="dice">
-            <div class="d-bad" tabindex="0" data-tip-t="2 · Défaite sévère" data-tip="L'attaquant perd 1 compagnie au choix du défenseur et recule là où le défenseur veut.">2<small>déroute</small></div><div class="d-bad" tabindex="0" data-tip-t="3 · Repli de l'attaquant" data-tip="L'attaquant recule vers une province adjacente.">3<small>repli</small></div><div class="d-bad" tabindex="0" data-tip-t="4 · Repli de l'attaquant" data-tip="L'attaquant recule vers une province adjacente.">4<small>repli</small></div>
+            <div class="d-bad" tabindex="0" data-tip-t="2 · Défaite sévère" data-tip="L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule là où le défenseur veut.">2<small>déroute</small></div><div class="d-bad" tabindex="0" data-tip-t="3 · Repli de l'attaquant" data-tip="L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule.">3<small>repli</small></div><div class="d-bad" tabindex="0" data-tip-t="4 · Repli de l'attaquant" data-tip="L'attaquant recule vers une province adjacente.">4<small>repli</small></div>
             <div class="d-mid" tabindex="0" data-tip-t="5 · Statu quo" data-tip="Les deux camps restent dans la province.">5<small>statu quo</small></div><div class="d-mid" tabindex="0" data-tip-t="6 · Statu quo" data-tip="Les deux camps restent dans la province.">6<small>statu quo</small></div>
-            <div class="d-ok" tabindex="0" data-tip-t="7 · Victoire mineure" data-tip="Le défenseur recule vers une province adjacente.">7<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="8 · Victoire mineure" data-tip="Le défenseur recule vers une province adjacente.">8<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="9 · Victoire majeure" data-tip="Le défenseur recule vers la province adjacente choisie par l'attaquant.">9<small>repli imposé</small></div><div class="d-ok" tabindex="0" data-tip-t="10 · Victoire décisive" data-tip="Le défenseur perd 1 compagnie au choix de l'attaquant et recule là où l'attaquant veut.">10<small>écrasé</small></div>
+            <div class="d-ok" tabindex="0" data-tip-t="7 · Victoire mineure" data-tip="Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule.">7<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="8 · Victoire mineure" data-tip="Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule.">8<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="9 · Victoire majeure" data-tip="Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule.">9<small>repli imposé</small></div><div class="d-ok" tabindex="0" data-tip-t="10 · Victoire décisive" data-tip="Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut.">10<small>écrasé</small></div>
           </div>
           <div class="tbl"><table>
             <tr><th>Jet</th><th>Effet</th></tr>
-            <tr><td class="n">2</td><td>Attaquant perd 1 compagnie (choix défenseur) et recule là où le défenseur veut.</td></tr>
-            <tr><td class="n">3–4</td><td>Attaquant recule.</td></tr>
+            <tr><td class="n">2</td><td>Attaquant perd 1 Cohésion de plus sur chaque compagnie et recule là où le défenseur veut.</td></tr>
+            <tr><td class="n">3</td><td>Attaquant perd 1 Cohésion de plus sur chaque compagnie et recule.</td></tr>
+            <tr><td class="n">4</td><td>Attaquant recule.</td></tr>
             <tr><td class="n">5–6</td><td>Personne ne bouge.</td></tr>
-            <tr><td class="n">7–8</td><td>Défenseur recule.</td></tr>
-            <tr><td class="n">9</td><td>Défenseur recule là où l'attaquant veut.</td></tr>
-            <tr><td class="n">10</td><td>Défenseur perd 1 compagnie (choix attaquant) et recule là où l'attaquant veut.</td></tr>
+            <tr><td class="n">7–8</td><td>Défenseur perd 1 Cohésion de plus sur chaque compagnie et recule.</td></tr>
+            <tr><td class="n">9</td><td>Défenseur perd 2 Cohésion de plus sur chaque compagnie et recule.</td></tr>
+            <tr><td class="n">10</td><td>Défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut.</td></tr>
           </table></div>
           <ul>
             <li>Attaquant choisit ses compagnies. Défenseur engage toutes les siennes.</li>
             <li>Héros dans la province : +2 à son camp (Stratège +3). −1 PV si son camp perd.</li>
-            <li>Toutes les compagnies engagées deviennent <b class="tt" tabindex="0" data-tip-t="Désorganisée" data-tip="État après toute bataille, quelle qu'en soit l'issue. Une compagnie Désorganisée qui perd une bataille est détruite. Le ravitaillement (2 R par compagnie) la réorganise.">Désorganisées</b>. Désorganisée + défaite = détruite.</li>
+            <li>Toutes les compagnies engagées perdent <b class="tt" tabindex="0" data-tip-t="Cohésion" data-tip="Chaque compagnie a 0 à 5 de Cohésion. Toute bataille en retire 1 ; le perdant en perd 1 ou 2 de plus selon le jet. Bas, elle affaiblit l'Attaque puis la Défense. À 0, la compagnie est détruite. Le ravitaillement (2 R par compagnie) rend 1 Cohésion.">1 Cohésion</b>. Le perdant en perd davantage selon le jet. À 0, la compagnie est détruite.</li>
             <li>Repli vers une province sans ennemi. Aucune ? Compagnie détruite.</li>
+            <li>Cohésion 4 : −1 Attaque. 3 : −1 Défense. 2 : −1 Attaque de plus. 1 : −1 Défense de plus.</li>
           </ul>
         </div>
       </details>
@@ -359,7 +361,8 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
               <tr><td>Stratège</td><td class="n">2</td><td class="n">3</td><td>+3 en bataille</td></tr>
               <tr><td>Champion</td><td class="n">3</td><td class="n">3</td><td>1 duel gratuit par tour</td></tr>
             </table></div>
-            <p class="note">Quête réussie : +1 Combativité ou +1 PV. Max 3 bonus, PV max 6. À 0 PV : retour à la capitale.</p>
+            <p class="note">Quête réussie : +1 Combativité ou +1 PV. Max 3 bonus, PV max 6. À 0 PV : retour à la capitale avec tous ses PV, son armée se replie et reste immobile.</p>
+            <p class="note">Tour 8 : un héros de plus par maison. Le Stratège recrute dans toute province de sa maison. Objets (2 par héros, gagnés en quête) : Potion +1 PV, Arme / Armure +1 en duel, Bannières +1 en bataille, Bottes +1 déplacement.</p>
           </div>
           <div>
             <span class="formula">1D6 + Combativité, chacun</span>
@@ -457,6 +460,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
           <li>Hommes d'armes des neutres : pas de valeurs Att/Déf.</li>
           <li>Victoire militaire : nombre de capitales non chiffré.</li>
           <li>Bataille : jet sous 2 ou au-dessus de 10 non couvert.</li>
+          <li>Quêtes secrètes : aux tours 3 et 15, chaque maison reçoit sa propre quête de province (+3 Prestige), connue d'elle seule.</li>
           <li>Quêtes : victoire de quête secrète (base) toujours valable avec le module ?</li>
           <li>Première quête : tour 1 ou tour 3 ? La piste suppose 3, 6, 9…</li>
           <li>Alliance rompue « à 2 ou moins » mais gardée « si ≥ 2 ».</li>
@@ -555,7 +559,7 @@ const PH=[
     ["Encaisser","1 R par province, 2 R par capitale. Province avec un ennemi : 0. Les R non dépensées restent."],
     ["Accords","Recevoir les R promises par les autres joueurs."],
     ["Déployer","Compagnies recrutées au tour d'avant : dans une capitale sans ennemi."],
-    ["Alliés neutres","Réorganiser gratuitement jusqu'à 3 de leurs compagnies."]]},
+    ["Alliés neutres","Rendre gratuitement 1 Cohésion à jusqu'à 3 de leurs compagnies."]]},
   {t:"Actions d'Autorité",who:"3 actions",tip:"3 Actions d'Autorité par tour. À tout moment, 1 Action peut être échangée contre 1 activation de héros.",acts:true,items:[
     ["Dépenser 3 actions","1 action peut devenir 1 activation de héros en plus."]]},
   {t:"Héros",who:"1 activation = 2 actions",tip:"1 activation par tour, en plus des 3 Actions d'Autorité. Le héros activé fait 2 actions de héros à la suite.",items:[
@@ -566,11 +570,15 @@ const PH=[
     ["Victoire militaire ?","Majorité des capitales (les vôtres + alliés) : partie gagnée."]]}
 ];
 const ACTS=()=>[
-  ["Recruter","1 action + coût",["1 recrutement par capitale sans ennemi.","Arrive au tour suivant, dans une capitale."],"Coûts : Levée 2 R, Clan Dhuir 3 R, Archers 3 R, Gardes 5 R, Varhliges 6 R (dès le tour 15). R = Richesses."],
+  ["Recruter","1 action + coût",["1 recrutement par capitale sans ennemi.","Arrive au tour suivant, dans une capitale.","Case « En garnison » : la recrue reste fixe dans la capitale."],"Coûts : Levée 2 R, Clan Dhuir 3 R, Archers 3 R, Gardes 5 R, Varhliges 6 R (dès le tour 15). R = Richesses."],
   ["Déplacer","3 compagnies",["1er mouvement : 2 provinces. 2e : 1 province. Max 2 par tour.","Entrer chez l'ennemi arrête le mouvement.","Montagnes : pas de passage."],"Une Action déplace jusqu'à 3 compagnies, chacune sur son propre trajet."],
   ["Bataille","vous + ennemi",["Même province requise.","Héros présent : +2 à votre camp.",...(has('str')?['<span class="you">Votre Stratège : +3.</span>']:[]),"Voir Référence › Bataille."],"Possible quand vos compagnies et celles d'une autre faction sont dans la même province."],
   ["Influence","2 R puis 3 R",["Seul un héros investit, 2 R : Diplomate = 2 paliers (1 dès le palier 5), Champion sans armée = 1 palier.",has('dip')?'<span class="you">Votre Diplomate en capitale neutre : 2 R pour 2 paliers.</span>':"Diplomate ou Champion sans armée, en capitale neutre."],"Paliers 1 à 5 : 2 R. Paliers 6 à 10 : 3 R. Palier 3 : compagnie gratuite. Palier 5 : alliance. Palier 10 : intégration."],
-  ["Ravitailler","2 R / compagnie",["Campagne : 3 compagnies max, dans vos provinces.","Cité : toute une de vos capitales.","Impossible avec un ennemi dans la province."],"Rend l'Organisation. Une compagnie Désorganisée qui perd une bataille est détruite."]
+  ["Rattacher","gratuit",["Une compagnie ne bouge que rattachée à un héros de sa province (fiche du héros).","Un héros commande 2 compagnies (Stratège 3).","Son bonus de bataille exige au moins 1 compagnie rattachée."],"Pas plus de compagnies de terrain que vos héros n'en commandent."],
+  ["Garnison","1 action",["Une compagnie dans une de vos capitales y reste fixe et la défend.","Lever la garnison coûte 1 action.","Elle n'attaque que si un de vos héros est présent."],"Une garnison ne compte pas dans le commandement."],
+  ["Échanger","1 action",["Avec une maison de l'ordinateur : R, compagnies ou capitales (région entière, jamais la dernière).","Acceptée si l'échange ne lui coûte pas plus qu'il ne lui rapporte."],"Fenêtre « Échange diplomatique » de la fiche d'une maison."],
+  ["Trêve, alliance","1 action",["Trêve : 3 tours, 3 R moins sa sympathie (1 R min.). Alliance : 5 tours, 7 R moins sa sympathie, sympathie ≥ 2.","Ni bataille, ni duel, ni prise de capitale ; on n'entre pas chez le partenaire."],"Entre joueurs : négociation libre, sans règle."],
+  ["Ravitailler","2 R / compagnie",["Campagne : 3 compagnies max, dans vos provinces.","Cité : toute une de vos capitales.","Impossible avec un ennemi dans la province."],"Rend 1 Cohésion à chaque compagnie. À 0 Cohésion, une compagnie est détruite."]
 ];
 const list=d=>Array.isArray(d)?`<ul>${d.map(x=>`<li>${x}</li>`).join('')}</ul>`:`<p>${d}</p>`;
 const box=$('phases');

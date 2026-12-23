@@ -19,9 +19,9 @@ done
 [ ${#SEL[@]} -eq 0 ] && SEL=(quick)
 
 HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest ruletest)
-WINDOWED=(followtest dottest toasttest stilltest clicktest edgetest focustest routetest animtest)
+WINDOWED=(followtest dottest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest)
 NET=(net-lobby net-rejoin net-relay)
-SHOTS=(shot shot-sizes shot-panels shot-catalog shot-look shot-march shot-tuto shot-rules)
+SHOTS=(shot shot-sizes shot-panels shot-catalog shot-look shot-march shot-tuto shot-rules shot-armies)
 
 MODES=()
 for s in "${SEL[@]}"; do
