@@ -1,0 +1,82 @@
+class_name UnitCard
+extends KitButton
+## A company as a card: name, figure, Attack and Defence, Cohesion as diamonds on the
+## left. Its state is a sign on the corner, never the colour alone.
+
+const FULL := Vector2(136, 188)
+const PIPS := 5
+
+var fac := ""
+var type := ""
+var cohesion := PIPS
+var chosen := false
+var dim := false          # greyed: already played, or out of reach
+var state_icon := ""      # sign on the corner ("": none)
+var state_red := false
+var price := -1           # coin on the corner (recruiting)
+var mirrored := false     # faces left: the other side
+var note := ""            # small line under the card
+var k := 1.0
+
+
+static func make(f: String, t: String, coh := PIPS, zoom := 1.0) -> UnitCard:
+	var c := UnitCard.new()
+	c.fac = f
+	c.type = t
+	c.cohesion = coh
+	c.k = zoom
+	var u: Dictionary = GameData.UNITS[t]
+	c.say(u.n, "Attaque %d, Défense %d.\nCohésion %d sur %d : à 0, la compagnie se disperse." % [u.a, u.d, coh, PIPS])
+	return c
+
+
+## The card of company u of the game.
+static func of(game: Game, u: Dictionary, zoom := 1.0) -> UnitCard:
+	return make(u.fac, u.type, game.coh_of(u), zoom)
+
+
+func _get_minimum_size() -> Vector2:
+	return FULL * k + Vector2(0, UITheme.sans.get_height(UITheme.FS_SMALL) + 4.0 if note != "" else 0.0)
+
+
+func _paint(off: Vector2) -> void:
+	var u: Dictionary = GameData.UNITS[type]
+	var box := Rect2(Vector2((size.x - FULL.x * k) / 2.0, 0) + off * (2.0 if not chosen else 0.0), FULL * k)
+	var o := box.position
+	var ground := UITheme.VELLUM
+	var ink := UITheme.INK
+	if dim:
+		ground = Color("#a89f8b")
+		ink = Color("#3a3228")
+	var sb := UITheme.box(ground, int(7 * k), Vector4.ZERO, UITheme.GOLD if chosen or has_focus() or _lift > 0.5 else UITheme.INK, 4 if chosen else 2)
+	sb.shadow_color = Color(0, 0, 0, 0.4)
+	sb.shadow_size = 6
+	sb.shadow_offset = Vector2(0, 4)
+	draw_style_box(sb, box)
+	var fs := int(UITheme.FS_VALUE * k)
+	var small := maxi(int(UITheme.FS_VALUE * k), 15)
+	Paint.text(self, o + Vector2(0, 6 * k), u.s, UITheme.title_font, fs, ink, box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
+	var tex := Look.unit_tex(fac, type)
+	if tex:
+		var px := 112.0 * k
+		var c := o + Vector2(box.size.x / 2.0, 92.0 * k)
+		draw_set_transform(c, 0.0, Vector2(-1 if mirrored else 1, 1))
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		draw_texture_rect(tex, Rect2(-Vector2(px, px) / 2.0, Vector2(px, px)), false, Color(1, 1, 1, 0.75 if dim else 1.0))
+		draw_set_transform(Vector2.ZERO)
+	Paint.pips(self, o + Vector2(15 * k, 38 * k), cohesion, PIPS, ink if dim else UITheme.INK_DANGER, 5.2 * k)
+	var y := box.size.y - UITheme.sans_bold.get_height(small) - 6.0 * k
+	var ih := UITheme.sans_bold.get_height(small) / 2.0
+	Paint.icon(self, o + Vector2(20 * k, y + ih), "attack", int(18 * k), ink)
+	Paint.text(self, o + Vector2(32 * k, y), str(u.a), UITheme.sans_bold, small, ink)
+	Paint.icon(self, o + Vector2(box.size.x - 20 * k, y + ih), "defense", int(18 * k), ink)
+	Paint.text(self, o + Vector2(0, y), str(u.d), UITheme.sans_bold, small, ink, box.size.x - 32 * k, HORIZONTAL_ALIGNMENT_RIGHT)
+	var corner := o + Vector2(box.size.x - 8 * k, 8 * k)
+	if price >= 0:
+		Paint.coin(self, corner, 19.0, str(price))
+	elif chosen:
+		Paint.badge(self, corner, "check", UITheme.GOLD, UITheme.INK, 14.0)
+	elif state_icon != "":
+		Paint.badge(self, corner, state_icon, UITheme.WAX if state_red else UITheme.VELLUM_MARK, UITheme.IVORY if state_red else UITheme.INK, 14.0)
+	if note != "":
+		Paint.text(self, Vector2(0, FULL.y * k + 4.0), note, UITheme.sans_bold, UITheme.FS_SMALL, UITheme.kit(self, "muted"), size.x, HORIZONTAL_ALIGNMENT_CENTER)

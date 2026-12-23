@@ -57,7 +57,7 @@ func build(pc: PanelContainer) -> void:
 	_sel_clip.add_child(sel_zone)
 	sel_zone.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	sep = VSeparator.new()
-	sep.theme_type_variation = "BarVSeparator"
+	sep.theme_type_variation = ""
 	root.add_child(sep)
 	sep.visible = false
 	sep.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
@@ -93,7 +93,7 @@ func build(pc: PanelContainer) -> void:
 	hub.offset_right = HUB / 2.0
 	hub.offset_bottom = 4.0   # centred on the bar, its margins included
 	hub.offset_top = hub.offset_bottom - HUB
-	_hub_badge = Widgets.nowrap(Widgets.label("", "Badge"))
+	_hub_badge = Widgets.nowrap(Widgets.label("", "StrongLabel"))
 	_hub_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hub.add_child(_hub_badge)
 	_hub_badge.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE)

@@ -109,7 +109,6 @@ func build(parent: Control, y := 0.0) -> HudPanel:
 	var root := main.windows.fit_scroll(p)
 	root.add_theme_constant_override("separation", UITheme.SP_4)
 	var v := card(root, "Affichage", "eye")
-	_option(v, "palette", "Thème", "Parchemin : panneaux chauds, cadre de bronze autour de la carte.\nSombre neutre : l'ancien thème, gris-bleu.")
 	_check(v, "fullscreen", "Plein écran", "Basculer entre fenêtre et plein écran")
 	_option(v, "scale_mode", "Mise à l'échelle", "Suit la fenêtre : l'interface grandit avec la fenêtre.\nPixels de l'écran : un pixel de l'interface est un pixel de l'écran (selon sa mise à l'échelle) ; le texte est le plus net, la taille se règle ci-dessous jusqu'à 300 %.")
 	_option(v, "scale", "Taille de l'interface", "Agrandit ou réduit tout l'affichage (texte, panneaux, carte)")
@@ -139,7 +138,7 @@ func build(parent: Control, y := 0.0) -> HudPanel:
 	_option(v, "tip_delay", "Délai des infobulles", "Temps de survol avant qu'une infobulle s'ouvre")
 	v.add_child(Widgets.label("Godot ne lit ce délai qu'au lancement : il s'applique au prochain démarrage du jeu.", "MutedLabel"))
 	if main.game == null and DisplayServer.get_name() != "headless":
-		v.add_child(Widgets.btn("Redémarrer le jeu maintenant", main.prefs.restart, "", "Relance le jeu pour appliquer le délai des infobulles", "FlatButton"))
+		v.add_child(Widgets.btn("Redémarrer le jeu maintenant", main.prefs.restart, "", "Relance le jeu pour appliquer le délai des infobulles", "RowButton"))
 	_check(v, "first_steps", "Montrer « Premiers pas » en début de partie", "Un rappel des gestes de base sur la carte de la province, pendant les 3 premiers tours")
 	_check(v, "tutorial_ask", "Proposer la partie d'apprentissage à la première partie solo", "Une fenêtre la propose tant que le tutoriel n'a pas été terminé ; « Ne plus demander » la décoche")
 	var why := ""
@@ -148,10 +147,10 @@ func build(parent: Control, y := 0.0) -> HudPanel:
 	var tb := Widgets.btn("Reprendre le tutoriel" if main.game != null else "Partie d'apprentissage (tutoriel)", main.learn.start_from_settings, why, "Partie solo guidée pas à pas, sur votre seul domaine : la carte, les ordres, les héros, la fin du tour")
 	tb.icon = Icons.tex("tutorial", 18)
 	v.add_child(tb)
-	var lb := Widgets.btn("Licences…", func() -> void: main.shortcuts.on_menu("licences"), "", "Licences de la police Alegreya et du moteur Godot", "FlatButton")
+	var lb := Widgets.btn("Licences…", func() -> void: main.shortcuts.on_menu("licences"), "", "Licences de la police Alegreya et du moteur Godot", "RowButton")
 	lb.icon = Icons.tex("info", 18)
 	v.add_child(lb)
-	var cr := Widgets.btn("Exporter un rapport d'erreur", _export_report, "", "Un fichier .zip avec le journal de cette session et de la précédente, la dernière sauvegarde et la configuration du PC, à envoyer au développeur", "FlatButton")
+	var cr := Widgets.btn("Exporter un rapport d'erreur", _export_report, "", "Un fichier .zip avec le journal de cette session et de la précédente, la dernière sauvegarde et la configuration du PC, à envoyer au développeur", "RowButton")
 	cr.icon = Icons.tex("folder", 18)
 	v.add_child(cr)
 	v = card(root, "Partie", "game")
@@ -227,7 +226,7 @@ func _nav(p: HudPanel, root: VBoxContainer) -> void:
 		b.icon = cards[i].get_child(0).get_child(0).get_child(0).texture
 		b.toggle_mode = true
 		b.button_group = group
-		b.theme_type_variation = "FlatButton"
+		b.theme_type_variation = "RowButton"
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 40)
 		b.set_pressed_no_signal(i == section)
@@ -266,7 +265,7 @@ func _look_sliders(parent: Node) -> Dictionary:
 		var pr: Array = MapView.LOOK_PRESETS[key]
 		row.add_child(Widgets.btn(pr[0], func() -> void:
 			for k: Variant in sl:
-				sl[k].value = pr[2][k], "", pr[1], "FlatButton"))   # value_changed saves it
+				sl[k].value = pr[2][k], "", pr[1], "RowButton"))   # value_changed saves it
 	return sl
 
 

@@ -93,7 +93,7 @@ func cfgtest() -> void:
 			fails.append(name)
 	check.call("disposition inconnue refusée", not SettingsController.allowed("layout", "nulle"))
 	check.call("disposition connue acceptée", SettingsController.allowed("layout", "tabs"))
-	check.call("palette inconnue refusée", not SettingsController.allowed("palette", "rose"))
+	check.call("mode de carte inconnu refusé", not SettingsController.allowed("map_mode", "rose"))
 	check.call("réglage numérique laissé libre", SettingsController.allowed("scale", 1.33))
 	var p: HudPanel = main.journal_panel.panel
 	var was := p.visible
@@ -174,7 +174,6 @@ func lifetest() -> void:
 			await main.dev.frames(3)
 		main.prefs.set_value("layout", ["rail", "tabs", "float"][pass_n])
 		await main.dev.frames(3)
-		main.prefs.set_value("palette", "sombre" if pass_n % 2 == 0 else "parchemin")
 		await main.dev.frames(3)
 		for k: Variant in ["inf", "info", "stats", "rules", "journal"]:
 			main.windows.set_panel(k, true)
@@ -204,7 +203,6 @@ func lifetest() -> void:
 		await main.dev.frames(3)
 		to_title.call()
 		await main.dev.frames(10)
-	main.prefs.set_value("palette", "parchemin")
 	for f: Variant in fails:
 		print("lifetest ÉCHEC : ", f)
 	print("lifetest : %d échec(s)" % fails.size())
@@ -1024,12 +1022,10 @@ func tutotest() -> void:
 			if s.has("target") and not main.tutorial._hole.has_area():
 				bad.append("%s : élément perdu après menus / fenêtres" % tag)
 		if i == 1:   # theme changed mid-step
-			main.prefs.set_value("palette", "sombre")
 			await main.dev.frames(6)
 			if not main.tutorial.running() or main.tutorial.idx != i or main.map.scope.is_empty():
 				bad.append("%s : changement de thème → tutoriel %s, étape %d, carte réduite %s" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1, not main.map.scope.is_empty()])
 				break
-			main.prefs.set_value("palette", "parchemin")
 			await main.dev.frames(6)
 		if s.has("wait"):
 			if not early:

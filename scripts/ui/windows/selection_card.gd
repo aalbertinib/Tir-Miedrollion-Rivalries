@@ -193,25 +193,25 @@ func _fill_province() -> void:
 	var folded: bool = steps_fold == 1 or (steps_fold == -1 and (main.game.turn > 1 or main.get_viewport_rect().size.y < 800.0))
 	if main.settings.first_steps and not main.learning and main.game.turn <= 3 and main.my_turn() and folded:
 		# folded (by the player, or automatically after the first turn): one line, the province first
-		box.add_child(Widgets.btn("Premiers pas ›", func() -> void: steps_fold = 0; main.refresh(), "", "Déplier les gestes de base", "FlatButton"))
+		box.add_child(Widgets.btn("Premiers pas ›", func() -> void: steps_fold = 0; main.refresh(), "", "Déplier les gestes de base", "RowButton"))
 	elif main.settings.first_steps and not main.learning and main.game.turn <= 3 and main.my_turn():
 		var fpc := PanelContainer.new()
-		fpc.theme_type_variation = "ParchmentCard"
+		fpc.theme_type_variation = "Slot"
 		box.add_child(fpc)
 		var fs := VBoxContainer.new()
 		fpc.add_child(fs)
 		var fh := HBoxContainer.new()
 		fs.add_child(fh)
-		var ft := Widgets.label("Premiers pas", "ParchmentHeading")
+		var ft := Widgets.label("Premiers pas", "HeadingLabel")
 		ft.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		fh.add_child(ft)
-		var fold := Widgets.btn("▴", func() -> void: steps_fold = 1; main.refresh(), "", "Replier « Premiers pas » (une ligne les rouvre)", "ParchmentButton")   # arrow only: the column is narrow
+		var fold := Widgets.btn("▴", func() -> void: steps_fold = 1; main.refresh(), "", "Replier « Premiers pas » (une ligne les rouvre)", "ChipButton")   # arrow only: the column is narrow
 		fold.focus_mode = Control.FOCUS_NONE
 		fh.add_child(fold)
-		fs.add_child(Widgets.label("1. %s : votre capitale. Recrutez depuis la barre du bas (la compagnie arrive au tour suivant).\n2. Cochez des compagnies, cliquez sur « Déplacer » dans la barre du bas, puis sur une province en vert. %s : la prochaine compagnie qui peut marcher.\n3. Le médaillon au centre de la barre du bas ouvre vos héros ; la première action d'un héros l'active.\n4. %s : fin du tour. %s annule une action sans dé. Échap : menu. Le tutoriel complet : « Partie d'apprentissage », au menu principal." % [Keybinds.first_label("home"), Keybinds.first_label("next_ready"), Keybinds.first_label("end_turn"), Keybinds.first_label("undo")], "ParchmentLabel"))
+		fs.add_child(Widgets.label("1. %s : votre capitale. Recrutez depuis la barre du bas (la compagnie arrive au tour suivant).\n2. Cochez des compagnies, cliquez sur « Déplacer » dans la barre du bas, puis sur une province en vert. %s : la prochaine compagnie qui peut marcher.\n3. Le médaillon au centre de la barre du bas ouvre vos héros ; la première action d'un héros l'active.\n4. %s : fin du tour. %s annule une action sans dé. Échap : menu. Le tutoriel complet : « Partie d'apprentissage », au menu principal." % [Keybinds.first_label("home"), Keybinds.first_label("next_ready"), Keybinds.first_label("end_turn"), Keybinds.first_label("undo")], "BodyLabel"))
 		var fr := HBoxContainer.new()
 		fs.add_child(fr)
-		fr.add_child(main.wrap_btn(Widgets.btn("Compris, ne plus montrer", func() -> void: main.prefs.set_value("first_steps", false); main.refresh(), "", "", "ParchmentButton")))
+		fr.add_child(main.wrap_btn(Widgets.btn("Compris, ne plus montrer", func() -> void: main.prefs.set_value("first_steps", false); main.refresh(), "", "", "ChipButton")))
 	var p: Dictionary = main.game.provinces[main.sel_prov]
 	var reg: Dictionary = main.game.regions[p.region]
 	var head := Widgets.card(box, Look.col(p.owner))
@@ -317,7 +317,7 @@ func _fill_province() -> void:
 			var r: String = main.game.move_reason(main.acting_house, ids, -1)
 			var left: int = main.game.move_budget_left()
 			var txt := "Déplacer (%d%s)" % [ids.size(), " dont %d ailleurs" % (ids.size() - ids_here.size()) if ids.size() > ids_here.size() else ""] + (" · 1 action" if main.game.move_needs_new_order(ids) else " · ordre en cours, reste %d" % left)
-			row.append(main.order_button(txt, "move", main.orders.begin_move, r, main.hints.tip("move"), "PrimaryButton" if r == "" else ""))
+			row.append(main.order_button(txt, "move", main.orders.begin_move, r, main.hints.tip("move"), "StrongButton" if r == "" else ""))
 		var rt: Array = main.game.resupply_targets(main.acting_house, main.sel_prov, ids_here)
 		if not rt.is_empty():
 			row.append(main.order_button("Ravitailler %d %s(%d R)" % [rt.size(), ("cochées " if rt.size() > 1 else "cochée ") if not ids_here.is_empty() else "", 2 * rt.size()], "supply", func() -> void: main.act("resupply", [main.sel_prov, ids_here]); main.refresh(), main.game.resupply_reason(main.acting_house, main.sel_prov, ids_here), main.hints.tip("supply")))
@@ -463,7 +463,7 @@ func _fill_recap() -> void:
 		for key: Variant in groups:
 			var l: Dictionary = groups[key][0]
 			var times: int = groups[key][1]
-			var b := Widgets.btn(l.m + ("  ×%d" % times if times > 1 else ""), recap_go.bind(int(l.p)), "", "Clic : centre la carte sur la province" if l.p >= 0 else "", "FlatButton")
+			var b := Widgets.btn(l.m + ("  ×%d" % times if times > 1 else ""), recap_go.bind(int(l.p)), "", "Clic : centre la carte sur la province" if l.p >= 0 else "", "RowButton")
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
@@ -603,7 +603,7 @@ func _fill_hero(h: Dictionary) -> void:
 		ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ed.visible = false
 		top.add_child(ed)
-		var rn := Widgets.btn("Renommer", func() -> void: nm.visible = false; ed.visible = true; ed.grab_focus(), "", "Donne un autre nom à ce héros (gratuit)", "FlatButton")
+		var rn := Widgets.btn("Renommer", func() -> void: nm.visible = false; ed.visible = true; ed.grab_focus(), "", "Donne un autre nom à ce héros (gratuit)", "RowButton")
 		rn.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
 		rn.size_flags_horizontal = Control.SIZE_SHRINK_END
 		rename_btn = rn   # under the stat line: the name keeps the card's whole width
@@ -684,7 +684,7 @@ func _fill_hero(h: Dictionary) -> void:
 			if h.type == "cha":
 				row.add_child(main.order_button("Défi gratuit : %s" % o.name, "duel", func() -> void: main.act("duel", [hid, o.id, true]); main.refresh(), main.game.duel_reason(main.acting_house, hid, o.id, true), "1 duel gratuit par tour, sans activation.", dstyle))
 		if act:
-			row.add_child(main.order_button("Terminer l'activation", "check", func() -> void: main.act("close_orders"); main.mode = ""; main.refresh(), "", "Rend la main sans utiliser l'action qui reste", "FlatButton"))
+			row.add_child(main.order_button("Terminer l'activation", "check", func() -> void: main.act("close_orders"); main.mode = ""; main.refresh(), "", "Rend la main sans utiliser l'action qui reste", "RowButton"))
 		Widgets.why(obox, row.get_children())
 		row.free()
 		var many: bool = main.game.duel_targets(h).size() > 1

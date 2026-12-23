@@ -102,7 +102,7 @@ func attack(t: String) -> void:
 	v.add_child(main.hints.rich("En face : " + ", ".join(foes.map(func(u: Variant) -> String: return "%s %s" % [GameData.UNITS[u.type].s, main.hints.stat_bb("def", str(GameData.UNITS[u.type].d), UITheme.MUTED)]))))
 	v.add_child(obar)
 	v.add_child(odds)
-	var fold := Widgets.btn("▸ Détail du calcul", func() -> void: pass, "", "Forces engagées, écart, jets du D10 pour chaque issue", "FlatButton")
+	var fold := Widgets.btn("▸ Détail du calcul", func() -> void: pass, "", "Forces engagées, écart, jets du D10 pour chaque issue", "RowButton")
 	fold.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	fold.pressed.connect(func() -> void:
 		detail.visible = not detail.visible

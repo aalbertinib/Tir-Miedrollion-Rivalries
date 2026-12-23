@@ -198,7 +198,7 @@ func toast(p: Dictionary) -> void:
 	rt.text = "[b]%s[/b]\n%s" % [str(p.title).replace("[", "[lb]"), main.hints.link_terms(Icons.rich(Widgets.lore(str(p.text).replace("[", "[lb]")), 15))]
 	row.add_child(rt)
 	var x := main.icon_btn("close", "Fermer", "Ferme cette notification (elle reste dans la liste de la cloche).")
-	x.custom_minimum_size = UITheme.CLOSE_HIT
+	x.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(x)
 	b.tooltip_text = ("Clic : voir la province · clic droit : fermer" if p.prov >= 0 else "Clic : fermer") + " · mot souligné : la règle" + "\nToutes les notifications restent dans « Notifications » (barre du bas, la cloche)."
@@ -305,7 +305,7 @@ func fill() -> void:
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(t)
 	if not entries.is_empty():
-		head.add_child(Widgets.btn("Tout effacer", func() -> void: entries.clear(); seen = 0; fill(), "", "Vide cette liste (le journal garde tout)", "FlatButton"))
+		head.add_child(Widgets.btn("Tout effacer", func() -> void: entries.clear(); seen = 0; fill(), "", "Vide cette liste (le journal garde tout)", "RowButton"))
 	var x := main.icon_btn("close", "Fermer", "Échap ou clic à côté.")
 	x.custom_minimum_size = Vector2(30, 30)
 	x.pressed.connect(close)
@@ -358,7 +358,7 @@ func fill() -> void:
 		nc.add_child(nr)
 		nr.add_child(rt)
 		var del := main.icon_btn("trash", "Supprimer", "Retire cette notification de la liste (le journal la garde).")
-		del.custom_minimum_size = UITheme.CLOSE_HIT
+		del.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
 		del.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		var entry: Dictionary = n
 		del.pressed.connect(func() -> void:

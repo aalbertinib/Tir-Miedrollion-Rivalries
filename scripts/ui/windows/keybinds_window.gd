@@ -90,7 +90,7 @@ func fill() -> void:
 				var busy := capturing == id and (_slot == slot or (slot >= sp.size() and _slot >= sp.size()))
 				var txt := "…" if busy else (Keybinds.label(sp[slot]) if slot < sp.size() else ("—" if slot == 0 else "+"))
 				var tip := "Clic : changer · clic droit : retirer" if slot < sp.size() else "Libre · clic : ajouter une touche"
-				var b := Widgets.btn(txt, _start_capture.bind(id, slot), "", tip, "ChipButton" if slot < sp.size() or slot == 0 else "FlatButton")
+				var b := Widgets.btn(txt, _start_capture.bind(id, slot), "", tip, "ChipButton" if slot < sp.size() or slot == 0 else "RowButton")
 				b.focus_mode = Control.FOCUS_NONE
 				b.custom_minimum_size = Vector2(150, 0)
 				b.clip_text = true
@@ -101,7 +101,7 @@ func fill() -> void:
 						_remove(id, slot))
 				grid.add_child(b)
 			var dflt := ", ".join(Keybinds.defaults(id).map(func(s: Variant) -> Variant: return Keybinds.label(s)))
-			var rs := Widgets.btn("↺", _reset.bind(id), "Déjà la touche d'origine." if Keybinds.is_default(id) else "", "Rétablir : " + dflt, "FlatButton")
+			var rs := Widgets.btn("↺", _reset.bind(id), "Déjà la touche d'origine." if Keybinds.is_default(id) else "", "Rétablir : " + dflt, "RowButton")
 			rs.focus_mode = Control.FOCUS_NONE
 			rs.custom_minimum_size = Vector2(36, 0)
 			grid.add_child(rs)
@@ -117,7 +117,7 @@ func _start_capture(id: String, slot: int) -> void:
 	_slot = slot
 	_mod = 0
 	var pc := PanelContainer.new()
-	pc.theme_type_variation = "Overlay"
+	pc.theme_type_variation = "Pill"
 	pc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	main.overlay_root.add_child(pc)
 	var l := Widgets.label("« %s » : appuyez sur une touche ou sur un bouton de la souris.\nÉchap : annuler." % Keybinds.title(id), "BodyLabel")
@@ -188,7 +188,7 @@ func _bind(s: Dictionary) -> void:
 func _ask(id: String, slot: int, s: Dictionary, other: String) -> void:
 	_end_capture()
 	var pc := PanelContainer.new()
-	pc.theme_type_variation = "Overlay"
+	pc.theme_type_variation = "Pill"
 	main.overlay_root.add_child(pc)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", UITheme.SP_2)
@@ -201,8 +201,8 @@ func _ask(id: String, slot: int, s: Dictionary, other: String) -> void:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.add_theme_constant_override("separation", UITheme.SP_2)
 	v.add_child(h)
-	h.add_child(Widgets.btn("Remplacer", func() -> void: _end_capture(); _apply(id, slot, s, other), "", "", "PrimaryButton"))
-	h.add_child(Widgets.btn("Annuler", func() -> void: _end_capture(); fill(), "", "", "FlatButton"))
+	h.add_child(Widgets.btn("Remplacer", func() -> void: _end_capture(); _apply(id, slot, s, other), "", "", "StrongButton"))
+	h.add_child(Widgets.btn("Annuler", func() -> void: _end_capture(); fill(), "", "", "RowButton"))
 	_card = pc
 	UITheme.keep_fitted(pc, func() -> void: pc.position = (main.overlay_root.size - pc.size) / 2.0)
 	fill()
@@ -258,4 +258,4 @@ func _changed() -> void:
 	for b: Variant in tip_btns:
 		var m: Array = b.get_meta("kb")
 		var key := Keybinds.text(m[2], " ou ")
-		b.tooltip_text = Widgets.wrap_tip("%s\n%s%s" % [m[0], m[1], ("\nRaccourci : " + key) if key != "" else ""], 52)
+		b.tooltip_text = "%s\n%s%s" % [m[0], m[1], ("\nRaccourci : " + key) if key != "" else ""]

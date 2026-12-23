@@ -15,7 +15,7 @@ func _init(m: Main) -> void:
 ## Button that closes the window and shows the faction's capital on the map.
 func _focus_btn(f: String) -> Button:
 	var b := Button.new()
-	b.theme_type_variation = "FlatButton"
+	b.theme_type_variation = "RowButton"
 	b.icon = Icons.tex("target", 18, UITheme.MUTED)
 	b.focus_mode = Control.FOCUS_NONE
 	b.tooltip_text = "Voir %s sur la carte" % main.game.fname(f)

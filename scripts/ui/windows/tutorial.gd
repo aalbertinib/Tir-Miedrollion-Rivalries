@@ -49,7 +49,7 @@ func _ready() -> void:
 	top.add_child(_prog)
 	var x := Button.new()
 	x.icon = Icons.tex("close", 16, UITheme.MUTED)
-	x.theme_type_variation = "FlatButton"
+	x.theme_type_variation = "RowButton"
 	x.tooltip_text = "Quitter le tutoriel (vous pourrez le relancer depuis Paramètres, section Aide)"
 	x.focus_mode = Control.FOCUS_NONE
 	x.pressed.connect(func() -> void: stop(false))
@@ -80,7 +80,7 @@ func _ready() -> void:
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(sp)
 	_next = Button.new()
-	_next.theme_type_variation = "PrimaryButton"
+	_next.theme_type_variation = "StrongButton"
 	_next.focus_mode = Control.FOCUS_NONE
 	_next.pressed.connect(func() -> void: go(idx + 1))
 	row.add_child(_next)
@@ -158,7 +158,7 @@ func go(i: int) -> void:
 	_todo.add_theme_color_override("font_color", UITheme.GOLD_HI)
 	_prev.disabled = idx == 0
 	_next.text = "Terminer" if idx == steps.size() - 1 else ("Passer" if s.has("wait") else "Suivant")
-	_next.icon = Icons.tex("check" if idx == steps.size() - 1 else "next", 16, UITheme.GOLD_INK)
+	_next.icon = Icons.tex("check" if idx == steps.size() - 1 else "next", 16, UITheme.INK)
 	if sfx:
 		sfx.play("page")
 	_update_hole()
@@ -255,10 +255,10 @@ func _pos_in(area: Rect2, cs: Vector2) -> Vector2:
 func _draw() -> void:
 	if not running() or not _card.visible:
 		return
-	var dim := Color(UITheme.SCRIM, 0.5)
+	var dim := Color(UITheme.VEIL, 0.5)
 	var vp := Rect2(Vector2.ZERO, size)
 	if not _hole.has_area():
-		draw_rect(vp, Color(UITheme.SCRIM, 0.35))
+		draw_rect(vp, Color(UITheme.VEIL, 0.35))
 		return
 	var h := _hole.intersection(vp)
 	draw_rect(Rect2(0, 0, vp.size.x, h.position.y), dim)

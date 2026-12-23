@@ -37,7 +37,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var dim := ColorRect.new()
-	dim.color = UITheme.SCRIM
+	dim.color = UITheme.VEIL
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(ev: InputEvent) -> void:
@@ -70,7 +70,7 @@ func _ready() -> void:
 	var x := Button.new()
 	x.icon = Icons.tex("close", 20, UITheme.TEXT)
 	x.tooltip_text = "Fermer (Échap)"
-	x.theme_type_variation = "FlatButton"
+	x.theme_type_variation = "RowButton"
 	x.focus_mode = Control.FOCUS_NONE
 	x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	x.pressed.connect(close)
@@ -104,7 +104,7 @@ func _ready() -> void:
 	v.add_child(bar)
 
 	var well := PanelContainer.new()
-	well.theme_type_variation = "Sunken"
+	well.theme_type_variation = "Slot"
 	v.add_child(well)
 	_scroll = ScrollContainer.new()
 	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -341,7 +341,7 @@ func _row(r: Dictionary) -> Control:
 		var info := Button.new()
 		info.icon = Icons.tex("info", 18, UITheme.TEXT)
 		info.text = "Détails"
-		info.theme_type_variation = "FlatButton"
+		info.theme_type_variation = "RowButton"
 		info.toggle_mode = true
 		info.button_pressed = _expanded.has(r.file)
 		info.focus_mode = Control.FOCUS_NONE
@@ -360,7 +360,7 @@ func _row(r: Dictionary) -> Control:
 			if on and fx:
 				fx.pop_in(box, 0.98, 0.14))
 	if not r.bad and not r.over:
-		h.add_child(_act("Reprendre seul", r.solo_reason, "Reprendre seul : les autres maisons passent à l'ordinateur", "PrimaryButton" if r.file == _primary_file else "", func() -> void: load_solo.emit(r.d)))
+		h.add_child(_act("Reprendre seul", r.solo_reason, "Reprendre seul : les autres maisons passent à l'ordinateur", "StrongButton" if r.file == _primary_file else "", func() -> void: load_solo.emit(r.d)))
 		h.add_child(_act("Héberger", r.host_reason, "Reprendre en ligne : chacun reprend sa maison dans le salon", "", func() -> void: load_host.emit(r.d)))
 	else:   # invisible stand-ins: « Terminée » and « Détails » stay in the same columns as the other rows
 		for t: Variant in ["Reprendre seul", "Héberger"]:
@@ -410,7 +410,7 @@ func _style_row(pc: Control, hover: bool) -> void:
 ## table of the houses, the best in Prestige first.
 func _details(det: Dictionary) -> Control:
 	var well := PanelContainer.new()
-	well.theme_type_variation = "Sunken"
+	well.theme_type_variation = "Slot"
 	well.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", UITheme.SP_2)

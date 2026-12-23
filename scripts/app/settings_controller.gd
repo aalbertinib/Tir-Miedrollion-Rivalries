@@ -1,13 +1,10 @@
 class_name SettingsController
 extends RefCounted
-## Player settings (main.settings): reading and writing settings.cfg and engine.cfg,
-## applying them (window, scale, palette, text, sound, map look), mute toggles and music.
+## Player settings (main.settings): reading and writing settings.cfg,
+## applying them (window, scale, text, sound, map look), mute toggles and music.
 
 const SETTINGS_FILE := "user://settings.cfg"
 
-## Settings that Godot only reads at launch (tooltip delay): file read by
-## project.godot (application/config/project_settings_override).
-const ENGINE_FILE := "user://engine.cfg"
 const MUSIC_DIR := "res://assets/musics/"   # every track in it is the game's playlist
 
 ## Choices offered by Settings: [value, label].
@@ -19,7 +16,6 @@ const OPT := {
 	"scale_mode": [["fit", "Suit la fenêtre"], ["native", "Pixels de l'écran (le plus net)"]],
 	"text": [["net", "Net (recommandé)"], ["lisse", "Lisse"], ["lcd", "Écran LCD (sous-pixels)"], ["msdf", "Vectoriel (MSDF)"]],
 	"tip_delay": [[0.05, "Immédiat"], [0.25, "Rapide"], [0.5, "Normal"], [0.9, "Lent"], [1.5, "Très lent"]],
-	"palette": [["parchemin", "Parchemin (chaud)"], ["sombre", "Sombre neutre"]],
 	"opacity": [[0.75, "75 %"], [0.85, "85 %"], [0.96, "96 %"], [1.0, "Opaque"]],
 	"portrait": [[44, "Petits"], [64, "Moyens"], [84, "Grands"]],
 	"ai_pause": [[1.4, "Lent"], [0.7, "Normal"], [0.3, "Rapide"], [0.0, "Instantané"]],
@@ -40,52 +36,11 @@ func _init(m: Main) -> void:
 	main = m
 
 
-## Palette to set before building the theme: the settings one, or --palette=name
-## (captures), otherwise parchment.
-func peek_palette(targs: PackedStringArray) -> String:
-	for a in targs:
-		if a.begins_with("--palette="):
-			return a.get_slice("=", 1)
-	var cf := ConfigFile.new()
-	if not ("--shot" in targs or "--shot-sizes" in targs or "--shot-panels" in targs) and cf.load(SETTINGS_FILE) == OK:
-		var p: Variant = cf.get_value("ui", "palette", "parchemin")
-		main.settings.palette = p if p is String and allowed("palette", p) else "parchemin"
-	return main.settings.palette
-
-
 ## A text setting must be one of its choices (OPT); a hand-edited or older file keeps the default.
 static func allowed(k: String, v: Variant) -> bool:
 	if not (v is String and OPT.has(k)):
 		return true
 	return OPT[k].any(func(o: Variant) -> bool: return o[0] == v)
-
-
-## Changes the theme in game: new theme, then the current screen rebuilt
-## (Settings reopened) so that every control takes the colours again.
-func apply_palette() -> void:
-	UITheme.use_palette(main.settings.palette)
-	var th := UITheme.build()
-	main.get_window().theme = th
-	if main.overlay_root:
-		main.overlay_root.theme = th
-	main.menu.restyle()   # Escape menu and tutorial bubble: backgrounds set at their creation
-	main.tutorial.restyle()
-	var tuto_at: int = main.tutorial.idx if main.tutorial.running() else -1
-	main.tutorial.stop(false, true)   # the interface is rebuilt: the tutorial resumes at the same step
-	if main.game == null:
-		if main.title.shown():
-			main.title.build()
-		else:
-			main.setup.build()
-		if main.settings_win.panel:
-			main.settings_win.panel.set_open(true)
-	else:
-		main.build_game_ui()
-		main.windows.set_panel("settings", true)
-		if tuto_at >= 0:
-			main.tutorial.set_steps(main.learn.steps())
-			main.tutorial.start(tuto_at)
-	main.sfx.play("confirm")
 
 
 ## Reads settings.cfg (and its shortcuts) into main.settings, then applies them.
@@ -144,7 +99,9 @@ func apply() -> void:
 		if main.overlay_root:
 			main.overlay_root.theme = null
 			main.overlay_root.theme = th
-	ProjectSettings.set_setting("gui/timers/tooltip_delay_sec", main.settings.tip_delay)   # windows created afterwards
+	if main.tips:
+		main.tips.delay = main.settings.tip_delay
+	KitButton.animate = main.settings.anim
 	if main.sfx:
 		main.sfx.sound_volume = 0.0 if main.settings.mute else main.settings.sound_volume
 		main.sfx.music_volume = 0.0 if main.settings.mute_music else main.settings.music_volume
@@ -197,18 +154,12 @@ func fit_scale() -> void:
 ## One setting changed by the player: kept, applied and saved, with its side effects.
 func set_value(k: String, v: Variant) -> void:
 	main.settings[k] = v
-	if k == "palette":
-		save_file()
-		apply_palette.call_deferred()
-		return
 	if k == "sound_volume":
 		main.settings.mute = false   # choosing a volume restores the sounds
 	if k == "music_volume":
 		main.settings.mute_music = false   # likewise for the music
 	if k == "confirm_end":
 		main.end_ask = v
-	if k == "tip_delay":
-		write_engine_cfg()
 	if k == "beta" and main.updater:
 		main.updater.set_beta(v)
 	if k == "layout" and main.game != null and main.sel_card.panel != null:
@@ -276,15 +227,6 @@ func toggle_music() -> void:
 	main.sfx.play("confirm")
 	if is_instance_valid(main.snackbar):
 		main.snack("Musique coupée (%s pour la rétablir)" % Keybinds.first_label("mute_music") if music_muted() else "Musique rétablie")
-
-
-## Writes the settings Godot reads only at launch (tooltip delay) to engine.cfg.
-func write_engine_cfg() -> void:
-	if not main.settings_io:
-		return
-	var cf := ConfigFile.new()
-	cf.set_value("gui", "timers/tooltip_delay_sec", main.settings.tip_delay)
-	cf.save(ENGINE_FILE)
 
 
 ## Restarts the game with the same arguments.

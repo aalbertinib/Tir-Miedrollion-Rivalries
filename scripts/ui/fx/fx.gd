@@ -88,7 +88,7 @@ func _big(c: Control) -> bool:
 
 
 func _flat(b: BaseButton) -> bool:
-	return b is CheckBox or b is CheckButton
+	return b is CheckBox or b is CheckButton or b is KitButton   # these draw their own states
 
 
 ## Hover scale for b: at most 2 px of growth per side, and none when the grown

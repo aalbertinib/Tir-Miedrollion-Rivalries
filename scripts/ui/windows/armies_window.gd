@@ -28,7 +28,7 @@ func fill() -> void:
 		if g.attached_to(h.id).is_empty():
 			col.add_child(Widgets.label("Aucune compagnie.", "MutedLabel"))
 		for u: Variant in g.attached_to(h.id):
-			col.add_child(_unit_row(_unit_text(u), Widgets.btn("Détacher", func() -> void: main.act("detach_company", [u.id]); main.refresh(), g.detach_reason(me, u.id), "Retire la compagnie du commandement de ce héros.", "FlatButton")))
+			col.add_child(_unit_row(_unit_text(u), Widgets.btn("Détacher", func() -> void: main.act("detach_company", [u.id]); main.refresh(), g.detach_reason(me, u.id), "Retire la compagnie du commandement de ce héros.", "RowButton")))
 	var col2 := _column(row, "Sans héros", Game.nb(loose.size(), "compagnie"))
 	for u: Variant in loose:
 		var line: String = "%s · %s%s" % [_unit_text(u), g.provinces[u.prov].name, " · garnison" if u.get("garrison", false) else ""]
@@ -36,7 +36,7 @@ func fill() -> void:
 		if not u.get("garrison", false):
 			for h: Variant in g.heroes_in(u.prov):
 				if h.fac == me:
-					b = Widgets.btn("→ %s" % h.name, func() -> void: main.act("assign_company", [u.id, h.id]); main.refresh(), g.assign_reason(me, u.id, h.id), "Rattacher la compagnie à ce héros.", "FlatButton")
+					b = Widgets.btn("→ %s" % h.name, func() -> void: main.act("assign_company", [u.id, h.id]); main.refresh(), g.assign_reason(me, u.id, h.id), "Rattacher la compagnie à ce héros.", "RowButton")
 					break
 		col2.add_child(_unit_row(line, b))
 

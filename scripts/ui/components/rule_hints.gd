@@ -183,7 +183,7 @@ func tip(key: String) -> String:
 	if GameData.UNITS.has(key):
 		var ut: Dictionary = GameData.UNITS[key]
 		title = "%s · Attaque %d · Défense %d%s" % [ut.n, ut.a, ut.d, (" · %d R" % ut.c) if ut.c > 0 else ""]
-	return Widgets.wrap_tip("%s\n%s%s" % [title, txt, ("\n\nClic : règle « %s »" % sec) if sec != "" else ""])
+	return "%s\n%s%s" % [title, txt, ("\n\nClic : règle « %s »" % sec) if sec != "" else ""]
 
 
 ## The term as the rule writes it (to find its passage): « Richesses (R) »…

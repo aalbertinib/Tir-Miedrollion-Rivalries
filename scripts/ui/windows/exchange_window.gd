@@ -41,8 +41,8 @@ func fill() -> void:
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
 	row.add_theme_constant_override("separation", UITheme.SP_2)
-	row.add_child(Widgets.btn("Annuler", main.windows.close_center, "", "", "FlatButton"))
-	_send_btn = Widgets.btn("Proposer (1 action)", _send, "", "", "PrimaryButton")
+	row.add_child(Widgets.btn("Annuler", main.windows.close_center, "", "", "RowButton"))
+	_send_btn = Widgets.btn("Proposer (1 action)", _send, "", "", "StrongButton")
 	row.add_child(_send_btn)
 	box.add_child(row)
 	_update()

@@ -70,7 +70,7 @@ func items() -> Array:
 ## leads somewhere.
 func _row(it: Array) -> Button:
 	var b := Button.new()
-	b.theme_type_variation = "FlatButton"
+	b.theme_type_variation = "RowButton"
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(0, 50)
 	b.tooltip_text = it[5] + ("\nClic : le faire tout de suite" if it[4] else "\nClic : y aller")
@@ -197,7 +197,7 @@ func open() -> void:
 		list.add_child(_row(it))
 	if entries.is_empty():
 		list.add_child(Widgets.label("Plus rien à jouer ce tour.", "BodyLabel"))
-		list.add_child(Widgets.btn("Fin du tour" + Keybinds.hint("end_turn"), func() -> void: close(); main.turns.end_turn(), "", "", "PrimaryButton"))
+		list.add_child(Widgets.btn("Fin du tour" + Keybinds.hint("end_turn"), func() -> void: close(); main.turns.end_turn(), "", "", "StrongButton"))
 	else:
 		var br := HBoxContainer.new()
 		var eb := Widgets.btn("Passer le tour quand même" + Keybinds.hint("end_turn"), func() -> void: close(); main.turns.end_turn(), "", "Finit le tour sans jouer ce qui reste", "DangerButton")

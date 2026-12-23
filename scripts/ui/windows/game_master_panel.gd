@@ -69,7 +69,7 @@ func fill() -> void:
 	Widgets.section(box, "Partie")
 	box.add_child(Widgets.label("Tour %d · %s joue%s" % [main.game.turn, main.game.fname(main.game.cur_pid()), " · en pause" if main.paused else ""], "BodyLabel"))
 	var row := main.flow()
-	row.add_child(Widgets.btn("Reprendre" if main.paused else "Pause", func() -> void: send("mj_pause", [not main.paused]), "", "En pause, personne ne joue, ni l'ordinateur.", "PrimaryButton"))
+	row.add_child(Widgets.btn("Reprendre" if main.paused else "Pause", func() -> void: send("mj_pause", [not main.paused]), "", "En pause, personne ne joue, ni l'ordinateur.", "StrongButton"))
 	row.add_child(Widgets.btn("Finir le tour de %s" % main.game.fname(main.game.cur_pid()), func() -> void: send("mj_end_turn"), "L'ordinateur joue en ce moment." if main.turns.ai_running else "", "La maison perd ce qui lui reste ce tour."))
 	for t: Variant in GameData.EVENTS:
 		if not main.game.fired.has(t):
@@ -81,7 +81,7 @@ func fill() -> void:
 	for pid: String in main.game.order:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", UITheme.SP_1)
-		var nb := Widgets.btn(("▶ " if pid == main.acting_house else "") + main.game.fname(pid) + (" (vous)" if pid == main.player_house else ""), func() -> void: main.acting_house = pid; main.refresh(), "", "Voir la partie comme cette maison", "FlatButton")
+		var nb := Widgets.btn(("▶ " if pid == main.acting_house else "") + main.game.fname(pid) + (" (vous)" if pid == main.player_house else ""), func() -> void: main.acting_house = pid; main.refresh(), "", "Voir la partie comme cette maison", "RowButton")
 		nb.add_theme_color_override("font_color", main.faction_color(pid))
 		nb.custom_minimum_size = Vector2(140, 0)
 		nb.alignment = HORIZONTAL_ALIGNMENT_LEFT

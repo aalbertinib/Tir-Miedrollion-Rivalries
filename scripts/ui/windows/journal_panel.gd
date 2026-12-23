@@ -39,7 +39,7 @@ func build(parent: Control) -> void:
 		b.text = f[1]
 		b.toggle_mode = true
 		b.button_group = grp
-		b.theme_type_variation = "FlatButton"
+		b.theme_type_variation = "RowButton"
 		b.focus_mode = Control.FOCUS_NONE
 		b.button_pressed = filter == f[0]
 		b.add_theme_color_override("font_pressed_color", UITheme.GOLD_HI)
@@ -58,7 +58,7 @@ func build(parent: Control) -> void:
 	text.tooltip_text = "Clic : détail et province sur la carte · survol : province en surbrillance"
 	panel.body.add_child(text)
 	detail = PanelContainer.new()
-	detail.theme_type_variation = "Card"
+	detail.theme_type_variation = "Slot"
 	detail.visible = false
 	panel.body.add_child(detail)
 	panel.fit = func() -> float:
@@ -75,7 +75,7 @@ func build(parent: Control) -> void:
 	var dh := Widgets.nowrap(Widgets.label("Détail", "SectionLabel"))
 	dh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dt.add_child(dh)
-	dt.add_child(Widgets.btn("Fermer", func() -> void: selected = null; fill(), "", "", "FlatButton"))
+	dt.add_child(Widgets.btn("Fermer", func() -> void: selected = null; fill(), "", "", "RowButton"))
 	var dsc := ScrollContainer.new()
 	dsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	dsc.custom_minimum_size = Vector2(0, 100)

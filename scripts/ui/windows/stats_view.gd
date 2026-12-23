@@ -71,7 +71,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	for pid: String in game.order:
 		var b := Button.new()
 		b.text = ("● " if not hidden.has(pid) else "○ ") + game.fname(pid) + (" (vous)" if pid == me else "")
-		b.theme_type_variation = "FlatButton"
+		b.theme_type_variation = "RowButton"
 		b.focus_mode = Control.FOCUS_NONE
 		b.tooltip_text = "Clic : montrer ou masquer sa courbe"
 		b.add_theme_color_override("font_color", m.faction_color(pid) if not hidden.has(pid) else UITheme.FAINT)
@@ -90,7 +90,7 @@ static func fill(m: Main, box: VBoxContainer, game: Game, me: String) -> void:
 	box.add_child(grid)
 	for s: Array in STATS:
 		var card := PanelContainer.new()
-		card.theme_type_variation = "Card"
+		card.theme_type_variation = "Slot"
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.tooltip_text = s[2]
 		grid.add_child(card)

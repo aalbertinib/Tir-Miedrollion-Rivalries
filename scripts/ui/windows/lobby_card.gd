@@ -71,7 +71,7 @@ func build(parent: Node) -> void:
 	var up_lbl := Widgets.label("", "BodyLabel", UITheme.GOLD_HI)
 	up_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	up.add_child(up_lbl)
-	var up_btn := Widgets.btn("Mettre à jour", func() -> void: main.updater.install(), "", "Télécharge la nouvelle version, l'installe à la place de celle-ci et relance le jeu", "PrimaryButton")
+	var up_btn := Widgets.btn("Mettre à jour", func() -> void: main.updater.install(), "", "Télécharge la nouvelle version, l'installe à la place de celle-ci et relance le jeu", "StrongButton")
 	up.add_child(up_btn)
 	card.add_child(up)
 	card.move_child(up, 0)
@@ -97,7 +97,7 @@ func build(parent: Node) -> void:
 		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		reconnect_row.add_child(rl)
 		reconnect_row.add_child(Widgets.btn("Reconnecter", main.reconnect.reconnect, "", "Reprendre votre place dans la partie, si l'hôte est toujours en ligne"))
-		reconnect_row.add_child(Widgets.btn("Oublier", func() -> void: main.reconnect.stop(); DirAccess.remove_absolute(ProjectSettings.globalize_path(main.reconnect.file)); main.net_msg = ""; reconnect_row.queue_free(); main.setup.check(), "", "Ne plus proposer cette partie (arrête la reconnexion automatique)", "FlatButton"))
+		reconnect_row.add_child(Widgets.btn("Oublier", func() -> void: main.reconnect.stop(); DirAccess.remove_absolute(ProjectSettings.globalize_path(main.reconnect.file)); main.net_msg = ""; reconnect_row.queue_free(); main.setup.check(), "", "Ne plus proposer cette partie (arrête la reconnexion automatique)", "RowButton"))
 		off.add_child(reconnect_row)
 	var intro := Widgets.label("Un joueur héberge la partie sur son ordinateur ; les autres la rejoignent avec son lien d'invitation. Dans le salon, chacun prend une maison libre, l'hôte comme les autres ; celles qui restent libres sont jouées par l'ordinateur.", "MutedLabel")
 	intro.custom_minimum_size = Vector2(400, 0)
@@ -111,7 +111,7 @@ func build(parent: Node) -> void:
 	port.custom_minimum_size = Vector2(110, 0)
 	port.tooltip_text = "Port UDP à ouvrir sur ce PC"
 	hr.add_child(port)
-	var hb := Widgets.btn("Héberger", func() -> void: main.online.host(), "", "Ouvre un salon sur ce PC et tente d'ouvrir le port sur la box (UPnP)", "PrimaryButton")
+	var hb := Widgets.btn("Héberger", func() -> void: main.online.host(), "", "Ouvre un salon sur ce PC et tente d'ouvrir le port sur la box (UPnP)", "StrongButton")
 	hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_gate := func() -> void:
 		hb.disabled = main.player_name == ""
@@ -134,7 +134,7 @@ func build(parent: Node) -> void:
 	var resume_lbl := Widgets.label("", "BodyLabel", UITheme.GOLD_HI)
 	resume_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	resume_row.add_child(resume_lbl)
-	resume_row.add_child(Widgets.btn("Annuler", func() -> void: main.resume_data = {}; main.setup.pick_house = ""; main.setup.check(), "", "Revenir à une nouvelle partie", "FlatButton"))
+	resume_row.add_child(Widgets.btn("Annuler", func() -> void: main.resume_data = {}; main.setup.pick_house = ""; main.setup.check(), "", "Revenir à une nouvelle partie", "RowButton"))
 
 	# status (offline errors, state of the online connection), then the start button (setup)
 	var foot := VBoxContainer.new()
@@ -162,14 +162,14 @@ func build(parent: Node) -> void:
 		var b: Button = cp_ref[0]
 		main.copy_text(main.net.link(), "Lien d'invitation copié : envoyez-le aux autres joueurs.")
 		b.text = "  Lien copié ✓"   # the state, rather than reading the cut address
-		main.get_tree().create_timer(2.5).timeout.connect(func() -> void: if is_instance_valid(b): b.text = "  Copier le lien"), "", "Copie le lien d'invitation : cliquable dans Discord et les autres messageries, il ouvre le jeu. L'adresse n'y est pas en clair ; sans son jeton, personne n'entre", "PrimaryButton")
+		main.get_tree().create_timer(2.5).timeout.connect(func() -> void: if is_instance_valid(b): b.text = "  Copier le lien"), "", "Copie le lien d'invitation : cliquable dans Discord et les autres messageries, il ouvre le jeu. L'adresse n'y est pas en clair ; sans son jeton, personne n'entre", "StrongButton")
 	cp_ref.append(cp)
-	cp.icon = Icons.tex("copy", 18, UITheme.GOLD_INK)
+	cp.icon = Icons.tex("copy", 18, UITheme.INK)
 	lr.add_child(cp)
 	# rarely needed: other address, relay; folded so the salon and the start button fit
 	var more := VBoxContainer.new()
 	more.visible = false
-	var mb := Widgets.btn("Options du lien…", func() -> void: more.visible = not more.visible, "", "Autre adresse pour le lien, serveur relais : seulement si le lien ne fonctionne pas depuis chez vos amis", "FlatButton")
+	var mb := Widgets.btn("Options du lien…", func() -> void: more.visible = not more.visible, "", "Autre adresse pour le lien, serveur relais : seulement si le lien ne fonctionne pas depuis chez vos amis", "RowButton")
 	mb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	cr.add_child(mb)
 	cr.add_child(more)
@@ -188,7 +188,7 @@ func build(parent: Node) -> void:
 			main.snack("Lien d'invitation recréé avec cette adresse : copiez-le à nouveau.", "ok")
 	pub.text_submitted.connect(func(_t: Variant) -> void: apply_pub.call())
 	ar.add_child(pub)
-	ar.add_child(Widgets.btn("Appliquer", apply_pub, "", "Recréer le lien d'invitation avec cette adresse", "FlatButton"))
+	ar.add_child(Widgets.btn("Appliquer", apply_pub, "", "Recréer le lien d'invitation avec cette adresse", "RowButton"))
 	# relay: optional, for whoever runs one (scripts/net/relay_server.gd, tools/relay/README.md)
 	var rr := HBoxContainer.new()
 	more.add_child(rr)
@@ -205,7 +205,7 @@ func build(parent: Node) -> void:
 			main.snack("Relais enregistré : le lien sera recréé dès qu'il répond." if rel.text.strip_edges() != "" else "Plus de relais.", "ok")
 	rel.text_submitted.connect(func(_t: Variant) -> void: apply_rel.call())
 	rr.add_child(rel)
-	rr.add_child(Widgets.btn("Utiliser", apply_rel, "", "Passer aussi par ce serveur relais (gardé pour les prochaines parties)", "FlatButton"))
+	rr.add_child(Widgets.btn("Utiliser", apply_rel, "", "Passer aussi par ce serveur relais (gardé pour les prochaines parties)", "RowButton"))
 	on.add_child(cr)
 	var lob := Widgets.label("", "BodyLabel")
 	lob.custom_minimum_size = Vector2(400, 0)
@@ -470,7 +470,7 @@ func _fill_seats() -> void:
 				st = "choisit…"
 			r.add_child(Widgets.nowrap(Widgets.label(st, "MutedLabel", Widgets.color_if(st == "prêt ✓", UITheme.SUCCESS))))
 			if main.net.role == "host" and not mine:
-				var x := Widgets.btn("✕", _confirm_exclude.bind(holder), "", "Faire sortir ce joueur du salon", "FlatButton")
+				var x := Widgets.btn("✕", _confirm_exclude.bind(holder), "", "Faire sortir ce joueur du salon", "RowButton")
 				r.add_child(x)
 			continue
 		if gone:

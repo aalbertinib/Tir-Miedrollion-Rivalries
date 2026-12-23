@@ -4,9 +4,9 @@ extends RefCounted
 ## hero appearance. Display only: the rules engine does not depend on it.
 ## Available colour sets and their hue (that of the map regions).
 const SETS := {
-	"gray": "#969384", "lblue": "#39f7ee", "pink": "#f774a3", "blue": "#39a7ee",
-	"orange": "#f78830", "lgreen": "#c1f730", "yellow": "#f7da30", "violet": "#983959",
-	"green": "#39f749", "olive": "#988830", "dgreen": "#399864", "red": "#f73930", "brown": "#b9774a",
+	"gray": "#686254", "lblue": "#1b736f", "pink": "#a5385f", "blue": "#2a5c90",
+	"orange": "#b4561b", "lgreen": "#66761f", "yellow": "#8a6a10", "violet": "#74284a",
+	"green": "#2f7d3a", "olive": "#6b6126", "dgreen": "#23593d", "red": "#9c2a24", "brown": "#7e5232",
 }
 const SET_NAMES := {
 	"gray": "Gris", "lblue": "Cyan", "pink": "Rose", "blue": "Bleu", "orange": "Orange",

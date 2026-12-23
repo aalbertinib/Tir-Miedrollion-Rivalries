@@ -1,11 +1,12 @@
 class_name Licenses
 extends RefCounted
-## Licence notices shown in the « Licences » window (Escape menu): the Alegreya font
-## (SIL OFL 1.1, full text taken from assets/fonts/OFL.txt, exported with the game by the
+## Licence notices shown in the « Licences » window (Escape menu): the fonts
+## (SIL OFL 1.1, full texts taken from assets/fonts/OFL*.txt, exported with the game by the
 ## export presets' include_filter), the music, the icon notices (Lucide, Feather), then the Godot engine (MIT) and its third-party
 ## components, supplied by the engine itself. Display only.
 
-const OFL := "res://assets/fonts/OFL.txt"
+## Font family -> its licence file in assets/fonts/.
+const FONTS := {"ALEGREYA": "OFL.txt", "ALEGREYA SANS": "OFL-AlegreyaSans.txt", "GRENZE": "OFL-Grenze.txt", "GRENZE GOTISCH": "OFL-GrenzeGotisch.txt"}
 const ISC := """ISC License
 
 Copyright (c) 2026 Lucide Icons and Contributors
@@ -46,12 +47,18 @@ SOFTWARE."""
 
 static func text() -> String:
 	var t := PackedStringArray()
-	t.append("Tir-Miedrollion : Rivalries utilise la police Alegreya, une musique de Pixabay, des icônes dont certaines viennent de Lucide et Feather, et le moteur Godot. Ces textes accompagnent le jeu.")
+	t.append("Tir-Miedrollion : Rivalries utilise les polices Alegreya, Alegreya Sans, Grenze et Grenze Gotisch, une musique de Pixabay, des icônes dont certaines viennent de Lucide et Feather, et le moteur Godot. Ces textes accompagnent le jeu.")
 	t.append("")
-	t.append("POLICE ALEGREYA — SIL Open Font License 1.1")
+	for family: String in FONTS:
+		t.append("POLICE %s — SIL Open Font License 1.1" % family)
+		t.append("")
+		var ofl := FileAccess.get_file_as_string(UITheme.FONT_DIR + FONTS[family])
+		t.append(ofl.strip_edges() if ofl != "" else "SIL Open Font License 1.1 : https://openfontlicense.org")
+		t.append("")
+	t.append("ILLUSTRATIONS ET VOIX")
 	t.append("")
-	var ofl := FileAccess.get_file_as_string(OFL)
-	t.append(ofl.strip_edges() if ofl != "" else "SIL Open Font License 1.1 : https://openfontlicense.org")
+	t.append("Carte, figurines, blasons des maisons et icône du jeu : Maxime Gutierrez")
+	t.append("Voix : Maxime Gutierrez et Adrien Albertini")
 	t.append("")
 	t.append("MUSIQUE")
 	t.append("")

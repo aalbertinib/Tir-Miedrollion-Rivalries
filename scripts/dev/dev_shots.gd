@@ -903,9 +903,7 @@ func shot_panels() -> void:
 		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_panel_keybinds.png")
 	main.windows.close_center()
 	# theme change mid-game: everything rebuilds, Settings reopened
-	main.prefs.set_value("palette", "sombre")
 	await main.dev.frames(8)
-	print("thème sombre en jeu : %s, Paramètres %s" % [UITheme.palette, "ouverts" if main.windows.open_key == "settings" else "fermés"])
 	main.get_viewport().get_texture().get_image().save_png(dir + "/shot_panel_sombre.png")
 	main.shortcuts.open_menu()
 	main.snack("Message après changement de thème", "ok")
@@ -936,96 +934,119 @@ func _hero_column_check(f: float) -> void:
 	print("colonne Héros ×%.2f : %s" % [f, ", ".join(bad) if not bad.is_empty() else "ok"])
 
 
-## Design system catalogue (godot -- --shot-catalog): colour tokens, text sizes,
-## components, in both palettes; shot_catalog_<palette>.png.
+## Design system catalogue (godot -- --shot-catalog): texts, commands in every state, cards
+## and materials, on slate and on vellum (shot_catalog.png); prints the contrast of each
+## text role on its ground, exit 1 under 4.5:1 (3:1 for what is unavailable).
 func shot_catalog() -> void:
-	var dir := OS.get_user_data_dir()
-	main.get_window().size = Vector2i(1600, 900)
-	for pal: Variant in UITheme.PALETTES:
-		UITheme.use_palette(pal)
-		var th := UITheme.build()
-		main.get_window().theme = th
-		main.overlay_root.theme = th   # the window theme does not cross the CanvasLayer
-		var root := PanelContainer.new()
-		root.add_theme_stylebox_override("panel", UITheme.box(UITheme.BG, 0, Vector4(24, 20, 24, 20)))
-		main.overlay_root.add_child(root)
-		root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		var v := VBoxContainer.new()
-		v.add_theme_constant_override("separation", UITheme.SP_3)
-		root.add_child(v)
-		v.add_child(Widgets.label("Catalogue · %s" % UITheme.PALETTE_NAMES[pal], "TitleLabel"))
-		var sw := HFlowContainer.new()
-		v.add_child(sw)
-		for k: Variant in ["BG", "SURFACE", "CARD", "RAISED", "RAISED_HI", "SUNKEN", "BORDER", "TEXT", "MUTED", "FAINT", "DISABLED", "DANGER", "SUCCESS", "ETHER"]:
-			var c := Color(UITheme.PALETTES[pal][k])
-			var pc := PanelContainer.new()
-			pc.add_theme_stylebox_override("panel", UITheme.box(c, UITheme.R_CTRL, Vector4(8, 26, 8, 4), UITheme.BORDER, 1))
-			pc.custom_minimum_size = Vector2(98, 0)
-			var l := Widgets.nowrap(Widgets.label(k.to_lower(), "MutedLabel", UITheme.ink_on(c)))
-			pc.add_child(l)
-			sw.add_child(pc)
-		var ty := HBoxContainer.new()
-		ty.add_theme_constant_override("separation", UITheme.SP_5)
-		v.add_child(ty)
-		for vr: Variant in ["TitleLabel", "HeadingLabel", "StatValue", "BodyLabel", "MutedLabel", "SectionLabel"]:
-			ty.add_child(Widgets.nowrap(Widgets.label(vr, vr)))
-		var bt := HBoxContainer.new()
-		v.add_child(bt)
-		for vr: Variant in ["", "PrimaryButton", "DangerButton", "FlatButton", "ChipButton"]:
-			bt.add_child(Widgets.btn(vr if vr != "" else "Button", func() -> void: pass, "", "", vr))
-		bt.add_child(Widgets.btn("Inactif", func() -> void: pass, "Raison du refus"))
-		var ib := main.icon_btn("sound", "IconButton", "")
-		bt.add_child(ib)
-		var al := Button.new()
-		al.theme_type_variation = "AlertButton"
-		al.icon = Icons.tex("attack", 18, Color.WHITE)
-		al.text = "AlertButton"
-		bt.add_child(al)
-		var bd := Widgets.nowrap(Widgets.label("Badge 3", "Badge"))
-		bd.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		bt.add_child(bd)
-		var cards := HBoxContainer.new()
-		cards.add_theme_constant_override("separation", UITheme.SP_4)
-		cards.alignment = BoxContainer.ALIGNMENT_BEGIN
-		v.add_child(cards)
-		var c1 := Widgets.card(cards)
-		c1.add_child(Widgets.nowrap(Widgets.label("Card", "HeadingLabel")))
-		c1.add_child(Widgets.nowrap(Widgets.label("Texte courant sur une carte.", "BodyLabel")))
-		var c2 := Widgets.card(cards, UITheme.GOLD)
-		c2.add_child(Widgets.nowrap(Widgets.label("Card + liseré", "HeadingLabel")))
-		c2.add_child(Widgets.nowrap(Widgets.label("Accent de maison ou d'or.", "MutedLabel")))
-		var pp := PanelContainer.new()
-		pp.theme_type_variation = "ParchmentCard"
-		cards.add_child(pp)
-		var pv := VBoxContainer.new()
-		pp.add_child(pv)
-		pv.add_child(Widgets.nowrap(Widgets.label("ParchmentCard", "ParchmentHeading")))
-		pv.add_child(Widgets.nowrap(Widgets.label("Lecture longue, encre brune.", "ParchmentLabel")))
-		pv.add_child(Widgets.btn("ParchmentButton", func() -> void: pass, "", "", "ParchmentButton"))
-		var sk := PanelContainer.new()
-		sk.theme_type_variation = "Sunken"
-		sk.add_child(Widgets.nowrap(Widgets.label("Sunken", "MutedLabel")))
-		cards.add_child(sk)
-		var le := LineEdit.new()
-		le.placeholder_text = "LineEdit"
-		le.custom_minimum_size = Vector2(220, 0)
-		cards.add_child(le)
-		var sp := HBoxContainer.new()
-		v.add_child(sp)
-		for n: Variant in [UITheme.SP_1, UITheme.SP_2, UITheme.SP_3, UITheme.SP_4, UITheme.SP_5, UITheme.SP_6]:
-			var r := ColorRect.new()
-			r.color = UITheme.GOLD
-			r.custom_minimum_size = Vector2(n, 16)
-			sp.add_child(r)
-			var gap := Control.new()
-			gap.custom_minimum_size = Vector2(UITheme.SP_3, 0)
-			sp.add_child(gap)
-		await main.dev.frames(6)
-		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_catalog_%s.png" % pal)
-		print("catalogue %s : shot_catalog_%s.png" % [pal, pal])
-		root.queue_free()
-		await main.dev.frames(2)
-	main.get_tree().quit()
+	var low := 0
+	for kind: String in UITheme.ROLES:
+		var c: Dictionary = UITheme.ROLES[kind]
+		for role: String in ["text", "muted", "faint", "gold", "danger", "ok", "ether", "R", "Prestige", "palier", "off"]:
+			var k := UITheme.contrast(c[role], c.ground)
+			var least := 3.0 if role == "off" else 4.5
+			print("contraste %s/%s : %.1f:1%s" % [kind, role, k, "" if k >= least else "  TROP FAIBLE"])
+			low += int(k < least)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var ground := ColorRect.new()
+	ground.color = UITheme.BG
+	ground.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(ground)
+	main.overlay_root.add_child(root)
+	var slate := VBoxContainer.new()
+	slate.position = Vector2(40, 24)
+	root.add_child(slate)
+	_catalog_part(slate)
+	var sheet := Vellum.make(740.0)
+	sheet.position = Vector2(820, 16)
+	root.add_child(sheet)
+	_catalog_part(sheet.col)
+	var letter := Vellum.make(300.0, 22.0, true)
+	letter.position = Vector2(820, 640)
+	root.add_child(letter)
+	letter.col.add_child(Widgets.label("Carcans", "TitleLabel"))
+	letter.col.add_child(Widgets.label("Framée tient la place : 1 Garde, 1 Archers.", "BodyLabel"))
+	var foot := HBoxContainer.new()
+	foot.position = Vector2(1140, 640)
+	foot.add_theme_constant_override("separation", 22)
+	root.add_child(foot)
+	var seal := WaxSeal.make("Fin du tour", func() -> void: pass)
+	seal.house = "bravecoeur"
+	foot.add_child(seal)
+	var cold := WaxSeal.make("Fin du tour", func() -> void: pass, "", "Il reste une question.")
+	cold.house = "bravecoeur"
+	foot.add_child(cold)
+	for f: String in ["pertuisane", "ceste"]:
+		var b := HouseBanner.make(f)
+		b.value = "14"
+		b.mine = f == "ceste"
+		foot.add_child(b)
+	await main.dev.frames(6)
+	main.get_viewport().get_texture().get_image().save_png(OS.get_user_data_dir() + "/shot_catalog.png")
+	print("catalogue : shot_catalog.png, %d contraste(s) trop faible(s)" % low)
+	main.get_tree().quit(mini(low, 1))
+
+
+## The same bricks, wherever they lie: they take the colours of the ground.
+func _catalog_part(v: Container) -> void:
+	v.add_theme_constant_override("separation", 10)
+	var nop := func() -> void: pass
+	var texts := HFlowContainer.new()
+	texts.custom_minimum_size.x = 690.0
+	texts.add_theme_constant_override("h_separation", 18)
+	v.add_child(texts)
+	for k: String in ["TitleLabel", "HeadingLabel", "NameLabel", "ValueLabel", "StrongLabel", "BodyLabel", "MutedLabel", "SectionLabel", "SmallLabel", "LoreLabel"]:
+		texts.add_child(Widgets.nowrap(Widgets.label(k.trim_suffix("Label"), k)))
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 14)
+	v.add_child(tiles)
+	tiles.add_child(CommandTile.make("settings", "Réglages", nop))
+	tiles.add_child(CommandTile.make("map", "Choisi", nop).toggled_on(true))
+	tiles.add_child(CommandTile.make("save", "Impossible", nop, "", "Partie en ligne."))
+	tiles.add_child(CommandTile.make("save", "Attente", nop, "", "Pas votre tour : Contus joue."))
+	tiles.add_child(CommandTile.make("trash", "Supprimer", nop).red())
+	tiles.add_child(CommandTile.token("move", "Marcher", nop))
+	tiles.add_child(CommandTile.token("attack", "Attaquer", nop, "", "Aucune compagnie."))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	for k: String in ["", "ChipButton", "StrongButton", "DangerButton", "RowButton"]:
+		row.add_child(Widgets.btn(k.trim_suffix("Button") if k != "" else "Bouton", nop, "", "", k))
+	row.add_child(Widgets.btn("Inactif", nop, "Raison du refus"))
+	var fields := HBoxContainer.new()
+	fields.add_theme_constant_override("separation", 14)
+	v.add_child(fields)
+	var le := LineEdit.new()
+	le.text = "Lancelin"
+	le.custom_minimum_size.x = 180.0
+	fields.add_child(le)
+	var ob := OptionButton.new()
+	ob.add_item("Prudent")
+	fields.add_child(ob)
+	for on: bool in [true, false]:
+		var cb := CheckBox.new()
+		cb.text = "Voix"
+		cb.button_pressed = on
+		fields.add_child(cb)
+	var sl := HSlider.new()
+	sl.custom_minimum_size = Vector2(140, 44)
+	sl.value = 60
+	fields.add_child(sl)
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 14)
+	v.add_child(cards)
+	for i in 4:
+		var c := UnitCard.make("bravecoeur", ["garde", "dhuir", "arch", "levee"][i], 5 - i)
+		c.chosen = i == 1
+		c.dim = i == 2
+		c.state_icon = ["", "", "hourglass", "garrison"][i]
+		cards.add_child(c)
+	var signs := VBoxContainer.new()
+	cards.add_child(signs)
+	signs.add_child(Mark.hearts(2, 3))
+	signs.add_child(Mark.of_house("contus"))
+	signs.add_child(Mark.coin("12", 54.0))
+	signs.add_child(KeyCap.make("Entrée"))
 
 
 ## Rules window shots (godot -- --shot-rules): overview, one section, search, a term.

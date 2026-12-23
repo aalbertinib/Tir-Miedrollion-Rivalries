@@ -129,7 +129,7 @@ func restyle() -> void:
 	if pinned():
 		# a column flush with the screen edge: square, framed in bronze on the map side only
 		var sb := UITheme.box(UITheme.SURFACE, 0, Vector4(14, 8, 14, 14))
-		sb.border_color = UITheme.FRAME
+		sb.border_color = UITheme.BORDER
 		sb.border_width_top = 2
 		if pin_rect.position.x < 1.0:
 			sb.border_width_right = 3
@@ -157,7 +157,7 @@ func _tool(t: String, tip: String, cb: Callable) -> Button:
 	var b := Button.new()
 	b.text = t
 	b.tooltip_text = tip
-	b.theme_type_variation = "FlatButton"
+	b.theme_type_variation = "RowButton"
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(30, 0)
 	b.pressed.connect(cb)

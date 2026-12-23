@@ -123,7 +123,7 @@ func panels() -> Array:
 func build_dock(hud: Control) -> void:
 	var pc := PanelContainer.new()
 	var sb := UITheme.box(UITheme.SURFACE, 0, Vector4(8, 6, 8, 6))
-	sb.border_color = UITheme.FRAME
+	sb.border_color = UITheme.BORDER
 	sb.border_width_top = 1
 	pc.add_theme_stylebox_override("panel", sb)
 	pc.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -137,7 +137,7 @@ func build_dock(hud: Control) -> void:
 	bar.add_child(cap_btn)
 	# undo: an icon in the turn zone, what it undoes in its tooltip (_fill_end)
 	main.undo_btn.icon = Icons.tex("undo", 20, Color.WHITE)
-	main.undo_btn.theme_type_variation = "IconButton"
+	main.undo_btn.theme_type_variation = "BareButton"
 	main.undo_btn.custom_minimum_size = Vector2(40, 44)
 	main.undo_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	bar.add_child(main.undo_btn)
@@ -158,7 +158,7 @@ func build_dock(hud: Control) -> void:
 		b.text = name
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.theme_type_variation = "FlatButton"
+		b.theme_type_variation = "RowButton"
 		b.add_theme_constant_override("h_separation", UITheme.SP_2)
 		b.custom_minimum_size = Vector2(220, 36)
 		h.add_child(b)

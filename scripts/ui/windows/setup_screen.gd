@@ -209,7 +209,7 @@ func build() -> void:
 		cb.custom_minimum_size = Vector2(150, 92)
 		for st: Variant in ["normal", "hover", "pressed", "hover_pressed", "focus", "disabled"]:
 			cb.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		cb.tooltip_text = Widgets.wrap_tip("%s\nCombativité %d, 3 PV. %s.\n\n%s" % [ht.n, ht.c, ht.tal, main.hints.term_index().get("Combativité", [""])[0]])
+		cb.tooltip_text = "%s\nCombativité %d, 3 PV. %s.\n\n%s" % [ht.n, ht.c, ht.tal, main.hints.term_index().get("Combativité", [""])[0]]
 		var tv := VBoxContainer.new()
 		tv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		tv.add_theme_constant_override("separation", 2)
@@ -347,11 +347,11 @@ func build() -> void:
 	foot.reparent(bar_row)
 	foot.custom_minimum_size = Vector2(420, 0)
 	foot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var start := Widgets.btn("Commencer la partie", main.start_game, "", "", "PrimaryButton")
+	var start := Widgets.btn("Commencer la partie", main.start_game, "", "", "StrongButton")
 	start.custom_minimum_size = Vector2(0, 52)
 	foot.add_child(start)
 	main.set_meta("start_btn", start)
-	var learn := Widgets.btn("Partie d'apprentissage", main.learn.start, "", "Une partie solo guidée par le tutoriel, sur votre domaine ; la maison et les héros choisis ici servent.", "FlatButton")
+	var learn := Widgets.btn("Partie d'apprentissage", main.learn.start, "", "Une partie solo guidée par le tutoriel, sur votre domaine ; la maison et les héros choisis ici servent.", "RowButton")
 	learn.icon = Icons.tex("tutorial", 18)
 	foot.add_child(learn)
 	main.set_meta("learn_btn", learn)

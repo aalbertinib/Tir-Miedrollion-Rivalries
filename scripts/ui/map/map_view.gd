@@ -46,7 +46,7 @@ var _mark_wait := 0.0
 ## and right panels eat part of the map, main.gd recomputes it.
 var view_offset := Vector2.ZERO
 
-var BG: Color = UITheme.BG          # follows the palette (instance created after use_palette)
+var BG: Color = UITheme.BG
 const INK := UITheme.INK
 const GOLD := UITheme.GOLD
 var ETHER: Color = UITheme.ETHER
@@ -166,8 +166,7 @@ static func set_look(mat: ShaderMaterial, s: Dictionary) -> void:
 ## One Label per province, in place of the name erased from the image.
 func _add_labels() -> void:
 	# vector fonts (MSDF): the names stay sharp at every zoom
-	var serif := UITheme.map_font(false, true)
-	var bold := UITheme.map_font(true)
+	var bold := UITheme.map_font()
 	_mark_font = bold
 	var labels := Control.new()
 	labels.name = "Noms"
@@ -182,7 +181,7 @@ func _add_labels() -> void:
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.add_theme_font_override("font", bold if p.capital else serif)
+		l.add_theme_font_override("font", bold)
 		l.add_theme_font_size_override("font_size", 20)
 		l.add_theme_color_override("font_color", INK)
 		l.add_theme_constant_override("outline_size", 5)
@@ -226,7 +225,7 @@ func _update_label_colors() -> void:
 ## The view buttons and the help are in the interface (main.gd).
 func _add_overlay() -> void:
 	banner = PanelContainer.new()
-	banner.theme_type_variation = "Overlay"
+	banner.theme_type_variation = "Pill"
 	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_label = Label.new()
 	banner_label.add_theme_font_size_override("font_size", UITheme.FS_H3 - 1)
@@ -234,7 +233,7 @@ func _add_overlay() -> void:
 	banner.visible = false
 	add_child(banner)
 	legend = PanelContainer.new()
-	legend.theme_type_variation = "Overlay"
+	legend.theme_type_variation = "Pill"
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	legend_label = Label.new()
 	legend_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

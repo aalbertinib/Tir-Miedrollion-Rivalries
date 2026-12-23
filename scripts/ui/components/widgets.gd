@@ -81,7 +81,7 @@ static func section(parent: Node, t: String) -> void:
 ## A card (rounded frame) and its vertical content.
 static func card(parent: Node, accent: Variant = null) -> VBoxContainer:
 	var pc := PanelContainer.new()
-	pc.theme_type_variation = "Card"
+	pc.theme_type_variation = "Slot"
 	if accent != null:
 		# same box as the « Card » variation, left border in the given colour
 		var sb := UITheme.box(UITheme.CARD, UITheme.R_CARD, Vector4(14, 12, 14, 12), UITheme.BORDER, 1)
@@ -106,7 +106,7 @@ static func btn(t: String, cb: Callable, reason := "", tip := "", variation := "
 	var b := Button.new()
 	b.text = t
 	b.disabled = reason != ""
-	b.tooltip_text = wrap_tip(reason if reason != "" else tip)
+	b.tooltip_text = reason if reason != "" else tip
 	if reason != "":
 		b.set_meta("reason", reason)   # also shown under the row by _why
 	if variation != "":
@@ -117,9 +117,9 @@ static func btn(t: String, cb: Callable, reason := "", tip := "", variation := "
 
 ## Confirmation dialog buttons as in the windows: the action filled (DangerButton when
 ## it destroys or leaves), the way back flat.
-static func dialog_buttons(d: ConfirmationDialog, variation := "PrimaryButton") -> void:
+static func dialog_buttons(d: ConfirmationDialog, variation := "StrongButton") -> void:
 	d.get_ok_button().theme_type_variation = variation
-	d.get_cancel_button().theme_type_variation = "FlatButton"
+	d.get_cancel_button().theme_type_variation = "RowButton"
 	d.window_input.connect(func(ev: InputEvent) -> void:   # right click: cancel
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_RIGHT:
 			d.get_cancel_button().pressed.emit())
@@ -138,21 +138,6 @@ static func why(box: Node, buttons: Array) -> void:
 	for r: Variant in by:
 		var who := "" if by.size() == 1 else ", ".join(by[r]) + " : "
 		box.add_child(label("✕ " + who + r, "MutedLabel"))
-
-
-## Wraps a tooltip text into lines of about n characters (Godot does not do it).
-static func wrap_tip(s: String, n := 60) -> String:
-	var out := []
-	for para in s.split("\n"):
-		var line := ""
-		for w in para.split(" "):
-			if line != "" and line.length() + w.length() + 1 > n:
-				out.append(line)
-				line = w
-			else:
-				line = w if line == "" else line + " " + w
-		out.append(line)
-	return "\n".join(out)
 
 
 ## Outcome bar of a roll: one coloured segment per result, as wide as its odds;

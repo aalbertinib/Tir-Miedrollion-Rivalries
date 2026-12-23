@@ -78,7 +78,7 @@ var away := {}            # host: houses taken over by the computer when their p
 var settings := {"fullscreen": false, "scale": 1.0, "opacity": 0.96, "portrait": 64,
 	"ai_pause": 0.7, "toast": 9.0, "confirm_end": true, "emblems": true, "map_cb": false, "first_steps": true,
 	"scale_mode": "native", "text": "net", "tip_delay": 0.5, "sound_volume": 0.7, "mute": false, "music_volume": 0.5, "mute_music": false,
-	"anim": true, "follow_others": true, "palette": "parchemin", "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "layout": "pinned", "col_w": 280, "beta": false, "map_mode": "", "panel_open": "select", "panel_close": "button"}.merged(MapView.LOOK_DEFAULT)
+	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "layout": "pinned", "col_w": 280, "beta": false, "map_mode": "", "panel_open": "select", "panel_close": "button"}.merged(MapView.LOOK_DEFAULT)
 var settings_io := true        # read and write SETTINGS_FILE (not during the tests)
 var end_ask := true       # ask for confirmation if Actions remain
 
@@ -90,6 +90,7 @@ var overlay_root: Control       # layer root, carries the theme
 var sfx: Sfx
 var fx: Fx
 var snackbar: Snackbar
+var tips: TipLayer              # hover bubbles, above everything else
 var menu: PauseMenu
 var saves_menu: SavesMenu   # Control (scripts/ui/windows/saves_menu.gd)
 var tutorial: Tutorial
@@ -177,7 +178,6 @@ var dev := DevModes.new(self)
 func _ready() -> void:
 	UserMigration.run()
 	var targs := OS.get_cmdline_user_args()
-	UITheme.use_palette(prefs.peek_palette(targs))
 	get_window().theme = UITheme.build()
 	settings_io = not DevModes.is_dev_run(targs)
 	if not settings_io:
@@ -322,6 +322,9 @@ func _build_overlay() -> void:
 	saves_menu.load_solo.connect(func(d: Variant) -> void: save_store.load_from_menu(d, "solo"))
 	saves_menu.load_host.connect(func(d: Variant) -> void: save_store.load_from_menu(d, "host"))
 	saves_menu.delete_files.connect(save_store.delete_files)
+	tips = TipLayer.new()
+	tips.scope = func() -> Control: return get_tree().root.get_node_or_null(get_path()) as Control
+	overlay_root.add_child(tips)
 	quit_dlg = ConfirmationDialog.new()
 	quit_dlg.min_size = Vector2i(460, 0)
 	Widgets.dialog_buttons(quit_dlg, "DangerButton")
@@ -724,7 +727,7 @@ func _build_end() -> void:
 	undo_btn.focus_mode = Control.FOCUS_NONE
 	undo_btn.visible = false
 	# « Fin du tour → » (_fill_end)
-	turn_btn = Widgets.btn("Fin du tour", turns.on_turn_button, "", "Fin du tour", "PrimaryIconButton")
+	turn_btn = Widgets.btn("Fin du tour", turns.on_turn_button, "", "Fin du tour", "StrongButton")
 	turn_btn.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	turn_btn.add_theme_constant_override("h_separation", UITheme.SP_2)
 	turn_btn.custom_minimum_size = Vector2(0, 44)
@@ -737,7 +740,7 @@ func _build_end() -> void:
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	end_row = row
 	row.add_child(turn_btn)
-	turn_badge = Widgets.nowrap(Widgets.label("", "Badge"))
+	turn_badge = Widgets.nowrap(Widgets.label("", "StrongLabel"))
 	turn_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	turn_badge.visible = false
 	turn_btn.add_child(turn_badge)
@@ -763,7 +766,7 @@ func _build_dialogs() -> void:
 	add_child(popup_dlg)
 	# veil over the map while a window waits for an answer
 	var dim := ColorRect.new()
-	dim.color = Color(UITheme.SCRIM, 0.45)
+	dim.color = Color(UITheme.VEIL, 0.45)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.visible = false
@@ -1307,11 +1310,11 @@ func icon_btn(icon: String, label: String, desc: String, key := "") -> Button:
 		b.set_meta("kb", [label, desc, key.substr(1)])
 		keys_win.tip_btns.append(b)
 		key = Keybinds.text(key.substr(1), " ou ")
-	b.tooltip_text = Widgets.wrap_tip("%s\n%s%s" % [label, desc, ("\nRaccourci : " + key) if key != "" else ""], 52)
+	b.tooltip_text = "%s\n%s%s" % [label, desc, ("\nRaccourci : " + key) if key != "" else ""]
 	b.focus_mode = Control.FOCUS_NONE
 	b.custom_minimum_size = Vector2(44, 40)
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	b.theme_type_variation = "IconButton"
+	b.theme_type_variation = "BareButton"
 	return b
 
 
@@ -1326,7 +1329,7 @@ func wrap_btn(b: Button) -> Button:
 ## Order button: full width, icon on the left; greyed out with its reason (_btn).
 func order_button(t: String, icon: String, cb: Callable, reason := "", tip := "", variation := "") -> Button:
 	var b := Widgets.btn(t, cb, reason, tip, variation)
-	var col := UITheme.GOLD_INK if variation == "PrimaryButton" else (UITheme.DANGER_TEXT if variation == "DangerButton" else UITheme.GOLD_HI)
+	var col := UITheme.INK if variation == "StrongButton" else (UITheme.DANGER if variation == "DangerButton" else UITheme.GOLD_HI)
 	b.icon = Icons.tex(icon, 20, col if reason == "" else UITheme.DISABLED)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

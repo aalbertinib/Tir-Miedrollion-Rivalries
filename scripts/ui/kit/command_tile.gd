@@ -1,0 +1,153 @@
+class_name CommandTile
+extends KitButton
+## A command as an icon with its name under it. TILE (rounded square) opens, sets or goes
+## back; TOKEN (round counter) is an order on the map, that can be undone or refused.
+
+enum Shape { TILE, TOKEN }
+
+var shape := Shape.TILE
+var icon := ""
+var caption := ""
+var sub := ""            # second line, secondary
+var danger := false
+var side := 54.0         # icon box
+var count := ""          # red counter on the corner (unread news)
+var halo := false        # over the map: outlined words
+
+
+## Tile: icon, name under it, action; body: sentence of its bubble; key: Keybinds action.
+static func make(icon_name: String, name_under: String, cb: Callable, body := "", why := "", key := "") -> CommandTile:
+	var t := CommandTile.new()
+	t.icon = icon_name
+	t.caption = name_under
+	t.pressed.connect(cb)
+	t.say(name_under, body, key)
+	t.refuse(why)
+	return t
+
+
+## Order token for the ring around a place of the map.
+static func token(icon_name: String, name_under: String, cb: Callable, body := "", why := "", key := "") -> CommandTile:
+	var t := make(icon_name, name_under, cb, body, why, key)
+	t.shape = Shape.TOKEN
+	t.side = 62.0
+	t.halo = true
+	return t
+
+
+## The same tile in red: it erases or makes someone leave; always asks before acting.
+func red() -> CommandTile:
+	danger = true
+	return self
+
+
+func sized(s: float) -> CommandTile:
+	side = s
+	update_minimum_size()
+	return self
+
+
+func toggled_on(on: bool) -> CommandTile:
+	toggle_mode = true
+	set_pressed_no_signal(on)
+	return self
+
+
+func set_caption(t: String) -> void:
+	if t != caption:
+		caption = t
+		update_minimum_size()
+		queue_redraw()
+
+
+func _get_minimum_size() -> Vector2:
+	if caption == "":
+		return Vector2(maxf(side, UITheme.HIT), maxf(side, UITheme.HIT))
+	var f := UITheme.sans_bold
+	var w := side
+	for line: String in caption.split("\n") + sub.split("\n"):
+		w = maxf(w, Paint.width(line, f, UITheme.FS_SMALL))
+	var n := caption.split("\n").size() + (sub.split("\n").size() if sub != "" else 0)
+	return Vector2(maxf(w + 4.0, UITheme.HIT), side + 5.0 + n * f.get_height(UITheme.FS_SMALL))
+
+
+func _paint(off: Vector2) -> void:
+	var box := Rect2(Vector2((size.x - side) / 2.0, 0) + off, Vector2(side, side))
+	var c := box.get_center()
+	var hot := _lift > 0.01
+	var on := toggle_mode and button_pressed
+	var ink := UITheme.kit(self, "text")
+	var word := ink
+	if shape == Shape.TOKEN:
+		ink = UITheme.INK if on else UITheme.TEXT
+		word = UITheme.TEXT if halo else word
+	elif on:
+		ink = UITheme.kit(self, "chosen_ink")
+	elif danger:
+		ink = UITheme.kit(self, "danger")
+		word = ink
+	if disabled:
+		ink = UITheme.DISABLED if shape == Shape.TOKEN else UITheme.kit(self, "off")
+		word = Color("#c3cbd2") if halo else ink
+	if shape == Shape.TOKEN:
+		_paint_token(c, on, hot)
+	else:
+		_paint_tile(box, on, hot)
+	Paint.icon(self, c, icon, int(side * 0.52), ink)
+	if has_focus():
+		var focus := UITheme.kit(self, "focus")
+		if shape == Shape.TOKEN:
+			draw_arc(c, side / 2.0 + 5.0, 0, TAU, 48, focus, 3.0, true)
+		else:
+			draw_style_box(get_theme_stylebox("focus", "Button"), box)
+	var corner := box.position + Vector2(side - (6.0 if shape == Shape.TOKEN else 2.0), 6.0 if shape == Shape.TOKEN else 2.0)
+	_paint_lock(corner)
+	if count != "":
+		draw_circle(corner, 12.0, UITheme.WAX, true, -1.0, true)
+		Paint.text(self, corner - Vector2(12, 10), count, UITheme.sans_bold, UITheme.FS_SMALL, UITheme.IVORY, 24.0, HORIZONTAL_ALIGNMENT_CENTER)
+	_paint_words(word)
+
+
+func _paint_words(word: Color) -> void:
+	if caption == "":
+		return
+	var y := side + 5.0
+	var lh := UITheme.sans_bold.get_height(UITheme.FS_SMALL)
+	for line in caption.split("\n"):
+		Paint.text(self, Vector2(0, y), line, UITheme.sans_bold, UITheme.FS_SMALL, word, size.x, HORIZONTAL_ALIGNMENT_CENTER, halo)
+		y += lh
+	if sub != "":
+		for line in sub.split("\n"):
+			Paint.text(self, Vector2(0, y), line, UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED if halo else UITheme.kit(self, "muted"), size.x, HORIZONTAL_ALIGNMENT_CENTER, halo)
+			y += lh
+
+
+func _paint_tile(box: Rect2, on: bool, hot: bool) -> void:
+	if disabled:
+		Paint.dashed_box(self, box.grow(-1), UITheme.R_CTRL, UITheme.kit(self, "off_line"))
+		return
+	var fill := UITheme.kit(self, "chosen" if on else ("fill_down" if _lift < -0.01 else ("fill_hi" if hot else "fill")))
+	var edge := UITheme.kit(self, "focus") if hot else UITheme.kit(self, "danger_line" if danger else "edge")
+	var sb := UITheme.box(fill, UITheme.R_CTRL, Vector4.ZERO, edge, 2)
+	if hot or halo:
+		sb.shadow_color = Color(0, 0, 0, 0.35)
+		sb.shadow_size = 5
+		sb.shadow_offset = Vector2(0, 3)
+	draw_style_box(sb, box)
+
+
+func _paint_token(c: Vector2, on: bool, hot: bool) -> void:
+	var r := side / 2.0
+	draw_circle(c + Vector2(0, 4), r, Color(0, 0, 0, 0.4), true, -1.0, true)
+	if disabled:
+		draw_circle(c, r, Color("#20272f"), true, -1.0, true)
+		for i in 16:
+			draw_arc(c, r - 1.5, TAU * i / 16.0, TAU * (i + 0.6) / 16.0, 5, UITheme.OFF_LINE, 2.5, true)
+		return
+	draw_circle(c, r, UITheme.GOLD if hot else UITheme.TOKEN_RIM, true, -1.0, true)
+	draw_circle(c, r - 3.0, Color("#e9dcbc") if on else (UITheme.TOKEN_HI if hot else UITheme.TOKEN), true, -1.0, true)
+
+
+## The counter alone answers, not the empty corners around it.
+func _has_point(p: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, size).has_point(p)

@@ -38,9 +38,9 @@ func fill() -> void:
 	t.custom_minimum_size = Vector2(420, 0)
 	tv.add_child(t)
 	# what to do next: map, statistics, new game
-	for spec: Variant in [["Voir la carte", main.windows.close_center, "Rouvrir : bouton « Nouvelle partie » en bas à droite, ou P pour la Partie", "FlatButton"],
-			["Statistiques", main.windows.open_center.bind("stats"), "Courbes de chaque statistique, comparaison, bilan des combats" + Keybinds.hint("p_stats"), "FlatButton"],
-			["Nouvelle partie", main.turns.on_turn_button, "", "PrimaryButton"]]:
+	for spec: Variant in [["Voir la carte", main.windows.close_center, "Rouvrir : bouton « Nouvelle partie » en bas à droite, ou P pour la Partie", "RowButton"],
+			["Statistiques", main.windows.open_center.bind("stats"), "Courbes de chaque statistique, comparaison, bilan des combats" + Keybinds.hint("p_stats"), "RowButton"],
+			["Nouvelle partie", main.turns.on_turn_button, "", "StrongButton"]]:
 		var b := Widgets.btn(spec[0], spec[1], "", spec[2], spec[3])
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		head.add_child(b)
@@ -78,7 +78,7 @@ func fill() -> void:
 	if keys.is_empty():
 		rv.add_child(Widgets.label("Aucune conquête.", "MutedLabel"))
 	for l: Variant in keys:
-		var b := Widgets.btn("T%d  %s" % [l.t, l.m], main.sel_card.recap_go.bind(int(l.p)), "", "Clic : la province sur la carte" if l.p >= 0 else "", "FlatButton")
+		var b := Widgets.btn("T%d  %s" % [l.t, l.m], main.sel_card.recap_go.bind(int(l.p)), "", "Clic : la province sur la carte" if l.p >= 0 else "", "RowButton")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(300, 0)

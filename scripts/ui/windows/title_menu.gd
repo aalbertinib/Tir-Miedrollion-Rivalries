@@ -98,7 +98,7 @@ func _build_update(col: VBoxContainer) -> void:
 	lbl.custom_minimum_size = Vector2(380, 0)
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(lbl)
-	var btn := Widgets.btn("Mettre à jour", func() -> void: _up_click(), "", "Télécharge la nouvelle version, l'installe à la place de celle-ci et relance le jeu", "PrimaryButton")
+	var btn := Widgets.btn("Mettre à jour", func() -> void: _up_click(), "", "Télécharge la nouvelle version, l'installe à la place de celle-ci et relance le jeu", "StrongButton")
 	btn.icon = Icons.tex("play", 22, Color.WHITE)
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.custom_minimum_size = Vector2(380, 52)
@@ -143,7 +143,7 @@ func fill_saves() -> void:
 	_cont.visible = not saves.is_empty()
 	if not saves.is_empty():
 		var d: Dictionary = saves[0]
-		var b := _entry(_cont, "play", "Continuer", _continue, "PrimaryButton")
+		var b := _entry(_cont, "play", "Continuer", _continue, "StrongButton")
 		b.tooltip_text = "Reprendre la dernière partie enregistrée."
 		var sub := Widgets.label("%s · %s" % [main.lobby_card.save_title(d), main.lobby_card.save_when(d.at)], "MutedLabel")
 		sub.custom_minimum_size = Vector2(380, 0)
@@ -152,7 +152,7 @@ func fill_saves() -> void:
 		var after := Control.new()   # the save line belongs to Continuer: more room below it than above
 		after.custom_minimum_size = Vector2(0, UITheme.SP_2)
 		_cont.add_child(after)
-	_new_btn.theme_type_variation = "" if not saves.is_empty() else "PrimaryButton"
+	_new_btn.theme_type_variation = "" if not saves.is_empty() else "StrongButton"
 	_saves_btn.text = "Parties sauvegardées · %d" % saves.size() if not saves.is_empty() else "Parties sauvegardées"
 
 

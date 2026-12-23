@@ -18,7 +18,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	var dim := ColorRect.new()
-	dim.color = UITheme.SCRIM
+	dim.color = UITheme.VEIL
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	dim.gui_input.connect(func(ev: InputEvent) -> void:
@@ -86,7 +86,7 @@ func open(subtitle: String, items: Array) -> void:
 			continue
 		var b := Button.new()
 		b.text = "  " + it[1]
-		b.icon = Icons.tex(it[2], 20, UITheme.GOLD_INK if it[4] == "PrimaryButton" else (UITheme.DANGER if it[4] == "DangerButton" else UITheme.TEXT))
+		b.icon = Icons.tex(it[2], 20, UITheme.INK if it[4] == "StrongButton" else (UITheme.DANGER if it[4] == "DangerButton" else UITheme.TEXT))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.tooltip_text = it[3]
 		b.custom_minimum_size = Vector2(0, 44)

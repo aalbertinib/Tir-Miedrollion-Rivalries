@@ -73,6 +73,30 @@ const SHAPES := {
 	"hourglass": '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
 	"bell": '<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
 	"search": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+	# drawn for this interface
+	"banner": '<path d="M5 3h14M7 3v17l5-4 5 4V3"/>',
+	"letter": '<path d="M3 6h18v13H3z"/><path d="M3 7l9 7 9-7"/>',
+	"seal": '<circle cx="12" cy="10" r="6.500"/><path d="M9 16l-1.500 6L12 19.500 16.500 22 15 16"/><path d="M9.500 10l1.800 1.800L14.800 8"/>',
+	"table": '<ellipse cx="12" cy="10" rx="9" ry="4.500"/><path d="M6 13.500V20M18 13.500V20M12 14.500V21"/>',
+	"swap": '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
+	"treaty": '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6"/><circle cx="12" cy="17" r="1.500" fill="FILL"/>',
+	"sell": '<path d="M4 12V4h8l8 8-8 8z"/><circle cx="8.500" cy="8.500" r="1.300" fill="FILL"/>',
+	"feather": '<path d="M4 20L15 9"/><path d="M8 16c-2-6 4-12 12-12 0 8-6 14-12 12z"/>',
+	"flame": '<path d="M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-2 1-3.500 2-4.500 .5 1.500 1 2 2 2.500 0-4 0-6 2-9z"/>',
+	"chair": '<path d="M7 3v18M7 12h10v9M7 5h7v7"/>',
+	"down": '<path d="M5 9l7 7 7-7"/>',
+	"potion": '<path d="M9 3h6M10 3v6l-4.500 8a2.500 2.500 0 0 0 2 4h9a2.500 2.500 0 0 0 2-4L14 9V3"/><path d="M8 15h8"/>',
+	"weapon": '<path d="M12 2l2.500 3v10h-5V5z"/><path d="M7 15h10M12 15v6"/>',
+	"armor": '<path d="M8 3l-5 3 2 5h2v10h10V11h2l2-5-5-3c-1 2-7 2-8 0z"/>',
+	"boots": '<path d="M7 3h6v10l7 3v4H7z"/><path d="M7 16h6"/>',
+	"garrison": '<path d="M4 21V8h3v2h3V8h4v2h3V8h3v13z"/><path d="M10 21v-5h4v5"/>',
+	"man": '<circle cx="10" cy="14" r="6"/><path d="M14.500 9.500L20 4M15 4h5v5"/>',
+	"woman": '<circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/>',
+	"rail": '<path d="M4 20c5 0 3-9 8-9s3 6 8 6"/><circle cx="4" cy="20" r="1.500" fill="FILL"/><path d="M17 14l3 3-3 3"/>',
+	"heart_line": '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
+	"defense": '<path d="M4 3h16v10c0 4-4 7-8 8-4-1-8-4-8-8z"/>',
+	"plus": '<path d="M12 5v14M5 12h14"/>',
+	"minus": '<path d="M5 12h14"/>',
 	# house shape markers (Look.EMBLEM), filled in the house colour: « em_ » + shape
 	"em_circle": '<circle cx="12" cy="12" r="7" fill="FILL"/>',
 	"em_square": '<rect x="5" y="5" width="14" height="14" fill="FILL"/>',
@@ -124,19 +148,19 @@ static func img(name: String, px := 16, col := UITheme.TEXT) -> String:
 
 
 ## Colour of a resource (RES key: « R », « Prestige », « palier »).
-static func res_col(key: String) -> Color:
-	return RES[key][1]
+static func res_col(key: String, on_vellum := false) -> Color:
+	return UITheme.ROLES.vellum[key] if on_vellum else RES[key][1]
 
 
 ## Formatted resource amount: icon, then the text in bold, in its colour.
-static func res(key: String, text: String, px := 16) -> String:
-	var c := res_col(key)
+static func res(key: String, text: String, px := 18, on_vellum := false) -> String:
+	var c := res_col(key, on_vellum)
 	return "%s[color=#%s][b]%s[/b][/color]" % [img(RES[key][0], px, c), c.to_html(false), text.replace(" ", "\u00a0")]   # « 2 R » never splits
 
 
 ## Spots amounts in a text (already escaped for BBCode): « 3 R », « −1 R »,
 ## « +2 Prestige », « 2 paliers », « un palier d'Influence ». Display only.
-static func rich(t: String, px := 16) -> String:
+static func rich(t: String, px := 18, on_vellum := false) -> String:
 	if _res_re == null:
 		_res_re = RegEx.create_from_string("(?<![\\w/#=])((?:[+−-]?\\d+)\\s?R\\b|(?:[+−-]?\\d+|un)\\s+Prestige\\b|(?:[+−-]?\\d+|un)\\s+paliers?(?: d'Influence)?\\b)")
 	var out := ""
@@ -144,7 +168,7 @@ static func rich(t: String, px := 16) -> String:
 	for m in _res_re.search_all(t):
 		var s := m.get_string(1)
 		var key := "R" if s.ends_with("R") else ("Prestige" if s.contains("Prestige") else "palier")
-		out += t.substr(at, m.get_start(1) - at) + res(key, s, px)
+		out += t.substr(at, m.get_start(1) - at) + res(key, s, px, on_vellum)
 		at = m.get_end(1)
 	return out + t.substr(at)
 

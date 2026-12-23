@@ -23,7 +23,7 @@ func pin_tip(text: String, at: Vector2) -> void:
 	if pinned.size() >= PIN_MAX:
 		pinned.pop_front().queue_free()
 	var pc := PanelContainer.new()
-	pc.theme_type_variation = "Overlay"
+	pc.theme_type_variation = "Pill"
 	main.overlay_root.add_child(pc)
 	var h := HBoxContainer.new()
 	pc.add_child(h)
@@ -139,7 +139,7 @@ func open_menu() -> void:
 	var items := []
 	if main.game == null:
 		# short, as in most strategy games: shortcuts, tutorial and licences are in Paramètres
-		items = [["resume", "Retour", "play", "Fermer ce menu", "PrimaryButton"],
+		items = [["resume", "Retour", "play", "Fermer ce menu", "StrongButton"],
 			["rules", "Règles du jeu", "rules", "Toutes les règles, par section, avec recherche" + Keybinds.hint("p_rules"), ""],
 			["settings", "Paramètres", "settings", "Affichage, sons, aide et tutoriel, raccourcis, licences" + Keybinds.hint("p_settings"), ""],
 			["saves", "Parties sauvegardées", "folder", "Reprendre une partie, ou en supprimer une ou plusieurs", ""],
@@ -150,7 +150,7 @@ func open_menu() -> void:
 		main.menu.open("Mise en place" if not main.title.shown() else "Menu", items)
 	else:
 		# sounds and music: their keys and the bottom bar; shortcuts, tutorial, licences: Paramètres
-		items = [["resume", "Reprendre la partie", "play", "Fermer ce menu (Échap)", "PrimaryButton"],
+		items = [["resume", "Reprendre la partie", "play", "Fermer ce menu (Échap)", "StrongButton"],
 			["rules", "Règles du jeu", "rules", "Toutes les règles, par section, avec recherche" + Keybinds.hint("p_rules"), ""],
 			["settings", "Paramètres", "settings", "Affichage, sons, aide et tutoriel, raccourcis, licences" + Keybinds.hint("p_settings"), ""],
 			]

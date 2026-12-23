@@ -18,7 +18,7 @@ func build() -> void:
 	dlg = AcceptDialog.new()
 	dlg.title = "Erreur du jeu"
 	dlg.ok_button_text = "Fermer"
-	dlg.get_ok_button().theme_type_variation = "FlatButton"
+	dlg.get_ok_button().theme_type_variation = "RowButton"
 	dlg.min_size = Vector2i(640, 0)
 	dlg.exclusive = false   # may open over another dialog (crash notice, quit)
 	var v := VBoxContainer.new()
@@ -34,8 +34,8 @@ func build() -> void:
 	v.add_child(_text)
 	dlg.add_child(v)
 	dlg.add_button("Copier", false, "copy")
-	dlg.add_button("Exporter un rapport", false, "export").theme_type_variation = "PrimaryButton"
-	dlg.add_button("Ne plus afficher", false, "mute").theme_type_variation = "FlatButton"
+	dlg.add_button("Exporter un rapport", false, "export").theme_type_variation = "StrongButton"
+	dlg.add_button("Ne plus afficher", false, "mute").theme_type_variation = "RowButton"
 	dlg.custom_action.connect(_on_action)
 	main.overlay_root.add_child(dlg)
 

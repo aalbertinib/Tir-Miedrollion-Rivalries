@@ -77,7 +77,7 @@ class Die extends Control:
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(UITheme.IVORY, a)
 		sb.set_corner_radius_all(int(r.size.x * 0.2))
-		sb.border_color = Color(rim, a) if rim.a > 0.0 else Color(UITheme.PARCHMENT_INK, a)
+		sb.border_color = Color(rim, a) if rim.a > 0.0 else Color(UITheme.INK, a)
 		sb.set_border_width_all(4 if rim.a > 0.0 else 2)
 		sb.shadow_color = Color(0, 0, 0, 0.0 if dim else 0.45)
 		sb.shadow_size = 8
@@ -162,11 +162,11 @@ func _ready() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", UITheme.SP_4)
 	_foot.add_child(row)
-	_throw = _button("Lancer mes dés", "PrimaryButton", "Lance vos dés (Entrée, ou clic sur les dés)", _throw_mine)
+	_throw = _button("Lancer mes dés", "StrongButton", "Lance vos dés (Entrée, ou clic sur les dés)", _throw_mine)
 	row.add_child(_throw)
-	_pass = _button("Passer", "FlatButton", "Montre tout de suite le résultat (Échap)", skip)
+	_pass = _button("Passer", "RowButton", "Montre tout de suite le résultat (Échap)", skip)
 	row.add_child(_pass)
-	_start = _button("Commencer la partie", "PrimaryButton", "Ferme la table des dés (Entrée)", func() -> void: close(true))
+	_start = _button("Commencer la partie", "StrongButton", "Ferme la table des dés (Entrée)", func() -> void: close(true))
 	row.add_child(_start)
 	resized.connect(_layout)
 
@@ -221,7 +221,7 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 		add_child(l)
 		_names[pid] = l
 		var k := Label.new()
-		k.theme_type_variation = "Badge"
+		k.theme_type_variation = "StrongLabel"
 		k.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		k.visible = false
 		add_child(k)
@@ -331,7 +331,7 @@ func _draw() -> void:
 	if _houses.is_empty():
 		return
 	draw_colored_polygon(_ellipse(_c + Vector2(0, 10), _rx + 26.0, _ry + 26.0), Color(UITheme.SHADOW, 0.35))   # shadow
-	draw_colored_polygon(_ellipse(_c, _rx + 22.0, _ry + 22.0), UITheme.PARCHMENT_INK)                    # board
+	draw_colored_polygon(_ellipse(_c, _rx + 22.0, _ry + 22.0), UITheme.INK)                    # board
 	draw_colored_polygon(_ellipse(_c, _rx, _ry), UITheme.SUNKEN)                                          # felt
 	var rim := _ellipse(_c, _rx, _ry)
 	rim.append(rim[0])

@@ -116,7 +116,7 @@ func build(parent: Control) -> void:
 	for side: Variant in ["left", "right"]:
 		var e := Button.new()
 		e.focus_mode = Control.FOCUS_NONE
-		e.theme_type_variation = "FlatButton"
+		e.theme_type_variation = "RowButton"
 		e.custom_minimum_size = Vector2(EDGE_W, 44)
 		var r := UITheme.R_CARD
 		for st: Variant in ["normal", "hover", "pressed"]:
@@ -184,7 +184,7 @@ func fill_rail() -> void:
 	main.clear_children(_rail_heroes)
 	for h: Variant in main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house):
 		var b := Button.new()
-		b.theme_type_variation = "FlatButton"
+		b.theme_type_variation = "RowButton"
 		b.icon = Look.hero_tex(h)
 		b.expand_icon = true
 		b.custom_minimum_size = Vector2(44, 44)

@@ -79,7 +79,7 @@ func build(parent: Control, y := 0.0) -> HudPanel:
 			gap2.custom_minimum_size.y = UITheme.SP_1
 			list.add_child(gap2)
 		var b := Button.new()
-		b.theme_type_variation = "FlatButton"
+		b.theme_type_variation = "RowButton"
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.focus_mode = Control.FOCUS_NONE
 		b.toggle_mode = true   # the displayed section keeps the « pressed » background
@@ -118,7 +118,7 @@ func build(parent: Control, y := 0.0) -> HudPanel:
 	right.add_child(nav)
 	for d: Variant in [-1, 1]:
 		var nb := Button.new()
-		nb.theme_type_variation = "FlatButton"
+		nb.theme_type_variation = "RowButton"
 		nb.focus_mode = Control.FOCUS_NONE
 		nb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nb.alignment = HORIZONTAL_ALIGNMENT_LEFT if d < 0 else HORIZONTAL_ALIGNMENT_RIGHT
@@ -175,7 +175,7 @@ func _mark_text(t: String, q: String) -> String:
 		var j := low.find(q, i)
 		if j < 0:
 			break
-		out += t.substr(i, j - i) + "[bgcolor=%s][color=%s]%s[/color][/bgcolor]" % [main.hex(UITheme.GOLD), main.hex(UITheme.GOLD_INK), t.substr(j, q.length())]
+		out += t.substr(i, j - i) + "[bgcolor=%s][color=%s]%s[/color][/bgcolor]" % [main.hex(UITheme.GOLD), main.hex(UITheme.INK), t.substr(j, q.length())]
 		i = j + q.length()
 	return out + t.substr(i)
 

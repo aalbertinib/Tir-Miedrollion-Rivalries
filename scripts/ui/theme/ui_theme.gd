@@ -1,120 +1,127 @@
 class_name UITheme
 extends RefCounted
-## Interface theme: colour tokens, text sizes, control styles.
-## Display only. Target contrasts (WCAG 2.x, also used by game accessibility
-## guidelines): 4.5:1 for text, 3:1 for large text and
-## inactive elements. `tools/` does not depend on it; checked by main.gd --shot.
+## Interface theme of « La table d'Almyr »: colour tokens, text sizes, fonts and the two
+## themes of the game: `slate` (the table: dark ground, ivory text) and `vellum` (what is
+## read: light sheet, ink text). A sheet sets the vellum theme on itself, so every control
+## inside takes the ink colours; drawn components read theirs with `kit()`.
+## Contrasts (WCAG 2.x): 4.5:1 for text, 3:1 for outlines and unavailable elements;
+## `--shot-catalog` prints them.
 
-# --- Colour tokens ---------------------------------------------------------
-# Two palettes (setting « Thème »): « parchemin », warm, bronze frame around the
-# map (default); « sombre », the old one, neutral. use_palette() sets them before
-# build(). Contrasts checked for both: text ≥ 4.5:1 on SURFACE, CARD, RAISED.
-const PALETTES := {
-	"parchemin": {"BG": "#14110d", "SURFACE": "#1d1a16", "CARD": "#27221b", "RAISED": "#352d23",
-		"RAISED_HI": "#463a2b", "SUNKEN": "#15120e", "BORDER": "#5e4d33", "TEXT": "#f3ead8",
-		"MUTED": "#cdbfa2", "FAINT": "#b3a588", "DISABLED": "#9a8d74", "DANGER": "#f2907a",
-		"SUCCESS": "#8fd39a", "ETHER": "#c9a6f0"},
-	"sombre": {"BG": "#0f1219", "SURFACE": "#171b24", "CARD": "#1f2430", "RAISED": "#2a3040",
-		"RAISED_HI": "#36405a", "SUNKEN": "#12151c", "BORDER": "#3b4357", "TEXT": "#eef0f4",
-		"MUTED": "#b3bbcb", "FAINT": "#9aa3b5", "DISABLED": "#8b93a5", "DANGER": "#ef7f6b",
-		"SUCCESS": "#7ad39b", "ETHER": "#c09af2"},
-}
-const PALETTE_NAMES := {"parchemin": "Parchemin (chaud)", "sombre": "Sombre neutre"}
-static var palette := "sombre"
-static var BG := Color("#0f1219")        # application background, setup screen
-static var SURFACE := Color("#171b24")   # side panel
-static var CARD := Color("#1f2430")      # cards, active tabs
-static var RAISED := Color("#2a3040")    # buttons
-static var RAISED_HI := Color("#36405a") # hovered buttons
-static var SUNKEN := Color("#12151c")    # log, empty bars
-static var BORDER := Color("#3b4357")
-static var TEXT := Color("#eef0f4")
-static var MUTED := Color("#b3bbcb")     # secondary text
-static var FAINT := Color("#9aa3b5")     # tertiary text (never under 4.5:1 on CARD)
-static var DISABLED := Color("#8b93a5")  # text of inactive buttons (3:1 at least)
-static var DANGER := Color("#ef7f6b")
-static var SUCCESS := Color("#7ad39b")
-static var ETHER := Color("#c09af2")
-# common to both palettes
-const GOLD := Color("#e3ad4e")      # accent: titles, main action
-const GOLD_HI := Color("#f0c26c")
-const GOLD_INK := Color("#1b1407")  # text placed on gold
-const DANGER_TEXT := Color("#ffd9d1")  # text on a danger button
-static var FRAME := GOLD.darkened(0.55)   # bronze: docked panel edges, bar dividers
-const INK := Color("#1d1208")       # map ink
-const THREAT_LOW := Color("#e0a030")   # map « Menaces » lens: weak to strong threat
+# --- Colours on slate --------------------------------------------------------------------
+
+const BG := Color("#1b2129")          # the table
+const SURFACE := Color("#232b35")     # large panel on the table
+const CARD := Color("#2b3541")        # small panel, button
+const RAISED := Color("#2b3541")      # button at rest
+const RAISED_HI := Color("#3d4b5a")   # button under the mouse
+const SUNKEN := Color("#12171d")      # field, empty gauge, pressed button
+const BORDER := Color("#46535f")      # panel edge, divider
+const OUTLINE := Color("#8595a3")     # button edge
+const TEXT := Color("#f0e6cd")
+const MUTED := Color("#cdbd9f")       # secondary text
+const FAINT := Color("#b3a78f")       # tertiary text
+const DISABLED := Color("#98a4af")    # unavailable text
+const OFF_LINE := Color("#66737f")    # unavailable edge
+const GOLD := Color("#d9ab58")        # brass: what counts, focus
+const GOLD_HI := Color("#ecc683")
+const DANGER := Color("#ffb49f")
+const DANGER_LINE := Color("#e2604f")
+const SUCCESS := Color("#bfe08a")
+const ETHER := Color("#c3a1ee")
+
+# --- Colours on vellum -------------------------------------------------------------------
+
+const VELLUM := Color("#ece1c6")
+const VELLUM_MARK := Color("#d3c39c")   # chosen row
+const VELLUM_HI := Color("#fff6df")     # button under the mouse, field
+const INK := Color("#1c1510")
+const INK_SOFT := Color("#4a3b28")      # secondary text
+const INK_OFF := Color("#6b5c45")       # unavailable text
+const INK_LINE := Color("#b7a67f")      # divider
+const INK_OFF_LINE := Color("#8c7a5c")
+const INK_GOLD := Color("#6e4a12")
+const INK_FOCUS := Color("#8a5a12")
+const INK_DANGER := Color("#8f2219")
+const INK_SUCCESS := Color("#3f6b1d")
+const INK_ETHER := Color("#5d3a99")
+
+# --- Colours common to both --------------------------------------------------------------
+
+const IVORY := Color("#fff8e6")         # on cloth, wax and dark provinces
+const WAX := Color("#a5281e")
+const COIN := Color("#d8a441")
+const COIN_RIM := Color("#6e4a12")
+const COIN_INK := Color("#3a2506")
+const TOKEN := Color("#2b231b")         # order token
+const TOKEN_HI := Color("#4a3b2a")
+const TOKEN_RIM := Color("#a59a86")
+const THREAT_LOW := Color("#e0a030")    # map « Menaces » lens: weak to strong threat
 const THREAT_HIGH := Color("#e03a2a")
-const SCRIM := Color(0, 0, 0, 0.55)    # veil behind a modal window
-const SHADOW := Color(0, 0, 0, 0.5)    # drop shadow of floating cards
-const CLOSE_HIT := Vector2(28, 28)     # click area of a card's ✕
-const IVORY := Color("#f7f0de")     # light names on dark provinces
-const PARCHMENT := Color("#e9dcc0") # long-reading cards (events, rules)
-const PARCHMENT_INK := Color("#2a1d10")
-# game resources, recognisable everywhere (icons and amounts: icons.gd, rich())
-const RICHES := Color("#f5c84c")     # Resources (R): gold of the coins
-const PRESTIGE := Color("#8ec5ff")   # Prestige: blue of the medals
-const INFLUENCE := Color("#f29ccf")  # Influence tiers: pink of the star
+const VEIL := Color("#10151bd9")        # over the map behind a full screen
+const SHADOW := Color(0, 0, 0, 0.5)
+# game resources, on slate and on vellum (Icons.res_col)
+const RICHES := Color("#f5c84c")
+const PRESTIGE := Color("#8ec5ff")
+const INFLUENCE := Color("#f29ccf")
+const INK_RICHES := Color("#6e4a12")
+const INK_PRESTIGE := Color("#20507f")
+const INK_INFLUENCE := Color("#8d2a4e")
 
 
-## Sets a palette (PALETTES); call before build().
-static func use_palette(name: String) -> void:
-	if not PALETTES.has(name):
-		name = "parchemin"
-	palette = name
-	var p: Dictionary = PALETTES[name]
-	BG = Color(p.BG)
-	SURFACE = Color(p.SURFACE)
-	CARD = Color(p.CARD)
-	RAISED = Color(p.RAISED)
-	RAISED_HI = Color(p.RAISED_HI)
-	SUNKEN = Color(p.SUNKEN)
-	BORDER = Color(p.BORDER)
-	TEXT = Color(p.TEXT)
-	MUTED = Color(p.MUTED)
-	FAINT = Color(p.FAINT)
-	DISABLED = Color(p.DISABLED)
-	DANGER = Color(p.DANGER)
-	SUCCESS = Color(p.SUCCESS)
-	ETHER = Color(p.ETHER)
+# --- Spacing, radii, targets ---------------------------------------------------------------
 
-
-# --- Spacing and radii (single scale) ------------------------------------------
 const SP_1 := 4
 const SP_2 := 8
 const SP_3 := 12
 const SP_4 := 16
 const SP_5 := 24
 const SP_6 := 32
-const R_CTRL := 4    # buttons, fields, chips
-const R_CARD := 8    # cards, panels, windows
+const R_SHEET := 4     # vellum
+const R_FIELD := 5     # field, list
+const R_CTRL := 9      # button
+const R_CARD := 8      # panel
+const HIT := 44.0      # smallest side of anything clickable
 
-# --- Text sizes (1600×900 canvas) ----------------------------------------------
-# ratio ~1.25 between levels; 14 px stays the minimum text size
-const FS_SMALL := 14
-const FS_BODY := 16
-const FS_H3 := 18
-const FS_H2 := 22
-const FS_H1 := 28
-const FS_HERO := 44
+# --- Text sizes (1600×900 canvas) ----------------------------------------------------------
 
-static var serif: Font
+const FS_SMALL := 17   # smallest text of the game: names under icons
+const FS_NOTE := 18
+const FS_BODY := 20
+const FS_VALUE := 22
+const FS_H3 := 24
+const FS_H2 := 28
+const FS_H1 := 32
+const FS_TITLE := 50
+const FS_HERO := 64
+
+# --- Motion (s) ----------------------------------------------------------------------------
+
+const T_HOVER := 0.12
+const T_PRESS := 0.08
+const T_SHEET := 0.18
+const T_SEAL := 0.35
+const T_DIE := 0.9
+
+const FONT_DIR := "res://assets/fonts/"
+
+static var sans: Font           # text
+static var sans_bold: Font      # values, names under icons
+static var title_font: Font     # Grenze: titles, house names
+static var game_font: Font      # Grenze Gotisch: the game's name only
+static var serif: Font          # Alegreya: what is told
 static var serif_bold: Font
-static var serif_italic: Font   # lore text
-static var sans: Font          # font of regular text (Godot's own, set here)
+static var serif_italic: Font
 ## Text rendering (setting « Rendu du texte »): "net", "lisse", "lcd" or "msdf".
 static var text_mode := "net"
 
-
-## Serif shipped with the game (Alegreya, OFL licence: assets/fonts/OFL.txt): same rendering
-## on every system; otherwise the system serif.
-const SERIF_FILE := "res://assets/fonts/Alegreya-Variable.ttf"
-const SERIF_ITALIC_FILE := "res://assets/fonts/Alegreya-Italic-Variable.ttf"
+static var _vellum: Theme
 
 
-## Separate font file (its rendering settings are its own), or null.
-static func _font_file(path: String) -> FontFile:
-	var f := load(path) if ResourceLoader.exists(path) else null
-	return (f as FontFile).duplicate() if f is FontFile else null
+# --- Fonts ---------------------------------------------------------------------------------
+
+## A font file of the game with its own rendering settings.
+static func _font_file(file: String) -> FontFile:
+	return (load(FONT_DIR + file) as FontFile).duplicate() as FontFile
 
 
 ## Weight of a variable font (axis « wght »), on the same file.
@@ -125,65 +132,53 @@ static func _weight(base: Font, w: int) -> FontVariation:
 	return v
 
 
-static func _system_serif(bold: bool, italic := false) -> SystemFont:
-	var f := SystemFont.new()
-	f.font_names = PackedStringArray(["Georgia", "Cambria", "Times New Roman", "serif"])
-	if bold:
-		f.font_weight = 700
-	f.font_italic = italic
-	return f
-
-
 static func _fonts() -> void:
-	if serif:
+	if sans:
 		return
-	var file := _font_file(SERIF_FILE)
-	if file:
-		serif = file
-		serif_bold = _weight(file, 700)   # follows the serif rendering settings
-	else:
-		serif = _system_serif(false)
-		serif_bold = _system_serif(true)
-	var it := _font_file(SERIF_ITALIC_FILE)
-	serif_italic = it if it else _system_serif(false, true)
-	sans = ThemeDB.fallback_font.duplicate()
+	sans = _font_file("AlegreyaSans-Regular.ttf")
+	sans_bold = _font_file("AlegreyaSans-Bold.ttf")
+	title_font = _weight(_font_file("Grenze-Variable.ttf"), 700)
+	game_font = _weight(_font_file("GrenzeGotisch-Variable.ttf"), 600)
+	var text := _font_file("Alegreya-Variable.ttf")
+	serif = _weight(text, 500)
+	serif_bold = _weight(text, 700)
+	serif_italic = _weight(_font_file("Alegreya-Italic-Variable.ttf"), 500)
+	for f: Font in [sans, sans_bold, title_font, serif, serif_bold, serif_italic]:
+		f.fallbacks = [ThemeDB.fallback_font]   # arrows, ★: signs the bundled fonts lack
 	apply_text(text_mode)
 
 
-## Text rendering of the whole interface, on the fonts themselves (the theme follows):
+## Text rendering of the whole interface, on the fonts themselves (the themes follow):
 ## net: outlines snapped to pixels, no sub-pixel position (the sharpest);
 ## lisse: Godot's original settings; lcd: sub-pixel smoothing for LCD screens;
 ## msdf: vector glyphs, sharp at every size (a bit softer when small).
 static func apply_text(mode: String) -> void:
 	text_mode = mode
-	if serif == null:
+	if sans == null:
 		return
-	for f: Variant in [sans, serif, serif_bold, serif_italic]:
-		f.set("multichannel_signed_distance_field", mode == "msdf")
-		f.set("msdf_pixel_range", 8)
-		f.set("generate_mipmaps", mode == "msdf")
-		f.set("antialiasing", TextServer.FONT_ANTIALIASING_LCD if mode == "lcd" else TextServer.FONT_ANTIALIASING_GRAY)
-		f.set("hinting", TextServer.HINTING_NORMAL if mode in ["net", "lcd"] else TextServer.HINTING_LIGHT)
-		f.set("subpixel_positioning", TextServer.SUBPIXEL_POSITIONING_DISABLED if mode in ["net", "lcd"] else TextServer.SUBPIXEL_POSITIONING_AUTO)
-		f.set("force_autohinter", false)
+	for f: Font in [sans, sans_bold, title_font, game_font, serif, serif_bold, serif_italic]:
+		var file: Font = f.base_font if f is FontVariation else f
+		file.set("multichannel_signed_distance_field", mode == "msdf")
+		file.set("msdf_pixel_range", 8)
+		file.set("generate_mipmaps", mode == "msdf")
+		file.set("antialiasing", TextServer.FONT_ANTIALIASING_LCD if mode == "lcd" else TextServer.FONT_ANTIALIASING_GRAY)
+		file.set("hinting", TextServer.HINTING_NORMAL if mode in ["net", "lcd"] else TextServer.HINTING_LIGHT)
+		file.set("subpixel_positioning", TextServer.SUBPIXEL_POSITIONING_DISABLED if mode in ["net", "lcd"] else TextServer.SUBPIXEL_POSITIONING_AUTO)
+		file.set("force_autohinter", false)
 
 
 ## Vector font (MSDF) for text placed on the map, which is scaled up and
 ## down by zoom: pixel rendering would look blurry there.
-static func map_font(bold: bool, italic := false) -> Font:
-	var f: Font = _font_file(SERIF_ITALIC_FILE if italic else SERIF_FILE)
-	if f == null:
-		f = _system_serif(bold, italic)
-	f.set("multichannel_signed_distance_field", true)
-	f.set("msdf_pixel_range", 16)
-	f.set("msdf_size", 64)
-	f.set("generate_mipmaps", true)
-	if f is FontFile and (bold or italic):
-		return _weight(f, 700 if bold else 600)   # italic at 600: the regular weight reads too thin on the terrain
-	return f
+static func map_font() -> Font:
+	var f := _font_file("Grenze-Variable.ttf")
+	f.multichannel_signed_distance_field = true
+	f.msdf_pixel_range = 16
+	f.msdf_size = 64
+	f.generate_mipmaps = true
+	return _weight(f, 700)
 
 
-# --- Contrast -------------------------------------------------------------------
+# --- Contrast -------------------------------------------------------------------------------
 
 static func _lin(x: float) -> float:
 	return x / 12.92 if x <= 0.04045 else pow((x + 0.055) / 1.055, 2.4)
@@ -196,7 +191,7 @@ static func luminance(c: Color) -> float:
 static func contrast(a: Color, b: Color) -> float:
 	var la := luminance(a)
 	var lb := luminance(b)
-	return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+	return (maxf(la, lb) + 0.05) / (minf(la, lb) + 0.05)
 
 
 ## The colour closest to c that reads on bg (lightened or darkened).
@@ -210,19 +205,19 @@ static func readable(c: Color, bg: Color, ratio := 4.5) -> Color:
 	return out
 
 
-## Colour of a house for text on the panels (CARD, the lightest).
-static func fac_text(c: Color) -> Color:
+## Colour of a house for text on slate, or on vellum.
+static func fac_text(c: Color, on_vellum := false) -> Color:
 	if c.s < 0.15:
-		return TEXT   # a grey house would read as muted, disabled text
-	return readable(c, CARD)
+		return INK if on_vellum else TEXT   # a grey house would read as muted, disabled text
+	return readable(c, VELLUM if on_vellum else CARD)
 
 
-## Readable ink on a flat colour c (badge, coloured button).
+## Readable ink on a flat colour c.
 static func ink_on(c: Color) -> Color:
 	return INK if contrast(INK, c) >= contrast(IVORY, c) else IVORY
 
 
-# --- Boxes ----------------------------------------------------------------------
+# --- Boxes ---------------------------------------------------------------------------------
 
 static func box(bg: Color, radius := 6, pad := Vector4(12, 8, 12, 8), border := Color(0, 0, 0, 0), bw := 0) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -235,6 +230,16 @@ static func box(bg: Color, radius := 6, pad := Vector4(12, 8, 12, 8), border := 
 	if bw > 0:
 		sb.border_color = border
 		sb.set_border_width_all(bw)
+	return sb
+
+
+## Vellum sheet: ink edge and a soft shadow.
+static func sheet_box(pad := 24.0, shadow := true) -> StyleBoxFlat:
+	var sb := box(VELLUM, R_SHEET, Vector4(pad, pad, pad, pad), INK, 2)
+	if shadow:
+		sb.shadow_color = SHADOW
+		sb.shadow_size = 12
+		sb.shadow_offset = Vector2(0, 6)
 	return sb
 
 
@@ -265,277 +270,265 @@ static func fit_issue(c: Control, vp: Rect2) -> String:
 	return ""
 
 
-static func _button(th: Theme, type: String, bg: Color, hi: Color, fg: Color, fg_hi: Color, border: Color) -> void:
-	var pad := Vector4(12, 7, 12, 7)
-	th.set_stylebox("normal", type, box(bg, R_CTRL, pad, border, 1))
-	th.set_stylebox("hover", type, box(hi, R_CTRL, pad, border.lightened(0.2), 1))
-	th.set_stylebox("pressed", type, box(hi.darkened(0.15), R_CTRL, pad, GOLD, 1))
-	th.set_stylebox("hover_pressed", type, box(hi, R_CTRL, pad, GOLD, 1))
-	th.set_stylebox("disabled", type, box(Color(RAISED, 0.45), 6, pad, Color(BORDER, 0.5), 1))
-	var focus := box(Color(0, 0, 0, 0), 6, pad, GOLD_HI, 2)
-	focus.draw_center = false
-	th.set_stylebox("focus", type, focus)
-	th.set_color("font_color", type, fg)
-	th.set_color("font_hover_color", type, fg_hi)
-	th.set_color("font_pressed_color", type, fg_hi)
-	th.set_color("font_hover_pressed_color", type, fg_hi)
-	th.set_color("font_focus_color", type, fg)
-	th.set_color("font_disabled_color", type, DISABLED)
+# --- The two themes ------------------------------------------------------------------------
+
+## Colours of a theme by role, the same roles on slate and on vellum (type « Kit »).
+const ROLES := {
+	"slate": {"text": TEXT, "muted": MUTED, "faint": FAINT, "gold": GOLD, "danger": DANGER, "danger_line": DANGER_LINE,
+		"ok": SUCCESS, "ether": ETHER, "off": DISABLED, "off_line": OFF_LINE, "line": BORDER, "edge": OUTLINE, "focus": GOLD,
+		"fill": RAISED, "fill_hi": RAISED_HI, "fill_down": SUNKEN, "chosen": Color("#e9dcbc"), "chosen_ink": INK, "field": SUNKEN,
+		"ground": BG, "mark": CARD, "R": RICHES, "Prestige": PRESTIGE, "palier": INFLUENCE},
+	"vellum": {"text": INK, "muted": INK_SOFT, "faint": INK_OFF, "gold": INK_GOLD, "danger": INK_DANGER, "danger_line": INK_DANGER,
+		"ok": INK_SUCCESS, "ether": INK_ETHER, "off": INK_OFF, "off_line": INK_OFF_LINE, "line": INK_LINE, "edge": INK, "focus": INK_FOCUS,
+		"fill": Color("#f6ecd6"), "fill_hi": VELLUM_HI, "fill_down": Color("#cdbd98"), "chosen": INK, "chosen_ink": TEXT, "field": Color("#f8f1de"),
+		"ground": VELLUM, "mark": VELLUM_MARK, "R": INK_RICHES, "Prestige": INK_PRESTIGE, "palier": INK_INFLUENCE},
+}
 
 
-## The theme of the whole application, set on the root window.
+## Colour of a role (ROLES) in the theme control c is under.
+static func kit(c: Control, role: String) -> Color:
+	return c.get_theme_color(role, "Kit")
+
+
+## Theme of the root window: the slate table.
 static func build() -> Theme:
 	_fonts()
+	return _make(ROLES.slate)
+
+
+## Theme of what lies on a vellum sheet.
+static func vellum() -> Theme:
+	if _vellum == null:
+		_fonts()
+		_vellum = _make(ROLES.vellum)
+	return _vellum
+
+
+static func _make(c: Dictionary) -> Theme:
 	var th := Theme.new()
 	th.default_font = sans
 	th.default_font_size = FS_BODY
-
-	th.set_color("font_color", "Label", TEXT)
-	th.set_stylebox("panel", "PanelContainer", box(SURFACE, 0, Vector4(0, 0, 0, 0)))
-	th.set_stylebox("panel", "Panel", box(SURFACE, 0))
-
-	# buttons: standard, primary (gold), danger (attack), discreet (links)
-	_button(th, "Button", RAISED, RAISED_HI, TEXT, Color.WHITE, BORDER)
-	th.set_type_variation("PrimaryButton", "Button")
-	_button(th, "PrimaryButton", GOLD, GOLD_HI, GOLD_INK, GOLD_INK, GOLD.darkened(0.25))
-	th.set_font("font", "PrimaryButton", serif_bold)
-	th.set_font_size("font_size", "PrimaryButton", FS_H3)
-	th.set_color("font_disabled_color", "PrimaryButton", DISABLED)
-	# icon-only primary button (End turn): white icon tinted to the button's ink
-	th.set_type_variation("PrimaryIconButton", "PrimaryButton")
-	for st: Variant in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
-		th.set_color(st, "PrimaryIconButton", GOLD_INK)
-	th.set_color("icon_disabled_color", "PrimaryIconButton", DISABLED)
-	th.set_type_variation("DangerButton", "Button")
-	_button(th, "DangerButton", Color("#4a2621"), Color("#61302a"), DANGER_TEXT, Color.WHITE, Color("#8a4a40"))
-	th.set_type_variation("FlatButton", "Button")
-	_button(th, "FlatButton", Color(0, 0, 0, 0), Color(RAISED, 0.7), MUTED, TEXT, Color(0, 0, 0, 0))
-	th.set_type_variation("ChipButton", "Button")
-	_button(th, "ChipButton", RAISED, RAISED_HI, TEXT, Color.WHITE, BORDER)
-	for st: Variant in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		var sb: StyleBoxFlat = th.get_stylebox(st, "ChipButton").duplicate()
-		sb.content_margin_left = 6
-		sb.content_margin_right = 6
-		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
-		th.set_stylebox(st, "ChipButton", sb)
-	th.set_stylebox("pressed", "ChipButton", box(CARD, R_CTRL, Vector4(6, 4, 6, 4), GOLD, 3))
-	th.set_stylebox("hover_pressed", "ChipButton", box(CARD, R_CTRL, Vector4(6, 4, 6, 4), GOLD_HI, 3))
-
-	# checkboxes: discreet hover, light text
-	for t: Variant in ["CheckBox", "CheckButton"]:
-		var clear := box(Color(0, 0, 0, 0), 4, Vector4(4, 4, 4, 4))
-		th.set_stylebox("normal", t, clear)
-		th.set_stylebox("pressed", t, clear)
-		th.set_stylebox("hover", t, box(Color(RAISED, 0.6), 4, Vector4(4, 4, 4, 4)))
-		th.set_stylebox("hover_pressed", t, box(Color(RAISED, 0.6), 4, Vector4(4, 4, 4, 4)))
-		th.set_stylebox("disabled", t, clear)
-		th.set_color("font_color", t, TEXT)
-		th.set_color("font_hover_color", t, Color.WHITE)
-		th.set_color("font_pressed_color", t, TEXT)
-		th.set_color("font_hover_pressed_color", t, Color.WHITE)
-		th.set_color("font_disabled_color", t, DISABLED)
-	# checkboxes drawn here: those of the default theme get lost on CARD
-	th.set_icon("unchecked", "CheckBox", _check_icon(false, MUTED))
-	th.set_icon("checked", "CheckBox", _check_icon(true, GOLD))
-	th.set_icon("unchecked_disabled", "CheckBox", _check_icon(false, Color(DISABLED, 0.7)))
-	th.set_icon("checked_disabled", "CheckBox", _check_icon(true, Color(DISABLED, 0.8)))
-	# radio choices (a ButtonGroup): drawn too, the default ones vanish on CARD and SURFACE
-	th.set_icon("radio_unchecked", "CheckBox", _radio_icon(false, MUTED))
-	th.set_icon("radio_checked", "CheckBox", _radio_icon(true, GOLD))
-	th.set_icon("radio_unchecked_disabled", "CheckBox", _radio_icon(false, Color(DISABLED, 0.7)))
-	th.set_icon("radio_checked_disabled", "CheckBox", _radio_icon(true, Color(DISABLED, 0.8)))
-
-	# tabs
-	th.set_stylebox("panel", "TabContainer", box(CARD, R_CARD, Vector4(12, 12, 12, 12)))
-	th.set_stylebox("tab_selected", "TabContainer", box(CARD, R_CTRL, Vector4(14, 7, 14, 7), GOLD, 0))
-	var sel: StyleBoxFlat = th.get_stylebox("tab_selected", "TabContainer")
-	sel.border_width_top = 3
-	sel.border_color = GOLD
-	sel.corner_radius_bottom_left = 0
-	sel.corner_radius_bottom_right = 0
-	th.set_stylebox("tab_unselected", "TabContainer", box(Color(0, 0, 0, 0), 6, Vector4(14, 7, 14, 7)))
-	th.set_stylebox("tab_hovered", "TabContainer", box(Color(RAISED, 0.6), 6, Vector4(14, 7, 14, 7)))
-	th.set_stylebox("tab_focus", "TabContainer", box(Color(0, 0, 0, 0), 6, Vector4(14, 7, 14, 7), GOLD_HI, 2))
-	th.set_color("font_selected_color", "TabContainer", GOLD_HI)
-	th.set_color("font_unselected_color", "TabContainer", MUTED)
-	th.set_color("font_hovered_color", "TabContainer", TEXT)
-	th.set_font("font", "TabContainer", serif_bold)
-	th.set_font_size("font_size", "TabContainer", FS_BODY)
-
-	# thin scrollbars: a 4 px line, with a 4 px clear gap on the content side so nothing
-	# seems to run under it; the groove stays visible: the player sees at once that a panel scrolls
-	for t: Variant in ["VScrollBar", "HScrollBar"]:
-		th.set_stylebox("scroll", t, _bar_box(Color(0, 0, 0, 0.3), t == "VScrollBar"))
-		th.set_stylebox("grabber", t, _bar_box(GOLD.darkened(0.45), t == "VScrollBar"))
-		th.set_stylebox("grabber_highlight", t, _bar_box(BORDER.lightened(0.25), t == "VScrollBar"))
-		th.set_stylebox("grabber_pressed", t, _bar_box(GOLD, t == "VScrollBar"))
-
-	# rich text (header, log)
-	th.set_color("default_color", "RichTextLabel", TEXT)
-	th.set_stylebox("normal", "RichTextLabel", box(Color(0, 0, 0, 0), 0, Vector4(0, 0, 0, 0)))
-	th.set_font("bold_font", "RichTextLabel", serif_bold)
-	th.set_font("italics_font", "RichTextLabel", serif_italic)
-
-	# input field (search in the rules)
-	th.set_stylebox("normal", "LineEdit", box(SUNKEN, R_CTRL, Vector4(10, 6, 10, 6), BORDER, 1))
-	th.set_stylebox("focus", "LineEdit", box(Color(0, 0, 0, 0), 6, Vector4(10, 6, 10, 6), GOLD, 1))
-	th.set_color("font_color", "LineEdit", TEXT)
-	th.set_color("font_placeholder_color", "LineEdit", FAINT)
-	th.set_color("caret_color", "LineEdit", GOLD_HI)
-	th.set_color("selection_color", "LineEdit", Color(GOLD, 0.35))
-
-	# Influence gauges
-	th.set_stylebox("background", "ProgressBar", box(SUNKEN, R_CTRL, Vector4(0, 0, 0, 0), BORDER, 1))
-	th.set_stylebox("fill", "ProgressBar", box(GOLD, R_CTRL, Vector4(0, 0, 0, 0)))
-	th.set_color("font_color", "ProgressBar", TEXT)
-
-	# windows (embedded dialogs) and tooltips
-	var win := box(CARD, R_CARD, Vector4(16, 36, 16, 16), GOLD, 1)
-	win.expand_margin_top = 30
-	th.set_stylebox("embedded_border", "Window", win)
-	th.set_stylebox("embedded_unfocused_border", "Window", win)
-	th.set_color("title_color", "Window", GOLD)   # as the windows' TitleLabel
-	th.set_font("title_font", "Window", serif_bold)
-	th.set_font_size("title_font_size", "Window", FS_H3)
-	th.set_stylebox("panel", "AcceptDialog", box(CARD, 0, Vector4(8, 8, 8, 8)))
-	th.set_stylebox("panel", "TooltipPanel", box(BG.darkened(0.3), R_CTRL, Vector4(10, 8, 10, 8), BORDER, 1))
-	th.set_color("font_color", "TooltipLabel", TEXT)
-	th.set_font_size("font_size", "TooltipLabel", FS_SMALL)
-
-	# default box separation: SP_2 (other separations are stated in place)
-	for t: Variant in ["BoxContainer", "VBoxContainer", "HBoxContainer"]:
-		th.set_constant("separation", t, SP_2)
-	# rich text of the cards: small, secondary (underlined clickable terms)
-	th.set_type_variation("NoteRich", "RichTextLabel")
-	th.set_font_size("normal_font_size", "NoteRich", FS_SMALL)
-	th.set_font_size("italics_font_size", "NoteRich", FS_SMALL)
-	th.set_color("default_color", "NoteRich", MUTED)
-
-	# label variations
-	_label_var(th, "TitleLabel", GOLD, FS_H1, serif_bold)
-	_label_var(th, "HeadingLabel", TEXT, FS_H3, serif_bold)
-	_label_var(th, "SectionLabel", FAINT, FS_SMALL, null)  # section labels, sentence case (14 px: minimum text size)
-	_label_var(th, "MutedLabel", MUTED, FS_SMALL, null)
-	_label_var(th, "BodyLabel", TEXT, FS_BODY, null)
-
-	# cards
-	th.set_type_variation("Card", "PanelContainer")
-	th.set_stylebox("panel", "Card", box(CARD, R_CARD, Vector4(14, 12, 14, 12), BORDER, 1))
-	th.set_type_variation("Sunken", "PanelContainer")
-	th.set_stylebox("panel", "Sunken", box(SUNKEN, R_CARD, Vector4(10, 8, 10, 8), BORDER, 1))
-	th.set_type_variation("Overlay", "PanelContainer")
-	th.set_stylebox("panel", "Overlay", box(Color(BG, 0.9), R_CARD, Vector4(14, 6, 14, 6), GOLD, 1))
-	# reading card: light parchment, brown ink (Premiers pas, events)
-	th.set_type_variation("ParchmentCard", "PanelContainer")
-	th.set_stylebox("panel", "ParchmentCard", box(PARCHMENT, R_CARD, Vector4(16, 12, 16, 12), GOLD.darkened(0.35), 1))
-	_label_var(th, "ParchmentLabel", PARCHMENT_INK, FS_BODY, null)
-	_label_var(th, "ParchmentHeading", PARCHMENT_INK, FS_H3, serif_bold)
-	th.set_type_variation("ParchmentButton", "Button")
-	_button(th, "ParchmentButton", Color(0, 0, 0, 0), Color(PARCHMENT_INK, 0.1), PARCHMENT_INK, PARCHMENT_INK, Color(0, 0, 0, 0))
-
-	# components
-	_label_var(th, "StatValue", TEXT, FS_H2, serif_bold)   # figure of the top bar
-	th.set_type_variation("Badge", "Label")                 # badge: counters, « 1 act. »
-	th.set_color("font_color", "Badge", GOLD_INK)
-	th.set_font_size("font_size", "Badge", FS_SMALL)
-	th.set_stylebox("normal", "Badge", box(GOLD, R_CTRL, Vector4(6, 0, 6, 0)))
-	# bar dividers: bronze, as the docked panels' edges
-	for sep: Variant in ["VSeparator", "HSeparator"]:
-		var line := StyleBoxLine.new()
-		line.color = FRAME
-		line.thickness = 1
-		line.vertical = sep == "VSeparator"
-		th.set_type_variation("Bar" + sep, sep)
-		th.set_stylebox("separator", "Bar" + sep, line)
-	# icon button (bottom bar, setup, sounds): discreet background, tinted icon
-	th.set_type_variation("IconButton", "Button")
-	_button(th, "IconButton", Color(RAISED, 0.55), RAISED_HI, TEXT, Color.WHITE, Color(BORDER, 0.6))
-	th.set_color("icon_normal_color", "IconButton", MUTED)
-	th.set_color("icon_hover_color", "IconButton", Color.WHITE)
-	th.set_color("icon_pressed_color", "IconButton", GOLD_HI)
-	th.set_color("icon_hover_pressed_color", "IconButton", GOLD_HI)
-	th.set_color("icon_focus_color", "IconButton", TEXT)
-	# alert badge (strip under the top bar): round, gold icon
-	th.set_type_variation("AlertButton", "Button")
-	_button(th, "AlertButton", Color(SURFACE, 0.94), RAISED_HI, TEXT, Color.WHITE, GOLD.darkened(0.2))
-	for st: Variant in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
-		var sb: StyleBoxFlat = th.get_stylebox(st, "AlertButton").duplicate()
-		sb.set_corner_radius_all(20)
-		sb.content_margin_left = 8
-		sb.content_margin_right = 10
-		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
-		th.set_stylebox(st, "AlertButton", sb)
-	th.set_color("icon_normal_color", "AlertButton", GOLD_HI)
-	th.set_color("icon_hover_color", "AlertButton", Color.WHITE)
-	th.set_font_size("font_size", "AlertButton", FS_SMALL)
+	for role: String in c:
+		th.set_color(role, "Kit", c[role])
+	_labels(th, c)
+	_buttons(th, c)
+	_fields(th, c)
+	_panels(th, c)
 	return th
 
 
-## 20×20 checkbox: 2 px frame, or a flat fill with an ink check mark.
-static func _check_icon(on: bool, col: Color) -> ImageTexture:
-	var n := 20
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	if on:
-		img.fill_rect(Rect2i(1, 1, n - 2, n - 2), col)
-		# check mark: two thick segments
-		var pts := [Vector2(5, 10), Vector2(8.5, 13.5), Vector2(15, 6)]
-		for s in 2:
-			var a: Vector2 = pts[s]
-			var b: Vector2 = pts[s + 1]
-			for i in 40:
-				var q := a.lerp(b, i / 39.0)
-				img.fill_rect(Rect2i(int(q.x) - 1, int(q.y) - 1, 3, 3), GOLD_INK)
-	else:
-		img.fill_rect(Rect2i(1, 1, n - 2, 2), col)
-		img.fill_rect(Rect2i(1, n - 3, n - 2, 2), col)
-		img.fill_rect(Rect2i(1, 1, 2, n - 2), col)
-		img.fill_rect(Rect2i(n - 3, 1, 2, n - 2), col)
-	return ImageTexture.create_from_image(img)
+static func _labels(th: Theme, c: Dictionary) -> void:
+	th.set_color("font_color", "Label", c.text)
+	th.set_constant("line_spacing", "Label", 0)
+	# variation: [colour, size, font]
+	var kinds := {
+		"GameLabel": [c.text, FS_HERO, game_font],
+		"ScreenLabel": [c.text, FS_TITLE, title_font],
+		"TitleLabel": [c.text, FS_H1, title_font],
+		"HeadingLabel": [c.text, FS_H2, title_font],
+		"NameLabel": [c.text, FS_H3, title_font],
+		"ValueLabel": [c.text, FS_VALUE, sans_bold],
+		"StrongLabel": [c.text, FS_BODY, sans_bold],
+		"BodyLabel": [c.text, FS_BODY, sans],
+		"MutedLabel": [c.muted, FS_NOTE, sans],
+		"SectionLabel": [c.gold, FS_NOTE, sans_bold],
+		"SmallLabel": [c.muted, FS_SMALL, sans],
+		"LoreLabel": [c.text, FS_VALUE, serif_italic],
+	}
+	for k: String in kinds:
+		th.set_type_variation(k, "Label")
+		th.set_color("font_color", k, kinds[k][0])
+		th.set_font_size("font_size", k, kinds[k][1])
+		th.set_font("font", k, kinds[k][2])
+	th.set_color("default_color", "RichTextLabel", c.text)
+	th.set_stylebox("normal", "RichTextLabel", StyleBoxEmpty.new())
+	th.set_stylebox("focus", "RichTextLabel", StyleBoxEmpty.new())
+	th.set_font("bold_font", "RichTextLabel", sans_bold)
+	th.set_font("italics_font", "RichTextLabel", serif_italic)
+	for s: String in ["normal", "bold", "italics", "bold_italics", "mono"]:
+		th.set_font_size(s + "_font_size", "RichTextLabel", FS_BODY)
+	th.set_constant("line_separation", "RichTextLabel", 0)
+	# rich text of notes: small, secondary
+	th.set_type_variation("NoteRich", "RichTextLabel")
+	th.set_color("default_color", "NoteRich", c.muted)
+	for s: String in ["normal", "bold", "italics"]:
+		th.set_font_size(s + "_font_size", "NoteRich", FS_NOTE)
 
 
-## Scrollbar part: 4 px of colour, after 4 transparent px on the content side
+static func _button(th: Theme, type: String, fill: Color, hi: Color, down: Color, fg: Color, edge: Color, c: Dictionary, pad := Vector4(14, 8, 14, 8)) -> void:
+	th.set_stylebox("normal", type, box(fill, R_CTRL, pad, edge, 2))
+	th.set_stylebox("hover", type, box(hi, R_CTRL, pad, c.focus, 2))
+	th.set_stylebox("pressed", type, box(down, R_CTRL, pad, c.focus, 2))
+	th.set_stylebox("hover_pressed", type, box(down, R_CTRL, pad, c.focus, 2))
+	th.set_stylebox("disabled", type, box(Color(0, 0, 0, 0), R_CTRL, pad, Color(c.off_line, 0.8), 1))
+	var focus := box(Color(0, 0, 0, 0), R_CTRL + 3, pad, c.focus, 3)
+	focus.draw_center = false
+	focus.set_expand_margin_all(4)
+	th.set_stylebox("focus", type, focus)
+	for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		th.set_color(st, type, fg)
+	for st: String in ["icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_hover_pressed_color", "icon_focus_color"]:
+		th.set_color(st, type, Color.WHITE)
+	th.set_color("font_disabled_color", type, c.off)
+	th.set_color("icon_disabled_color", type, Color(1, 1, 1, 0.6))
+	th.set_font("font", type, sans_bold)
+	th.set_constant("h_separation", type, SP_2)
+
+
+static func _buttons(th: Theme, c: Dictionary) -> void:
+	var none := Color(0, 0, 0, 0)
+	_button(th, "Button", c.fill, c.fill_hi, c.fill_down, c.text, c.edge, c)
+	# a line of a list or a menu: no edge, marked when chosen
+	th.set_type_variation("RowButton", "Button")
+	_button(th, "RowButton", none, Color(c.mark, 0.6), c.mark, c.text, none, c, Vector4(10, 6, 10, 6))
+	for st: String in ["hover", "pressed", "hover_pressed"]:
+		(th.get_stylebox(st, "RowButton") as StyleBoxFlat).set_border_width_all(0)
+	th.set_stylebox("disabled", "RowButton", box(none, R_CTRL, Vector4(10, 6, 10, 6)))
+	# a choice among a few (filters, small sets): inked when chosen
+	th.set_type_variation("ChipButton", "Button")
+	_button(th, "ChipButton", none, c.fill_hi, c.chosen, c.text, c.edge, c, Vector4(12, 6, 12, 6))
+	for st: String in ["font_pressed_color", "font_hover_pressed_color"]:
+		th.set_color(st, "ChipButton", c.chosen_ink)
+	# the action of a form, when a seal would be too much
+	th.set_type_variation("StrongButton", "Button")
+	_button(th, "StrongButton", c.chosen, (c.chosen as Color).lightened(0.12), c.chosen, c.chosen_ink, c.chosen, c)
+	th.set_type_variation("DangerButton", "Button")
+	_button(th, "DangerButton", c.fill, c.fill_hi, c.fill_down, c.danger, c.danger_line, c)
+	# ✕ and other bare signs
+	th.set_type_variation("BareButton", "Button")
+	_button(th, "BareButton", none, Color(c.mark, 0.8), c.mark, c.text, none, c, Vector4(6, 6, 6, 6))
+	for st: String in ["hover", "pressed", "hover_pressed"]:
+		(th.get_stylebox(st, "BareButton") as StyleBoxFlat).set_border_width_all(0)
+
+	for t: String in ["CheckBox", "CheckButton"]:
+		for st: String in ["normal", "pressed", "hover", "hover_pressed", "disabled"]:
+			th.set_stylebox(st, t, box(none, R_CTRL, Vector4(2, 6, 2, 6)))
+		th.set_stylebox("focus", t, th.get_stylebox("focus", "Button"))
+		for st: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+			th.set_color(st, t, c.text)
+		th.set_color("font_disabled_color", t, c.off)
+		th.set_constant("h_separation", t, SP_3)
+	th.set_icon("unchecked", "CheckBox", _svg(_check_svg(false, c.edge)))
+	th.set_icon("checked", "CheckBox", _svg(_check_svg(true, c.edge)))
+	th.set_icon("unchecked_disabled", "CheckBox", _svg(_check_svg(false, c.off_line, true)))
+	th.set_icon("checked_disabled", "CheckBox", _svg(_check_svg(true, c.off_line, true)))
+	th.set_icon("radio_unchecked", "CheckBox", _svg(_radio_svg(false, c.edge)))
+	th.set_icon("radio_checked", "CheckBox", _svg(_radio_svg(true, c.edge)))
+	th.set_icon("radio_unchecked_disabled", "CheckBox", _svg(_radio_svg(false, c.off_line)))
+	th.set_icon("radio_checked_disabled", "CheckBox", _svg(_radio_svg(true, c.off_line)))
+
+
+static func _fields(th: Theme, c: Dictionary) -> void:
+	var pad := Vector4(12, 8, 12, 8)
+	for t: String in ["LineEdit", "TextEdit"]:
+		th.set_stylebox("normal", t, box(c.field, R_FIELD, pad, c.edge, 2))
+		var focus := box(Color(0, 0, 0, 0), R_FIELD, pad, c.focus, 3)
+		focus.draw_center = false
+		th.set_stylebox("focus", t, focus)
+		th.set_stylebox("read_only", t, box(Color(c.field, 0.5), R_FIELD, pad, c.off_line, 2))
+		th.set_color("font_color", t, c.text)
+		th.set_color("font_uneditable_color", t, c.muted)
+		th.set_color("font_readonly_color", t, c.muted)
+		th.set_color("font_placeholder_color", t, c.off)
+		th.set_color("caret_color", t, c.focus)
+		th.set_color("selection_color", t, Color(c.gold, 0.35))
+	th.set_constant("minimum_character_width", "LineEdit", 3)
+	var arrow := _svg('<path d="M5 9l7 7 7-7" fill="none" stroke="#%s" stroke-width="2" stroke-linecap="round"/>' % (c.text as Color).to_html(false), 20)
+	th.set_icon("arrow", "OptionButton", arrow)
+	th.set_constant("arrow_margin", "OptionButton", 12)
+	for st: String in ["normal", "hover", "pressed", "hover_pressed", "disabled", "focus"]:
+		var sb: StyleBoxFlat = th.get_stylebox(st, "Button").duplicate()
+		sb.content_margin_right = 40
+		sb.set_corner_radius_all(R_FIELD)
+		th.set_stylebox(st, "OptionButton", sb)
+	# lists always open as a sheet, whatever they hang from
+	th.set_stylebox("panel", "PopupMenu", box(VELLUM, R_FIELD, Vector4(6, 6, 6, 6), INK, 2))
+	th.set_stylebox("hover", "PopupMenu", box(VELLUM_MARK, 3, Vector4(4, 4, 4, 4)))
+	th.set_color("font_color", "PopupMenu", INK)
+	th.set_color("font_hover_color", "PopupMenu", INK)
+	th.set_color("font_disabled_color", "PopupMenu", INK_OFF)
+	th.set_font("font", "PopupMenu", sans)
+	th.set_font_size("font_size", "PopupMenu", FS_BODY)
+	th.set_constant("v_separation", "PopupMenu", 14)
+	th.set_constant("item_start_padding", "PopupMenu", 10)
+	th.set_constant("item_end_padding", "PopupMenu", 14)
+	th.set_icon("radio_checked", "PopupMenu", _svg('<path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#1c1510" stroke-width="2.6" stroke-linecap="round"/>', 18))
+	th.set_icon("radio_unchecked", "PopupMenu", _svg("", 18))
+	# slider: a brass knob on a thin line
+	th.set_stylebox("slider", "HSlider", box(c.line, 3, Vector4(0, 3, 0, 3)))
+	th.set_stylebox("grabber_area", "HSlider", box(c.gold, 3, Vector4(0, 3, 0, 3)))
+	th.set_stylebox("grabber_area_highlight", "HSlider", box(c.gold, 3, Vector4(0, 3, 0, 3)))
+	for st: String in ["grabber", "grabber_highlight", "grabber_disabled"]:
+		th.set_icon(st, "HSlider", _svg('<circle cx="12" cy="12" r="10.5" fill="#%s" stroke="#6e4a12" stroke-width="1.8"/>' % ("e9c06a" if st == "grabber_highlight" else "d8a441"), 30))
+	# thin scrollbars, with a clear gap on the content side; the groove stays visible
+	for t: String in ["VScrollBar", "HScrollBar"]:
+		var up := t == "VScrollBar"
+		th.set_stylebox("scroll", t, _bar_box(Color(c.line, 0.6), up))
+		th.set_stylebox("grabber", t, _bar_box(c.gold, up))
+		th.set_stylebox("grabber_highlight", t, _bar_box(c.focus, up))
+		th.set_stylebox("grabber_pressed", t, _bar_box(c.focus, up))
+	th.set_stylebox("background", "ProgressBar", box(c.field, 3, Vector4.ZERO, c.line, 1))
+	th.set_stylebox("fill", "ProgressBar", box(c.gold, 3, Vector4.ZERO))
+	th.set_color("font_color", "ProgressBar", c.text)
+
+
+static func _panels(th: Theme, c: Dictionary) -> void:
+	th.set_stylebox("panel", "PanelContainer", StyleBoxEmpty.new())
+	th.set_stylebox("panel", "Panel", box(c.ground, 0))
+	th.set_type_variation("Board", "PanelContainer")     # panel lying on the table
+	th.set_stylebox("panel", "Board", box(CARD, R_CARD, Vector4(20, 18, 20, 18), BORDER, 2))
+	th.set_type_variation("Sheet", "PanelContainer")     # vellum (Vellum also sets the theme)
+	th.set_stylebox("panel", "Sheet", sheet_box())
+	th.set_type_variation("Slot", "PanelContainer")      # framed line or box inside a panel
+	th.set_stylebox("panel", "Slot", box(Color(c.fill, 0.7), R_FIELD, Vector4(12, 8, 12, 8), c.line, 1))
+	th.set_type_variation("Pill", "PanelContainer")      # short line over the map
+	th.set_stylebox("panel", "Pill", box(Color(BG, 0.92), 20, Vector4(18, 6, 18, 6), OUTLINE, 2))
+	th.set_stylebox("panel", "TooltipPanel", sheet_box(12.0, false))
+	th.set_color("font_color", "TooltipLabel", INK)
+	th.set_font_size("font_size", "TooltipLabel", FS_NOTE)
+	for t: String in ["BoxContainer", "VBoxContainer", "HBoxContainer"]:
+		th.set_constant("separation", t, SP_2)
+	for sep: String in ["VSeparator", "HSeparator"]:
+		var line := StyleBoxLine.new()
+		line.color = c.line
+		line.thickness = 1
+		line.vertical = sep == "VSeparator"
+		th.set_stylebox("separator", sep, line)
+		th.set_constant("separation", sep, SP_2)
+
+
+# --- Drawn parts ---------------------------------------------------------------------------
+
+## Texture of an SVG body on a 24×24 grid, px displayed, drawn at twice that size.
+static func _svg(body: String, px := 28) -> Texture2D:
+	var img := Image.new()
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">%s</svg>' % body
+	if img.load_svg_from_string(svg, px * 2.0 / 24.0) != OK:
+		img = Image.create(px, px, false, Image.FORMAT_RGBA8)
+	var t := ImageTexture.create_from_image(img)
+	t.set_size_override(Vector2i(px, px))
+	return t
+
+
+static func _check_svg(on: bool, edge: Color, off := false) -> String:
+	var fill := "none" if not on or off else "#" + INK_DANGER.to_html(false)
+	var mark := "#fff3d6" if not off else "#" + edge.to_html(false)
+	return '<rect x="1.5" y="1.5" width="21" height="21" rx="4.5" fill="%s" stroke="#%s" stroke-width="1.7" %s/>' % [fill, edge.to_html(false), 'stroke-dasharray="3 2.4"' if off else ""] \
+		+ ('<path d="M6 12.5l4 4 8-9" fill="none" stroke="%s" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' % mark if on else "")
+
+
+static func _radio_svg(on: bool, edge: Color) -> String:
+	return '<circle cx="12" cy="12" r="10.2" fill="none" stroke="#%s" stroke-width="1.7"/>' % edge.to_html(false) \
+		+ ('<circle cx="12" cy="12" r="5.6" fill="#%s"/>' % (INK_DANGER.to_html(false) if edge == INK else GOLD.to_html(false)) if on else "")
+
+
+## Scrollbar part: 5 px of colour, after 5 transparent px on the content side
 ## (left of a vertical bar, above a horizontal one).
 static func _bar_box(col: Color, vertical: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = col
-	sb.set_corner_radius_all(2)
+	var sb := box(col, 2, Vector4(5, 2, 5, 2) if vertical else Vector4(2, 5, 2, 5))
 	sb.border_color = Color(0, 0, 0, 0)
 	if vertical:
-		sb.border_width_left = 4
-		sb.content_margin_left = 4
-		sb.content_margin_right = 4
-		sb.content_margin_top = 2
-		sb.content_margin_bottom = 2
+		sb.border_width_left = 5
 	else:
-		sb.border_width_top = 4
-		sb.content_margin_top = 4
-		sb.content_margin_bottom = 4
-		sb.content_margin_left = 2
-		sb.content_margin_right = 2
+		sb.border_width_top = 5
 	return sb
-
-
-## Radio icon: a 2 px ring, with a dot when chosen (anti-aliased by distance).
-static func _radio_icon(on: bool, col: Color) -> ImageTexture:
-	var n := 20
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	var c := Vector2(n, n) / 2.0
-	for y in n:
-		for x in n:
-			var d := (Vector2(x, y) + Vector2(0.5, 0.5)).distance_to(c)
-			var a := clampf(1.0 - absf(d - 8.0) + 0.5, 0.0, 1.0)   # ring of radius 8, about 2 px wide
-			if on:
-				a = maxf(a, clampf(4.5 - d, 0.0, 1.0))   # dot of radius 4
-			img.set_pixel(x, y, Color(col, col.a * a))
-	return ImageTexture.create_from_image(img)
-
-
-static func _label_var(th: Theme, name: String, col: Color, fs: int, font: Font) -> void:
-	th.set_type_variation(name, "Label")
-	th.set_color("font_color", name, col)
-	th.set_font_size("font_size", name, fs)
-	if font:
-		th.set_font("font", name, font)
