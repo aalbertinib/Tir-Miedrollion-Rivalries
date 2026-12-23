@@ -985,9 +985,9 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
           <span class="formula">D10 + (Attaque − Défense)</span>
           <div class="try" id="tryB"></div>
           <div class="dice" id="refDice">
-            <div class="d-bad" tabindex="0" data-tip-t="2 · Défaite sévère" data-tip="L'attaquant perd 1 compagnie au choix du défenseur et recule là où le défenseur veut.">2<small>déroute</small></div><div class="d-bad" tabindex="0" data-tip-t="3 · Repli de l'attaquant" data-tip="L'attaquant recule vers une province adjacente.">3<small>repli</small></div><div class="d-bad" tabindex="0" data-tip-t="4 · Repli de l'attaquant" data-tip="L'attaquant recule vers une province adjacente.">4<small>repli</small></div>
+            <div class="d-bad" tabindex="0" data-tip-t="2 · Défaite sévère" data-tip="L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule là où le défenseur veut.">2<small>déroute</small></div><div class="d-bad" tabindex="0" data-tip-t="3 · Repli de l'attaquant" data-tip="3 : l'attaquant perd 1 Cohésion de plus ; 4 : non. Il recule vers une province adjacente.">3<small>repli</small></div><div class="d-bad" tabindex="0" data-tip-t="4 · Repli de l'attaquant" data-tip="3 : l'attaquant perd 1 Cohésion de plus ; 4 : non. Il recule vers une province adjacente.">4<small>repli</small></div>
             <div class="d-mid" tabindex="0" data-tip-t="5 · Statu quo" data-tip="Les deux camps restent dans la province.">5<small>statu quo</small></div><div class="d-mid" tabindex="0" data-tip-t="6 · Statu quo" data-tip="Les deux camps restent dans la province.">6<small>statu quo</small></div>
-            <div class="d-ok" tabindex="0" data-tip-t="7 · Victoire mineure" data-tip="Le défenseur recule vers une province adjacente.">7<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="8 · Victoire mineure" data-tip="Le défenseur recule vers une province adjacente.">8<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="9 · Victoire majeure" data-tip="Le défenseur recule vers la province adjacente choisie par l'attaquant.">9<small>repli imposé</small></div><div class="d-ok" tabindex="0" data-tip-t="10 · Victoire décisive" data-tip="Le défenseur perd 1 compagnie au choix de l'attaquant et recule là où l'attaquant veut.">10<small>écrasé</small></div>
+            <div class="d-ok" tabindex="0" data-tip-t="7 · Victoire mineure" data-tip="Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule vers une province adjacente.">7<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="8 · Victoire mineure" data-tip="Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule vers une province adjacente.">8<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="9 · Victoire majeure" data-tip="Le défenseur recule vers la province adjacente choisie par l'attaquant.">9<small>repli imposé</small></div><div class="d-ok" tabindex="0" data-tip-t="10 · Victoire décisive" data-tip="Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut.">10<small>écrasé</small></div>
           </div>
           <div class="tbl"><table id="refBT">
             <tr><th>Jet</th><th>Effet</th></tr>
@@ -1548,12 +1548,12 @@ const ACTS=()=>[
     rules:["1er déplacement du tour : jusqu'à 2 provinces adjacentes. 2e : 1 province.","2 déplacements au plus par compagnie et par tour.","Entrer dans une province ennemie arrête le mouvement.","Les montagnes ne se traversent pas."]},
   {n:"Bataille",cost:"1 action",costTip:"Possible seulement si vos compagnies et celles d'une autre faction sont dans la même province.",go:"calc",app:"Dans l'appli : Calculs › Bataille (ou envoie l'attaque à un joueur de la table)",
     what:"Attaque les compagnies adverses présentes dans votre province.",
-    rules:["Vous choisissez vos compagnies engagées ; le défenseur engage toutes les siennes.","Jet : D10 + (Attaque − Défense), lu sur la table de résolution.","Toutes les compagnies engagées deviennent Désorganisées.",...(has("str")?['<span class="you">Votre Stratège ajoute +3 à votre camp.</span>']:["Un héros présent ajoute +2 à son camp (Stratège +3)."])]},
+    rules:["Vous choisissez vos compagnies engagées ; le défenseur engage toutes les siennes.","Jet : D10 + (Attaque − Défense), lu sur la table de résolution.","Toutes les compagnies engagées perdent 1 Cohésion (sur 5).",...(has("str")?['<span class="you">Votre Stratège ajoute +3 à votre camp.</span>']:["Un héros présent ajoute +2 à son camp (Stratège +3)."])]},
   {n:"Influence",cost:"1 action + palier",costTip:"Paliers 1 à 5 : 2 R chacun. Paliers 6 à 10 : 3 R chacun.",go:"reg",app:"Dans l'appli : Registre › Influence, bouton « +1 »",
     what:"Gagne la confiance d'une maison neutre ou de la Curie, palier par palier.",
     rules:["Palier 3 : 1 compagnie gratuite. Palier 5 : alliance (+3 Prestige). Palier 10 : intégration de ses provinces.",has("dip")?'<span class="you">Votre Diplomate dans leur capitale : 2 R pour 2 paliers (1 dès le palier 5).</span>':"Seul un Diplomate (2 R pour 2 paliers, 1 dès le palier 5) ou un Champion sans armée (2 R pour 1 palier) investit, dans leur capitale.","Une maison n'a qu'un allié à la fois."]},
   {n:"Ravitailler",cost:"1 action + 2 R / compagnie",costTip:"2 Richesses par compagnie réorganisée.",go:"reg",app:"Dans l'appli : Registre › Armée, bouton « Ravitailler »",
-    what:"Réorganise des compagnies Désorganisées, pour qu'une défaite ne les détruise pas.",
+    what:"Rend 1 Cohésion aux compagnies ravitaillées, pour qu'elles gardent leurs valeurs d'Attaque et de Défense.",
     rules:["En campagne : jusqu'à 3 compagnies dans vos provinces.","En cité : toutes les compagnies d'une de vos capitales.","Hors de vos provinces : 1 seule fois tant que la compagnie y reste.","Impossible si un ennemi est dans la province."]}
 ];
 const list=d=>Array.isArray(d)?`<ul>${d.map(x=>`<li>${x}</li>`).join("")}</ul>`:`<p>${d}</p>`;
@@ -1739,7 +1739,7 @@ function renderArmy(){
     ${groups.size?`<div class="locs">${[...groups.values()].map(g=>{const s=armyStats(g.units);return `<span class="loc"><b>${esc(g.name)}</b> · ${g.units.length} cie · Att ${s.a} · Déf ${s.d}</span>`}).join("")}</div>`:""}
     <div class="units">${G.army.length?G.army.map(u=>{const T=UNITS[u.type],wait=u.ready>G.turn;return `<div class="unit${u.dis?" dis":""}${wait?" wait":""}">
       <div class="u-top"><b>${I(T.ic)}${T.n}</b><span class="mono">Att ${T.a} · Déf ${T.d}</span>${wait?`<span class="badge">arrive au tour ${u.ready}</span>`:""}
-        <button class="state${u.dis?" dis":""}" data-act="toggle" data-id="${u.id}" data-tip-t="${u.dis?"Désorganisée":"Organisée"}" data-tip="${u.dis?"Si elle perd une bataille, elle est détruite. Ravitailler pour la réorganiser.":"Passe Désorganisée après toute bataille."}">${u.dis?"Désorganisée":"Organisée"}</button></div>
+        <button class="state${u.dis?" dis":""}" data-act="toggle" data-id="${u.id}" data-tip-t="Cohésion ${co(u)}/5" data-tip="Clic : −1 Cohésion (correction à la main, revient à 5 après 1). 4 : −1 Att · 3 : −1 Déf · 2 : −1 Att · 1 : −1 Déf · 0 : détruite. Ravitailler rend 1 point.">Cohésion ${co(u)}/5</button></div>
       <div class="u-bot"><input type="text" value="${esc(u.loc)}" data-loc="${u.id}" list="provList" placeholder="Province" aria-label="Province de la compagnie" maxlength="40">
         ${u.dis?`<button class="btn" data-act="supply" data-id="${u.id}">Ravitailler · 2 R</button>`:""}
         <button class="btn${armed[u.id]?" arm":" danger"}" data-act="kill" data-id="${u.id}">${armed[u.id]?"Confirmer":"Détruite"}</button></div>
@@ -1755,7 +1755,10 @@ function renderArmy(){
     <p class="msg" id="msgA" aria-live="polite"></p>`;
 }
 function fixLoc(v){v=String(v||"").trim().slice(0,40);const m=[...KNOWN,...G.army.map(x=>x.loc)].find(x=>x&&norm(x)===norm(v));return m||v}
-function addUnit(type,wait,loc){G.army.push({id:G.nid++,type,loc:fixLoc(loc??capName()),dis:false,ready:wait?G.turn+1:G.turn})}
+const co=u=>u.coh??(u.dis?4:5);
+const setCo=(u,v)=>{u.coh=Math.max(0,Math.min(5,v));u.dis=u.coh<5};
+const cohLoss=R=>R.myLost?({2:1,3:1,4:0,7:1,8:1,9:2,10:2})[Math.min(10,Math.max(2,R.r))]||0:0;
+function addUnit(type,wait,loc){G.army.push({id:G.nid++,type,loc:fixLoc(loc??capName()),dis:false,coh:5,ready:wait?G.turn+1:G.turn})}
 function regAct(a,b){
   const f=b.dataset.f,id=+b.dataset.id,u=G.army.find(x=>x.id===id),fac=FACTIONS.find(x=>x.id===f);
   let after=null;
@@ -1772,9 +1775,9 @@ function regAct(a,b){
       return `Influence ${fac.n} : palier ${n+1} (−${c} R)`}
     case "infs":{const n=G.inf[f]||0;G.inf[f]=n-1;if(n-1<=2&&tOn()&&T.holders[f]===UID)after=()=>releaseAlliance(f);return `Influence ${fac.n} : 1 palier dépensé (${n-1})${!fac.curie&&n-1<=2&&n>=3?", attention à l'alliance":""}`}
     case "curie":{const n=G.inf.curie||0;if(n<5)return false;G.inf.curie=n-3;addUnit("curie",false);return `Curie : 3 paliers dépensés, 1 Dhuir de la Curie reçu (palier ${n-3})`}
-    case "toggle":if(!u)return false;u.dis=!u.dis;return `${UNITS[u.type].n}${u.loc?" ("+u.loc+")":""} : ${u.dis?"désorganisée":"réorganisée"}`;
+    case "toggle":if(!u)return false;setCo(u,co(u)<=1?5:co(u)-1);return `${UNITS[u.type].n}${u.loc?" ("+u.loc+")":""} : Cohésion ${co(u)}/5`;
     case "supply":if(!u)return false;if(G.r<2){msg("msgA","Il manque des Richesses : 2 R par compagnie.");return false}
-      G.r-=2;u.dis=false;return `Ravitaillement : ${UNITS[u.type].n}${u.loc?" ("+u.loc+")":""} (−2 R)`;
+      G.r-=2;setCo(u,co(u)+1);return `Ravitaillement : ${UNITS[u.type].n}${u.loc?" ("+u.loc+")":""} (−2 R)`;
     case "kill":if(!u)return false;
       if(!armed[id]){armed[id]=1;setTimeout(()=>{delete armed[id];renderArmy()},3000);renderArmy();return false}
       delete armed[id];G.army=G.army.filter(x=>x.id!==id);return `Compagnie perdue : ${UNITS[u.type].n}${u.loc?" ("+u.loc+")":""}`;
@@ -1833,12 +1836,12 @@ const blank=()=>Object.fromEntries(SIDE_UNITS.map(u=>[u,0]));
 const CB={a:blank(),d:blank(),ha:0,hd:0,roll:0,me:"",loc:"",applied:false};
 const OUT=[
   [-99,1,"Hors table","Résultat sous 2 : absent de la table, compte comme 2.","x"],
-  [2,2,"Défaite sévère","L'attaquant perd 1 compagnie au choix du défenseur et recule là où le défenseur veut.","bad"],
-  [3,4,"Repli de l'attaquant","L'attaquant recule vers une province adjacente.","bad"],
+  [2,2,"Défaite sévère","L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule là où le défenseur veut.","bad"],
+  [3,4,"Repli de l'attaquant","3 : l'attaquant perd 1 Cohésion de plus ; 4 : non. Il recule vers une province adjacente.","bad"],
   [5,6,"Statu quo","Les deux camps restent dans la province.","mid"],
-  [7,8,"Victoire mineure","Le défenseur recule vers une province adjacente.","ok"],
-  [9,9,"Victoire majeure","Le défenseur recule vers la province choisie par l'attaquant.","ok"],
-  [10,10,"Victoire décisive","Le défenseur perd 1 compagnie au choix de l'attaquant et recule là où l'attaquant veut.","ok"],
+  [7,8,"Victoire mineure","Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule vers une province adjacente.","ok"],
+  [9,9,"Victoire majeure","Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule vers la province choisie par l'attaquant.","ok"],
+  [10,10,"Victoire décisive","Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut.","ok"],
   [11,99,"Hors table","Résultat au-dessus de 10 : absent de la table, compte comme 10.","x"]
 ];
 const outOf=r=>OUT.find(o=>r>=o[0]&&r<=o[1]);
@@ -1878,12 +1881,10 @@ function renderCalcRes(){
   if(!CB.roll){el.innerHTML="";return}
   const R=outcomeFor(),eng=engagedUnits(),wasDis=eng.filter(u=>u.dis),alive=S().heroes.filter(k=>H(k).pv>0);
   el.setAttribute("data-after","");
-  el.innerHTML=`<div class="rollshow">${die(CB.roll,10,CB.anim,true)}</div><div class="res k-${R.o[4]}"><span class="note">D10 ${CB.roll} ${R.A-R.D>=0?"+":"−"} ${Math.abs(R.A-R.D)} = ${R.r}</span><b>${R.o[2]}</b><span>${R.o[3]}</span><span class="note">Toutes les compagnies engagées deviennent Désorganisées.</span></div>
+  el.innerHTML=`<div class="rollshow">${die(CB.roll,10,CB.anim,true)}</div><div class="res k-${R.o[4]}"><span class="note">D10 ${CB.roll} ${R.A-R.D>=0?"+":"−"} ${Math.abs(R.A-R.D)} = ${R.r}</span><b>${R.o[2]}</b><span>${R.o[3]}</span><span class="note">Toutes les compagnies engagées perdent ${1+cohLoss(R)} Cohésion.</span></div>
     ${CB.me&&!CB.applied?(eng.length?`<div class="apply">
       <b>Appliquer à mon armée</b>
-      <span>${eng.length} compagnie${eng.length>1?"s":""} engagée${eng.length>1?"s":""} deviennent Désorganisées.</span>
-      ${R.myLost&&wasDis.length?`<span class="msg">Déjà désorganisées et vaincues, détruites : ${wasDis.map(u=>UNITS[u.type].s).join(", ")}.</span>`:""}
-      ${R.myLoss?`<label class="fld">Compagnie perdue (choix de l'adversaire)<select id="lostPick">${eng.filter(u=>!(R.myLost&&u.dis)).map(u=>`<option value="${u.id}">${UNITS[u.type].n}</option>`).join("")}</select></label>`:""}
+      <span>${eng.length} compagnie${eng.length>1?"s":""} engagée${eng.length>1?"s":""} perdent ${1+cohLoss(R)} Cohésion.</span>
       ${R.myLost&&alive.length?`<label class="fld">Mon héros dans la bataille perd 1 PV<select id="heroHit"><option value="">aucun héros engagé</option>${alive.map(k=>`<option value="${k}">${HT[k].n}</option>`).join("")}</select></label>`:""}
       <span class="note">Lecture retenue : défaite = repli ou pire, victoire = repli adverse ou mieux. Les règles ne le définissent pas.</span>
       <div class="btns"><button class="btn pri" data-act="applyBattle">Appliquer</button>${R.myWon?`<button class="btn" data-act="battlePr">+2 Prestige · bataille gagnée</button>`:""}</div>
@@ -1943,16 +1944,14 @@ calcPane.addEventListener("click",e=>{
 });
 function applyBattle(){
   const R=outcomeFor(),eng=engagedUnits();if(!eng.length)return;
-  const lostId=R.myLoss?int($("lostPick")?.value):0,hero=R.myLost?($("heroHit")?.value||""):"";
+  const hero=R.myLost?($("heroHit")?.value||""):"";
   act(()=>{
-    const gone=[];
-    eng.forEach(u=>{if(R.myLost&&u.dis)gone.push(u.id)});
-    if(lostId)gone.push(lostId);
+    const gone=[],x=cohLoss(R);
+    eng.forEach(u=>{setCo(u,co(u)-1-x);if(co(u)<=0)gone.push(u.id)});
     G.army=G.army.filter(u=>!gone.includes(u.id));
-    G.army.forEach(u=>{if(eng.some(x=>x.id===u.id))u.dis=true});
     if(hero){H(hero).pv=Math.max(0,H(hero).pv-1)}
     CB.applied=true;
-    return `Bataille ${R.o[2].toLowerCase()} appliquée : ${eng.length-gone.length} désorganisée${eng.length-gone.length>1?"s":""}${gone.length?`, ${gone.length} perdue${gone.length>1?"s":""}`:""}${hero?`, ${HT[hero].n} −1 PV`:""}`;
+    return `Bataille ${R.o[2].toLowerCase()} appliquée : ${eng.length-gone.length} compagnie${eng.length-gone.length>1?"s":""} touchée${eng.length-gone.length>1?"s":""} (−${1+x} Cohésion)${gone.length?`, ${gone.length} détruite${gone.length>1?"s":""}`:""}${hero?`, ${HT[hero].n} −1 PV`:""}`;
   });
 }
 
@@ -2562,21 +2561,18 @@ function applyPanel(R,eng,suf,btn){
   const wasDis=eng.filter(u=>u.dis),alive=S().heroes.filter(k=>H(k).pv>0);
   return `<div class="apply">
     <b>Appliquer à mon armée</b>
-    <span>${eng.length} compagnie${eng.length>1?"s":""} engagée${eng.length>1?"s":""} deviennent Désorganisées.</span>
-    ${R.myLost&&wasDis.length?`<span class="msg">Déjà désorganisées et vaincues, donc détruites : ${wasDis.map(u=>UNITS[u.type].s).join(", ")}.</span>`:""}
-    ${R.myLoss?`<label class="fld">Compagnie perdue (choix de l'adversaire)<select id="lost${suf}">${eng.filter(u=>!(R.myLost&&u.dis)).map(u=>`<option value="${u.id}">${UNITS[u.type].n}</option>`).join("")}</select></label>`:""}
+    <span>${eng.length} compagnie${eng.length>1?"s":""} engagée${eng.length>1?"s":""} perdent ${1+cohLoss(R)} Cohésion.</span>
     ${R.myLost&&alive.length?`<label class="fld">Mon héros dans la bataille perd 1 PV<select id="hero${suf}"><option value="">aucun héros engagé</option>${alive.map(k=>`<option value="${k}">${HT[k].n}</option>`).join("")}</select></label>`:""}
     <span class="note">Lecture retenue : défaite = repli ou pire, victoire = repli adverse ou mieux. Les règles ne le définissent pas.</span>
     <div class="btns">${btn}</div></div>`;
 }
 function applyOutcome(R,eng,suf,label){
-  const lostId=R.myLoss?int($("lost"+suf)?.value):0,hero=R.myLost?($("hero"+suf)?.value||""):"";
+  const hero=R.myLost?($("hero"+suf)?.value||""):"";
   return act(()=>{
-    const gone=[];eng.forEach(u=>{if(R.myLost&&u.dis)gone.push(u.id)});if(lostId)gone.push(lostId);
+    const gone=[],x=cohLoss(R);eng.forEach(u=>{setCo(u,co(u)-1-x);if(co(u)<=0)gone.push(u.id)});
     G.army=G.army.filter(u=>!gone.includes(u.id));
-    G.army.forEach(u=>{if(eng.some(x=>x.id===u.id))u.dis=true});
     if(hero)H(hero).pv=Math.max(0,H(hero).pv-1);
-    return `${label} : ${eng.length-gone.length} désorganisée${eng.length-gone.length>1?"s":""}${gone.length?`, ${gone.length} perdue${gone.length>1?"s":""}`:""}${hero?`, ${HT[hero].n} −1 PV`:""}`;
+    return `${label} : ${eng.length-gone.length} compagnie${eng.length-gone.length>1?"s":""} touchée${eng.length-gone.length>1?"s":""} (−${1+x} Cohésion)${gone.length?`, ${gone.length} détruite${gone.length>1?"s":""}`:""}${hero?`, ${HT[hero].n} −1 PV`:""}`;
   });
 }
 function sendAttackHTML(){
