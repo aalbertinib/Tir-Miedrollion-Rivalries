@@ -333,23 +333,17 @@ func _diplomacy(foot: Control, p: Dictionary) -> void:
 		var tr: Dictionary = g.truce_with(me, o)
 		if not tr.is_empty():
 			foot.add_child(Widgets.label("%s jusqu'au tour %d." % ["Trêve" if tr.kind == "truce" else "Alliance temporaire", tr.until], "MutedLabel"))
-		var rows := []
-		rows.append(main.order_button("Trêve %d tours (%d R)" % [g.TRUCE_TURNS, g.truce_price(me, o, "truce")], "supply", func() -> void: main.act("propose_truce", [o, "truce"]); main.refresh(), g.diplo_reason(me, o, "truce"), "Pas d'attaque entre vos deux maisons pendant la trêve."))
-		rows.append(main.order_button("Alliance temporaire %d tours (%d R)" % [g.PACT_TURNS, g.truce_price(me, o, "pact")], "influence", func() -> void: main.act("propose_truce", [o, "pact"]); main.refresh(), g.diplo_reason(me, o, "pact"), "Comme une trêve, plus longue ; demande une sympathie de 2."))
-		rows.append(main.order_button("Échange diplomatique…", "influence", func() -> void: main.exchange_win.open(o), "" if g.players[me].acts > 0 else "Plus aucune Action d'Autorité.", "Échanger des Richesses, des compagnies ou des capitales. La maison accepte si elle y gagne."))
-		for id: Variant in main.sel_here():
-			rows.append(main.order_button("Vendre la compagnie cochée (%d R)" % g.sell_company_price(id), "recruit", func() -> void: main.act("sell_company", [o, id]); main.refresh(), g.sell_company_reason(me, o, id), "%s l'achète aux trois quarts de son prix." % g.fname(o)))
-			break
-		for r: Variant in rows:
-			foot.add_child(r)
+		var why := VBoxContainer.new()   # not shown: the orders are in the bottom bar, here only why they are greyed
+		for r: Variant in main.command_bar.diplo_rows(o):
+			why.add_child(main.order_button(r[1], r[0], r[3], r[4], r[2]))
+		Widgets.why(foot, why.get_children())
+		why.free()
 	elif p.owner == me and not p.capital:
-		var shown := false
-		for o: String in g.order:
-			if o != me and not g.humans.get(o, false):
-				if not shown:
-					Widgets.section(foot, "Vendre %s" % p.name)
-					shown = true
-				foot.add_child(main.order_button("%s (%d R)" % [g.fname(o), g.sell_province_price(p.id)], "influence", func() -> void: main.act("sell_province", [o, p.id]); main.refresh(), g.sell_province_reason(me, o, p.id), "La province change de maison. Elle doit être vide de troupes et de héros."))
+		var why := VBoxContainer.new()
+		for r: Variant in main.command_bar.sale_rows(p):
+			why.add_child(main.order_button(r[1], r[0], r[3], r[4], r[2]))
+		Widgets.why(foot, why.get_children())
+		why.free()
 
 
 ## Order buttons built only for their refusal reasons (Widgets.why): never shown.

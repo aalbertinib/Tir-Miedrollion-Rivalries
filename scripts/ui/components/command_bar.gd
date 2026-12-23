@@ -495,6 +495,9 @@ func _fill_orders() -> void:
 	if main.sel_card.kind == "prov" and p >= 0 and (g.provinces[p].owner == main.acting_house or not g.units_in(p).filter(func(u: Variant) -> bool: return g.ctrl(u.fac) == main.acting_house).is_empty()):
 		_prov_orders(p)
 		return
+	if main.sel_card.kind == "prov" and p >= 0 and g.players.has(g.provinces[p].owner):
+		_diplo_orders(g.provinces[p].owner)
+		return
 	_general()
 
 
@@ -533,6 +536,15 @@ func _prov_orders(p: int) -> void:
 		var od: Dictionary = g.battle_odds(main.acting_house, p, here, t, -1)
 		_order("attack", "%s %d %%" % [g.fname(t), od.win * 10], "Attaquer %s : %d %% de victoire.\n\n%s" % [g.fname(t), od.win * 10, main.sel_card.odds_detail(od)],
 			main.orders.attack.bind(t), g.battle_reason(main.acting_house, p, t))
+	var owner: String = g.provinces[p].owner
+	if g.players.has(owner) and owner != main.acting_house:
+		_diplo_orders(owner)
+	elif owner == main.acting_house:
+		var sales: Array = sale_rows(g.provinces[p])
+		if not sales.is_empty():
+			var ok := sales.any(func(r: Variant) -> bool: return r[4] == "")
+			var sb := _order("influence", "Vendre ▴", "Vendre la province à une maison automatique.", Callable(), "" if ok else sales[0][4])
+			toggler(sb, "sale", func() -> void: _menu(sb, "sale", "Vendre %s" % g.provinces[p].name, sales))
 
 
 ## A hero of yours: move, quest, influence, ether, duels, end of activation.
@@ -587,6 +599,45 @@ func _hero_actions(h: Dictionary) -> void:
 	_troops(h)
 	if g.active_hero == hid and g.hap > 0:
 		_order("check", "Terminer", "Termine l'activation sans utiliser l'action qui reste", func() -> void: main.act("close_orders"); main.mode = ""; main.refresh())
+
+
+## Rows [icon, text, tip, Callable, reason] of the diplomacy with computer house `o`: truce, pact, exchange, sale of the ticked company.
+func diplo_rows(o: String) -> Array:
+	var g: Game = main.game
+	var me: String = main.acting_house
+	var rows := [
+		["supply", "Trêve %d tours (%d R)" % [g.TRUCE_TURNS, g.truce_price(me, o, "truce")], "Pas d'attaque entre vos deux maisons pendant la trêve.", func() -> void: main.act("propose_truce", [o, "truce"]); main.refresh(), g.diplo_reason(me, o, "truce")],
+		["influence", "Alliance temporaire %d tours (%d R)" % [g.PACT_TURNS, g.truce_price(me, o, "pact")], "Comme une trêve, plus longue ; demande une sympathie de 2.", func() -> void: main.act("propose_truce", [o, "pact"]); main.refresh(), g.diplo_reason(me, o, "pact")],
+		["influence", "Échange diplomatique…", "Échanger des Richesses, des compagnies ou des capitales. La maison accepte si elle y gagne.", func() -> void: main.exchange_win.open(o), "" if g.players[me].acts > 0 else "Plus aucune Action d'Autorité."]]
+	var here: Array = main.sel_here()
+	if not here.is_empty():
+		var id: int = here[0]
+		rows.append(["recruit", "Vendre la compagnie cochée (%d R)" % g.sell_company_price(id), "%s l'achète aux trois quarts de son prix." % g.fname(o), func() -> void: main.act("sell_company", [o, id]); main.refresh(), g.sell_company_reason(me, o, id)])
+	return rows
+
+
+## Rows of the sale of own province `p` to each computer house.
+func sale_rows(p: Dictionary) -> Array:
+	var g: Game = main.game
+	var me: String = main.acting_house
+	var rows := []
+	if p.owner != me or p.capital:
+		return rows
+	var pid: int = p.id
+	for o: String in g.order:
+		if o != me and not g.humans.get(o, false):
+			var h: String = o
+			rows.append(["influence", "%s (%d R)" % [g.fname(o), g.sell_province_price(pid)], "La province change de maison. Elle doit être vide de troupes et de héros.", func() -> void: main.act("sell_province", [h, pid]); main.refresh(), g.sell_province_reason(me, o, pid)])
+	return rows
+
+
+## Diplomacy menu for the selected province of a computer house.
+func _diplo_orders(o: String) -> void:
+	var g: Game = main.game
+	var rows: Array = diplo_rows(o)
+	var ok := rows.any(func(r: Variant) -> bool: return r[4] == "")
+	var db := _order("influence", "Diplomatie ▴", "Trêve, alliance, échange et vente avec %s." % g.fname(o), Callable(), "" if ok else rows[0][4])
+	toggler(db, "diplo", func() -> void: _menu(db, "diplo", "Diplomatie : %s" % g.fname(o), rows))
 
 
 ## « Troupes » menu of a hero: detach its companies, attach and garrison the ones in its province.
