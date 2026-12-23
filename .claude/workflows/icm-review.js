@@ -43,7 +43,12 @@ const checked = await pipeline(all, x => agent(
 ))
 
 const rank = { confirmed: 0, unverified: 1 }
-return all
-  .map((x, i) => ({ ...x, verdict: checked[i] ? checked[i].verdict : 'unverified', evidence: checked[i] ? checked[i].evidence : '' }))
-  .filter(x => x.verdict !== 'refuted')
-  .sort((a, b) => rank[a.verdict] - rank[b.verdict])
+const judged = all.map((x, i) => ({ ...x, verdict: checked[i] ? checked[i].verdict : 'unverified', evidence: checked[i] ? checked[i].evidence : '' }))
+// Refuted findings are kept apart, not shown as problems: the record needs them to measure the refuter.
+return {
+  findings: judged.filter(x => x.verdict !== 'refuted').sort((a, b) => rank[a.verdict] - rank[b.verdict]),
+  refuted: judged.filter(x => x.verdict === 'refuted').map(({ file, line, problem, verdict }) => ({ file, line, problem, verdict })),
+  record: 'Show `findings` to the user. Then record this whole object (findings and refuted) with ' +
+    '`icm review record` with the JSON on stdin (a heredoc; --data mangles Windows backslashes), or `bash .ai_workspace/bin/icm.sh review record` where icm is not on PATH. ' +
+    'It keeps file:line, a hash and the one-line problem - no code - in local state.',
+}

@@ -2,6 +2,7 @@
 name: icm-agents
 description: ICM multi-agent - list, create, adapt and use this project's subagents, agent teams and workflows. Use when the user asks for a subagent, a reviewer/scout/verifier, a team of agents, parallel work, a workflow, or to make agents work in another tool.
 argument-hint: "[list | new <name> --role <role> | adapt | use <task> | export | check]"
+disable-model-invocation: true
 allowed-tools: Read Glob Grep Bash(bash .ai_workspace/bin/icm.sh agents*) Bash(bash *core/scripts/icm.sh agents*) Bash(icm agents*) Bash(git status*)
 ---
 
@@ -40,7 +41,8 @@ Never automate a stage gate with agents, and never let an agent change the stage
    (read-only, merge-blocking findings), `verifier` (runs checks, never edits), `researcher` (web,
    cited), `builder` (edits the files its brief names), `designer` (writes a spec into the stage output).
 2. Propose: name (lower-case, hyphens), role, a one-line description saying **when the lead should
-   delegate to it**, model (`haiku` for scouts; `inherit` otherwise unless the user says), and
+   delegate to it**, model (leave it out: `agents new` takes it from the project's `MODEL_POLICY`,
+   Opus 5.5 by default, the session's under `suggest`/`inherit`; name one only when the user does), and
    `--worktree` only for a builder that runs in parallel with others. Get a yes.
 3. `agents new <name> --role <role> --description "<line>" [--model M] [--worktree]` - it writes
    `.ai_workspace/profile/managed/agents/<name>.md` (committed with the project) and composes it to

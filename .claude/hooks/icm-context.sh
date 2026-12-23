@@ -18,9 +18,25 @@ case "${1:-prompt}" in
       printf '%s' "$payload" | ICM_NO_AUTOSYNC=1 bash "$ICM_P/.ai_workspace/bin/icm.sh" spec --hook 2>/dev/null
     fi
     [ "${ICM_NO_CONTEXT:-}" = "1" ] && exit 0
-    if [ "$(icm_route_mode)" = hint ]; then
+    _rm="$(icm_route_mode)"
+    if [ "$_rm" != off ]; then
       text="$(printf '%s' "$payload" | tr -d '\n' | sed -nE 's/.*"prompt"[[:space:]]*:[[:space:]]*"(([^"\\]|\\.)*)".*/\1/p')"
       [ -n "$text" ] && icm_route_hint "$text" "$(icm_active_stage)"
+    fi
+    # ROUTE=auto: the icm go card for a task, and the ready roadmap step once a session (python, ~0.4 s).
+    if [ "$_rm" = auto ] && [ -f "$ICM_P/.ai_workspace/bin/icm.sh" ]; then
+      printf '%s' "$payload" | ICM_NO_AUTOSYNC=1 ICM_HOOK_NO_STAGE=1 bash "$ICM_P/.ai_workspace/bin/icm.sh" hook claude prompt 2>/dev/null
+    fi
+    _ip="${ICM_STATE:-$ICM_P/.ai_workspace/.generated/state}/improve-pending"
+    if [ -f "$_ip" ] && [ "${ICM_NO_HINT:-}" != "1" ]; then
+      _iw="$(sed -n 1p "$_ip" | tr -d '\r')"; _id="$(sed -n 2p "$_ip" | tr -d '\r')"
+      case "$_id" in ''|*[!0-9]*) _id=1 ;; esac
+      if [ "$_id" -gt 1 ]; then
+        echo "ICM: $_id sessions with corrections are drafted since the last /icm-improve (the last: $_iw) - /icm-improve --drafts reviews them in one pass. (Shown once.)"
+      else
+        echo "ICM: the last session ended with $_iw and no fix captured - /icm-improve --last proposes some. (Shown once.)"
+      fi
+      rm -f "$_ip" 2>/dev/null
     fi
     ctx="$(icm_stage_context)"
     [ -n "$ctx" ] && printf '%s\n' "$ctx"

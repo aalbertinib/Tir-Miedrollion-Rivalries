@@ -25,15 +25,10 @@ boot_splash/show_image=false
 config/icon="res://icon.png"
 config/windows_native_icon="res://icon.ico"
 
-[tir_miedrollion]
-
-update/repo="aalbertinib/Tir-Miedrollion-Rivalries-Releases"
-net/relay=""
-
 [debug]
 
-file_logging/max_log_files=20
 settings/crash_handler/message="Le jeu a planté. Au prochain lancement, un rapport sera préparé dans « Rapports de plantage », à côté du jeu."
+file_logging/max_log_files=20
 settings/gdscript/always_track_call_stacks=true
 gdscript/warnings/untyped_declaration=2
 
@@ -50,3 +45,8 @@ renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/vram_compression/import_etc2_astc=true
 environment/defaults/default_clear_color=Color(0.05882353, 0.07058824, 0.09803922, 1)
+
+[tir_miedrollion]
+
+update/repo="aalbertinib/Tir-Miedrollion-Rivalries-Releases"
+net/relay=""

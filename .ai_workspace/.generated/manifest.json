@@ -1,7 +1,7 @@
 {
   "framework": "icm-ai-framework",
   "framework_version": "1.4.1",
-  "composed": "2026-12-04",
+  "composed": "2026-12-22",
   "chain": [
     "core:core",
     "domain:software-engineering",
@@ -52,7 +52,7 @@
       "kind": "managed"
     },
     ".ai_workspace/bin/icm.sh": {
-      "sha": "4cdba151ff6d5bfc3995dff6d7518b0a38229100f39b1d130783655e878dedec",
+      "sha": "7b1f052bbbb22a03279b2b9fe7d9003b1bcfb2104c88539df2d9b1ccd5bb479a",
       "from": "core:core",
       "kind": "managed"
     },
@@ -97,7 +97,7 @@
       "kind": "managed"
     },
     ".ai_workspace/references/model.md": {
-      "sha": "73d154b7c395d257a411f690b222d216915845a8f4dc969c1c9bdc3cd63e3cb8",
+      "sha": "7499eaf8f8424f4a980dbc57bc9d75a128039cb28a1e71e5a070a7cae298424f",
       "from": "model:claude",
       "kind": "managed"
     },
@@ -137,12 +137,12 @@
       "kind": "managed"
     },
     ".claude/hooks/icm-context.sh": {
-      "sha": "c6209f4707c107861744b39feafe12a7b4f14aafa3535ad6ae70a20b1ceb5928",
+      "sha": "d234c488cdcc4d4205343d47af8fe7098d9ac26d46808f0371ab4d282ea8aa52",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/hooks/icm-lib.sh": {
-      "sha": "062f0581bf66b1c96f1993e1e772a4a7a7edbbc68aa159846bec787c720d861b",
+      "sha": "a2d4cec68b888b148542131c8e3c104078f48dd97155560dee00496ecdff8c97",
       "from": "core:core",
       "kind": "managed"
     },
@@ -156,18 +156,8 @@
       "from": "core:core",
       "kind": "managed"
     },
-    ".claude/hooks/icm-sync.sh": {
-      "sha": "42486a803c725f0727f59ffe55ae736d69d7ee38fe955f1958f5ad8a9e995101",
-      "from": "core:core",
-      "kind": "managed"
-    },
-    ".claude/hooks/icm-telemetry.sh": {
-      "sha": "ee15b1f962f98df80b9d2b5c623a3365565af18f44159ed1e25b3b7cdf4d5ab1",
-      "from": "core:core",
-      "kind": "managed"
-    },
     ".claude/hooks/stage-write-guard.sh": {
-      "sha": "05035c486e945ec7986735c4c888f196dcaf792846a21aa8124c0a1a4d8427b4",
+      "sha": "ebd191d34d9dbbceb54ea5a2252f658ec8138860dae76d8703a4cfd3ff2614b4",
       "from": "core:core",
       "kind": "managed"
     },
@@ -187,12 +177,12 @@
       "kind": "managed"
     },
     ".claude/skills/icm-adapt/SKILL.md": {
-      "sha": "e7dd902f1b5c55f34e450d5b6d26843fcad51383e60c153965444bab7c1f0619",
+      "sha": "47951c0f1a5162110e6201fd94ff7f6bedad9ca10002fdb12cf475d1a8682117",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-agents/SKILL.md": {
-      "sha": "58d0a2cad6d79b00fe094864c2baf5bd2b0b04794447a3f7dd2b0ab99e84659a",
+      "sha": "2bf4f913053c0dea556789d794d52458df1e5a8262b047a77219e446db8a85ee",
       "from": "core:core",
       "kind": "managed"
     },
@@ -202,67 +192,67 @@
       "kind": "managed"
     },
     ".claude/skills/icm-check/SKILL.md": {
-      "sha": "997a81ac8dacd4ab5e31a73f22b0a9a5788a70c04f13801800d21c95df69b43d",
+      "sha": "1600404bd15f8b4749de5fcfa24bd38e6ad76993589b60d8e9d1ccf1c9346a4e",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-connect/SKILL.md": {
-      "sha": "dd199bf1504c10439299414426582c598e62162850b6a690f173f92dc01e4223",
+      "sha": "933753ffdcce7c12652b5de034629027d27e7343609d7209abe53a440259602a",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-council/SKILL.md": {
-      "sha": "eab44ac815062a003c61ea01c0e3a54eb48a55ab1176324a6b194c4e32375eb5",
+      "sha": "b51a54942461458bb9e39387fa08a204afdcea455336e645e7c022f3b46c1aef",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-diff/SKILL.md": {
-      "sha": "c5bf89ae8fd27e770206fc9456f3b95556fbaf9abcf4099a2ec65935fb0a2ab5",
+      "sha": "1291d452aaecdbc9c96691a53288445d4f4ee0a4ea0c4b2a636fea1218fc0c54",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-doctor/SKILL.md": {
-      "sha": "51bd796cb8831729be0e44e55785d62ba7638d81b48b055cdefd20749f83a13c",
+      "sha": "69d5792cab9ab868ef03f682fcdf2e3c6175522e429802e48920a2d8f16d5098",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-help/SKILL.md": {
-      "sha": "794f55b21bd518ab1bd174dcf463a3741245b17cb3c176cb191db9267548d483",
+      "sha": "2b564d0aa18935af7b6e91eac24dc96d2d8368afc27bbcb2e501ac479c8c74be",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-overview/SKILL.md": {
-      "sha": "ed6c5cecaba74bd42536457c207f54e5162ab409ad91bbfd9c452023d971d9ca",
+      "sha": "c9bfcd9dd92a5242ba95296d5a7bbd1b3d196d069c6e0da1eb3377c1c81464d9",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-report/SKILL.md": {
-      "sha": "95390270e7f6606c15b34dbbb46145f12065871fd13a135cf77e2225b8486fdb",
+      "sha": "5eda9772b9312a3b56f6abbca01a0a8da7e492b81b5bdcf34de94d3ea4d8f707",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-start/SKILL.md": {
-      "sha": "a468047fa5e0527061b63d1e15bd682a8c9587dcaf1e1700962eff3e8bfac752",
+      "sha": "ed802b8a65067183df711e1d8ff74adec3498034f539a9d4c3a49180bc11658a",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-status/SKILL.md": {
-      "sha": "a23b4d93cc88e1a07b74b22ff03287a6a622bb73294e3d2844cd192b5f38cf37",
+      "sha": "b6c77751662e27b4af6d0d6495cca81da3dd605cccc27d78db57282e4caf750e",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-sync/SKILL.md": {
-      "sha": "8e6ff6229124e00bd05f233bbd5b8c4ee6324467f60334a39640ad283cf4f3a4",
+      "sha": "41b0f068d992326edbb3fb0b21aa898f082a90b4ff28c95ab55d8268a293c5ed",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-tutorial/SKILL.md": {
-      "sha": "9a03a7d573da4fcd4cdbd1711e9a05d462b164693fd0edbb6c409e425bbb08ea",
+      "sha": "3c7f654e45ed4886befd495a3e8b192fac5b9000c4c584b95cb4fb507fa865a9",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-vars/SKILL.md": {
-      "sha": "a80463aa6dcf8f357b6f0f04900c674af0b0201e67fd58ec256c84b58ad5acce",
+      "sha": "e82b662bc16f24a89de086f9c8de4e66fde52be179a2111414734b1922b064f5",
       "from": "core:core",
       "kind": "managed"
     },
@@ -272,12 +262,12 @@
       "kind": "managed"
     },
     ".claude/skills/icm/SKILL.md": {
-      "sha": "171610ccb8866847fdd2a1f2b85aea3ea59a034c5d1b4c5f4f90f79948ace6f1",
+      "sha": "6765877fbdb0ddcb8da449dfda61ac260fbeb1179b27024bdd3e7ed3db902c5e",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/orchestrate/SKILL.md": {
-      "sha": "abf4d71ce10a99a9c270470a17fd774d0fd74baadc4e6e0dc8f16a84f48c9080",
+      "sha": "6c6347d3ef94652e9352b3860f5d6282dad31d992dd25c33c684a559e8821e53",
       "from": "core:core",
       "kind": "managed"
     },
@@ -292,22 +282,22 @@
       "kind": "managed"
     },
     ".claude/skills/stage-01-spec/SKILL.md": {
-      "sha": "4be4aa7066dd63dae13bd6ede6d609a15773568531ce26a0587c186f2edfa27d",
+      "sha": "2a5977604f014cf4b33f8d243d7e5e8fd262d40f230690a7d3e8d4dafb79cb57",
       "from": "stack:speckit",
       "kind": "managed"
     },
     ".claude/skills/stage-02-findings/SKILL.md": {
-      "sha": "8c0f1df1c75e4ffda78aa402f4ce6472f7b290b4a9bf48d7c22d81190b1dd45a",
+      "sha": "bcbcab1ce033d744cbad0bc7edffb0d10ff3dd691405bbc6227cedecbb778eed",
       "from": "domain:software-engineering",
       "kind": "managed"
     },
     ".claude/skills/stage-03-apply/SKILL.md": {
-      "sha": "94b60da2d45426b0947797c624d64beffd4138e907a3ccd37cc7e85f14f65b8f",
+      "sha": "4871b9ddfde1e244b0bce6b8d987da0b2545bfa4dc486b078d1c53bdcf225a30",
       "from": "domain:software-engineering",
       "kind": "managed"
     },
     ".claude/workflows/icm-review.js": {
-      "sha": "b1932facecbbc8e014411a2ee6dd69618458db5faffaf45f8c45149f41d1132f",
+      "sha": "283e0dcf1ef7e0bd9a63f18b4789142112290568c15de82acc780d2bda3db4d0",
       "from": "core:core",
       "kind": "managed"
     },
@@ -393,7 +383,7 @@
       "kind": "managed"
     },
     ".claude/skills/icm-extract/SKILL.md": {
-      "sha": "ac81ac90709aa50681faa73bda820b92c27c11929ab6b97741dc872f33f01024",
+      "sha": "0de2c8fe15d832ef28499c6770f95bef5ac51472c517f180bc589e3e13264f87",
       "from": "stack:speckit",
       "kind": "managed"
     },
@@ -408,17 +398,17 @@
       "kind": "managed"
     },
     ".claude/skills/stage-01-reproduce/SKILL.md": {
-      "sha": "5ff5b5b32aa51d556acb1376be022406e6301ce9e5e42f680f0f3d3b4d6eb175",
+      "sha": "9e4cea4fb540fdd9c0c057b50d46ee4b169441180d31dc189ad27808c16f9660",
       "from": "domain:software-engineering",
       "kind": "managed"
     },
     ".claude/skills/stage-02-fix/SKILL.md": {
-      "sha": "77bd80ae711208f7f1ade0fc8a2367b3dafdf336fc16ea57ac7e091f0e0d9a5b",
+      "sha": "019550e9e6ce12d8055515c597e1fbe2de6a914dc3f0f8f0ca25493e98d3ddfe",
       "from": "domain:software-engineering",
       "kind": "managed"
     },
     ".claude/skills/stage-02-plan/SKILL.md": {
-      "sha": "2f32869596c11628f909844da497f70b7ebe0afd958cd68518d4b5301aa896fb",
+      "sha": "5ceda37f057a5e0f6c6ded3878ba771460fb882d8c172f689354ef2a22ee2351",
       "from": "stack:speckit",
       "kind": "managed"
     },
@@ -428,12 +418,12 @@
       "kind": "managed"
     },
     ".claude/skills/stage-04-implement/SKILL.md": {
-      "sha": "516bf274f4fb450cebd50af109e84051505e121f18c52d464142dd64e97ac610",
+      "sha": "98cddf918294f7d804f52af461ae7f0f12718311dde18f6259ba673cdebae2f0",
       "from": "stack:speckit",
       "kind": "managed"
     },
     ".claude/skills/stage-05-verify/SKILL.md": {
-      "sha": "70236f0e466480c980ab6882c6ac28d7a54519fedc5d45f218730a540f362139",
+      "sha": "91eadce037215650982b821b610c9821fa5f9fc2b3f09a57f9896b1b88409db9",
       "from": "stack:speckit",
       "kind": "managed"
     },
@@ -453,17 +443,17 @@
       "kind": "managed"
     },
     ".claude/skills/icm-health/SKILL.md": {
-      "sha": "96d8d91971e516d62cf974009340d022eb78098eb06a366b3f460e0b99b67e7e",
+      "sha": "caaaf03d74e022feee6365f529691871d2fe7e4e2ddde5f4fd75a030e8ba1294",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-improve/SKILL.md": {
-      "sha": "dbae0f98133eae5cec1de99c0f9f701eeb179290aa0820465363cd997398d339",
+      "sha": "fc2d8518ddbd92989270be119aa20a16be0b96fad620b202a23d957711e765d6",
       "from": "core:core",
       "kind": "managed"
     },
     ".claude/skills/icm-retro/SKILL.md": {
-      "sha": "b1604f51a8af93e78bed03c916510a6824c12b2029390af1f0afbf650d52f15a",
+      "sha": "b9afec8efbd6db16220e197bda97ac0a2541a22bdcdf8e6e9606523376763c85",
       "from": "core:core",
       "kind": "managed"
     },
@@ -488,7 +478,7 @@
       "kind": "managed"
     },
     ".claude/skills/icm-workspace-design/SKILL.md": {
-      "sha": "df72ce27fbbc8c3a51ad79c05a258d29c38a25298440b6d6854c851bc2f99d09",
+      "sha": "5d91f02fa7e11e7f9fd395dcec20b4e97054b96886cadf623d4271c2560c9d1b",
       "from": "core:core",
       "kind": "managed"
     },
@@ -501,6 +491,26 @@
       "sha": "5f3e0e72a0df93c0d3c343d9bd2eaa6fd86779128c13f6f0a08862796fc2736b",
       "from": "composed",
       "kind": "stages"
+    },
+    ".claude/agents/icm-researcher.md": {
+      "sha": "641ed30fbca76407d83e24e459083dda488cfdf301ec1b762fd17f179ee47418",
+      "from": "core:core",
+      "kind": "managed"
+    },
+    ".claude/agents/icm-reviewer.md": {
+      "sha": "5bd879e854982a6fde88dc1f2465dc788cff67777f2a7b967c1fdbf755bbb028",
+      "from": "core:core",
+      "kind": "managed"
+    },
+    ".claude/agents/icm-verifier.md": {
+      "sha": "ed52fee467476810fed1b27aa74a64e4aeb62a13452349793feb203bee3f70fb",
+      "from": "core:core",
+      "kind": "managed"
+    },
+    ".claude/settings.json": {
+      "sha": "1dcd608cf288b54090d0bc4cf8112c26e449bf54fc38d23e9f9d8399a170c679",
+      "from": "158 deny/ask rule(s) added",
+      "kind": "protections"
     }
   }
 }

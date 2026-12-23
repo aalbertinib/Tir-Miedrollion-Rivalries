@@ -4,7 +4,7 @@ argument-hint: "[bug]"
 disable-model-invocation: true
 allowed-tools: Read Edit Write Glob Grep Bash(none yet: run the game with godot --path .) Bash(git status *) Bash(git diff *)
 disallowed-tools: WebSearch WebFetch
-effort: high
+effort: medium
 paths: [".ai_workspace/bugfix/stages/02_fix/**"]
 ---
 

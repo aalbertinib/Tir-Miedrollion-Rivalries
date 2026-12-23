@@ -16,7 +16,9 @@ case ",${ICM_QUIET:-}," in *,autosync,*) export ICM_NO_AUTOSYNC=1 ;; esac
 ICM_STATE="$ICM_P/.ai_workspace/.generated/state"
 
 icm_json_str() {
-  printf '%s' "$1" | awk 'BEGIN{ORS=""} {gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); gsub(/\t/,"\\t"); gsub(/\r/,""); if (NR>1) print "\\n"; print}'
+  # Literal replace by index: BusyBox awk drops a backslash in a gsub replacement.
+  printf '%s' "$1" | awk 'function r(s, a, b,   o, k) { o = ""; while ((k = index(s, a)) > 0) { o = o substr(s, 1, k - 1) b; s = substr(s, k + length(a)) } return o s }
+    BEGIN{ORS=""} { s = r(r(r($0, "\\", "\\\\"), "\"", "\\\""), "\t", "\\t"); gsub(/\r/, "", s); if (NR>1) print "\\n"; print s }'
 }
 
 icm_active_stage() {
@@ -35,6 +37,21 @@ icm_stage_writes() {
     arr = substr(obj, k); a = index(arr, "["); b = index(arr, "]"); arr = substr(arr, a + 1, b - a - 1)
     while (match(arr, /"[^"]*"/)) { print substr(arr, RSTART + 1, RLENGTH - 2); arr = substr(arr, RSTART + RLENGTH) }
   }'
+}
+
+# A stage's `skills` list in icm-stages.json, only the ones composed into .claude/skills.
+icm_stage_skills() {
+  local f="$ICM_P/.claude/icm-stages.json" n
+  [ -f "$f" ] || return 0
+  tr -d '\n\r' < "$f" | awk -v st="$1" '{
+    i = index($0, "\"" st "\""); if (!i) exit
+    rest = substr($0, i + length(st) + 2); j = index(rest, "}"); obj = substr(rest, 1, j)
+    k = index(obj, "\"skills\""); if (!k) exit
+    arr = substr(obj, k); a = index(arr, "["); b = index(arr, "]"); arr = substr(arr, a + 1, b - a - 1)
+    while (match(arr, /"[^"]*"/)) { print substr(arr, RSTART + 1, RLENGTH - 2); arr = substr(arr, RSTART + RLENGTH) }
+  }' | while IFS= read -r n; do
+    [ -f "$ICM_P/.claude/skills/$n/SKILL.md" ] && printf '%s\n' "$n"
+  done
 }
 
 icm_stage_contract() {
@@ -84,7 +101,7 @@ icm_payload_path() {
 icm_route_mode() {
   local m
   m="$(tr -d '\n\r' < "$ICM_P/.ai_workspace/profile.json" 2>/dev/null | sed -n 's/.*"ROUTE"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
-  case "$m" in hint) printf 'hint' ;; *) printf 'off' ;; esac
+  case "$m" in hint|auto) printf '%s' "$m" ;; *) printf 'off' ;; esac
 }
 
 # Correction phrases, English and French: shared by the route hint and the improve nudge.
@@ -116,7 +133,7 @@ icm_route_hint() {
 
 # One factual paragraph about the armed stage, or nothing.
 icm_stage_context() {
-  local st w c
+  local st w c k
   st="$(icm_active_stage)"
   [ -n "$st" ] || return 0
   w="$(icm_stage_writes "$st" | paste -sd, - | sed 's/,/, /g')"
@@ -124,6 +141,8 @@ icm_stage_context() {
   printf 'ICM stage %s is armed (the user armed it; only the user changes it).' "$st"
   [ -n "$w" ] && printf ' Writes outside %s are refused by the write guard.' "$w"
   [ -n "$c" ] && printf ' Stage contract: %s.' "$c"
+  k="$(icm_stage_skills "$st" | paste -sd, - | sed 's/,/, /g')"
+  [ -n "$k" ] && printf ' Skills for this stage: %s.' "$k"
   # Not for subagents ($1 = subagent): a council member told to convene a council would nest them.
   if [ "${1:-}" != "subagent" ] && icm_stage_is_gate "$c"; then
     case "$(icm_council_mode)" in

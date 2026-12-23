@@ -4,7 +4,7 @@ argument-hint: "[phase or task IDs]"
 disable-model-invocation: true
 allowed-tools: Read Edit Write Glob Grep Bash(godot --headless --path . --quit) Bash(none yet: run the game with godot --path .) Bash(none configured) Bash(git status *) Bash(git diff *) Bash(git add *) Bash(git commit *) Bash(.specify/scripts/bash/*)
 disallowed-tools: WebSearch WebFetch
-effort: high
+effort: medium
 paths: [".ai_workspace/feature/stages/04_implement/**"]
 ---
 

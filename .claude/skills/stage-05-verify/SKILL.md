@@ -4,7 +4,7 @@ argument-hint: "[focus areas]"
 disable-model-invocation: true
 allowed-tools: Read Write Glob Grep Bash(none yet: run the game with godot --path .) Bash(git diff *) Bash(git log *) Bash(.specify/scripts/bash/*)
 disallowed-tools: WebSearch WebFetch
-effort: high
+effort: medium
 paths: [".ai_workspace/feature/stages/05_verify/**"]
 ---
 

@@ -1,10 +1,9 @@
 ---
 name: icm-help
-description: Answer "what do I do now?" for this project's ICM setup — reads the actual state and gives one next action. Use when someone is new to the framework, unsure which stage or command to run, or when something looks broken.
+description: Answer "what do I do now?" for this project's ICM setup — reads the actual state and gives one next action. Same as /icm with no request.
 disable-model-invocation: true
 argument-hint: "[optional — what you are trying to do]"
 allowed-tools: Read Bash(bash .ai_workspace/bin/icm.sh status*) Bash(icm status*) Bash(git status *)
-model: haiku
 effort: medium
 ---
 
@@ -23,12 +22,9 @@ Answer from that state, not from the documentation:
 - **Give one next action, as a command they can paste.** Usually the `next:` line above, with its
   reason — unless what they asked for overrides it. Not adopted: `icm start` in a terminal, or
   `/icm-start`.
-- **Map the request when there is one:** an ordinary edit needs nothing (the matching rule loads
-  itself); work with a real design decision goes through a workspace, one stage at a time — name its
-  first stage and say *they* arm it with `icm stage <name>`; a first staged run → `/icm-tutorial`;
-  a long router, rules that do not fit, or guessed variables → `/icm-adapt`; a hard, hard-to-undo
-  decision → `/icm-council <the question>`; another agent or CLI → `/icm-connect`; something broken
-  → `/icm-doctor`. Not adopted and only the Claude plugin installed → `/icm-adopt`.
+- **Map the request when there is one** with the routing table in `.claude/skills/icm/SKILL.md` (the
+  one list of what runs what; do not keep a second one here). An ordinary edit needs nothing: the
+  matching rule loads itself. Not adopted and only the Claude plugin installed → `/icm-adopt`.
 - If the router (`CLAUDE.md`) names a path that is not on disk, **say that first** — a confidently
   wrong router misdirects faster than a missing one.
 - "How does this work?" gets three sentences and a pointer to `.ai_workspace/README.md`.

@@ -34,7 +34,90 @@
       "Bash(repowise hook *)",
       "Bash(repowise agents *)",
       "Bash(repowise uninstall)",
-      "Bash(repowise uninstall *)"
+      "Bash(repowise uninstall *)",
+      "Edit(./.github/hooks/**)",
+      "Write(./.github/hooks/**)",
+      "Read(./**/.npmrc)",
+      "Read(./**/.pypirc)",
+      "Read(./**/.netrc)",
+      "Read(./**/*.tfvars)",
+      "Read(./**/*.tfstate)",
+      "Read(./**/credentials*.json)",
+      "Read(./**/service-account*.json)",
+      "Read(./**/*.p12)",
+      "Read(./**/*.pfx)",
+      "Read(./**/*.keystore)",
+      "Read(./**/*.jks)",
+      "Read(~/.icm/api-token)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Read(~/.config/gcloud/**)",
+      "Read(~/.azure/**)",
+      "Read(~/.kube/**)",
+      "Read(~/.docker/config.json)",
+      "Read(~/.git-credentials)",
+      "Read(~/.netrc)",
+      "Read(~/.npmrc)",
+      "Read(~/.pypirc)",
+      "Read(~/.config/gh/hosts.yml)",
+      "Read(~/.gnupg/**)",
+      "Read(~/.vault-token)",
+      "Read(~/.claude/.credentials.json)",
+      "Read(~/.claude.json)",
+      "Bash(icm finish*)",
+      "Bash(icm plan done*)",
+      "Bash(icm plan skip*)",
+      "Bash(icm plan reopen*)",
+      "Bash(icm workspace * --allow-writes*)",
+      "Bash(bash .ai_workspace/bin/icm.sh workspace * --allow-writes*)",
+      "Edit(./.claude/settings*.json)",
+      "Write(./.claude/settings*.json)",
+      "Edit(./.claude/hooks/**)",
+      "Write(./.claude/hooks/**)",
+      "Edit(./.claude/icm-*.json)",
+      "Write(./.claude/icm-*.json)",
+      "Edit(./.ai_workspace/profile.json)",
+      "Write(./.ai_workspace/profile.json)",
+      "Edit(./.ai_workspace/checks/**)",
+      "Write(./.ai_workspace/checks/**)",
+      "Edit(./.ai_workspace/bin/**)",
+      "Write(./.ai_workspace/bin/**)",
+      "Edit(./.git/config)",
+      "Write(./.git/config)",
+      "Edit(./.git/hooks/**)",
+      "Write(./.git/hooks/**)",
+      "Edit(./.mcp.json)",
+      "Write(./.mcp.json)",
+      "Edit(./.vscode/settings.json)",
+      "Write(./.vscode/settings.json)",
+      "Edit(./.vscode/tasks.json)",
+      "Write(./.vscode/tasks.json)",
+      "Edit(./.vscode/mcp.json)",
+      "Write(./.vscode/mcp.json)",
+      "Edit(./.cursor/**)",
+      "Write(./.cursor/**)",
+      "Edit(./.gemini/**)",
+      "Write(./.gemini/**)",
+      "Edit(./.codex/**)",
+      "Write(./.codex/**)",
+      "Edit(~/.icm/**)",
+      "Write(~/.icm/**)",
+      "Edit(~/.claude/settings*.json)",
+      "Write(~/.claude/settings*.json)",
+      "Edit(~/.claude/hooks/**)",
+      "Write(~/.claude/hooks/**)",
+      "Edit(~/.claude/skills/**)",
+      "Write(~/.claude/skills/**)",
+      "Edit(~/.claude/agents/**)",
+      "Write(~/.claude/agents/**)",
+      "Edit(~/.claude/commands/**)",
+      "Write(~/.claude/commands/**)",
+      "Edit(~/.claude/plugins/**)",
+      "Write(~/.claude/plugins/**)",
+      "Edit(~/.claude/CLAUDE.md)",
+      "Write(~/.claude/CLAUDE.md)",
+      "Edit(~/.claude.json)",
+      "Write(~/.claude.json)"
     ],
     "ask": [
       "Bash(git push *)",
@@ -46,7 +129,82 @@
       "Bash(git checkout .)",
       "Bash(git restore .)",
       "Bash(git rebase *)",
-      "Bash(git commit --amend *)"
+      "Bash(git commit --amend *)",
+      "Bash(rm -fr *)",
+      "Bash(rm -Rf *)",
+      "Bash(rm -r *)",
+      "Bash(rm -R *)",
+      "Bash(rm --recursive *)",
+      "Edit(./CLAUDE.md)",
+      "Write(./CLAUDE.md)",
+      "Edit(./AGENTS.md)",
+      "Write(./AGENTS.md)",
+      "Edit(./.claude/rules/**)",
+      "Write(./.claude/rules/**)",
+      "Edit(./.claude/skills/**)",
+      "Write(./.claude/skills/**)",
+      "Edit(./.claude/agents/**)",
+      "Write(./.claude/agents/**)",
+      "Edit(./.claude/commands/**)",
+      "Write(./.claude/commands/**)",
+      "Edit(./.claude/workflows/**)",
+      "Write(./.claude/workflows/**)",
+      "Edit(./**/CLAUDE.md)",
+      "Write(./**/CLAUDE.md)",
+      "Edit(./**/AGENTS.md)",
+      "Write(./**/AGENTS.md)",
+      "Edit(./.github/workflows/**)",
+      "Write(./.github/workflows/**)",
+      "Edit(./.envrc)",
+      "Write(./.envrc)",
+      "Edit(./.devcontainer/**)",
+      "Write(./.devcontainer/**)",
+      "Bash(icm memory add *--scope user*)",
+      "Bash(icm memory add *--scope=user*)",
+      "Bash(icm memory add *--scope pool:*)",
+      "Bash(icm memory add *--scope=pool:*)",
+      "Bash(bash .ai_workspace/bin/icm.sh memory add *--scope user*)",
+      "Bash(bash .ai_workspace/bin/icm.sh memory add *--scope=user*)",
+      "Bash(bash .ai_workspace/bin/icm.sh memory add *--scope pool:*)",
+      "Bash(bash .ai_workspace/bin/icm.sh memory add *--scope=pool:*)",
+      "Edit(./CLAUDE.local.md)",
+      "Write(./CLAUDE.local.md)",
+      "Edit(./**/CLAUDE.local.md)",
+      "Write(./**/CLAUDE.local.md)",
+      "Edit(./GEMINI.md)",
+      "Write(./GEMINI.md)",
+      "Edit(./**/GEMINI.md)",
+      "Write(./**/GEMINI.md)",
+      "Edit(./.cursorrules)",
+      "Write(./.cursorrules)",
+      "Edit(./**/.cursorrules)",
+      "Write(./**/.cursorrules)",
+      "Edit(./.windsurfrules)",
+      "Write(./.windsurfrules)",
+      "Edit(./**/.windsurfrules)",
+      "Write(./**/.windsurfrules)",
+      "Edit(./.github/copilot-instructions.md)",
+      "Write(./.github/copilot-instructions.md)",
+      "Edit(./.clinerules)",
+      "Write(./.clinerules)",
+      "Edit(./**/.clinerules)",
+      "Write(./**/.clinerules)",
+      "Edit(./.agents/skills/**)",
+      "Write(./.agents/skills/**)",
+      "Edit(./.claude/output-styles/**)",
+      "Write(./.claude/output-styles/**)",
+      "Edit(./.github/agents/**)",
+      "Write(./.github/agents/**)",
+      "Edit(./.husky/**)",
+      "Write(./.husky/**)",
+      "Bash(npx skills *)",
+      "Bash(npx skills@*)",
+      "Bash(bunx skills *)",
+      "Bash(pnpm dlx skills *)",
+      "Bash(node .agents/*)",
+      "Bash(node ./.agents/*)",
+      "Bash(node .claude/skills/*)",
+      "Bash(node ./.claude/skills/*)"
     ]
   },
   "hooks": {
@@ -56,17 +214,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/stage-write-guard.sh\""
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/icm-sync.sh\""
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/stage-write-guard.sh\"",
+            "onFailure": "block"
           }
         ]
       }
@@ -87,27 +236,6 @@
           {
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/icm-context.sh\" subagent"
-          }
-        ]
-      }
-    ],
-    "InstructionsLoaded": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/icm-telemetry.sh\" loaded",
-            "async": true
-          }
-        ]
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/icm-telemetry.sh\" end"
           }
         ]
       }

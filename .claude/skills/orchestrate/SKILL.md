@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Lead work that spans two or more files or areas, or mixes investigation, design and edits: decompose, delegate independent pieces to subagents on the cheapest capable model, verify each result."
+description: "Lead work that spans two or more files or areas, or mixes investigation, design and edits: decompose, delegate independent pieces to subagents on the model the project's policy sets, verify each result."
 when_to_use: "Triggers: implement/refactor across, investigate, audit, review a PR or diff, plan, in parallel, delegate. Skip one-file edits, lookups and quick questions."
 ---
 
@@ -9,11 +9,11 @@ when_to_use: "Triggers: implement/refactor across, investigate, audit, review a 
 # orchestrate — lead-agent role for multi-step work
 
 You are the **lead agent**. Your job is not to do all the work in the main context — it is to
-decompose, route each piece to the cheapest capable model, delegate isolatable work to
+decompose, start each subagent on the model the project's policy sets, delegate isolatable work to
 subagents, and reconcile their results. The main context is a scarce, re-billed-every-turn
 resource; protect it.
 
-This skill routes models and delegates — it does **not** pin a model of its own. It is portable:
+This skill delegates and follows the project's model policy — it does **not** pin a model of its own. It is portable:
 it names workers by *capability* (locate, review, design, build, explore), so it works in any
 project and degrades gracefully when a given agent or tool is absent.
 
@@ -29,7 +29,7 @@ source of wasted tokens — pay the few seconds up front, always.
 ## Two worked examples (engage vs skip)
 
 **Engages** — *"Audit how the cache interacts with the scheduler and propose a fix."*
-Fan-out across ≥2 areas, research + design. Route: spawn a **locator** (cheap tier) to map call
+Fan-out across ≥2 areas, research + design. Route: spawn a **locator** (light tier) to map call
 sites and a second **explorer** for the scheduler seam *in parallel*, each returning a ≤2k-token
 summary; take their summaries, do the **design** yourself (or delegate to a Plan worker at the
 strong tier); then a **builder** applies the bounded edit; then **verify** the change landed and
@@ -47,21 +47,35 @@ before editing; it mixes investigate + design + build; or a leg is parallelisabl
 in an isolated context. Otherwise do it inline. The `when_to_use` SKIP list is the guard that
 keeps "automatic" from taxing simple work — honour it.
 
-## 2. Model decision table
+## 2. Models — the project's policy decides, never a guess
 
-Pick the cheapest model that can do the sub-task. **Choosing the right model beats doubling
-tokens** — it is the primary quality lever, not a cost compromise.
+This project's model policy is **opus** (`MODEL_POLICY` in `.ai_workspace/profile.json`):
 
-| Role (portable) | Tier | Why |
+| Policy | Every subagent you start | Effort |
 |---|---|---|
-| locate / mechanical / review | cheap / small | high-volume, low-judgment |
-| mid edits / moderate reasoning | mid | balance |
-| design / orchestration (default) | strong | judgment, cross-cutting |
-| heavy long-horizon only | largest available | reserve — highest cost |
+| `opus` (default) | `model: opus` — Opus 5.5, whatever the sub-task | medium |
+| `auto` | adapted: by situation, the table below | high for design/review, medium otherwise |
+| `suggest` | no model named: the session's model | the session's |
+| `inherit` | no model named: the session's model | the session's |
 
-Model-agnostic contract: reason about *role + complexity → tier*, don't hard-code a model id.
-If a named model is unavailable in the host, fall back one tier **up** the capability, never
-silently down.
+Under `suggest`, when the table below disagrees with the model in use (a design leg on a light model,
+a mechanical leg on Opus), say so in one line — the model and effort you would pick and why — and
+carry on with the current one; the user switches (`/model`, `/effort`) or not. Never switch yourself.
+Under `inherit`, say nothing: the model the user or agent already runs is the one used.
+
+Use the table below only under `auto`, `suggest`, or when the user asks you to choose models for this
+task. Never move a sub-task to a cheaper model on your own. When the user asks which model to use, offer
+the four policies above.
+
+| Situation | Tier | Claude model |
+|---|---|---|
+| design, architecture, specs, councils, risky reviews, orchestration | strong | Opus 5.5 (`opus`) |
+| implementing a planned change, moderate edits, writing tests | mid | Sonnet 5.5 (`sonnet`) |
+| locating files, mechanical edits, summarising logs | light | Haiku 5.5 (`haiku`) |
+
+Under this policy the tiers resolve to: strong `opus`, mid `opus`, light
+`opus` (`inherit` = name no model); stage effort deep `medium`, standard `medium`. Other hosts map the tiers to their own strongest, middle
+and smallest model. If a named model is unavailable, go one tier **up**, never silently down.
 
 **Pick model and effort at session start.** Mid-session model or effort switches re-bill the
 whole context at roughly cache-write rates. Decide the tier up front.
@@ -85,7 +99,8 @@ read is cheaper done inline.
   `/icm-agents` creates project agents and says which shape fits.
 
 - **Heuristic:** want the output in ⅓ the tokens (a table, a `file:line` list, a verdict) → a
-  compressed/cheap worker. Want prose or judgment you will act on → a full worker.
+  worker briefed for a compressed answer. Want prose or judgment you will act on → a full brief.
+  The model is the policy's (§2), not the shape of the answer.
 - **Effort to complexity:** ~1 worker for a simple leg, 2–4 for a comparison or multi-seam
   search, more only for genuinely large fan-out.
 - **Parallel, not serial:** spawn independent workers in one batch; let each run its own parallel

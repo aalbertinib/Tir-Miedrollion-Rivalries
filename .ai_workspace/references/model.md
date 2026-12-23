@@ -2,7 +2,7 @@
 
 # Model notes — Claude (Opus 5.5 era)
 
-_Composed 2026-11-27 from the framework — **not yet verified against this project.** `icm-verify` promotes this to `_Last verified:_` once someone has re-read the claims here against this codebase._
+_Composed 2026-12-22 from the framework — **not yet verified against this project.** `icm-verify` promotes this to `_Last verified:_` once someone has re-read the claims here against this codebase._
 
 Selected by `"model": "claude"` in `.ai_workspace/profile.json`. Source: Addy Osmani, *Getting
 the most out of Opus 5.5 in Claude and Claude Code*, claude.dev, 2026-09-22. **Model behaviour
@@ -30,6 +30,10 @@ changes between releases — re-check this page when the model changes.**
 - **Fewer stops means the harness keeps the prompt on destructive commands**: `permissions.ask`
   covers `git reset --hard`, `git clean`, recursive `rm`, `git push`.
 - **A mid-session model or effort switch re-bills the whole context.** Pick both at session start.
+- **Default: Opus 5.5 at medium effort** (`MODEL_POLICY=opus`). Stage skills name `effort:` from the
+  policy; under `suggest` or `inherit` they name none and run on the session's. Under `suggest`, at a
+  stage start, say in one line when the stage would be better served by another model or effort
+  (orchestrate skill § 2) — the user switches, you don't.
 - **A flagged message moves the session to an older model** (`/model` switches back). Expect the
   same re-billing as any switch — inferred, not measured.
 - **Fast mode** (`/fast`) costs more per token (current prices: the Anthropic pricing page): worth it for back-and-forth stages, never for a long unattended run.
@@ -39,5 +43,6 @@ changes between releases — re-check this page when the model changes.**
   one synthesis, the user decides. Convene it unasked only when a choice is both high-stakes and ambiguous;
   at a review gate the stage line says what `COUNCIL_AT_GATES` wants.
 - **A session you had to correct ends in `/icm-improve`**, not just a fixed output: it proposes the
-  fix at the point the error came from, and the user picks. `IMPROVE=offer|auto` has a Stop hook
-  notice the corrections in the transcript and point at it once per session.
+  fix at the point the error came from, and the user picks. `IMPROVE=offer` has a Stop hook
+  notice the corrections in the transcript and point at it once per session; `auto` never interrupts:
+  it drafts the session for `/icm-improve --drafts`.

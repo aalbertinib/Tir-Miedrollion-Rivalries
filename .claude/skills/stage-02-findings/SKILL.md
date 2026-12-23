@@ -4,7 +4,7 @@ argument-hint: "[area]"
 disable-model-invocation: true
 allowed-tools: Read Grep Glob Write
 disallowed-tools: WebSearch WebFetch
-effort: high
+effort: medium
 paths: [".ai_workspace/code-health/stages/02_findings/**"]
 ---
 

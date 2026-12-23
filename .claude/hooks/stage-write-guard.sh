@@ -65,11 +65,14 @@ function utf8(cp) {
 
 # Parses a JSON string starting at s[i] == quote. Leaves the value in PVAL and the index
 # just past the closing quote in PIDX.
-function parse_string(i,   c, out, esc, cp) {
+function parse_string(i,   c, out, esc, cp, st) {
   i++
   out = ""
+  st = i
   while (i <= slen) {
     c = substr(s, i, 1)
+    if (c != "\\" && c != "\"") { i++; continue }
+    if (i > st) out = out substr(s, st, i - st)
     if (c == "\\") {
       esc = substr(s, i + 1, 1)
       if (esc == "n") { out = out "\n"; i += 2 }
@@ -89,16 +92,29 @@ function parse_string(i,   c, out, esc, cp) {
         i += 6
       }
       else { out = out esc; i += 2 }
-    } else if (c == "\"") {
-      i++
-      break
+      st = i
     } else {
-      out = out c
       i++
+      st = i
+      break
     }
   }
+  if (i > slen && i > st) out = out substr(s, st, i - st)
   PVAL = out
   PIDX = i
+}
+
+# Index just past the JSON string starting at s[i] == quote, without decoding it: a Write of a large
+# file must not cost time the guard does not need (and a slow guard is a failed one when it fails closed).
+function skip_string(i,   c) {
+  i++
+  while (i <= slen) {
+    c = substr(s, i, 1)
+    if (c == "\\") i += 2
+    else if (c == "\"") return i + 1
+    else i++
+  }
+  return i
 }
 
 # Advances past one JSON value of any shape without capturing it; returns the index just
@@ -107,13 +123,12 @@ function skip_value(i,   c, depth) {
   i = skipws(i)
   c = substr(s, i, 1)
   if (c == "\"") {
-    parse_string(i)
-    return PIDX
+    return skip_string(i)
   } else if (c == "{" || c == "[") {
     depth = 0
     while (i <= slen) {
       c = substr(s, i, 1)
-      if (c == "\"") { parse_string(i); i = PIDX; continue }
+      if (c == "\"") { i = skip_string(i); continue }
       if (c == "{" || c == "[") depth++
       else if (c == "}" || c == "]") depth--
       i++
@@ -215,13 +230,20 @@ function glob_to_ere(pat,   i, n, c, two, three, out) {
   return out
 }
 
+# Literal replace by index: a backslash in a gsub replacement reads differently across awks
+# (BusyBox drops it), and a per-character loop trips macOS awk on multibyte text.
+function repl_all(s, a, b,   out, k) {
+  out = ""
+  while ((k = index(s, a)) > 0) { out = out substr(s, 1, k - 1) b; s = substr(s, k + length(a)) }
+  return out s
+}
+
 function json_escape(str,   out) {
-  out = str
-  gsub(/\\/, "\\\\", out)
-  gsub(/"/, "\\\"", out)
-  gsub(/\n/, "\\n", out)
-  gsub(/\t/, "\\t", out)
-  gsub(/\r/, "\\r", out)
+  out = repl_all(str, "\\", "\\\\")
+  out = repl_all(out, "\"", "\\\"")
+  out = repl_all(out, "\n", "\\n")
+  out = repl_all(out, "\t", "\\t")
+  out = repl_all(out, "\r", "\\r")
   gsub(/[\001-\010\013\014\016-\037\177]/, "?", out)
   return out
 }
@@ -235,6 +257,11 @@ function deny(reason) {
 function ask(reason) {
   printf "{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"ask\",\"permissionDecisionReason\":\"%s\"}}\n", json_escape(reason)
   exit 0
+}
+
+# A write that changes what future sessions run or may do: the user says yes first (ask_write in icm-guard.json).
+function ask_path() {
+  if (ASK_PATH != "") ask(ASK_PATH " changes what future sessions run or may do (" ASK_WHY "), so it needs your yes.")
 }
 
 function lstrip_slashes(str) {
@@ -350,10 +377,11 @@ function canon(p) {
   return p
 }
 
-# Where a symlinked file points, or "" when it is not a symlink.
+# Where a symlinked file points, or "" when it is not a symlink. Hop by hop with plain readlink:
+# `readlink -f` differs on macOS (dangling targets, /var -> /private/var) and is missing on old ones.
 function link_of(p,   cmd, line, d) {
   if (p == "" || p ~ /[\n\r]/) return ""
-  cmd = "p=" shq(p) "; [ -L \"$p\" ] && { readlink -f -- \"$p\" 2>/dev/null || readlink -- \"$p\"; }"
+  cmd = "p=" shq(p) "; [ -L \"$p\" ] || exit 0; n=0; while [ -L \"$p\" ] && [ $n -lt 16 ]; do t=$(readlink -- \"$p\") || break; case $t in /*|[A-Za-z]:/*) p=$t ;; *) p=$(dirname -- \"$p\")/$t ;; esac; n=$((n+1)); done; printf \"%s\\n\" \"$p\""
   line = ""
   cmd | getline line
   close(cmd)
@@ -365,7 +393,7 @@ function link_of(p,   cmd, line, d) {
 
 function load_configs(   gc, g0, k, m, pp, sc, r2) {
   guardContent = slurp(projFS "/.claude/icm-guard.json")
-  ndeny = 0
+  ndeny = 0; nask = 0
   if (guardContent != "") {
     s = guardContent; slen = length(s); g0 = skipws(1)
     if (substr(s, g0, 1) == "{") {
@@ -385,6 +413,14 @@ function load_configs(   gc, g0, k, m, pp, sc, r2) {
           for (pp = 1; pp <= ACOUNT; pp++) {
             denyPat[++ndeny] = globArr[pp]
             denyLabel[ndeny] = (globArr[pp] in why) ? why[globArr[pp]] : "declared never-writable in .claude/icm-guard.json"
+          }
+        }
+      for (k = 1; k <= gc; k++)
+        if (gKey[k] == "ask_write" && substr(s, gStart[k], 1) == "[") {
+          parse_array_strings(gStart[k], globArr)
+          for (pp = 1; pp <= ACOUNT; pp++) {
+            askPat[++nask] = globArr[pp]
+            askLabel[nask] = (globArr[pp] in why) ? why[globArr[pp]] : "declared ask-first in .claude/icm-guard.json"
           }
         }
     }
@@ -427,6 +463,7 @@ function check(target, via,   tgt, tgtFS, lt, isabs, base, rel, norm, d, ok, all
   seenb = (via == "bash") ? " (seen in a Bash command)" : ""
   tgt = target
   gsub(/\\/, "/", tgt)
+  if (substr(tgt, 1, 2) == "~/" && HOMEC != "") tgt = HOMEC substr(tgt, 2)
   isabs = (substr(tgt, 1, 1) == "/" || tgt ~ /^[A-Za-z]:\//)
   if (!isabs) { base = (via == "bash" && cwdFS != "") ? cwdFS : projFS; tgt = base "/" tgt }
   # A symlinked file is checked where it points too: a link inside an allowed folder must not reach
@@ -454,9 +491,15 @@ function check(target, via,   tgt, tgtFS, lt, isabs, base, rel, norm, d, ok, all
   if (lc(rel) == ".ai_workspace/.active-stage")
     deny(".ai_workspace/.active-stage selects the stage this guard enforces, so a tool call may not change it. Ask the user to run `icm stage <name>`.")
 
-  for (d = 1; d <= ndeny; d++)
-    if (lc(rel) ~ glob_to_ere(lc(denyPat[d])))
-      deny(rel " is not hand-editable (" denyLabel[d] "). Change the source or the configuration that produces it instead." seenb)
+  for (d = 1; d <= ndeny; d++) {
+    pat = denyPat[d]
+    if (substr(pat, 1, 2) == "~/") { if (inside || HOMEC == "") continue; pat = lstrip_slashes(HOMEC) substr(pat, 2) }
+    if (lc(rel) ~ glob_to_ere(lc(pat)))
+      deny((inside ? rel : tgt) " is not hand-editable (" denyLabel[d] "). Change the source or the configuration that produces it instead." seenb)
+  }
+
+  if (inside && ASK_PATH == "") for (d = 1; d <= nask; d++)
+    if (lc(rel) ~ glob_to_ere(lc(askPat[d]))) { ASK_PATH = rel; ASK_WHY = askLabel[d]; break }
 
   if (!inside) return
 
@@ -543,16 +586,28 @@ function base_of(p) { sub(/\/+$/, "", p); sub(/^.*\//, "", p); return p }
 function reads_only(w) { return w ~ /^(cat|head|tail|less|more|grep|egrep|fgrep|rg|ls|stat|test|\[|wc|file|diff|cmp|realpath|readlink|basename|dirname|echo|printf|md5sum|sha256sum|od|xxd|hexdump)$/ }
 function writes_files(w) { return w ~ /^(tee|touch|truncate|rm|unlink|shred|cp|mv|install|ln|rsync|sed|perl|dd)$/ }
 
+# `icm go --yes|--drive` arms a stage or starts a run, `icm drive <stage>|apply` runs an agent unattended:
+# `icm roadmap done|skip|reopen` marks a step: for the user only, like icm stage. Same rule as icm_api.classify; argparse also takes shortened flags.
+# Renamed commands keep their old restrictions: plan=roadmap, auto=drive, finish=done (same map as icm.ALIASES).
+function icm_alias(w) { return w == "plan" ? "roadmap" : w == "auto" ? "drive" : w == "finish" ? "done" : w }
+function launches(sub_, first, flag) {
+  if (sub_ == "go") return flag ~ /^--(y(es?)?|dri(ve?)?)(=.*)?$/
+  if (sub_ == "drive") return first != "" && first != "list" && first != "show"
+  if (sub_ == "roadmap") return first ~ /^(done|skip|reopen)$/ || flag ~ /^--allow-w/
+  return 0
+}
+
 # PowerShell: not parsed for targets. Sets PS_LOCK (would change the stage or its marker) always, and
 # PS_WRITE (first command word not known read-only, a redirect, a .NET call) for the armed-stage check.
 function ps_readonly(w) { return w ~ /^(get-childitem|gci|ls|dir|get-content|gc|cat|type|select-string|sls|get-item|gi|get-itemproperty|gp|get-location|gl|pwd|test-path|resolve-path|rvpa|split-path|join-path|measure-object|measure|select-object|select|sort-object|sort|where-object|where|\?|foreach-object|%|group-object|group|format-table|ft|format-list|fl|format-wide|fw|out-string|out-null|out-host|write-output|echo|write|write-host|get-command|gcm|get-date|get-filehash|compare-object|get-help|help|convertfrom-json|convertto-json|rg|grep|findstr|true|false)$/ }
-function ps_scan(cmd0,   c, n, i, seg, segs, tok, w, nw, rest, sq, k) {
+function ps_scan(cmd0,   c, n, i, seg, segs, tok, w, nw, rest, sq, k, j, s_, f_, hit) {
   PS_LOCK = ""; PS_WRITE = ""
   sq = ENVIRON["ICM_SQ"]
   c = tolower(cmd0)
   if (c ~ /--allow-commands/) PS_LOCK = "--allow-commands"
+  if (c ~ /icm_assume_tty/) PS_LOCK = "ICM_ASSUME_TTY"
   if (c ~ />[^;|]*\.active-stage/) PS_LOCK = ".ai_workspace/.active-stage"
-  if (c ~ /(invoke-expression|iex|start-process|saps|start-job|invoke-command|icm[ \t]+-|cmd(\.exe)?[ \t]+\/c|(pwsh|powershell)(\.exe)?[ \t]+-)/ && (c ~ /icm[^;|]*[ \t](stage[ \t]+[^ \t;|-]|stage[ \t]+--clear|run[ \t]|next|done)/ || c ~ /\.active-stage/)) PS_LOCK = "a command run inside another command"
+  if (c ~ /(invoke-expression|iex|start-process|saps|start-job|invoke-command|icm[ \t]+-|cmd(\.exe)?[ \t]+\/c|(pwsh|powershell)(\.exe)?[ \t]+-)/ && (c ~ /icm[^;|]*[ \t](stage[ \t]+[^ \t;|-]|stage[ \t]+--clear|run[ \t]|next|done|finish|go[ \t][^;|]*--(y|dri)|drive[ \t]+[^ \t;|-]|auto[ \t]+[^ \t;|-]|(plan|roadmap)[ \t]+(done|skip|reopen))/ || c ~ /\.active-stage/)) PS_LOCK = "a command run inside another command"
   gsub(/2>&1|[0-9*]?>[ \t]*\$null/, " ", c)
   if (c ~ />/) PS_WRITE = "a redirect (>)"
   if (c ~ /::/) PS_WRITE = "a .NET static call (::)"
@@ -571,7 +626,15 @@ function ps_scan(cmd0,   c, n, i, seg, segs, tok, w, nw, rest, sq, k) {
     if (tok ~ /^(bash|sh|python[0-9.]*|py)$/ && w[2] ~ /icm(\.sh|\.py)$/) { tok = "icm"; rest = " " substr(seg, index(seg, w[2]) + length(w[2])) " " }
     else rest = " " substr(seg, length(w[1]) + 1) " "
     if (tok ~ /^icm(\.sh|\.py|\.cmd|\.ps1)?$/) {
-      if (rest ~ /[ \t]stage[ \t]+[^ \t-]/ || rest ~ /[ \t]stage[ \t]+--clear/ || rest ~ /[ \t](run|next|done)[ \t]/) { PS_LOCK = "icm " (rest ~ /stage/ ? "stage" : "run/next/done"); continue }
+      if (rest ~ /[ \t]stage[ \t]+[^ \t-]/ || rest ~ /[ \t]stage[ \t]+--clear/ || rest ~ /[ \t](run|next|done|finish)[ \t]/) { PS_LOCK = "icm " (rest ~ /stage/ ? "stage" : "run/next/done/finish"); continue }
+      s_ = ""; f_ = ""; hit = ""
+      nw = split(rest, w, /[ \t\r]+/)
+      for (j = 1; j <= nw; j++) {
+        if (w[j] == "--root") { j++; continue }
+        if (w[j] != "" && w[j] !~ /^-/) { if (s_ == "") s_ = icm_alias(w[j]); else if (f_ == "") f_ = w[j] }
+      }
+      for (j = 1; j <= nw; j++) if (launches(s_, f_, w[j])) hit = s_
+      if (hit != "") { PS_LOCK = "icm " hit; continue }
       if (rest ~ /^[ \t]*(--root[ \t]+[^ \t]+[ \t]+)?(status|doctor|help|version|check-write|stage)?[ \t]/) continue
       if (PS_WRITE == "") PS_WRITE = "icm" rest
       continue
@@ -587,12 +650,33 @@ function ps_scan(cmd0,   c, n, i, seg, segs, tok, w, nw, rest, sq, k) {
 # and `eval` are scanned too (queued, at most 16). Sets STAGE_CMD when the command would change the
 # active stage, UNSEEN when a write command takes its targets from input (xargs), ASK_OUT for a git
 # --output target.
+# Interpreter one-liners (python -c, node -e, perl -e, ruby -e, pwsh -c, php -r, deno eval) write where the
+# guard cannot read targets. Any literal in the code that names a never-write path is refused; an ask-first
+# path asks. A path assembled at run time still passes: the sandbox and settings deny are the boundary.
+function interp_scan(cmd,   n, i, w, tok, d, pat, rel) {
+  if (cmd !~ /(^|[^A-Za-z0-9_.-])(python[0-9.]*|py|pypy[0-9]*|node|nodejs|bun|perl|ruby|php|pwsh|powershell|osascript)(\.exe)?[ \t]+(-[A-Za-z]*[ceEpr]([ \t]|$)|--eval|--print|-command|-Command)/ && cmd !~ /deno[ \t]+eval/) return
+  w = cmd; gsub(/[^A-Za-z0-9_.\/~*-]+/, " ", w)
+  n = split(w, tok, " ")
+  for (i = 1; i <= n; i++) {
+    rel = tok[i]; sub(/^\.\//, "", rel)
+    if (rel == "" || (rel !~ /\// && rel !~ /^\./ && rel !~ /\.md$/)) continue
+    for (d = 1; d <= ndeny; d++) {
+      pat = denyPat[d]
+      if ((substr(pat, 1, 2) == "~/") != (substr(rel, 1, 2) == "~/")) continue
+      if (lc(rel) ~ glob_to_ere(lc(pat)))
+        deny("An interpreter one-liner names " rel " (" denyLabel[d] "). The guard cannot see what code writes, so a protected path in it is refused. Read it with cat/grep, or change it the way the reason says.")
+    }
+    if (ASK_PATH == "") for (d = 1; d <= nask; d++)
+      if (lc(rel) ~ glob_to_ere(lc(askPat[d]))) { ASK_PATH = rel " (named in an interpreter one-liner)"; ASK_WHY = askLabel[d]; break }
+  }
+}
+
 function bash_targets(cmd0,   qi) {
   nt = 0; NQ = 1; Q[1] = cmd0; qi = 0; STAGE_CMD = ""; UNSEEN = ""; ASK_OUT = ""; MARKER_CMD = ""
   while (qi < NQ && qi < 16) { qi++; scan_one(Q[qi]) }
 }
 
-function scan_one(cmd,   nw, i, j, cmdw, na, nonopt, k, a, script_seen, xargs, tdir, sub_, icmcall, s, w) {
+function scan_one(cmd,   nw, i, j, cmdw, na, nonopt, k, a, script_seen, xargs, tdir, sub_, icmcall, s, w, first_) {
   nw = shell_words(cmd)
   i = 1
   while (i <= nw) {
@@ -630,14 +714,16 @@ function scan_one(cmd,   nw, i, j, cmdw, na, nonopt, k, a, script_seen, xargs, t
       for (j = k + 1; j <= na; j++) if (A[j] !~ /^-/) { w = A[j]; sub(/^.*\//, "", w); if (w ~ /^icm\.(sh|py)$/) { icmcall = 1; k = j }; break }
     }
     if (icmcall) {
-      sub_ = ""
+      sub_ = ""; first_ = ""
       for (j = k + 1; j <= na; j++) {
         if (A[j] == "--allow-commands") STAGE_CMD = "allow-commands"
         if (A[j] == "--root") { j++; continue }
         if (A[j] ~ /^-/) continue
-        if (sub_ == "") { sub_ = A[j]; if (sub_ ~ /^(run|next|done)$/) STAGE_CMD = sub_; continue }
+        if (sub_ == "") { sub_ = icm_alias(A[j]); if (sub_ ~ /^(run|next|done)$/) STAGE_CMD = sub_; continue }
         if (sub_ == "stage") STAGE_CMD = "stage"
+        if (first_ == "") first_ = A[j]
       }
+      for (j = k + 1; j <= na; j++) if (launches(sub_, first_, A[j])) STAGE_CMD = sub_
       for (j = k + 1; j <= na; j++) if (sub_ == "stage" && A[j] == "--clear") STAGE_CMD = "stage"
     }
 
@@ -690,18 +776,23 @@ BEGIN {
   CI = (ENVIRON["ICM_OSTYPE"] ~ /^(msys|cygwin|win|darwin)/ || project_dir ~ /^[A-Za-z]:[\\\/]/)
   if (ENVIRON["ICM_CASE_INSENSITIVE"] == "1") CI = 1
   if (ENVIRON["ICM_CASE_SENSITIVE"] == "1") CI = 0
+  HOMEC = ("HOME" in ENVIRON && ENVIRON["HOME"] != "") ? ENVIRON["HOME"] : ENVIRON["USERPROFILE"]
+  gsub(/\\/, "/", HOMEC); sub(/\/+$/, "", HOMEC); HOMEC = canon(HOMEC)
   nfb = 0
   fbPat[++nfb] = "**/.git/**";       fbLabel[nfb] = "git internals"
   fbPat[++nfb] = "**/.ai_workspace/.generated/**"; fbLabel[nfb] = "composed framework output -- re-run `icm.sh compose` instead"
+  fbPat[++nfb] = ".claude/settings*.json"; fbLabel[nfb] = "permission rules an agent must not widen"
+  fbPat[++nfb] = ".claude/hooks/**"; fbLabel[nfb] = "hooks that enforce the rules"
+  fbPat[++nfb] = ".claude/icm-*.json"; fbLabel[nfb] = "guard and stage configuration"
 }
 
 { s = s $0 "\n" }
 
 END {
   slen = length(s)
-  if (slen == 0) exit 0
   rootStart = skipws(1)
-  if (substr(s, rootStart, 1) != "{") exit 0
+  if (slen == 0 || substr(s, rootStart, 1) != "{")
+    deny("The write guard got no readable tool call (empty or not JSON), so it cannot check this one; it is refused rather than passed unchecked. Retry; if it repeats, run `icm doctor`.")
   parse_object(rootStart, topKey, topStart, topEnd)
   topCount = OCOUNT
 
@@ -736,7 +827,7 @@ END {
 
   load_configs()
 
-  if (target != "") { check(target, "tool"); exit 0 }
+  if (target != "") { check(target, "tool"); ask_path(); exit 0 }
 
   if (tool == "PowerShell") {
     ps_scan(command)
@@ -747,9 +838,14 @@ END {
     exit 0
   }
   if (tool != "" && tool != "Bash" && tool != "Monitor") exit 0
+  if (command ~ /ICM_ASSUME_TTY/)
+    deny("ICM_ASSUME_TTY is a display setting with no say over what an agent may do; a command that sets it is refused. Run the icm command without it, or give the user the exact line to run.")
   bash_targets(command)
+  interp_scan(command)
   if (STAGE_CMD == "allow-commands")
     deny("--allow-commands sets a variable that runs as a command (a hook, a pre-approved build step). Only the user passes it: show them the exact `icm vars ...` line and let them run it.")
+  if (STAGE_CMD == "go" || STAGE_CMD == "drive")
+    deny("`icm " STAGE_CMD "` here arms a stage or starts an unattended run, which is for the user to do (`icm go` without --yes, `icm drive list|show` are fine). Give the user the command to run.")
   if (STAGE_CMD != "")
     deny("Changing the active stage (`icm " STAGE_CMD "`) is for the user to do, whatever the spelling: a session that could switch stages could switch itself into one that allows the write it was refused. Give the user the command to run.")
   if (MARKER_CMD != "")
@@ -758,6 +854,7 @@ END {
   if (UNSEEN != "" && active_stage != "")
     deny("`xargs " UNSEEN "` takes the files it writes from its input, so the guard cannot check them while stage " active_stage " is armed. Run it on the named files instead.")
   for (t = 1; t <= nt; t++) check(T[t], "bash")
+  ask_path()
   if (ASK_OUT != "" && active_stage == "")
     ask("git writes " ASK_OUT " (--output). git diff/log/show are pre-approved as read-only; this one writes a file, so it needs your yes.")
   exit 0

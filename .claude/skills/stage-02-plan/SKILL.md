@@ -4,7 +4,7 @@ argument-hint: "[technical guidance]"
 disable-model-invocation: true
 allowed-tools: Read Write Edit Glob Grep Bash(.specify/scripts/bash/*)
 disallowed-tools: WebSearch WebFetch
-effort: high
+effort: medium
 paths: [".ai_workspace/feature/stages/02_plan/**"]
 ---
 

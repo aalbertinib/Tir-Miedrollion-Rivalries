@@ -1,5 +1,5 @@
 ---
-description: Extract spec-kit specs from existing code and keep them current - scan, constitution, one feature at a time into specs/NNN-name/ as built, drift. Writes only what the user approves.
+description: Extract spec-kit specs from existing code and keep them current - scan, constitution, one feature at a time into specs/NNN-name/ as built, drift. Writes only what the user approves. Use when a spec-kit project has code but no specs, or its specs fell behind the code.
 argument-hint: "[status | scan | baseline | migrate <feature> | update <feature> | drift]"
 allowed-tools: Read Write Edit Glob Grep Skill Task Agent Bash(bash .ai_workspace/bin/icm.sh extract*) Bash(icm extract*) Bash(git diff*) Bash(git log*)
 ---
