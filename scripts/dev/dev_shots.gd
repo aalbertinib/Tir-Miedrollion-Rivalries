@@ -1104,6 +1104,25 @@ func shot_armies() -> void:
 	main.map.center = g.provinces[aul].pos
 	main.map.relayout()
 	await save.call("beuvron")
+	var lead: Dictionary = mine.filter(func(h: Variant) -> bool: return not g.attached_to(h.id).is_empty())[0]
+	var tired: Dictionary = g.attached_to(lead.id)[0]
+	tired["moves"] = 2
+	main.select_province(lead.prov, false)
+	main.mode = "hero_move"
+	main.mode_hero = lead.id
+	main.refresh()
+	var dest: int = main.map.reach.keys().filter(func(p: Variant) -> bool: return p != lead.prov)[0]
+	main.orders.on_province(dest)
+	await save.call("hero_alone")
+	var dlg: ConfirmationDialog = null
+	for c: Node in main.overlay_root.get_children():
+		if c is ConfirmationDialog and c.visible:
+			dlg = c
+	print("shot-armies : avertissement « Partir seul » %s" % ("ok" if dlg != null else "ÉCHEC"))
+	if dlg != null:
+		dlg.get_ok_button().pressed.emit()
+		await main.dev.frames(3)
+		print("shot-armies : héros parti seul %s" % ("ok" if g.hero(lead.id).prov == dest and g.unit(tired.id).prov != dest else "ÉCHEC"))
 	g.cur = (g.order.find(me) + 1) % g.order.size()
 	main.select_province(cap, false)
 	await save.call("other_turn")

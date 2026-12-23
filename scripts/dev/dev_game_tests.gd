@@ -1209,3 +1209,13 @@ func _ruletest_audit_choices(check: Callable) -> void:
 		gu["garrison"] = true
 		gu.erase("hero")
 		check.call("héros avec garnison : bonus", g.hero_bonus(pid, h2.prov, h2.id).b > 0)
+	var g2 := Game.new()
+	g2.setup({}, 23)
+	var p2: String = g2.cur_pid()
+	var h3: Dictionary = g2.heroes.filter(func(x: Variant) -> bool: return x.fac == p2)[0]
+	var gar: Dictionary = g2.attached_to(h3.id)[0]
+	g2.garrison(p2, gar.id)
+	check.call("garnison : quitte le commandement du héros", not gar.has("hero"))
+	var gfrom: int = gar.prov
+	g2.hero_move(p2, h3.id, g2.hero_reach(h3).keys()[0])
+	check.call("escorte : la garnison reste dans sa capitale", g2.unit(gar.id).prov == gfrom)

@@ -1790,6 +1790,8 @@ func hero_escort(hid: int, dest: int) -> Dictionary:
 	var stay: Array = []
 	var h := hero(hid)
 	for u: Dictionary in attached_to(hid):
+		if u.get("garrison", false):
+			continue
 		if u.get("stuck", false) or unit_range(u) <= 0 or not reach_from(u.prov, unit_range(u), h.fac, false).has(dest):
 			stay.append(u.id)
 		else:
@@ -2399,7 +2401,7 @@ func _sync_attachments() -> void:
 	for u: Dictionary in units:
 		if u.has("hero"):
 			var h := hero(u.hero)
-			if h.is_empty() or h.prov != u.prov or h.fac != ctrl(u.fac):
+			if h.is_empty() or h.prov != u.prov or h.fac != ctrl(u.fac) or u.get("garrison", false):
 				u.erase("hero")
 
 
@@ -2517,6 +2519,7 @@ func garrison(pid: String, uid: int) -> bool:
 	_spend_act(pid)
 	var u := unit(uid)
 	u["garrison"] = true
+	u.erase("hero")
 	log_msg("%s met %s en garnison à %s." % [fname(pid), GameData.UNITS[u.type].s, provinces[u.prov].name], pid, u.prov, "move")
 	return true
 

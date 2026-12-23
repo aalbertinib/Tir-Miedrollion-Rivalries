@@ -200,7 +200,7 @@ func _fill_province() -> void:
 				box.add_child(main.hints.line_rich(unit_line(u, main.faction_color(u.fac), true), main.faction_color(u.fac)))
 				continue
 			var used := march_used(u)
-			var crow: Array = main.hints.check_row(unit_line(u) + used, UITheme.TEXT)
+			var crow: Array = main.hints.check_row(unit_line(u) + (used if main.game.unit_range(u) > 0 else ""), UITheme.TEXT)
 			var cb: CheckBox = crow[1]
 			cb.tooltip_text = main.hints.tip(u.type) + ("\n\n" + main.hints.tip("dis") if u.dis else "")
 			crow[2].tooltip_text = cb.tooltip_text   # the stat icons show their own term
