@@ -21,10 +21,11 @@ const PROFILES := {
 ## for each other; odds: added to the style's threshold; second: buys a 2nd hero activation;
 ## care: items, potions, resupply before attacking, defence of threatened capitals; lead: aims at
 ## the Prestige leader; trade: buys spare garrison companies from other computer houses.
+## hidden: kept out of the pickers (Difficile wins no more often than Normal in simulations).
 const LEVELS := {
 	"facile": {"n": "Facile", "slip": 0.1, "plan": false, "odds": -1, "second": false, "care": false, "lead": false, "trade": false},
 	"normal": {"n": "Normal", "slip": 0.0, "plan": false, "odds": 0, "second": false, "care": true, "lead": false, "trade": false},
-	"difficile": {"n": "Difficile", "slip": 0.0, "plan": false, "odds": -2, "second": true, "care": true, "lead": true, "trade": true},
+	"difficile": {"n": "Difficile", "hidden": true, "slip": 0.0, "plan": false, "odds": -2, "second": true, "care": true, "lead": true, "trade": true},
 }
 const LEVEL_DEFAULT := "normal"
 ## Key of the level in the styles dictionary given to assign() (setup screen, online lobby).

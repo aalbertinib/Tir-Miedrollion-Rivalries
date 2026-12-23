@@ -547,8 +547,10 @@ static func ai_level_row(cur: String, on_pick: Callable) -> HBoxContainer:
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(l)
 	var ob := OptionButton.new()
-	ob.tooltip_text = "Facile : l'ordinateur oublie des ordres, attaque sans calculer et ne soigne pas ses troupes.\nNormal : il joue chaque armée au mieux.\nDifficile : plus offensif, il active un second héros pour les quêtes et l'Influence, vise la maison en tête et rachète des compagnies aux autres maisons de l'ordinateur.\nAucun niveau ne reçoit de Richesses ni de troupes en plus."
+	ob.tooltip_text = "Facile : l'ordinateur oublie des ordres, attaque sans calculer et ne soigne pas ses troupes.\nNormal : il joue chaque armée au mieux.\nAucun niveau ne reçoit de Richesses ni de troupes en plus."
 	for k: Variant in AI.LEVELS:
+		if AI.LEVELS[k].get("hidden", false) and k != cur:
+			continue
 		ob.add_item(AI.LEVELS[k].n)
 		ob.set_item_metadata(ob.item_count - 1, k)
 		if k == cur:
