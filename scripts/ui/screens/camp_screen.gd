@@ -265,6 +265,8 @@ func _fill_phone() -> void:
 		t.tall = clampf(390.0 / groups.size() - 8.0, 48.0, 62.0)
 		t.icon = e.get("icon", "")
 		t.under = "" if t.tall < 58.0 else str(e.say).get_slice(",", 0).get_slice(".", 0)
+		if t.under == "" and not e.has("hero"):   # no room for two lines: the icon says what, the words where
+			t.words = main.game.provinces[e.list[0].prov].name
 		if e.has("hero"):
 			t.picture = Look.hero_tex(e.hero)
 		list.add_child(t)
