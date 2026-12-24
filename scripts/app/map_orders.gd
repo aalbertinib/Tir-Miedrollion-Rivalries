@@ -64,10 +64,13 @@ func on_province(id: int) -> void:
 	_go(id)
 
 
-## Phone: a lit province touched is aimed at (its march is drawn, « Voyager » confirms); a dark one
+## Phone: a lit province touched is aimed at (its march is drawn, « Voyager » or a second touch confirms); a dark one
 ## gives up the journey and is chosen instead. True when the touch is dealt with.
 func _aim_at(id: int) -> bool:
 	if main.map.reach.has(id):
+		if id == aim:   # touched again: go
+			confirm_aim()
+			return true
 		if main.mode == "":   # journey of the hero chosen
 			main.mode = "hero_move"
 			main.mode_hero = main.sel_hero
@@ -221,13 +224,13 @@ func step_province(dir: int, everything: bool) -> void:
 	main.select_province(nxt, true)
 
 
-## Next hero of mine after the one chosen.
-func next_hero() -> void:
+## Next hero of mine after the one chosen (dir -1: the one before).
+func next_hero(dir := 1) -> void:
 	var mine: Array = main.game.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house).map(func(h: Dictionary) -> int: return h.id)
 	if mine.is_empty():
 		return
 	var i := mine.find(main.sel_hero) if main.sel_kind == "hero" else -1
-	main.show_hero(mine[(i + 1) % mine.size()])
+	main.show_hero(mine[posmod(i + dir, mine.size()) if i >= 0 else 0])
 
 
 ## Every company of the chosen place raised, or all put down if they already were.

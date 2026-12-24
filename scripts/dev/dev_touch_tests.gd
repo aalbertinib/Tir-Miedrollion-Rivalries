@@ -146,6 +146,41 @@ func _tap_at(p: Vector2) -> void:
 	await main.dev.wait_s(0.6)
 
 
+## A finger that slides from a to b, then lifts.
+func _pull(a: Vector2, b: Vector2) -> void:
+	_finger(0, a, true)
+	await main.dev.frames(2)
+	for i in 8:
+		_slide(0, a.lerp(b, (i + 1) / 8.0), (b - a) / 8.0)
+		await main.dev.frames(1)
+	_finger(0, b, false)
+	await main.dev.wait_s(0.5)
+
+
+## Slides: the name under the hero (next hero, sheet), the sheet, the book.
+func _slides() -> void:
+	var hud := main.hud
+	main.show_hero(hud.bench.mine()[0].id)
+	await main.dev.wait_s(0.6)
+	var first := main.sel_hero
+	var at := hud.peek.get_global_rect().get_center()
+	await _pull(at + Vector2(40, 0), at - Vector2(60, 0))
+	_check("touchtest glisser le nom : héros suivant", main.sel_kind == "hero" and main.sel_hero != first and not hud.sheet_open)
+	at = hud.peek.get_global_rect().get_center()
+	await _pull(at, at - Vector2(0, 90))
+	_check("touchtest glisser vers le haut : fiche", hud.sheet.visible)
+	at = hud.sheet.get_global_rect().get_center()
+	await _pull(at + Vector2(50, 0), at - Vector2(70, 0))
+	_check("touchtest glisser la fiche : fermée", not hud.sheet.visible)
+	main.windows.open("rules")
+	await main.dev.wait_s(0.5)
+	at = main.get_viewport_rect().size / 2.0
+	await _pull(at + Vector2(80, 0), at - Vector2(80, 0))
+	_check("touchtest glisser le livre : chapitre suivant", main.windows.is_open("saves"))
+	main.windows.close()
+	await main.dev.wait_s(0.3)
+
+
 ## A round under the thumb: a hero sent by a lit province then « Voyager », the sheet from the
 ## line at the bottom, « Plus », recruiting in two taps.
 func _thumbs() -> void:
@@ -169,8 +204,14 @@ func _thumbs() -> void:
 	if to >= 0:
 		await _tap_at(main.map.screen_rect(to).get_center())
 		_check("touchtest province visée, rien de joué", main.orders.aim == to and h.prov == from)
+		main.orders.cancel()
+		main.show_hero(h.id)
+		await main.dev.wait_s(0.6)
+		await _pull(hud.stage.figure.get_global_rect().get_center(), main.map.screen_rect(to).get_center())
+		_check("touchtest héros tiré : province visée, rien de joué", main.orders.aim == to and h.prov == from)
 		await _tap(hud.ring.go)
 		_check("touchtest Voyager part", h.prov == to)
+	await _slides()
 	main.go_capital()
 	await main.dev.wait_s(0.6)
 	await _tap(hud.peek)

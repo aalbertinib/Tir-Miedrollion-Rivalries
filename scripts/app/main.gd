@@ -1040,8 +1040,10 @@ func sync_view_offset() -> void:
 	if map == null:
 		return
 	var s := hud.free_rect()
+	map.held = hud.place_chosen() if hud.phone and mode == "" else -1
 	map.view_offset = s.get_center() - map.size / 2.0
 	# overscroll only as far as the Hud hides the map
+	map.held_in = hud.room_for(map.held) if map.held >= 0 else Rect2()
 	var cov := Vector2(maxf(s.position.x, map.size.x - s.end.x), maxf(s.position.y, map.size.y - s.end.y))
 	map.pan_pad = (cov / (map.size / 2.0).max(Vector2.ONE)).clamp(Vector2.ZERO, Vector2(map.PAN_PAD, map.PAN_PAD))
 	map.relayout()

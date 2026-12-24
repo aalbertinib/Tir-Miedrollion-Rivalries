@@ -4,9 +4,11 @@ extends Control
 
 const FAR := 225.0                   # counters' centres
 const FAR_SMALL := 194.0             # the same in a small window: names keep clear of the next counter
-const BIG := 62.0                    # phone: the order that matters most, then the others, under the thumb
-const SIDE := 52.0
-const AT_HAND := 3                   # phone: orders in sight, the others behind « Plus »
+const FAR_PHONE := 164.0
+const STEP_PHONE := deg_to_rad(34.0)
+const BIG := 60.0                    # phone: the order that matters most, at the top of the arc, then the others
+const SIDE := 50.0
+const AT_HAND := 5                   # phone: orders in sight, the others behind « Plus »
 const FIRST := ["attack", "quest", "influence", "recruit", "duel", "ether", "move", "supply", "potion", "garrison", "flag_down", "swap", "letter", "sell"]
 const LONG := 88.0                   # a name this wide would touch the next one
 const STEP := deg_to_rad(33.2)       # between two counters
@@ -21,6 +23,7 @@ var _at := Vector2.INF
 var _there := Vector2.INF   # the place itself, on screen
 var _tint := UITheme.GOLD
 var _left := 0.0
+var _first: Order         # phone: the order that matters most
 var _key := []            # what the counters were built from
 
 
@@ -37,9 +40,7 @@ func _init(m: Main) -> void:
 		go = CommandTile.token("check", "Voyager", main.orders.confirm_aim, "Part pour la province touchée.").sized(66.0)
 		go.hue = UITheme.GOLD
 		more = CommandTile.token("next", "Plus", func() -> void:
-			main.hud.more.open = not main.hud.more.open
-			main.hud.sheet_open = false
-			main.refresh(), "Les autres ordres, et pourquoi certains sont impossibles.").sized(SIDE)
+			main.hud.open_more(not main.hud.more.open), "Les autres ordres, et pourquoi certains sont impossibles.").sized(SIDE)
 		stop.sized(SIDE)
 		for t: CommandTile in [go, more, stop]:
 			t.touch = 4.0
@@ -54,6 +55,8 @@ static func far(small: bool) -> float:
 
 ## Distance of the counters: farther when there are more than the arc holds, or long or two-line names in a small window.
 func radius() -> float:
+	if main.hud.phone:
+		return FAR_PHONE
 	var wide := main.hud.small and tokens.any(func(t: CommandTile) -> bool: return t.get_combined_minimum_size().x > LONG or t.caption.contains("\n"))
 	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
 
@@ -69,7 +72,7 @@ func place() -> int:
 
 func fill() -> void:
 	var orders := main.order_list.current()
-	if main.hud.hand.recruiting or (main.hud.phone and main.hud.sheet.recap):
+	if main.hud.hand.recruiting or (main.hud.phone and main.hud.sheet.visible):
 		orders.clear()
 	if main.hud.phone:
 		orders = _at_hand(orders)
@@ -90,7 +93,7 @@ func fill() -> void:
 		for o in orders:
 			var t := CommandTile.token(o.icon, o.name, o.play, o.body, o.reason, o.key).sized(side(main.hud.small))
 			if main.hud.phone:
-				_under_thumb(t, o, tokens.is_empty())
+				_under_thumb(t, o, o == _first)
 			add_child(t)
 			tokens.append(t)
 		if focus >= 0 and focus < tokens.size():
@@ -129,8 +132,10 @@ func _at_hand(all: Array[Order]) -> Array[Order]:
 		else:
 			rest.append(o)
 	near.sort_custom(func(a: Order, b: Order) -> bool: return FIRST.find(a.icon) < FIRST.find(b.icon))
+	_first = near[0] if not near.is_empty() else null
 	rest = near.slice(AT_HAND) + rest
 	near = near.slice(0, AT_HAND)
+	near = _best_on_top(near, 1 if not rest.is_empty() else 0)
 	if rest.is_empty():
 		main.hud.more.open = false
 	main.hud.more.show_orders(rest)
@@ -139,6 +144,17 @@ func _at_hand(all: Array[Order]) -> Array[Order]:
 	more.set_caption("Fermer" if main.hud.more.open else "Plus")
 	more.queue_redraw()
 	return near
+
+
+## The first order at the top of the arc, the next ones on either side; after: tiles that end the arc.
+static func _best_on_top(near: Array[Order], after: int) -> Array[Order]:
+	var spots := range(near.size())
+	var top := (near.size() + after - 1) / 2.0
+	spots.sort_custom(func(a: int, b: int) -> bool: return absf(a - top) < absf(b - top))
+	var out: Array[Order] = near.duplicate()
+	for i in near.size():
+		out[spots[i]] = near[i]
+	return out
 
 
 func _under_thumb(t: CommandTile, o: Order, first: bool) -> void:
@@ -163,8 +179,8 @@ func refit() -> void:
 func _follow() -> void:
 	if main.map == null or main.game == null:
 		return
-	if main.hud.phone:
-		_line_up()
+	if main.hud.phone and stop.visible:
+		_by_goal()
 		return
 	if stop.visible:
 		stop.size = stop.get_combined_minimum_size()
@@ -187,53 +203,44 @@ func _follow() -> void:
 	if c == _at:
 		return
 	_at = c
-	for t in tokens:
+	var arc := tokens.duplicate()
+	if more and more.visible:
+		arc.append(more)
+	for t: CommandTile in arc:
 		t.visible = p >= 0
 	queue_redraw()
 	if p < 0:
 		return
 	var k := main.hud.reach()
-	var step := minf(STEP, SPREAD / maxf(1.0, tokens.size() - 1))
-	for i in tokens.size():
-		var t := tokens[i]
+	var step := minf(STEP_PHONE if main.hud.phone else STEP, SPREAD / maxf(1.0, arc.size() - 1))
+	for i in arc.size():
+		var t: CommandTile = arc[i]
 		t.size = t.get_combined_minimum_size()
-		var a := -PI / 2.0 + step * (i - (tokens.size() - 1) / 2.0)
+		var a := -PI / 2.0 + step * (i - (arc.size() - 1) / 2.0)
 		var o := c + Vector2(0, 15.0 * k) + Vector2(cos(a), sin(a)) * radius()
 		t.position = (o - Vector2(t.size.x / 2.0, t.side / 2.0)).round()
 
 
-## Phone: right to left from the seal, names level with « Fin du tour ».
-func _line_up() -> void:
-	var seal := main.hud.corner
-	var name_y := size.y - 6.0 - UITheme.sans_bold.get_height(UITheme.FS_SMALL)   # where the names start
-	var x := seal.position.x - 10.0
-	var line: Array[CommandTile] = []
-	if stop.visible:   # the seal steps aside
-		x = size.x - 16.0
-		line.append(go)
-		line.append(stop)
-	else:
-		line.append_array(tokens)
-		line.append(more)
-	for t in line:
-		if not t.visible:
-			continue
+## Phone, a journey aimed: « Annuler » and « Voyager » over the province touched, on the map; without
+## one yet, « Annuler » alone in the corner.
+func _by_goal() -> void:
+	for t: CommandTile in [stop, go]:
 		t.size = t.get_combined_minimum_size()
-		x -= t.size.x
-		t.position = Vector2(x, name_y - t.side - 7.0).round()
-		x -= 8.0
-	_left = x
-
-
-## Phone: where the line of orders starts, the room left of it is for what is chosen.
-func left() -> float:
-	return _left
+	if not go.visible:
+		stop.position = (size - stop.size - Vector2(16.0, 6.0)).round()
+		return
+	var at := main.map.to_screen(main.game.provinces[main.orders.aim].pos)
+	var wide := stop.size.x + 14.0 + go.size.x
+	var y := at.y - 46.0 - go.size.y
+	if y < 58.0:   # no room above
+		y = at.y + 40.0
+	var from := Vector2(clampf(at.x - wide / 2.0, 80.0, maxf(80.0, size.x - wide - 16.0)), clampf(y, 58.0, maxf(58.0, size.y - go.size.y - 64.0)))
+	stop.position = (from + Vector2(0, go.side - stop.side)).round()
+	go.position = (from + Vector2(stop.size.x + 14.0, 0)).round()
 
 
 func _draw() -> void:
 	if _at == Vector2.INF or place() < 0 or main.mode != "" or main.hud.hand.recruiting:
-		return
-	if main.hud.phone:
 		return
 	if _there.distance_to(_at) > 24.0:   # held back from an edge: a thread to the place
 		draw_line(_at, _there, Color(_tint, 0.7), 2.5, true)

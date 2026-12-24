@@ -4,10 +4,11 @@ extends PanelContainer
 ## reason. Opened by « Plus », closed by an order, by « Fermer » or by a new choice.
 
 const WIDE := 300.0
-const ROWS := 5
+const NARROW := 226.0      # small phone: the hero keeps their place beside it
 
 var main: Main
 var open := false
+static var wide := WIDE
 var _grid: GridContainer
 
 
@@ -19,6 +20,7 @@ func _init(m: Main) -> void:
 	_grid.add_theme_constant_override("v_separation", UITheme.SP_1)
 	add_child(_grid)
 	visible = false
+	Swipe.over(self, [Vector2.RIGHT, Vector2.DOWN], func(_way: Vector2) -> void: main.hud.open_more(false))
 
 
 func show_orders(rest: Array[Order]) -> void:
@@ -26,7 +28,7 @@ func show_orders(rest: Array[Order]) -> void:
 	visible = open and not rest.is_empty()
 	if not visible:
 		return
-	_grid.columns = 1 if rest.size() + 1 <= ROWS else 2
+	wide = WIDE if main.hud.layer.size.x > 1100.0 else NARROW
 	rest.sort_custom(func(a: Order, b: Order) -> bool: return a.allowed() and not b.allowed())
 	for o in rest:
 		_grid.add_child(OrderRow.make(o, func() -> void:
@@ -34,6 +36,9 @@ func show_orders(rest: Array[Order]) -> void:
 			o.play.call()
 			main.refresh()))
 	_grid.add_child(OrderRow.make(Order.make("rules", "Règles des ordres", "", Callable()), main.windows.open_rule.bind("Actions d'Autorité", "")))
+	_grid.columns = 1
+	if get_combined_minimum_size().y > main.hud.layer.size.y - 160.0:
+		_grid.columns = 2
 	reset_size()
 
 
@@ -50,7 +55,7 @@ class OrderRow extends KitButton:
 		r.say(o.label().replace("\n", " "), o.body)
 		r.refuse(o.reason)
 		var h := 22.0 + r._lines() * 20.0 + 10.0
-		r.custom_minimum_size = Vector2(WIDE, maxf(h, UITheme.HIT + 2.0))
+		r.custom_minimum_size = Vector2(MoreOrders.wide, maxf(h, UITheme.HIT + 2.0))
 		return r
 
 	func named() -> bool:
@@ -59,7 +64,7 @@ class OrderRow extends KitButton:
 	func _lines() -> int:
 		if _under == "":
 			return 0
-		return clampi(roundi(UITheme.sans.get_multiline_string_size(_under, HORIZONTAL_ALIGNMENT_LEFT, WIDE - 42.0, UITheme.FS_SMALL).y / UITheme.sans.get_height(UITheme.FS_SMALL)), 1, 2)
+		return clampi(roundi(UITheme.sans.get_multiline_string_size(_under, HORIZONTAL_ALIGNMENT_LEFT, MoreOrders.wide - 42.0, UITheme.FS_SMALL).y / UITheme.sans.get_height(UITheme.FS_SMALL)), 1, 2)
 
 	func _paint(_off: Vector2) -> void:
 		if _lift != 0.0 or has_focus(true):
@@ -70,6 +75,6 @@ class OrderRow extends KitButton:
 			Paint.badge(self, Vector2(30, size.y / 2.0 - 12.0), "lock", UITheme.BG, UITheme.MUTED, 9.0)
 		var tall := 22.0 + _lines() * 20.0
 		var y := (size.y - tall) / 2.0
-		Paint.text(self, Vector2(42, y - 1.0), order.name.replace("\n", " "), UITheme.sans_bold, UITheme.FS_NOTE, UITheme.MUTED if disabled else UITheme.TEXT, WIDE - 42.0)
+		Paint.text(self, Vector2(42, y - 1.0), order.name.replace("\n", " "), UITheme.sans_bold, UITheme.FS_NOTE, UITheme.MUTED if disabled else UITheme.TEXT, MoreOrders.wide - 42.0)
 		if _under != "":
-			draw_multiline_string(UITheme.sans, Vector2(42, y + 21.0 + UITheme.sans.get_ascent(UITheme.FS_SMALL)), _under, HORIZONTAL_ALIGNMENT_LEFT, WIDE - 42.0, UITheme.FS_SMALL, 2, UITheme.MUTED)
+			draw_multiline_string(UITheme.sans, Vector2(42, y + 21.0 + UITheme.sans.get_ascent(UITheme.FS_SMALL)), _under, HORIZONTAL_ALIGNMENT_LEFT, MoreOrders.wide - 42.0, UITheme.FS_SMALL, 2, UITheme.MUTED)

@@ -148,6 +148,17 @@ func _build_phone() -> void:
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	acts = flat(row(right.get_parent(), UITheme.SP_2))
 	note_at = Vector2(0.5, 8.0)
+	Swipe.over(book, [Vector2.LEFT, Vector2.RIGHT], _turn)
+
+
+## Phone: a slide aside turns to the next chapter that can be read.
+func _turn(way: Vector2) -> void:
+	var i := order() - int(way.x)
+	while i >= 0 and i < CHAPTERS.size():
+		if main.game != null or not CHAPTERS[i][0] in OF_A_GAME:
+			main.windows.turn_to(CHAPTERS[i][0])
+			return
+		i -= int(way.x)
 
 
 ## Title of the chapter: at the head of the left page, or on the band of a phone.

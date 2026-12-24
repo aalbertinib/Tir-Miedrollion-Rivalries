@@ -206,6 +206,9 @@ func _phone_steps() -> Array:
 			main.orders.cancel()
 			main.show_hero(_hero().id)
 			sheet.call()],
+		["place_orders", func() -> void:
+			main.orders.cancel()
+			main.go_capital()],
 		["place_sheet", func() -> void:
 			main.go_capital()
 			sheet.call()],
@@ -217,9 +220,15 @@ func _phone_steps() -> Array:
 			main.refresh()],
 		["more", func() -> void:
 			main.show_hero(_hero().id)
-			main.hud.sheet_open = false
-			main.hud.more.open = true
-			main.refresh()],
+			main.hud.open_more(true)],
+		["carried", func() -> void:
+			main.orders.cancel()
+			main.show_hero(_hero().id)
+			await main.dev.wait_s(0.5)
+			if not main.map.reach.is_empty():
+				var to: int = main.map.reach.keys()[0]
+				main.hud.stage.carry(main.map.get_global_transform() * main.map.to_screen(main.game.provinces[to].pos))
+				main.map.show_way(to)],
 		["journey", func() -> void:
 			main.orders.cancel()
 			for h: Dictionary in main.game.heroes:

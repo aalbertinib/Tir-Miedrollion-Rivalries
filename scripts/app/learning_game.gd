@@ -192,7 +192,7 @@ func steps() -> Array:
 func _for_fingers(st: Array, cap: int, camp: int, cname: String, kname: String) -> Array:
 	var ring := main.hud.ring
 	var on := func(c: Control) -> Rect2: return c.get_global_rect() if c != null and c.is_visible_in_tree() else Rect2()
-	var token := func(p: int, name: String) -> Rect2:   # the place, then its order under the thumb
+	var token := func(p: int, name: String) -> Rect2:   # the place, then its order in the arc
 		if ring.place() == p:
 			for t in ring.tokens:
 				if t.visible and t.caption.begins_with(name):
@@ -201,11 +201,11 @@ func _for_fingers(st: Array, cap: int, camp: int, cname: String, kname: String) 
 	var words := [
 		["Vous dirigez la maison %s. Pour gagner, ayez le plus de Prestige à la fin du tour %d, ou tenez %d capitales sur 12.\n\nIci les autres maisons ne jouent pas. Des Routiers campent à %s : chassez-les." % [main.game.fname(main.acting_house), GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, kname]],
 		["En haut à gauche : le tour, vos Richesses et votre revenu. En haut à droite : votre Prestige et votre rang.\n\nGardez le doigt sur un bouton pour savoir à quoi il sert."],
-		["Touchez une province : la ligne en bas à gauche dit l'essentiel, touchez-la pour ouvrir la fiche.\n\nGlissez pour déplacer la carte, écartez deux doigts pour zoomer. La maison à gauche ramène à votre capitale.", "touchez %s, votre capitale." % cname],
-		["Les ordres sont sous votre pouce droit, les autres derrière « Plus ».\n\nRecruter coûte 1 Action et des Richesses. La compagnie arrive au début de votre prochain tour.", "touchez Recruter, une carte, puis Recruter."],
-		["Une Action déplace jusqu'à 3 compagnies. « Marcher » éclaire les provinces à portée : touchez la destination, puis confirmez.", "envoyez des compagnies de %s à %s." % [cname, kname]],
+		["Touchez une province : ses ordres et vos compagnies apparaissent autour. Touchez la ligne à son nom, ou glissez-la vers le haut, pour ouvrir la fiche.\n\nGlissez pour déplacer la carte, écartez deux doigts pour zoomer. La maison à gauche ramène à votre capitale.", "touchez %s, votre capitale." % cname],
+		["Les jetons autour de la province sont vos ordres. « Plus » montre les autres.\n\nRecruter coûte 1 Action et des Richesses. La compagnie arrive au début de votre prochain tour.", "touchez Recruter, une carte, puis Recruter."],
+		["Une Action déplace jusqu'à 3 compagnies. « Marcher » éclaire les provinces à portée : touchez la destination, puis touchez-la encore pour confirmer.", "envoyez des compagnies de %s à %s." % [cname, kname]],
 		["Le jeton rouge donne vos chances de victoire. Choisissez ensuite vos compagnies et le héros qui les commande.\n\nLe sceau lance le dé et ne s'annule pas. Ici, la victoire est assurée.", "à %s, touchez le jeton d'attaque, puis le sceau." % kname],
-		["Vos héros sont à gauche. Chacun dispose de 2 actions. La première activation du tour est gratuite, la seconde coûte 1 Action.\n\nHéros choisi, touchez une province éclairée pour l'y envoyer.", "touchez un de vos héros."],
+		["Vos héros sont à gauche. Chacun dispose de 2 actions. La première activation du tour est gratuite, la seconde coûte 1 Action.\n\nTirez son grand portrait jusqu'à une province éclairée pour l'y envoyer, ou touchez cette province.", "touchez un de vos héros."],
 		["Un héros commande 2 compagnies, le Stratège 3. Répartissez-les dans l'écran Armées. Sans compagnie, un héros ne donne aucun bonus en bataille."],
 		["Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie. Palier 5 : une alliance. Palier 10 : leurs provinces. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.", "ouvrez le menu en haut à droite, puis Influence."],
 		["Les pièces indiquent vos Actions restantes. Le sceau termine le tour ; s'il reste des ordres possibles, il les rappelle d'abord.\n\nLes autres maisons jouent, puis votre recrue arrive.", "terminez le tour."],

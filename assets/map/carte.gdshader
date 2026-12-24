@@ -16,6 +16,7 @@ uniform float tint = 0.55;       // house colour over the terrain
 uniform float glow = 0.75;       // glow along the edges of a house
 uniform float glow_sat = 0.7;   // colour of the glow: 0 = muted, 1 = vivid
 uniform float lines = 1.0;       // lines between provinces of the same house
+uniform float bare = 0.0;        // phone: no frame, the map fades into the slate
 uniform float dim = 0.9;        // out of play: darker and greyer
 
 const vec3 LW = vec3(0.3, 0.59, 0.11);
@@ -99,7 +100,11 @@ void fragment() {
 	vec2 tp = UV * vec2(textureSize(TEXTURE, 0));
 	vec2 ts = vec2(textureSize(TEXTURE, 0));
 	float d = min(min(tp.x, tp.y), min(ts.x - tp.x, ts.y - tp.y));   // texture pixels to the edge
-	c.rgb = mix(c.rgb, vec3(0.80, 0.66, 0.36), 1.0 - smoothstep(0.5, 1.0, abs(d - 21.5)));
-	c.rgb = mix(c.rgb, vec3(0.20, 0.10, 0.03), 1.0 - smoothstep(19.0, 20.0, d));
+	if (bare > 0.5) {
+		c.rgb = mix(vec3(0.106, 0.129, 0.161), c.rgb, smoothstep(22.0, 80.0, d));
+	} else {
+		c.rgb = mix(c.rgb, vec3(0.80, 0.66, 0.36), 1.0 - smoothstep(0.5, 1.0, abs(d - 21.5)));
+		c.rgb = mix(c.rgb, vec3(0.20, 0.10, 0.03), 1.0 - smoothstep(19.0, 20.0, d));
+	}
 	COLOR = c;
 }

@@ -24,6 +24,13 @@ func _init(m: Main) -> void:
 		sb.set_content_margin(s, 18.0)
 	add_theme_stylebox_override("panel", sb)
 	col = GameScreen.column(self, 6)
+	if main.hud.phone:
+		Swipe.over(self, [Vector2.LEFT, Vector2.DOWN], func(_way: Vector2) -> void:
+			if recap:
+				recap = false
+				main.refresh()
+			else:
+				main.hud.open_sheet(false))
 
 
 func _wide() -> float:
