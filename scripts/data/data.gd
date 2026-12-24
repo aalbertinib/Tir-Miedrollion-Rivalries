@@ -179,3 +179,4 @@ const QUESTS := {
 ## The duel quest: a win against a hero with at least this Combativity.
 const DUEL_QUEST := ["Prouver sa valeur", "Vaincre en duel un héros adverse d'au moins %d de Combativité."]
 const DUEL_QUEST_MIN_COMB := 2
+const QUEST_TURNS := 4   # turns a quest stays open, its own included

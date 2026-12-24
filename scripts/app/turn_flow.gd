@@ -118,7 +118,7 @@ func run_ai() -> void:
 				await ai_beat()
 			if main.game != g or not main.is_inside_tree():
 				break
-			AI.finish(main.game, pid)
+			main.game.close_orders()
 			await ai_beat()
 			if main.game != g or not main.is_inside_tree():
 				break

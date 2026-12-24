@@ -423,6 +423,15 @@ func _hand_over(p: int, to: String) -> void:
 	pr.owner = to
 
 
+## Player houses, highest Prestige first; ties in turn order.
+func ranked() -> Array[String]:
+	var out: Array[String] = []
+	out.assign(order)
+	out.sort_custom(func(a: String, b: String) -> bool:
+		return players[a].pr > players[b].pr or players[a].pr == players[b].pr and order.find(a) < order.find(b))
+	return out
+
+
 ## Capitals of pid: its own if it still holds it, then from the latest taken to the oldest.
 func capitals_in_order(pid: String) -> Array:
 	var home := capital_of(pid)
@@ -653,7 +662,7 @@ func dist_map(from: int) -> Dictionary:
 func begin_round() -> void:
 	_note_prestige(turn - 1)
 	log_msg("— Tour %d —" % turn, "", -1, "turn")
-	quests = quests.filter(func(q: Variant) -> bool: return not q.closed and turn < q.ann + 4)
+	quests = quests.filter(func(q: Variant) -> bool: return not q.closed and turn <= quest_end(q))
 	if turn % 3 == 0:
 		_new_quest()
 	_diplomacy_round()
@@ -808,8 +817,8 @@ func _win(pid: String, why: String) -> void:
 
 func _final_scoring() -> void:
 	turn = GameData.MAX_TURN
-	var ranked := order.duplicate()
-	ranked.sort_custom(func(a: Variant, b: Variant) -> bool:
+	var places := order.duplicate()
+	places.sort_custom(func(a: Variant, b: Variant) -> bool:
 		var pa: int = players[a].pr
 		var pb: int = players[b].pr
 		if pa != pb:
@@ -829,9 +838,9 @@ func _final_scoring() -> void:
 			return players[a].r > players[b].r
 		return order.find(a) < order.find(b))
 	var lines := []
-	for pid: Variant in ranked:
+	for pid: Variant in places:
 		lines.append("%s : %d Prestige" % [fname(pid), players[pid].pr])
-	_win(ranked[0], "Fin du tour 20. %s monte sur le trône d'Almyr.\n\n%s" % [fname(ranked[0]), "\n".join(lines)])
+	_win(places[0], "Fin du tour 20. %s monte sur le trône d'Almyr.\n\n%s" % [fname(places[0]), "\n".join(lines)])
 
 
 func close_orders() -> void:
@@ -940,6 +949,11 @@ func quest_who(req: String) -> String:
 	return "n'importe quel héros" if req == "any" else "un %s" % GameData.HERO_TYPES[req].n
 
 
+## Last turn quest q can be done.
+static func quest_end(q: Dictionary) -> int:
+	return int(q.ann) + GameData.QUEST_TURNS - 1
+
+
 ## Secret quest: only the house in "for" sees it and may do it.
 func quest_seen(q: Dictionary, pid: String) -> bool:
 	return q.get("for", "") == "" or q["for"] == pid
@@ -1011,14 +1025,14 @@ func recruit_reason(pid: String, p: int, t: String) -> String:
 	return ""
 
 
-func recruit(pid: String, p: int, t: String, garrison := false) -> bool:
+func recruit(pid: String, p: int, t: String, in_garrison := false) -> bool:
 	if recruit_reason(pid, p, t) != "":
 		return false
 	var P: Dictionary = players[pid]
 	_spend_act(pid)
 	P.r -= GameData.UNITS[t].c
 	P.rec.append(p)
-	P.pending.append({"type": t, "cap": p, "garrison": garrison})
+	P.pending.append({"type": t, "cap": p, "garrison": in_garrison})
 	_count(pid, "rec")
 	log_msg("%s recrute à %s : %s (arrivée au prochain tour)." % [fname(pid), provinces[p].name, GameData.UNITS[t].n], pid, p, "recruit")
 	return true
@@ -1560,6 +1574,11 @@ func _learn_roll(p: int, target: String, roll: int, A: int, Df: int) -> int:
 	return clampi(10 - A + Df, roll, 10)
 
 
+## Combativité of h in a duel, before the die. item: "arme" for the challenger, "armure" for the other.
+func duel_force(h: Dictionary, item: String) -> int:
+	return comb(h) + (1 if has_item(h, item) else 0)
+
+
 ## Odds of a duel, without playing anything: {both, win1, win2, lose1, lose2}, out of 36.
 func duel_odds(hid: int, tid: int) -> Dictionary:
 	var h := hero(hid)
@@ -1569,8 +1588,8 @@ func duel_odds(hid: int, tid: int) -> Dictionary:
 		return out
 	for da in range(1, 7):
 		for db in range(1, 7):
-			var ta: int = da + comb(h) + (1 if has_item(h, "arme") else 0)
-			var tb: int = db + comb(o) + (1 if has_item(o, "armure") else 0)
+			var ta: int = da + duel_force(h, "arme")
+			var tb: int = db + duel_force(o, "armure")
 			var gap := absi(ta - tb)
 			if gap <= 3:
 				out.both += 1
@@ -2082,8 +2101,8 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 	var where: int = h.prov
 	var da := rng.randi_range(1, 6)
 	var db := rng.randi_range(1, 6)
-	var ca := comb(h) + (1 if has_item(h, "arme") else 0)
-	var cb := comb(o) + (1 if has_item(o, "armure") else 0)
+	var ca := duel_force(h, "arme")
+	var cb := duel_force(o, "armure")
 	var ta := da + ca
 	var tb := db + cb
 	var gap := absi(ta - tb)
@@ -2218,14 +2237,14 @@ func _diplomacy_round() -> void:
 			_sym_add(ab[1], ab[0], 1)
 
 
-func truce_price(pid: String, other: String, kind: String) -> int:
-	return maxi(1, (3 if kind == "truce" else 7) - sympathy(other, pid))
+func truce_price(pid: String, other: String, pact_kind: String) -> int:
+	return maxi(1, (3 if pact_kind == "truce" else 7) - sympathy(other, pid))
 
 
-func diplo_reason(pid: String, other: String, kind: String) -> String:
+func diplo_reason(pid: String, other: String, pact_kind: String) -> String:
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
-	if not players.has(other) or other == pid or not (kind == "truce" or kind == "pact"):
+	if not players.has(other) or other == pid or not (pact_kind == "truce" or pact_kind == "pact"):
 		return "Maison inconnue."
 	if humans.get(other, false):
 		return "Seules les maisons de l'ordinateur acceptent de négocier ici."
@@ -2235,23 +2254,23 @@ func diplo_reason(pid: String, other: String, kind: String) -> String:
 		return "Vous êtes déjà en trêve ou alliés."
 	if sympathy(other, pid) <= -3:
 		return "%s refuse de négocier (sympathie : %d)." % [fname(other), sympathy(other, pid)]
-	if kind == "pact" and sympathy(other, pid) < 2:
+	if pact_kind == "pact" and sympathy(other, pid) < 2:
 		return "L'alliance temporaire demande une sympathie d'au moins 2."
-	if players[pid].r < truce_price(pid, other, kind):
-		return "Pas assez de Richesses : il en faut %d." % truce_price(pid, other, kind)
+	if players[pid].r < truce_price(pid, other, pact_kind):
+		return "Pas assez de Richesses : il en faut %d." % truce_price(pid, other, pact_kind)
 	return ""
 
 
-func propose_truce(pid: String, other: String, kind: String) -> bool:
-	if diplo_reason(pid, other, kind) != "":
+func propose_truce(pid: String, other: String, pact_kind: String) -> bool:
+	if diplo_reason(pid, other, pact_kind) != "":
 		return false
-	var price := truce_price(pid, other, kind)
+	var price := truce_price(pid, other, pact_kind)
 	_spend_act(pid)
 	players[pid].r -= price
 	players[other].r += price
-	truces[_pair(pid, other)] = {"until": turn + (TRUCE_TURNS if kind == "truce" else PACT_TURNS), "kind": kind}
+	truces[_pair(pid, other)] = {"until": turn + (TRUCE_TURNS if pact_kind == "truce" else PACT_TURNS), "kind": pact_kind}
 	_sym_add(other, pid, 1)
-	var t := "%s obtient %s avec %s pour %d R." % [fname(pid), "une trêve" if kind == "truce" else "une alliance temporaire", fname(other), price]
+	var t := "%s obtient %s avec %s pour %d R." % [fname(pid), "une trêve" if pact_kind == "truce" else "une alliance temporaire", fname(other), price]
 	log_msg(t, pid, -1, "influence")
 	if humans.get(pid, false):
 		popup("Diplomatie", t, "influence", -1, [pid])
@@ -2580,7 +2599,7 @@ func _third_heroes() -> void:
 		for h: Dictionary in heroes:
 			if h.fac == pid:
 				count[h.type] += 1
-		var types: Array = count.keys().filter(func(t: Variant) -> bool: return count[t] < 2)
+		var types: Array = count.keys().filter(func(k: Variant) -> bool: return count[k] < 2)
 		if types.is_empty():
 			continue
 		var t: String = types[rng.randi_range(0, types.size() - 1)]

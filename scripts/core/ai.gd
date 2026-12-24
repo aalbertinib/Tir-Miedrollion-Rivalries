@@ -71,7 +71,7 @@ static func play_turn(game: Game, pid: String) -> void:
 	var guard := 0
 	while guard < MAX_STEPS and step(game, pid):
 		guard += 1
-	finish(game, pid)
+	game.close_orders()
 
 
 ## One order of the house (free ones too); false when it has nothing left to do.
@@ -92,10 +92,6 @@ static func step(game: Game, pid: String) -> bool:
 	return _try_battle(game, pid) or _try_ungarrison(game, pid) or _try_recruit(game, pid) or _try_move(game, pid) \
 		or _try_resupply(game, pid) or _try_hero(game, pid, true) or _try_levy(game, pid) or _try_trade(game, pid) \
 		or _try_garrison(game, pid)
-
-
-static func finish(game: Game, pid: String) -> void:
-	game.close_orders()
 
 
 # --- Roles ------------------------------------------------------------------------
@@ -128,7 +124,7 @@ static func _note_envoys(game: Game, pid: String) -> void:
 		_env[e.id] = true
 
 
-static func _is_envoy(_game: Game, _pid: String, h: Dictionary) -> bool:
+static func _is_envoy(h: Dictionary) -> bool:
 	return _env.has(h.id)
 
 
@@ -145,7 +141,7 @@ static func _try_assign(game: Game, pid: String) -> bool:
 		if u.has("hero") or u.get("garrison", false) or u.fac != pid:
 			continue
 		for h: Variant in game.heroes_in(u.prov):
-			if h.fac == pid and not _is_envoy(game, pid, h) and game.assign_company(pid, u.id, h.id):
+			if h.fac == pid and not _is_envoy(h) and game.assign_company(pid, u.id, h.id):
 				did = true
 				break
 	return did
@@ -163,12 +159,12 @@ static func _try_care(game: Game, pid: String) -> bool:
 			if o.fac != pid or o.id == h.id:
 				continue
 			for it: Variant in h.get("items", []):
-				if _item_worth(game, pid, o, it) > _item_worth(game, pid, h, it) and game.give_item_reason(pid, h.id, o.id, it) == "":
+				if _item_worth(game, o, it) > _item_worth(game, h, it) and game.give_item_reason(pid, h.id, o.id, it) == "":
 					return game.give_item(pid, h.id, o.id, it)
 	return false
 
 
-static func _item_worth(game: Game, pid: String, h: Dictionary, it: String) -> int:
+static func _item_worth(game: Game, h: Dictionary, it: String) -> int:
 	var lead := game.attached_to(h.id).size()
 	match it:
 		"banniere_a", "banniere_d":
@@ -176,7 +172,7 @@ static func _item_worth(game: Game, pid: String, h: Dictionary, it: String) -> i
 		"arme", "armure":
 			return 4 if h.type == "cha" else 1
 		"bottes":
-			return 4 if _is_envoy(game, pid, h) else (2 if lead == 0 else 0)
+			return 4 if _is_envoy(h) else (2 if lead == 0 else 0)
 	return 1
 
 
@@ -245,7 +241,7 @@ static func _job(game: Game, pid: String, h: Dictionary) -> Dictionary:
 		for o: Variant in game.duel_targets(h):
 			if _duel_ok(game, pid, h, o) and game.duel_reason(pid, h.id, o.id, false) == "":
 				return {"h": h, "k": "duel", "o": o, "s": 5.0}
-	if lead and not _is_envoy(game, pid, h):
+	if lead and not _is_envoy(h):
 		return {}   # an army leader travels with its army (marches), never alone
 	var goal := _walk_goal(game, pid, h)
 	if goal < 0 or goal == h.prov:
@@ -257,13 +253,13 @@ static func _job(game: Game, pid: String, h: Dictionary) -> Dictionary:
 ## Where a hero without an army goes: companies waiting for a hero, else (envoys) a neutral
 ## capital to invest in or a quest, else a quest, the Ether, or home.
 static func _walk_goal(game: Game, pid: String, h: Dictionary) -> int:
-	var envoy := _is_envoy(game, pid, h)
+	var envoy := _is_envoy(h)
 	var dist: Dictionary = _dm(game, h.prov)
 	if not envoy and _room(game, h) > 0:
 		var best := -1
 		var best_d := 99
 		for u: Variant in game.own_units(pid):
-			if u.fac == pid and not u.has("hero") and dist.get(u.prov, 99) < best_d and (not u.get("garrison", false) or u.get("stuck", false) == false):
+			if u.fac == pid and not u.has("hero") and dist.get(u.prov, 99) < best_d and (not u.get("garrison", false) or not u.get("stuck", false)):
 				best_d = dist[u.prov]
 				best = u.prov
 		if best >= 0 and best_d <= 6:
@@ -291,7 +287,7 @@ static func _quest_goal(game: Game, pid: String, h: Dictionary, within: int) -> 
 	var best_d := within + 1
 	for q: Dictionary in game.quests:
 		if q.kind == "prov" and not q.closed and game.quest_fits(q, h) and not q.done.has(pid) and game.quest_seen(q, pid) \
-				and dist.get(q.prov, 99) < best_d and game.turn < q.ann + 4:
+				and dist.get(q.prov, 99) < best_d and game.turn <= Game.quest_end(q):
 			best_d = dist[q.prov]
 			best = q.prov
 	return best
@@ -329,7 +325,7 @@ static func _do_job(game: Game, pid: String, job: Dictionary) -> bool:
 	var h: Dictionary = job.h
 	match job.k:
 		"quest":
-			return game.do_quest(pid, h.id, _quest_bonus(game, pid, h))
+			return game.do_quest(pid, h.id, _quest_bonus(game, h))
 		"inf":
 			if not game.influence(pid, job.f, h.id):
 				return false
@@ -371,8 +367,8 @@ static func _hero_unsafe(game: Game, pid: String, h: Dictionary, p: int) -> bool
 	return false
 
 
-static func _quest_bonus(game: Game, pid: String, h: Dictionary) -> String:
-	if not _is_envoy(game, pid, h) and game.hero_cmd(h) < 4 and h.get("ab", 0) < GameData.COMPANY_BONUS_MAX:
+static func _quest_bonus(game: Game, h: Dictionary) -> String:
+	if not _is_envoy(h) and game.hero_cmd(h) < 4 and h.get("ab", 0) < GameData.COMPANY_BONUS_MAX:
 		return "ab"
 	return "pv" if h.pv < game.max_pv(h) or h.type != "cha" else "cb"
 
@@ -536,7 +532,7 @@ static func _try_move(game: Game, pid: String) -> bool:
 			goal = refill
 		if goal < 0 or goal == p:
 			continue
-		var ids := _order_ids(game, here)
+		var ids := _order_ids(here)
 		if game.provinces[p].capital and game.provinces[p].owner == pid and _home_guard(game, pid, p) - ids.size() < 1 and not _hostile_near(game, pid, p).is_empty() and threat != goal:
 			continue   # the last defenders of a threatened capital stay
 		var dest := _prey(game, pid, ids, p)
@@ -549,7 +545,7 @@ static func _try_move(game: Game, pid: String) -> bool:
 
 
 ## Companies of one march order: those of the hero with the most companies here, then others, 3 at most.
-static func _order_ids(game: Game, here: Array) -> Array:
+static func _order_ids(here: Array) -> Array:
 	var by_hero := {}
 	for u: Variant in here:
 		by_hero[u.hero] = by_hero.get(u.hero, []) + [u]
@@ -614,7 +610,7 @@ static func _prey(game: Game, pid: String, ids: Array, p: int) -> int:
 static func _refill_goal(game: Game, pid: String, p: int) -> int:
 	var room := 0
 	for h: Variant in game.heroes_in(p):
-		if h.fac == pid and not _is_envoy(game, pid, h):
+		if h.fac == pid and not _is_envoy(h):
 			room += _room(game, h)
 	if room <= 0:
 		return -1
@@ -677,7 +673,7 @@ static func _home_guard(game: Game, pid: String, c: int) -> int:
 static func _free_slots(game: Game, pid: String) -> int:
 	var n := 0
 	for h: Variant in _heroes(game, pid):
-		if not _is_envoy(game, pid, h):
+		if not _is_envoy(h):
 			n += _room(game, h)
 	for u: Variant in game.own_units(pid):
 		if u.fac == pid and not u.has("hero") and not u.get("garrison", false):
@@ -731,7 +727,7 @@ static func _recruit_rank(game: Game, pid: String, c: int) -> int:
 
 
 static func _hero_room_at(game: Game, pid: String, p: int) -> bool:
-	return game.heroes_in(p).any(func(h: Variant) -> bool: return h.fac == pid and not _is_envoy(game, pid, h) and _room(game, h) > 0)
+	return game.heroes_in(p).any(func(h: Variant) -> bool: return h.fac == pid and not _is_envoy(h) and _room(game, h) > 0)
 
 
 static func _field_types(game: Game, spare: int) -> Array:
