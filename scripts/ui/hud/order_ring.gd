@@ -100,7 +100,16 @@ func _follow() -> void:
 		return
 	if stop.visible:
 		stop.size = stop.get_combined_minimum_size()
-		stop.position = Vector2((size.x - stop.size.x) / 2.0, size.y - main.map.banner_bottom - maxf(116.0, main.map.banner.size.y + 9.0) - stop.size.y)   # clear of a three-line banner
+		var b := main.map.banner.get_global_rect()
+		var beside := Vector2(b.end.x + 14.0, b.get_center().y - stop.size.y / 2.0)   # level with the prompt, never over the map's middle
+		var room := size.x - main.hud.corner.size.x - stop.size.x - 20.0
+		var before := Vector2(b.position.x - stop.size.x - 14.0, beside.y)
+		if main.map.banner.visible and beside.x < room and beside.y + stop.size.y < size.y:
+			stop.position = beside
+		elif main.map.banner.visible and before.x > 20.0 and before.y + stop.size.y < size.y:
+			stop.position = before
+		else:
+			stop.position = Vector2((size.x - stop.size.x) / 2.0, size.y - main.map.banner_bottom - maxf(116.0, main.map.banner.size.y + 9.0) - stop.size.y)   # clear of a three-line banner
 	var p := place()
 	var c := main.hud.focus_point()
 	var there := main.map.to_screen(main.game.provinces[p].pos) if p >= 0 else Vector2.INF
