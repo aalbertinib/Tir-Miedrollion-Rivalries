@@ -8,7 +8,7 @@ func fill() -> void:
 	var st := main.setup
 	var small := compact()
 	var v := page(56.0, 0.0, UITheme.SP_3)
-	(v.get_parent() as MarginContainer).add_theme_constant_override("margin_bottom", 0)
+	page_margin().add_theme_constant_override("margin_bottom", 0)
 	_banners(rail(v), tall() * (0.40 if small else 0.44))
 	var mid := row(v, UITheme.SP_5)
 	var say := column(mid, 0)

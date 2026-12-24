@@ -13,6 +13,7 @@ config_version=5
 config/name="Tir-Miedrollion : Rivalries"
 config/description="Prototype du jeu Tir-Miedrollion : Rivalries, le trône vacant d'Almyr."
 config/version="0.7.0"
+config/quit_on_go_back=false
 run/main_scene="res://main.tscn"
 config/use_custom_user_dir=true
 config/custom_user_dir_name="Godot/app_userdata/Tir-Miedrollion"

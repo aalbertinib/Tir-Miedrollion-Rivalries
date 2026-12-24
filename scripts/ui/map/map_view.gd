@@ -111,6 +111,8 @@ var center := MapData.SIZE / 2.0   # point of the map at the centre of the view
 var _press_pos := Vector2.ZERO
 var _press_btn := 0
 var _dragging := false
+var _fingers := {}           # touch index -> position
+var _pinch := Vector3.ZERO   # last middle (x, y) and spread (z) of two fingers
 var _dist := {}        # reachable province -> fewest steps from a start
 var _trees := {}       # start -> game.march_tree
 var _best := {}        # Vector2i(start, target) -> equal marches, shortest line first
@@ -747,7 +749,54 @@ func key_action(id: String) -> bool:
 	return true
 
 
+## Two fingers: pinch to zoom, both moving to pan; the press of the first finger is dropped.
+func _touch(ev: InputEvent) -> bool:
+	if ev is InputEventScreenTouch:
+		var t := ev as InputEventScreenTouch
+		if t.pressed:
+			_fingers[t.index] = t.position
+		else:
+			_fingers.erase(t.index)
+		if _fingers.size() >= 2:
+			_stop_tween()
+			_press_btn = 0
+			_dragging = false
+			_pinch = _pinch_now()
+		elif _fingers.is_empty():
+			_pinch = Vector3.ZERO
+		return _fingers.size() >= 2 or not t.pressed and _pinch != Vector3.ZERO
+	if ev is InputEventScreenDrag:
+		var d := ev as InputEventScreenDrag
+		if not _fingers.has(d.index):
+			return false
+		_fingers[d.index] = d.position
+		if _fingers.size() < 2:
+			return false
+		var now := _pinch_now()
+		if _pinch.z > 1.0:
+			_zoom_at(Vector2(now.x, now.y), zoom * now.z / _pinch.z)
+			center -= (Vector2(now.x, now.y) - Vector2(_pinch.x, _pinch.y)) / _scale()
+			relayout()
+		_pinch = now
+		return true
+	return false
+
+
+## Middle of the first two fingers (x, y) and their distance (z).
+func _pinch_now() -> Vector3:
+	var p: Array = _fingers.values()
+	var a: Vector2 = p[0]
+	var b: Vector2 = p[1]
+	var m := (a + b) / 2.0
+	return Vector3(m.x, m.y, a.distance_to(b))
+
+
 func _gui_input(ev: InputEvent) -> void:
+	if _touch(ev):
+		accept_event()
+		return
+	if _fingers.size() >= 2 and (ev is InputEventMouseButton or ev is InputEventMouseMotion):
+		return   # the first finger's mouse copy, while pinching
 	if ev is InputEventMouseButton:
 		match ev.button_index:
 			MOUSE_BUTTON_WHEEL_UP:

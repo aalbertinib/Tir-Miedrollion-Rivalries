@@ -97,7 +97,7 @@ func keep_name() -> void:
 func apply() -> void:
 	var w := main.get_window()
 	fit_scale()
-	if DisplayServer.get_name() != "headless":
+	if DisplayServer.get_name() != "headless" and not Platform.mobile():
 		var fs: bool = w.mode == Window.MODE_FULLSCREEN or w.mode == Window.MODE_EXCLUSIVE_FULLSCREEN
 		if main.settings.fullscreen != fs:
 			w.mode = Window.MODE_FULLSCREEN if main.settings.fullscreen else Window.MODE_MAXIMIZED
@@ -139,13 +139,18 @@ func fit_scale() -> void:
 	var w := main.get_window()
 	var base := Vector2i(1600, 900)
 	var k := 1.0
-	if main.settings.scale_mode == "native" and DisplayServer.get_name() != "headless" and w.size.x > 0 and w.size.y > 0:
+	var least := main.MIN_CANVAS
+	if Platform.mobile() and w.size.x > 0 and w.size.y > 0:
+		base = w.size   # touch screen: sized in millimetres, whatever the window
+		k = Platform.touch_factor(w.current_screen)
+		least = Platform.MIN_CANVAS
+	elif main.settings.scale_mode == "native" and DisplayServer.get_name() != "headless" and w.size.x > 0 and w.size.y > 0:
 		base = w.size
 		k = maxf(1.0, DisplayServer.screen_get_dpi(w.current_screen) / 96.0)
 	if w.content_scale_size != base:
 		w.content_scale_size = base
 	var c1 := main.get_viewport_rect().size * w.content_scale_factor   # canvas at 100 %
-	var cap := minf(c1.x / main.MIN_CANVAS.x, c1.y / main.MIN_CANVAS.y)
+	var cap := minf(c1.x / least.x, c1.y / least.y)
 	var f := minf(main.settings.scale * k, maxf(cap, 0.5))
 	if absf(w.content_scale_factor - f) > 0.005:
 		w.content_scale_factor = f

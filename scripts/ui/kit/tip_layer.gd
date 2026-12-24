@@ -25,6 +25,17 @@ var _naming := false
 var _named := false
 var _pinned: Array[Vellum] = []
 
+## Touch screen: a bubble comes under a finger held still for HOLD seconds, stays once the finger
+## lifts (that lift presses nothing) and goes at the next touch.
+var touch := false
+const HOLD := 0.45
+const STILL_PX := 14.0
+var _finger := false
+var _down_at := Vector2.ZERO
+var _held := 0.0
+var _long := false
+var _faking := false
+
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -32,6 +43,8 @@ func _init() -> void:
 
 
 func _input(ev: InputEvent) -> void:
+	if touch and not _faking and _touch_input(ev):
+		return
 	var key := ev as InputEventKey
 	if key and key.keycode == KEY_ALT:
 		_naming = key.pressed
@@ -46,7 +59,76 @@ func _input(ev: InputEvent) -> void:
 		_wait = -0.6   # a click: no bubble over what it opens
 
 
+## A bubble is on screen (not a pinned one).
+func showing() -> bool:
+	return _bubble != null and is_instance_valid(_bubble)
+
+
+## Touch: follows the finger; true when the event is eaten (the lift after a long press).
+func _touch_input(ev: InputEvent) -> bool:
+	if ev is InputEventScreenTouch and (ev as InputEventScreenTouch).index == 0:
+		var t := ev as InputEventScreenTouch
+		if t.pressed:
+			_hide()
+			_on = null
+			_finger = true
+			_long = false
+			_held = 0.0
+			_down_at = t.position
+		else:
+			_finger = false
+		return false
+	if ev is InputEventScreenDrag and (ev as InputEventScreenDrag).index == 0:
+		if (ev as InputEventScreenDrag).position.distance_to(_down_at) > STILL_PX:
+			_held = -INF   # a drag or a scroll, not a long press
+		return false
+	var mb := ev as InputEventMouseButton
+	if mb and not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and _long:
+		_long = false
+		get_viewport().set_input_as_handled()
+		_lift_elsewhere(mb)
+		return true
+	return false
+
+
+## Ends the press far from anything, so the control under the finger is not pressed.
+func _lift_elsewhere(mb: InputEventMouseButton) -> void:
+	var far := Vector2(-10000.0, -10000.0)
+	var mv := InputEventMouseMotion.new()
+	mv.position = far
+	mv.global_position = far
+	mv.button_mask = MOUSE_BUTTON_MASK_LEFT
+	var up := mb.duplicate() as InputEventMouseButton
+	up.position = far
+	up.global_position = far
+	_faking = true
+	get_viewport().push_input(mv)
+	get_viewport().push_input(up)
+	_faking = false
+
+
+func _touch_process(delta: float) -> void:
+	if not _finger:
+		return   # the bubble shown stays until the next touch
+	_held += delta
+	if _long or _held < HOLD:
+		return
+	var c := _source()
+	var t := _tip_of(c) if c else ""
+	if t == "":
+		return
+	_hide()
+	_on = c
+	_text = t
+	_bubble = _build(c, t)
+	_place(_bubble, _anchor(c))
+	_long = true
+
+
 func _process(delta: float) -> void:
+	if touch:
+		_touch_process(delta)
+		return
 	if _naming:
 		if not Input.is_key_pressed(KEY_ALT):   # released while the window was elsewhere
 			_naming = false
@@ -150,6 +232,10 @@ func _place(v: Vellum, r: Rect2) -> void:
 	v.reset_size()
 	var vp := get_viewport_rect().size
 	var y := r.end.y + GAP
+	if touch:   # above the finger, which hides what is under it
+		y = r.position.y - GAP - v.size.y
+		if y < 8.0:
+			y = r.end.y + GAP
 	if y + v.size.y > vp.y - 8.0:
 		y = r.position.y - GAP - v.size.y
 	if y < 8.0:   # neither under nor above: beside it

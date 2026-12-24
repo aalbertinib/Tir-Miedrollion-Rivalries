@@ -302,6 +302,7 @@ func _build_overlay() -> void:
 	snackbar = Snackbar.new()
 	overlay_root.add_child(snackbar)
 	tips = TipLayer.new()
+	tips.touch = Platform.mobile()
 	tips.scope = func() -> Control: return get_tree().root.get_node_or_null(get_path()) as Control
 	overlay_root.add_child(tips)
 
@@ -404,6 +405,14 @@ func clear_overlay() -> void:
 
 
 # --- Engine input callbacks (the work is in InputRouter and MapOrders) -----------------------
+
+## Phone: the back gesture is Escape; the game is saved when the app leaves the screen.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		shortcuts.back_gesture()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and Platform.mobile() and game != null and not game.over and net.role != "client" and game_id != "":
+		save_store.save_game()
+
 
 ## Before the interface: idle clock, shortcut capture, right click closing the topmost
 ## thing, mouse-button shortcuts, middle click pinning the tooltip under the mouse.

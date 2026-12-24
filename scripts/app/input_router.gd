@@ -30,6 +30,16 @@ func escape() -> void:
 	open_menu()
 
 
+## Android back gesture: Escape, and on the title screen with nothing open, leaves the game.
+func back_gesture() -> void:
+	if main.tips.unpin():
+		return
+	if main.game == null and not main.setup.shown() and main.windows.current() == null and not main.ask.is_open():
+		main.get_tree().quit()
+		return
+	escape()
+
+
 ## Closes the topmost thing open (pinned bubble, sheet, screen, recruiting hand); false if
 ## none is.
 func close_top() -> bool:

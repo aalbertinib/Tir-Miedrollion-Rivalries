@@ -11,6 +11,8 @@ var arg: Variant = null    # what open() was given (a hero, a house…)
 var veil := 1.0            # how dark the map gets behind; 1: hidden, nothing mixes with the words
 var note_at := Vector2(0.5, 8.0)   # short messages: middle (share of the width), top
 var beside := false        # lies beside the map, which stays bright and clickable
+var _pin: VBoxContainer     # phone: band under the scrolled page, where the foot stays
+var _margin: MarginContainer   # margins of the last page()
 
 
 func _init(m: Main) -> void:
@@ -50,6 +52,15 @@ static func is_compact(view: Vector2) -> bool:
 	return view.x < 1500.0 or view.y < 820.0
 
 
+## Phone in landscape: so little height that a screen scrolls and its foot stays pinned.
+func phone() -> bool:
+	return is_phone(main.get_viewport_rect().size)
+
+
+static func is_phone(view: Vector2) -> bool:
+	return view.y < 640.0
+
+
 ## Empties the screen before it is laid out again (WindowManager.refresh keeps the focus
 ## and the scrolled lists).
 func wipe() -> void:
@@ -71,8 +82,28 @@ func page(side := 56.0, top := 28.0, gap := UITheme.SP_4) -> VBoxContainer:
 	for s: String in ["top", "bottom"]:
 		m.add_theme_constant_override("margin_" + s, int(top))
 	root.add_child(m)
-	var v := column(m, gap)
+	_margin = m
+	if not phone():
+		_pin = null
+		return column(m, gap)
+	m.add_theme_constant_override("margin_top", int(UITheme.SP_2))
+	m.add_theme_constant_override("margin_bottom", int(UITheme.SP_1))
+	var outer := column(m, UITheme.SP_1)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.follow_focus = true
+	outer.add_child(sc)
+	var v := column(sc, gap)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_pin = column(outer, UITheme.SP_1)
 	return v
+
+
+## Margins round the last page().
+func page_margin() -> MarginContainer:
+	return _margin
 
 
 ## parent null: a loose column, to lay in a sheet.
@@ -169,7 +200,7 @@ func title_centred(parent: Node, t: String, under := "") -> void:
 
 ## Foot of a screen that ends on a wax seal: tiles left, seal in the middle, a note right.
 func foot(parent: Node, tiles: Array[CommandTile], seal: WaxSeal, note := "") -> void:
-	var h := row(parent, UITheme.SP_5)
+	var h := row(_pin if is_instance_valid(_pin) else parent, UITheme.SP_5)
 	h.size_flags_vertical = Control.SIZE_SHRINK_END
 	var left := row(h, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
 	var right := row(h, UITheme.SP_4)
@@ -181,7 +212,7 @@ func foot(parent: Node, tiles: Array[CommandTile], seal: WaxSeal, note := "") ->
 	for t in tiles:
 		t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		left.add_child(t)
-	h.add_child(seal.sized(112.0 if compact() else 140.0))
+	h.add_child(seal.sized(84.0 if phone() else 112.0 if compact() else 140.0))
 	h.move_child(seal, 1)
 	var l := text(right, note, "MutedLabel")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
