@@ -160,7 +160,7 @@ func _targets() -> Array[Control]:
 			continue
 		if not c.is_visible_in_tree() or c.is_queued_for_deletion() or main.dev._covered(c) or not view.has_point(c.get_global_rect().get_center()):
 			continue
-		var name := DevModes._words(c)
+		var name := DevModes.words_of(c)
 		if name in FORBIDDEN or c.tooltip_text.get_slice("\n", 0) in FORBIDDEN or (name == "Quitter" and _quits()):
 			continue
 		out.append(c)
@@ -173,7 +173,7 @@ func _quits() -> bool:
 
 
 func _press(i: int, c: Control) -> void:
-	_say(i, "%s « %s »" % [c.get_class(), DevModes._words(c).replace("\n", " ").left(40)])
+	_say(i, "%s « %s »" % [c.get_class(), DevModes.words_of(c).replace("\n", " ").left(40)])
 	var line := c as LineEdit
 	var r := c.get_global_rect()
 	await _click_at(r.get_center() if not c is CommandTile else r.position + Vector2(r.size.x / 2.0, (c as CommandTile).side / 2.0), MOUSE_BUTTON_LEFT)

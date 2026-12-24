@@ -6,7 +6,7 @@ extends RefCounted
 ## (--nettest-*). Nothing here serves the player: these modes drive the main screen
 ## (`main`) from outside, as a player would, and print what they see.
 ## This script dispatches (helpers frames, wait_s: main.dev.frames); the modes live in dev_shots.gd, dev_ui_tests.gd,
-## dev_game_tests.gd and dev_net_tests.gd.
+## dev_game_tests.gd, dev_rule_tests.gd and dev_net_tests.gd.
 
 ## Command-line flag -> "module.function" that runs it, in launch order (run). Each of these,
 ## like --autotest, --nettest-* and --trailer, keeps away from the player's files (is_dev_run).
@@ -14,7 +14,7 @@ const MODES := {
 	"--shot": "shots.shot", "--shot-sizes": "shots.shot_sizes", "--shot-catalog": "shots.shot_catalog", "--shot-look": "shots.shot_look",
 	"--shot-march": "shots.shot_march", "--shot-tuto": "shots.shot_tuto", "--shot-mine": "shots.shot_mine",
 	"--tutotest": "game_tests.tutotest", "--lifetest": "game_tests.lifetest", "--paneltest": "game_tests.paneltest", "--watchtest": "game_tests.watchtest",
-	"--savetest": "game_tests.savetest", "--ruletest": "game_tests.ruletest", "--updatetest": "game_tests.updatetest", "--unpacktest": "game_tests.unpacktest",
+	"--savetest": "game_tests.savetest", "--ruletest": "rule_tests.ruletest", "--updatetest": "game_tests.updatetest", "--unpacktest": "game_tests.unpacktest",
 	"--cfgtest": "game_tests.cfgtest", "--routetest": "ui_tests.routetest", "--followtest": "ui_tests.followtest", "--edgetest": "ui_tests.edgetest",
 	"--stilltest": "ui_tests.stilltest", "--toasttest": "ui_tests.toasttest", "--animtest": "ui_tests.animtest", "--tiptest": "ui_tests.tiptest",
 	"--focustest": "ui_tests.focustest", "--clicktest": "ui_tests.clicktest", "--turnlocktest": "ui_tests.turnlocktest",
@@ -27,6 +27,7 @@ var main: Main
 var shots: DevShots
 var ui_tests: DevUiTests
 var game_tests: DevGameTests
+var rule_tests: DevRuleTests
 var net_tests: DevNetTests
 var monkey: DevMonkey
 
@@ -36,6 +37,7 @@ func _init(m: Main) -> void:
 	shots = DevShots.new(m)
 	ui_tests = DevUiTests.new(m)
 	game_tests = DevGameTests.new(m)
+	rule_tests = DevRuleTests.new(m)
 	net_tests = DevNetTests.new(m)
 	monkey = DevMonkey.new(m)
 
@@ -172,19 +174,19 @@ func misfits() -> Array[String]:
 				seen = seen.intersection((up as Control).get_global_rect())
 			up = up.get_parent()
 		var scrolled := seen != view
-		var words := _words(c)
+		var words := words_of(c)
 		if not scrolled and not view.encloses(r):
 			out.append("hors de l'écran : %s « %s » %s" % [c.get_class(), words.left(30), r])
 		if c is BaseButton and seen.encloses(r):
 			for o in hits:
 				var both := r.intersection(o.get_global_rect())
 				if both.get_area() > 60.0 and not (c is UnitCard and o is UnitCard) and not c.is_ancestor_of(o) and not o.is_ancestor_of(c) and _front(c) == _front(o):
-					out.append("l'un sur l'autre : « %s » et « %s »" % [words.left(24), _words(o).left(24)])
+					out.append("l'un sur l'autre : « %s » et « %s »" % [words.left(24), words_of(o).left(24)])
 			hits.append(c)
 	return out
 
 
-static func _words(c: Control) -> String:
+static func words_of(c: Control) -> String:
 	for k: String in ["caption", "words", "name_under", "text"]:
 		if c.get(k) is String and c.get(k) != "":
 			return c.get(k)

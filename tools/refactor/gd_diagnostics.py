@@ -72,9 +72,11 @@ for f in files:
     send("textDocument/didOpen", {"textDocument": {"uri": uri, "languageId": "gdscript", "version": 1,
                                                    "text": f.read_text(encoding="utf-8")}}, False)
 diags = {}
-for m in read_messages(25 + len(files)):
-    if m.get("method") == "textDocument/publishDiagnostics":
-        diags[m["params"]["uri"]] = m["params"]["diagnostics"]
+end = time.time() + 25 + len(files)
+while time.time() < end and len(diags) < len(files):   # stops as soon as every script has reported
+    for m in read_messages(1):
+        if m.get("method") == "textDocument/publishDiagnostics":
+            diags[m["params"]["uri"]] = m["params"]["diagnostics"]
 proc.kill()
 count = 0
 for uri in sorted(diags):

@@ -11,7 +11,7 @@ calls the moved names through `name.`. It does not touch other scripts that reac
 ```sh
 godot --headless --script tools/refactor/dump_control_members.gd -- /tmp/control_members.txt
 FIELD=rules_win python -I tools/refactor/extract_component.py scripts/app/main.gd /tmp/control_members.txt \
-    scripts/ui/windows/rules_window.gd header.gd _build_rules _open_rules var:rules_panel
+    scripts/ui/components/rules_window.gd header.gd _build_rules _open_rules var:rules_panel
 ```
 
 Then: `--headless --quit` (parse), `--autotest` (output must equal the previous run byte for

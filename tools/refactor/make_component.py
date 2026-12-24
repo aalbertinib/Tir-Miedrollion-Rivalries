@@ -3,7 +3,7 @@
 usage: python -I tools/refactor/make_component.py spec.json control_members.txt
 
 spec.json:
-  {"out": "scripts/ui/windows/lobby_card.gd", "class": "LobbyCard", "field": "lobby",
+  {"out": "scripts/ui/components/lobby_card.gd", "class": "LobbyCard", "field": "lobby",
    "doc": ["Ligne 1 du commentaire de classe", "…"],
    "funcs": ["_build_net_card", …], "vars": ["net_ui", …],
    "rename": {"_build_net_card": "build", "net_ui": "ui"}}

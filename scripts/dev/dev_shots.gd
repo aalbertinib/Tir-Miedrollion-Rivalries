@@ -335,6 +335,7 @@ func _open_settings(at: String) -> Callable:
 
 
 func _some_news() -> void:
+	main.notifs.fresh += 6
 	for i in 6:
 		main.notifs.entries.push_front({"t": 3 + floori(i / 3.0), "title": ["Bataille", "Influence", "Quête accomplie"][i % 3], "kind": ["battle", "good", "event"][i % 3], "prov": main.my_capital() if i % 2 == 0 else -1,
 			"text": ["Ceste attaque Contus à Bassane : victoire mineure (+2 Prestige).", "Ceste gagne un palier chez Dhuir.", "Yselda rapporte une bannière."][i % 3]})
@@ -438,7 +439,7 @@ func _shot_limits(by: Dictionary, u: Dictionary, foe: String) -> void:
 		x.prov = u.prov
 	u["hero"] = h.id
 	g.provinces[by["Bruc"]].owner = foe
-	g.truces[g._pair(me, foe)] = {"until": 99, "kind": "truce"}
+	g.truces[Game._pair(me, foe)] = {"until": 99, "kind": "truce"}
 	main.mode = "hero_move"
 	main.mode_hero = h.id
 	main.refresh()

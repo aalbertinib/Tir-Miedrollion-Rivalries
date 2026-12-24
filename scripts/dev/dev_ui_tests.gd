@@ -110,7 +110,7 @@ func _follow_plan(state: Dictionary, dice: Array) -> Dictionary:
 			var was := _follow_look(g)
 			var more: bool = n < AI.MAX_STEPS and AI.step(g, pid)
 			if not more:
-				AI.finish(g, pid)
+				g.close_orders()
 			if not _follow_spots(was, _follow_look(g)).is_empty():
 				out.beats += 1
 			if not more:
@@ -606,9 +606,9 @@ func _tips_of(name: String) -> void:
 		while up is Control and (up as Control).tooltip_text == "":
 			up = up.get_parent()
 		if not up is Control:
-			mute.append(main.dev._words(c) if main.dev._words(c) != "" else str(c.get_path()).right(60))
+			mute.append(DevModes.words_of(c) if DevModes.words_of(c) != "" else str(c.get_path()).right(60))
 		elif c.disabled and c is KitButton and (c as KitButton).reason == "":
-			why.append(main.dev._words(c))
+			why.append(DevModes.words_of(c))
 		if main.get_viewport_rect().encloses(c.get_global_rect()) and _in_view(c):
 			live.append(c)
 	var off: Array[String] = []
@@ -624,7 +624,7 @@ func _tips_of(name: String) -> void:
 			if b or not is_instance_valid(c):
 				break
 		if b == null or not main.get_viewport_rect().encloses(b.get_global_rect()):
-			off.append("%s [%s sous %s]" % [main.dev._words(c), b.get_global_rect() if b else "rien", main.get_viewport().gui_get_hovered_control()])
+			off.append("%s [%s sous %s]" % [DevModes.words_of(c), b.get_global_rect() if b else "rien", main.get_viewport().gui_get_hovered_control()])
 	_move_to(Vector2(2, 450))
 	await _key(KEY_TAB)
 	await main.dev.frames(3)
@@ -639,7 +639,7 @@ func _tips_of(name: String) -> void:
 	_check("tiptest %s : %d commandes nommées" % [name, live.size()], mute.is_empty(), ", ".join(mute))
 	_check("tiptest %s : les refus disent pourquoi" % name, why.is_empty(), ", ".join(why))
 	_check("tiptest %s : bulle sous la souris" % name, off.is_empty(), ", ".join(off))
-	_check("tiptest %s : bulle au clavier" % name, fo == null or main.tips.shown() != null, main.dev._words(fo) if fo else "")
+	_check("tiptest %s : bulle au clavier" % name, fo == null or main.tips.shown() != null, DevModes.words_of(fo) if fo else "")
 	_check("tiptest %s : mots soulignés cliquables" % name, dead.is_empty(), ", ".join(dead))
 
 
@@ -688,7 +688,7 @@ func routetest() -> void:
 	var g: Game = main.game
 	var m: MapView = main.map
 	m.route([0, g.provinces[0].adj[0]])
-	var w := int(MapData.SIZE.x) / MapView.GRID
+	var w := MapView.COLS
 	var paths := []
 	for p: Dictionary in g.provinces:
 		for n: Variant in p.adj:
