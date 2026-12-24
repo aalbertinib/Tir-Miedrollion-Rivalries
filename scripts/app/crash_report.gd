@@ -65,13 +65,23 @@ static func export_now() -> String:
 	return _pack("rapport", LOG, cf)
 
 
+## The report as text, for a phone: its files cannot be reached from another app.
+static func as_text() -> String:
+	if _started != "":
+		_write_mark()
+	var cf := ConfigFile.new()
+	cf.load(MARK)
+	var errs := watch.recent() if watch else PackedStringArray()
+	return "%s\n\n%s" % [_summary("rapport", cf), "\n\n".join(errs)]
+
+
 static func open_folder(zip: String) -> void:
 	OS.shell_show_in_file_manager(zip if zip != "" else out_dir())
 
 
 ## Where zips go: next to the executable (.app bundle on macOS) if writable, else the user folder.
 static func out_dir() -> String:
-	if OS.has_feature("template"):
+	if OS.has_feature("template") and not Platform.mobile():
 		var root := Updater.install_root()
 		if root != "":
 			var d := root.path_join(NEAR_EXE)

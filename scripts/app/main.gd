@@ -304,6 +304,8 @@ func _build_overlay() -> void:
 	overlay_root.add_child(snackbar)
 	tips = TipLayer.new()
 	tips.touch = Platform.mobile()
+	if Platform.mobile():
+		overlay.add_child(KeyboardLift.new())
 	tips.scope = func() -> Control: return get_tree().root.get_node_or_null(get_path()) as Control
 	overlay_root.add_child(tips)
 
