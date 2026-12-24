@@ -47,16 +47,17 @@ func fill() -> void:
 func _banners(parent: Node, ranked: Array) -> void:
 	var g := main.game
 	var small := compact()
+	var tiny := phone()   # the verdict under the banners stays in sight
 	var r := row(parent, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
-	r.custom_minimum_size.y = 290.0 if small else 520.0
+	r.custom_minimum_size.y = 196.0 if tiny else 290.0 if small else 520.0
 	var hung := {}
 	for i in ranked.size():
 		var f: String = ranked[i]
 		var first := i == 0
-		var tall := (284.0 if small else 510.0) if first else (214.0 if small else 400.0) - i * (12.0 if small else 40.0)
-		var b := HouseBanner.make(f, (170.0 if small else 260.0) if first else (120.0 if small else 160.0), tall)
+		var tall := (190.0 if tiny else 284.0 if small else 510.0) if first else (146.0 if tiny else 214.0 if small else 400.0) - i * (8.0 if tiny else 12.0 if small else 40.0)
+		var b := HouseBanner.make(f, (118.0 if tiny else 170.0 if small else 260.0) if first else (86.0 if tiny else 120.0 if small else 160.0), tall)
 		b.crest_px = b.breadth * ((0.34 if small else 0.42) if first else (0.3 if small else 0.4))
-		b.top_pad = 14.0 if small else 26.0
+		b.top_pad = 8.0 if tiny else 14.0 if small else 26.0
 		b.name_under = g.fname(f)
 		b.value = str(g.players[f].pr)
 		b.crown = first
@@ -86,7 +87,7 @@ func _moments(parent: Node) -> void:
 	col.size_flags_vertical = Control.SIZE_SHRINK_END
 	line(col, "Moments clés", "NameLabel")
 	var keys: Array = g.logs.filter(func(l: Dictionary) -> bool: return l.k in ["conquest", "end"] or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
-	keys = keys.slice(0, KEY_MOMENTS)
+	keys = keys.slice(0, 2 if phone() else KEY_MOMENTS)
 	keys.reverse()
 	if keys.is_empty():
 		line(col, "Une partie sans conquête.", "MutedLabel")

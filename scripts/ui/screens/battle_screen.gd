@@ -47,26 +47,33 @@ func fill() -> void:
 	_hang(foe, Control.PRESET_TOP_RIGHT)
 	var v := page(56.0, 24.0, UITheme.SP_2 if compact() else UITheme.SP_3)
 	title_centred(v, "Bataille à %s" % g.provinces[p].name)
-	if not compact() or phone():
+	if not compact():
 		var under := Control.new()   # clear of the banners
-		under.custom_minimum_size.y = 30.0 if phone() else 26.0
+		under.custom_minimum_size.y = 26.0
 		v.add_child(under)
 	_scale_cards(p, foe)
 	var field := row(v, UITheme.SP_5)
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_own_side(field, able)
 	_foe_side(field, od)
-	_forces(v, od)
+	if not phone():
+		_forces(v, od)
 	var why := g.battle_reason(me, p, foe)
 	if why == "" and _in.is_empty():
 		why = "Engagez au moins une carte."
-	var seal := WaxSeal.make("Donner l'assaut", _assault, "Lance le dé. Une bataille lancée ne s'annule pas.", why)
+	var cost := "Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien."
+	var seal := WaxSeal.make("Donner l'assaut", _assault, "Lance le dé. Une bataille lancée ne s'annule pas." + ("\n" + cost if phone() else ""), why)
 	seal.house = me
 	var calc := CommandTile.make("info", "Calcul", func() -> void:
 		_detail = not _detail
 		fill(), main.explain.battle(od)).toggled_on(_detail)
-	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal,
-		"Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien.")
+	if phone():   # the forces stay in sight beside the seal, the cost goes in its bubble
+		cost = ""
+	var right := foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal, cost)
+	if phone():
+		var col := column(right, 0)
+		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_forces(col, od, v)
 
 
 func _hang(f: String, where: Control.LayoutPreset) -> void:
@@ -216,7 +223,7 @@ func _scale_cards(p: int, foe: String) -> void:
 
 # --- Forces and outcomes ---------------------------------------------------------------------
 
-func _forces(parent: Node, od: Dictionary) -> void:
+func _forces(parent: Node, od: Dictionary, detail_in: Node = null) -> void:
 	var h := row(parent, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
 	h.tooltip_text = "Le calcul\n" + main.explain.battle(od)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -234,7 +241,7 @@ func _forces(parent: Node, od: Dictionary) -> void:
 		var box := Vellum.make(760.0, 16.0)
 		box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		text(box.col, main.explain.battle(od), "MutedLabel")
-		parent.add_child(box)
+		(detail_in if detail_in else parent).add_child(box)
 
 
 func _assault() -> void:

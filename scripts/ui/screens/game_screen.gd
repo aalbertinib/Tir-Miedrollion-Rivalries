@@ -199,7 +199,7 @@ func title_centred(parent: Node, t: String, under := "") -> void:
 
 
 ## Foot of a screen that ends on a wax seal: tiles left, seal in the middle, a note right.
-func foot(parent: Node, tiles: Array[CommandTile], seal: WaxSeal, note := "") -> void:
+func foot(parent: Node, tiles: Array[CommandTile], seal: WaxSeal, note := "") -> HBoxContainer:
 	var h := row(_pin if is_instance_valid(_pin) else parent, UITheme.SP_5)
 	h.size_flags_vertical = Control.SIZE_SHRINK_END
 	var left := row(h, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
@@ -214,9 +214,11 @@ func foot(parent: Node, tiles: Array[CommandTile], seal: WaxSeal, note := "") ->
 		left.add_child(t)
 	h.add_child(seal.sized(84.0 if phone() else 112.0 if compact() else 140.0))
 	h.move_child(seal, 1)
-	var l := text(right, note, "MutedLabel")
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	if note != "":
+		var l := text(right, note, "MutedLabel")
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return right
 
 
 static func rule(parent: Node) -> void:
