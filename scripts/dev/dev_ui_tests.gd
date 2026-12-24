@@ -300,7 +300,79 @@ func animtest() -> void:
 	m._fade_hover(0.3)
 	_check("animtest : la teinte du survol est retirée", not m._hov_k.has(id))
 	await _dice_throws()
+	await _fight_throws()
 	_end("animtest")
+
+
+## A battle and a duel show the dice the rules rolled, then the screen catches up; not between
+## computer houses, nor over an open screen, nor without animations. shot_anim_fight_*.png.
+func _fight_throws() -> void:
+	var g := main.game
+	var me := main.acting_house
+	var foe: String = g.order.filter(func(f: String) -> bool: return f != me)[0]
+	var third: String = g.order.filter(func(f: String) -> bool: return f != me and f != foe)[0]
+	var p := main.my_capital()
+	var f := main.fights
+	g.popups.clear()
+	main.refresh()
+	f.test = true
+	for u: Dictionary in g.units:
+		if u.fac == foe:
+			u.prov = p
+			break
+	g.players[me].acts = 3
+	var told := main.notifs.entries.size()
+	var acts: int = g.players[me].acts
+	main.orders.do_attack(p, [], foe)
+	_check("animtest : une bataille lance le dé", f.playing() and g.players[me].acts == acts - 1)
+	if not f.playing():
+		return
+	var roll: Dictionary = g.logs.filter(func(l: Dictionary) -> bool: return l.has("roll"))[0].roll
+	_check("animtest : c'est le dé de la règle", ("D10 = %d " % roll.dice[0]) in g.logs.filter(func(l: Dictionary) -> bool: return l.has("roll"))[0].d)
+	_check("animtest : le résultat attend les dés", main.notifs.entries.size() == told)
+	f.scene.set_process(false)
+	for i in 6:
+		for k in 20:   # 2 s: longer than the longest throw
+			if f.scene._held < 0.0:
+				f.scene._process(1.0 / 60.0)
+		await main.dev.frames(2)
+		main.dev.snap("shot_anim_fight_%d" % i)
+	var th: DieThrow = f.scene._dice[0].throw
+	_check("animtest : le dé montre sa valeur", th.done() and (th.turn * th.form.normals[roll.dice[0] - 1]).z > 0.999)
+	f.scene.set_process(true)
+	f.scene._age = 1.0
+	_press_key(KEY_ESCAPE)
+	await main.dev.frames(2)
+	_check("animtest : une touche passe les dés, le résultat arrive", not f.playing() and main.notifs.entries.size() > told and not main.windows.is_open())
+	var tell := func(a: String, b: String) -> void:
+		g.log_msg("essai", a, p, "duel", "", {"dice": [5, 2], "a": a, "b": b, "na": "Aldric", "nb": "Bérénice", "fa": 3, "fb": 2, "out": "Écart 4 : Aldric l'emporte, Bérénice perd 1 PV.", "win": 1})
+		main.refresh()
+	tell.call(foe, third)
+	_check("animtest : rien entre deux maisons de l'ordinateur", not f.playing())
+	main.settings.anim = false
+	tell.call(me, foe)
+	_check("animtest : rien sans les animations", not f.playing())
+	main.settings.anim = true
+	main.windows.open("rules")
+	tell.call(me, foe)
+	_check("animtest : rien par-dessus un écran", not f.playing())
+	main.windows.close()
+	tell.call(foe, me)
+	_check("animtest : un duel subi lance les dés", f.playing() and f.scene._dice.size() == 2)
+	await main.dev.wait_s(0.5)
+	main.dev.snap("shot_anim_duel_0")
+	await main.dev.wait_s(1.6)
+	main.dev.snap("shot_anim_duel_1")
+	await main.dev.wait_s(2.5)
+	_check("animtest : la scène se ferme seule", not f.playing())
+	f.test = false
+
+
+func _press_key(k: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = k
+	ev.pressed = true
+	Input.parse_input_event(ev)
 
 
 ## Thrown dice stop flat on the face they were given, at their place, after hitting the table
@@ -308,11 +380,14 @@ func animtest() -> void:
 func _dice_throws() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
+	var forms: Array[DieForm] = [DieCube.new(), DieTen.new()]
 	var wrong := 0
 	var few := 0
 	var longest := 0.0
-	for n in 600:
-		var th := DieThrow.make(n % 6 + 1, 74.0, Vector2(20, 380), 1.0 if n % 2 else -1.0, Basis.IDENTITY, 0.0, rng)
+	for n in 1200:
+		var form: DieForm = forms[n % 2]
+		var sides := form.normals.size()
+		var th := DieThrow.make(form, n % sides + 1, 74.0, Vector2(20, 380), rng.randf_range(-1.0, 1.0), 0.0, rng, Basis.IDENTITY)
 		var knocks := 0
 		var t := 0.0
 		while not th.done() and t < 5.0:
@@ -320,9 +395,9 @@ func _dice_throws() -> void:
 			t += 1.0 / 60.0
 		longest = maxf(longest, t)
 		few += int(knocks < 3)
-		if (th.turn * DieCube.NORMALS[n % 6]).z < 0.999 or th.pos != Vector2.ZERO or absf(th.height - 37.0) > 0.1:
+		if (th.turn * form.normals[n % sides]).z < 0.999 or th.pos != Vector2.ZERO or absf(th.height - form.rest * 74.0) > 0.1:
 			wrong += 1
-	_check("animtest : 600 dés s'arrêtent à plat sur leur face", wrong == 0, str(wrong))
+	_check("animtest : 1200 dés s'arrêtent à plat sur leur face", wrong == 0, str(wrong))
 	_check("animtest : chaque dé rebondit", few == 0, str(few))
 	_check("animtest : un lancer dure moins de 2,5 s", longest < 2.5, "%.2f s" % longest)
 	var rolls := {}

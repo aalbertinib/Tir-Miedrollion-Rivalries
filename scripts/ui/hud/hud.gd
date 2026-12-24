@@ -128,7 +128,7 @@ func place() -> void:
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 110.0)
 	if main.map:
-		main.map.banner_bottom = 190.0 if small else 240.0
+		main.map.banner_bottom = v.y - minf(bench.position.y, corner.position.y) + 12.0
 	main.sync_view_offset()
 	main.notifs.place()
 
@@ -178,6 +178,8 @@ func open_recruit() -> void:
 
 ## Room a short message leaves at the bottom: the line of heroes, or the recruiting hand.
 func message_low() -> float:
+	if ring.stop.visible:   # over the prompt of the march aimed
+		return layer.size.y - ring.stop.position.y + 10.0
 	var top := bench.position.y
 	if hand.recruiting:
 		top -= hand.tall()

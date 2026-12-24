@@ -397,12 +397,50 @@ func shot_march() -> void:
 	await main.dev.frames(3)
 	print("trop loin : bandeau « %s »" % main.map.banner_label.text)
 	main.dev.snap("shot_march_far")
+	await _shot_limits(by, u, foe)
 	g.units = g.units.filter(func(x: Dictionary) -> bool: return x.fac != foe or (x.prov != by["Haguerue"] and x.prov != by["Rambures"]))
 	main.orders.cancel_mode()
 	main.map.travel(bar, cal, Look.unit_tex(me, u.type), Look.col(me), false, me)
 	await main.get_tree().create_timer(0.45).timeout
 	main.dev.snap("shot_march_travel")
 	main.get_tree().quit()
+
+
+## Signs of a march aimed: a hero whose company cannot follow, a truce, a company that cannot march.
+func _shot_limits(by: Dictionary, u: Dictionary, foe: String) -> void:
+	var g := main.game
+	var me := main.acting_house
+	var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == me)[0]
+	main.orders.cancel_mode()
+	h.prov = u.prov
+	for x: Dictionary in g.attached_to(h.id):
+		x.prov = u.prov
+	u["hero"] = h.id
+	g.provinces[by["Bruc"]].owner = foe
+	g.truces[g._pair(me, foe)] = {"until": 99, "kind": "truce"}
+	main.mode = "hero_move"
+	main.mode_hero = h.id
+	main.refresh()
+	for nm: String in ["Calande", "Bruc", "Capèle"]:
+		main.map.hover = by[nm]
+		main.orders.on_map_hover(by[nm])
+		main.map.queue_redraw()
+		await main.dev.frames(20)
+		print("héros vers %s : bandeau « %s »" % [nm, main.map.banner_label.text])
+		main.dev.snap("shot_march_hero_%s" % nm.to_lower())
+	main.map._zoom_at(main.map.size / 2.0, 1.0)
+	await main.dev.frames(20)
+	main.dev.snap("shot_march_hero_far_view")
+	main.orders.cancel_mode()
+	u["stuck"] = true
+	main.select_province(u.prov, false)
+	main.sel_units = {u.id: true}
+	main.refresh()
+	await main.dev.frames(40)
+	print("immobilisée : bandeau « %s »" % main.map.banner_label.text)
+	main.dev.snap("shot_march_still")
+	u.erase("stuck")
+	g.truces.clear()
 
 
 ## Map look: every preset of MapView.LOOK_PRESETS, whole map and close up on Calande, nothing

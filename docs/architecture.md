@@ -85,7 +85,7 @@ is one `Control` that carries `scripts/app/main.gd`.
 | **What the interface says** | `scripts/app/` | `order_list.gd` (every order the selection can give, as `Order` objects with their refusal, shared by the ring, « Il vous reste à faire », the camp), `explain.gd` (the sentences behind each number), `recap.gd` (what the others did). They read the engine and create no node. |
 | **On the map** | `scripts/ui/hud/` | `Hud` lays its parts round the map; each part is a `Control` with `fill()`. `free_rect()` is the part of the map nothing covers. |
 | **Full screens** | `scripts/ui/screens/`, `scripts/ui/book/` | `GameScreen` over the map, one at a time (`WindowManager`); `BookPage` is a `GameScreen` that draws the open book and its tabs. They read the engine and change it only through `main.act`. |
-| **Before the game** | `scripts/ui/front/` | Title, choice of house, rivals, online table (`FrontPage` steps of `SetupScreen`), dice (`DiceTable`; `Die` a house's pair, `DieThrow` the path of one die, `DieCube` its drawing). |
+| **Before the game** | `scripts/ui/front/` | Title, choice of house, rivals, online table (`FrontPage` steps of `SetupScreen`), dice (`DiceTable`; `Die` a house's pair, `DieThrow` the path of one die, `DieForm` its shape and drawing: `DieCube`, `DieTen`), and the dice of battles and duels (`FightThrow`). |
 | **Kit** | `scripts/ui/kit/` | Everything drawn: tile, seal, banner, cards, vellum, bubbles. Knows nothing of `main` or the game. Pressable ones extend `KitButton`. |
 | **Look & feel** | `scripts/ui/theme/`, `ui/fx/`, `ui/components/`, `ui/map/` | Tokens and the two themes (slate, vellum), faction looks, SVG icons; feedback and sounds; notices, short messages, rule terms; the map. |
 | **Dev** | `scripts/dev/` | `dev_modes.gd` dispatches the command-line flags (`MODES` table); `dev_shots.gd` (`--shot*`), `dev_ui_tests.gd` (windowed tests), `dev_game_tests.gd` (`--autotest`, `--tutotest`, `--lifetest`, `--updatetest`), `dev_net_tests.gd` (`--nettest-*`). |
@@ -179,10 +179,11 @@ The only base classes are `GameScreen` (full screens), `BookPage`, `FrontPage` a
 | `feedback` | `TurnFeedback` | what changed, shown: marches, bursts, floating numbers, camera follow, voices, banners |
 | `prefs` | `SettingsController` | `settings.cfg`: load, save, `set_value`, apply; mute and music |
 | `turns` | `TurnFlow` | end-of-turn button and Enter, `end_turn`, the computer's houses (`run_ai`, `ai_running`, one loop per game) |
-| `orders` | `MapOrders` | province clicks, march and hero-move modes, the attack dialog, hover odds, cancel |
+| `orders` | `MapOrders` | province clicks, march and hero-move modes, the attack dialog, hover odds, cancel; what bars or limits the march aimed comes from `Game.move_limits` / `hero_limits` and is drawn by `MapView._draw_limits` |
 | `shortcuts` | `InputRouter` | `Keybinds` actions, Escape and right click closing the topmost thing, pinned tooltips, Escape menu |
 | `undo` | `UndoStack` | solo Ctrl+Z: states kept before dice-free orders |
 | `dice` | `DiceFlow` | game-start turn-order dice on the dice table |
+| `fights` | `FightDice` | battles and duels: throws the dice of the journal (`roll`) on screen; `Main.refresh` waits for them (`hold`), so does the computer (`over`) |
 | `learn` | `LearningGame` | learning game, its tutorial steps, turning it into a free game |
 | `save_store` | `SaveStore` | `user://saves/`: autosave, list, read, resume, delete |
 | `online` | `OnlineSession` | who leads, host / join / resume, seats in saves, a player gone, connection closed, `tir-miedrollion://` link |

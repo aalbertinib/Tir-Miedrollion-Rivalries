@@ -509,8 +509,13 @@ func _set_coh(u: Dictionary, v: int) -> void:
 
 ## p: province concerned (-1 if none). k: kind ("battle", "move"…).
 ## d: full detail (several lines) when m is a summary.
-func log_msg(m: String, who: String = "", p := -1, k := "", d := "") -> void:
-	logs.push_front({"t": turn, "m": m, "f": who, "p": p, "k": k, "d": d})
+## roll: dice of a fight, for the screen (FightDice): dice, houses a and b, their names na and
+## nb in a duel, forces fa and fb, outcome out, win (1: a, -1: b, 0: nobody).
+func log_msg(m: String, who: String = "", p := -1, k := "", d := "", roll := {}) -> void:
+	var l := {"t": turn, "m": m, "f": who, "p": p, "k": k, "d": d}
+	if not roll.is_empty():
+		l["roll"] = roll
+	logs.push_front(l)
 	log_seq += 1
 	if logs.size() > LOG_MAX:
 		logs.resize(LOG_MAX)
@@ -1008,13 +1013,18 @@ func recruit(pid: String, p: int, t: String, garrison := false) -> bool:
 
 func blocks(p: int, c: String) -> bool:
 	for u: Dictionary in units:
-		if u.prov == p and ctrl(u.fac) != c:
-			if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3:
-				continue  # Curie tier 3: its troops can be crossed
-			if is_pact(c, ctrl(u.fac)):
-				continue  # temporary alliance: right of passage
+		if u.prov == p and _bars(u, c):
 			return true
 	return false
+
+
+## Does company u stop the marches of side c?
+func _bars(u: Dictionary, c: String) -> bool:
+	if ctrl(u.fac) == c:
+		return false
+	if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3:
+		return false  # Curie tier 3: its troops can be crossed
+	return not is_pact(c, ctrl(u.fac))  # temporary alliance: right of passage
 
 
 ## Under a truce, the partner's provinces are closed to our marches; a pact opens them.
@@ -1024,7 +1034,7 @@ func entry_barred(p: int, c: String) -> bool:
 
 
 ## Breadth-first march from start: {"dist": province -> steps, "from": province -> previous one}.
-func march_tree(start: int, rng_: int, c: String, ignore_units: bool) -> Dictionary:
+func march_tree(start: int, rng_: int, c: String, ignore_units: bool, ignore_truce := false) -> Dictionary:
 	var dist := {start: 0}
 	var from := {}
 	var q := [start]
@@ -1033,7 +1043,7 @@ func march_tree(start: int, rng_: int, c: String, ignore_units: bool) -> Diction
 		if p != start and not ignore_units and blocks(p, c):
 			continue  # entering enemy territory stops the movement
 		for n: Variant in provinces[p].adj:
-			if not dist.has(n) and dist[p] + 1 <= rng_ and not entry_barred(n, c):
+			if not dist.has(n) and dist[p] + 1 <= rng_ and (ignore_truce or not entry_barred(n, c)):
 				dist[n] = dist[p] + 1
 				from[n] = p
 				q.push_back(n)
@@ -1047,55 +1057,156 @@ func reach_from(start: int, rng_: int, c: String, ignore_units: bool) -> Diction
 	return out
 
 
-## Why a march from start cannot reach dest in rng_ steps (c "" = ignores troops, heroes):
-## {"text": French reason, "blockers": provinces whose troops stop it}; {} if it can.
-func march_why(start: int, rng_: int, c: String, dest: int) -> Dictionary:
-	if dest == start or march_tree(start, rng_, c, c == "").dist.has(dest):
+## What a march of side c from start can do in rng_ steps, for march_refusal: "dist" as played,
+## "free" with no troops in the way, "open" with neither troops nor truces. solo: heroes, whom troops never stop.
+func march_scan(start: int, rng_: int, c: String, solo := false) -> Dictionary:
+	return {"start": start, "rng": rng_, "c": c, "dist": march_tree(start, rng_, c, solo).dist,
+		"free": march_tree(start, 99, c, true).dist, "open": march_tree(start, 99, c, true, true).dist}
+
+
+## Why the march scanned cannot reach dest, {} if it can: {"kind": "spent", "truce", "cut", "far" or "none",
+## "text": French reason, "short": the same in two words, "blockers": provinces that stop it,
+## "near": within range if nothing stood in the way}.
+func march_refusal(scan: Dictionary, dest: int) -> Dictionary:
+	var c: String = scan.c
+	var rng_: int = scan.rng
+	if dest == scan.start or scan.dist.has(dest):
 		return {}
 	if rng_ <= 0:
-		return {"text": "plus aucun déplacement ce tour", "blockers": []}
-	var free: Dictionary = march_tree(start, 99, c, true).dist
-	var steps: int = free.get(dest, -1)
-	if steps < 0:
-		return {"text": "aucun chemin", "blockers": []}
-	if steps > rng_:
-		return {"text": "trop loin (%s, portée %d)" % [nb(steps, "province"), rng_], "blockers": []}
-	var back: Dictionary = march_tree(dest, rng_, c, true).dist
+		return {"kind": "spent", "text": "plus aucun déplacement ce tour", "short": "Déjà marché", "blockers": [], "near": false}
+	var open: int = scan.open.get(dest, 999)
+	var near := open <= rng_
+	if entry_barred(dest, c):
+		return {"kind": "truce", "text": "la trêve avec %s vous ferme cette province" % fname(ctrl(provinces[dest].owner)), "short": "Trêve", "blockers": [], "near": near}
+	if open == 999:
+		return {"kind": "none", "text": "aucun chemin", "short": "Aucun chemin", "blockers": [], "near": false}
+	if not near:
+		return {"kind": "far", "text": "trop loin (%s, portée %d)" % [nb(open, "province"), rng_], "short": "Trop loin : %d" % open, "blockers": [], "near": false}
+	var troops: bool = scan.free.get(dest, 999) <= rng_   # else a truce closes the way
+	var ahead: Dictionary = scan.free if troops else scan.open
+	var back: Dictionary = march_tree(dest, rng_, c, true, not troops).dist
 	var bl := []
 	var names := []
 	var who := []
-	for p: Variant in free:
-		if p != start and p != dest and blocks(p, c) and free[p] + back.get(p, 99) <= rng_:
-			bl.append(p)
-			names.append(provinces[p].name)
-			for u: Variant in units_in(p):
-				if ctrl(u.fac) != c and not who.has(fname(u.fac)):
-					who.append(fname(u.fac))
-	return {"text": "passage barré par %s à %s" % [", ".join(who), " et ".join(names)], "blockers": bl}
+	for p: int in ahead:
+		if p == scan.start or p == dest or ahead[p] + back.get(p, 99) > rng_ or not (blocks(p, c) if troops else entry_barred(p, c)):
+			continue
+		bl.append(p)
+		names.append(provinces[p].name)
+		for f: String in (_foreign(p, c) if troops else [ctrl(provinces[p].owner)]):
+			if not who.has(fname(f)):
+				who.append(fname(f))
+	var by := ", ".join(who)
+	return {"kind": "cut", "text": ("passage barré par %s à %s" if troops else "passage fermé par la trêve avec %s à %s") % [by, " et ".join(names)],
+		"short": "Barré : %s" % by if troops else "Trêve : %s" % by, "blockers": bl, "near": true}
 
 
-## march_why for the companies ids of pid: the first refusal, blockers of all of them.
-func move_why(pid: String, ids: Array, dest: int) -> Dictionary:
-	var out := {}
+## Houses whose troops in p stop side c.
+func _foreign(p: int, c: String) -> Array:
+	var out := []
+	for u: Dictionary in units_in(p):
+		if _bars(u, c) and not out.has(u.fac):
+			out.append(u.fac)
+	return out
+
+
+## One march_scan per company of ids: [[company, scan]…].
+func _march_scans(pid: String, ids: Array) -> Array:
+	var done := {}
+	var out := []
 	for id: Variant in ids:
 		var u := unit(id)
 		if u.is_empty():
 			continue
-		var w := march_why(u.prov, unit_range(u), pid, dest)
+		var key := Vector2i(u.prov, unit_range(u))
+		if not done.has(key):
+			done[key] = march_scan(u.prov, unit_range(u), pid)
+		out.append([u, done[key]])
+	return out
+
+
+## The first refusal of these scans, blockers of all of them.
+func _scans_refusal(scans: Array, dest: int) -> Dictionary:
+	var out := {}
+	for s: Array in scans:
+		var w := march_refusal(s[1], dest)
+		if s[0].prov == dest and scans.size() > 1:
+			w = {"kind": "here", "text": "elle y est déjà", "short": "Déjà là", "blockers": [], "near": false}
 		if w.is_empty():
 			continue
 		if out.is_empty():
 			out = w
-			if ids.size() > 1:
-				out.text = "%s à %s : %s" % [GameData.UNITS[u.type].s, provinces[u.prov].name, w.text]
+			if scans.size() > 1:
+				out.text = "%s à %s : %s" % [GameData.UNITS[s[0].type].s, provinces[s[0].prov].name, w.text]
 		for b: Variant in w.blockers:
 			if not out.blockers.has(b):
 				out.blockers.append(b)
 	return out
 
 
+## Why the companies ids of pid cannot all march to dest (march_refusal), {} if they can.
+func move_why(pid: String, ids: Array, dest: int) -> Dictionary:
+	return _scans_refusal(_march_scans(pid, ids), dest)
+
+
 func hero_why(h: Dictionary, dest: int) -> Dictionary:
-	return march_why(h.prov, hero_range(h), "", dest)
+	return march_refusal(march_scan(h.prov, hero_range(h), h.fac, true), dest)
+
+
+## Everything that limits a march of the companies ids, for the map: province -> march_refusal with "ok" false,
+## or "ok" true and kind "stop" where they can go but no farther (foreign troops).
+func move_limits(pid: String, ids: Array) -> Dictionary:
+	var scans := _march_scans(pid, ids)
+	var out := {}
+	if scans.is_empty():
+		return out
+	for p: Dictionary in provinces:
+		if scans.all(func(s: Array) -> bool: return s[0].prov == p.id):
+			continue
+		var w := _scans_refusal(scans, p.id)
+		if not w.is_empty():
+			w["ok"] = false
+			out[p.id] = w
+		elif blocks(p.id, pid) and scans.any(func(s: Array) -> bool: return s[1].dist.get(p.id, 99) < s[1].rng):
+			var by := ", ".join(_foreign(p.id, pid).map(fname))
+			out[p.id] = {"ok": true, "kind": "stop", "text": "les troupes de %s arrêtent la marche ici" % by, "short": "Arrêt : %s" % by, "blockers": [], "near": true}
+	return out
+
+
+## The same for hero h; kind "leave" ("ok" true): attached companies that cannot follow there.
+## Those that can follow nowhere are told once, on the hero's own province.
+func hero_limits(h: Dictionary) -> Dictionary:
+	var scan := march_scan(h.prov, hero_range(h), h.fac, true)
+	var fixed := []    # [company, why it stays wherever the hero goes]
+	var scans := []
+	for u: Dictionary in attached_to(h.id):
+		if u.get("garrison", false):
+			continue
+		var still := _company_still(u)
+		if still != "":
+			fixed.append([u, still])
+		else:
+			scans.append_array(_march_scans(h.fac, [u.id]))
+	var out := {}
+	for p: Dictionary in provinces:
+		var w := march_refusal(scan, p.id)
+		if not w.is_empty():
+			w["ok"] = false
+			out[p.id] = w
+			continue
+		var n := fixed.size()
+		var why := [] if fixed.is_empty() else [fixed[0][1]]
+		if p.id != h.prov:
+			for s: Array in scans:
+				var r := march_refusal(s[1], p.id)
+				if not r.is_empty():
+					n += 1
+					if not why.has(r.text):
+						why.append(r.text)
+		if n > 0:
+			out[p.id] = {"ok": true, "kind": "leave", "text": "%s, %s" % ["%d compagnies ne suivent pas" % n if n > 1 else "une compagnie ne suit pas", " ; ".join(why)],
+				"short": "%d restent" % n if n > 1 else "1 reste", "blockers": [], "near": n > fixed.size() or p.id == h.prov}
+	return out
 
 
 func unit_range(u: Dictionary) -> int:
@@ -1148,6 +1259,30 @@ func move_needs_new_order(ids: Array) -> bool:
 	return ids.any(func(id: Variant) -> bool: return move_order.ids.has(id))
 
 
+## Why company u can march nowhere this turn, "" if it can.
+func _company_still(u: Dictionary) -> String:
+	var n: String = GameData.UNITS[u.type].s
+	if u.get("garrison", false):
+		return "%s est en garnison : elle ne bouge pas" % n
+	if u.get("stuck", false):
+		return "%s est immobilisée : un héros doit la rejoindre" % n
+	if not u.has("hero"):
+		return "%s doit être rattachée à un héros pour se déplacer" % n
+	if unit_range(u) <= 0:
+		return "%s a déjà fait 2 déplacements ce tour" % n
+	return ""
+
+
+## Companies of pid in p that can march nowhere this turn: the reasons, each once.
+func still_here(pid: String, p: int) -> Array:
+	var out := []
+	for u: Dictionary in units_in(p):
+		var why := _company_still(u) if ctrl(u.fac) == pid else ""
+		if why != "" and not out.has(why):
+			out.append(why)
+	return out
+
+
 func move_reason(pid: String, ids: Array, dest: int) -> String:
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
@@ -1168,14 +1303,9 @@ func move_reason(pid: String, ids: Array, dest: int) -> String:
 		var u := unit(id)
 		if u.is_empty() or ctrl(u.fac) != pid:
 			return "Cette compagnie n'est pas sous votre commandement."
-		if u.get("garrison", false):
-			return "%s est en garnison : elle ne bouge pas." % GameData.UNITS[u.type].s
-		if u.get("stuck", false):
-			return "%s est immobilisée : un héros doit la rejoindre." % GameData.UNITS[u.type].s
-		if not u.has("hero"):
-			return "%s doit être rattachée à un héros pour se déplacer." % GameData.UNITS[u.type].s
-		if unit_range(u) <= 0:
-			return "%s a déjà fait 2 déplacements ce tour." % GameData.UNITS[u.type].s
+		var still := _company_still(u)
+		if still != "":
+			return still + "."
 	if dest >= 0 and not unit_reach(pid, ids).has(dest):
 		var w := move_why(pid, ids, dest)
 		return "%s hors de portée%s." % [provinces[dest].name, (" : " + w.text + ("" if w.blockers.is_empty() else " (une compagnie s'arrête en entrant où sont des troupes étrangères)")) if not w.is_empty() else ""]
@@ -1370,7 +1500,8 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 		_count(target, "bd")
 	_sync_attachments()
 	var txt := "\n".join(lines)
-	log_msg(lines[0] + " " + res[0] + ".", pid, p, "battle", txt)
+	log_msg(lines[0] + " " + res[0] + ".", pid, p, "battle", txt,
+		{"dice": [roll], "a": pid, "b": target, "fa": A, "fb": Df, "out": res[0], "win": 1 if winner_c == pid else (-1 if winner_c == target else 0)})
 	if involves_human(pid, target):
 		popup("Bataille à %s" % provinces[p].name, txt, "battle", p, humans_among([pid, target]))
 	if winner_c == pid:
@@ -1814,7 +1945,7 @@ func hero_escort(hid: int, dest: int) -> Dictionary:
 	for u: Dictionary in attached_to(hid):
 		if u.get("garrison", false):
 			continue
-		if u.get("stuck", false) or unit_range(u) <= 0 or not reach_from(u.prov, unit_range(u), h.fac, false).has(dest):
+		if _company_still(u) != "" or not reach_from(u.prov, unit_range(u), h.fac, false).has(dest):
 			stay.append(u.id)
 		else:
 			go.append(u.id)
@@ -1984,7 +2115,8 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 	_sync_attachments()
 	var txt := "\n".join(lines.filter(func(s: Variant) -> bool: return s != ""))
 	# journal line: who and the outcome; the dice and the gap stay in its detail
-	log_msg("Duel à %s : %s contre %s. %s" % [provinces[where].name, h.name, o.name, lines[1].get_slice(" : ", 1)], pid, where, "duel", txt)
+	log_msg("Duel à %s : %s contre %s. %s" % [provinces[where].name, h.name, o.name, lines[1].get_slice(" : ", 1)], pid, where, "duel", txt,
+		{"dice": [da, db], "a": pid, "b": ctrl(o.fac), "na": h.name, "nb": o.name, "fa": ca, "fb": cb, "out": lines[1], "win": 0 if gap <= 3 else (1 if ta > tb else -1)})
 	if involves_human(pid, o.fac):
 		popup("Duel", txt, "duel", where, humans_among([pid, o.fac]))
 	return {"txt": txt, "won": won}
