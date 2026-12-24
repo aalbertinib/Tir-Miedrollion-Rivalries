@@ -90,7 +90,7 @@ class Wire:
 		if b[0] == KIND_CTRL:
 			if b.size() > MAX_CTRL:
 				return []
-			var d: Variant = JSON.parse_string(b.slice(1).get_string_from_utf8())
+			var d: Variant = CrashReport.json(b.slice(1).get_string_from_utf8())
 			return ["ctrl", d] if d is Dictionary else []
 		if b[0] == KIND_DATA and b.size() >= 7 and b.size() <= MAX_PACKET:
 			var mode := int(b[6])
@@ -119,7 +119,7 @@ class Link extends RefCounted:
 		if conn.create_host(1, 2) != OK:
 			conn = null
 			return false
-		peer = conn.connect_to_host(h, p, 2)
+		peer = CrashReport.tolerate(conn.connect_to_host.bind(h, p, 2))
 		if peer == null:
 			close()
 			return false
@@ -304,7 +304,7 @@ class HostPeer extends MultiplayerPeerExtension:
 	func start(port: int, max_c: int) -> Error:
 		max_clients = max_c
 		direct = ENetMultiplayerPeer.new()
-		var err := direct.create_server(port, max_c)
+		var err: Error = CrashReport.tolerate(direct.create_server.bind(port, max_c))
 		if err != OK:
 			direct = null
 			return err

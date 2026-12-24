@@ -150,6 +150,7 @@ func _ready() -> void:
 	settings_io = not DevModes.is_dev_run(args)
 	if not settings_io:
 		SaveStore.save_dir = "user://test_saves/"   # tests never fill the player's saves list
+		CrashReport.listen()
 	_idle_timer = Timer.new()
 	_idle_timer.wait_time = 5.0
 	_idle_timer.autostart = true
@@ -321,6 +322,8 @@ func _register_screens() -> void:
 
 ## Quitting the game: the crash marker is cleared (a clean exit).
 func _exit_tree() -> void:
+	if not settings_io and CrashReport.watch != null and CrashReport.watch.count() > 0:
+		print("ERREUR DU MOTEUR (%d), dernière : %s" % [CrashReport.watch.count(), CrashReport.watch.recent()[-1]])   # run_tests.sh fails on it
 	CrashReport.finish()
 
 

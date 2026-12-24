@@ -167,7 +167,7 @@ static func _testing() -> bool:
 ## The relay written by the host in the lobby; "": none.
 static func saved_relay() -> String:
 	var c := ConfigFile.new()
-	if c.load(RELAY_FILE) != OK:
+	if CrashReport.tolerate(c.load.bind(RELAY_FILE)) != OK:
 		return ""
 	return str(c.get_value("relay", "addr", "")).strip_edges()
 
@@ -334,7 +334,7 @@ func probe(addr: String) -> bool:
 		else:
 			var hp := Relay.Wire.parse_addr(str(c), PORT)
 			var ep := ENetMultiplayerPeer.new()
-			if hp.is_empty() or ep.create_client(hp[0], hp[1]) != OK:
+			if hp.is_empty() or CrashReport.tolerate(ep.create_client.bind(hp[0], hp[1])) != OK:
 				continue
 			peer = ep
 		var t0 := Time.get_ticks_msec()
@@ -443,7 +443,7 @@ func _try_next() -> void:
 	else:
 		var hp := Relay.Wire.parse_addr(c, PORT)
 		var ep := ENetMultiplayerPeer.new()
-		if hp.is_empty() or ep.create_client(hp[0], hp[1]) != OK:
+		if hp.is_empty() or CrashReport.tolerate(ep.create_client.bind(hp[0], hp[1])) != OK:
 			_try_next()
 			return
 		peer = ep
@@ -558,7 +558,7 @@ func _on_authenticating(id: int) -> void:
 ## Authentication message received (host: the introduction; client: the reply).
 func _on_auth(id: int, data: PackedByteArray) -> void:
 	var sm := multiplayer as SceneMultiplayer
-	var m: Variant = JSON.parse_string(data.get_string_from_utf8()) if data.size() <= MAX_AUTH else null
+	var m: Variant = CrashReport.json(data.get_string_from_utf8()) if data.size() <= MAX_AUTH else null
 	if not m is Dictionary or not Version.valid(str(m.get("v", ""))):
 		if role == "host":
 			multiplayer.multiplayer_peer.disconnect_peer(id)
