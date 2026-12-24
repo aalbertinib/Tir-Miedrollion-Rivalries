@@ -134,6 +134,9 @@ func run_ai() -> void:
 		for p: Variant in changed:
 			main.map.flash[p] = Look.col(pid)
 		main.refresh()
+		await main.fights.over()
+		if main.game != g0:
+			break
 		if main.settings.ai_pause > 0.0:
 			await main.get_tree().create_timer(main.settings.ai_pause).timeout
 		else:
@@ -152,6 +155,7 @@ func run_ai() -> void:
 func ai_beat() -> void:
 	main.feedback.followed = false
 	main.refresh()
+	await main.fights.over()
 	if main.feedback.followed and not ai_fast:
 		await main.get_tree().create_timer(main.feedback.pace_glide() + main.settings.ai_pause).timeout
 	while main.is_inside_tree() and (main.online.halted() or (not ai_fast and main.ask.is_open("event"))):

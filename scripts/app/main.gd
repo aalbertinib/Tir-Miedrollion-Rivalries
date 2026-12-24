@@ -127,6 +127,7 @@ var orders := MapOrders.new(self)               # province clicks, marches, atta
 var shortcuts := InputRouter.new(self)          # keys, Escape, right click, Escape menu
 var undo := UndoStack.new(self)                 # solo Ctrl+Z
 var dice := DiceFlow.new(self)                  # game-start turn-order dice
+var fights := FightDice.new(self)               # dice of battles and duels, thrown on screen
 var learn := LearningGame.new(self)             # learning game and its tutorial steps
 var save_store := SaveStore.new(self)           # scripts/app/save_store.gd
 var online := OnlineSession.new(self)           # hosting, joining, seats, players gone
@@ -278,6 +279,7 @@ func _build_overlay() -> void:
 	dice_table.rule_requested.connect(dice.tell_rule)
 	dice_table.busy = ask.is_open
 	overlay_root.add_child(dice_table)
+	fights.build(overlay_root)
 	sheets = Control.new()
 	sheets.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sheets.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -378,6 +380,7 @@ func leave_game(what: String) -> void:
 func clear_overlay() -> void:
 	tutorial.stop(false, true)
 	dice_table.close(false)
+	fights.reset()
 	windows.reset()
 	ask.clear()
 	notifs.reset()
@@ -597,6 +600,7 @@ func build_game_ui() -> void:
 	notifs.build(layer)
 	feedback.seen = {}
 	feedback.cue_top = null
+	fights.reset()
 	map.anim = settings.anim
 	sync_view_offset.call_deferred()
 
@@ -667,6 +671,10 @@ func show_hero(hid: int) -> void:
 ## Refills everything shown from the game. Called after every change, whatever made it.
 func refresh() -> void:
 	if game == null:
+		return
+	if fights.hold():   # dice are thrown: what they changed shows after them (FightDice)
+		save_store.autosave()
+		net_sync.push()
 		return
 	if not game.over and game.cur_pid() != last_cur:
 		_turn_changed()
