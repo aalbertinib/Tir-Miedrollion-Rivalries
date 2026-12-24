@@ -92,9 +92,9 @@ func _process(_delta: float) -> void:
 		follow()
 
 
-## Keeps to the place when the map moves.
+## Stays on the hero's spot of the map: leaves the screen with it.
 func follow() -> void:
-	var c := main.hud.focus_point()
+	var c := main.hud.spot()
 	if c == _at:
 		return
 	_at = c

@@ -158,7 +158,15 @@ func place_chosen() -> int:
 	return main.sel_prov
 
 
-## Screen point the hero, orders and cards lie around: the place chosen, kept far enough
+## Screen point of the place chosen, exactly where the map puts it (Vector2.INF: none).
+func spot() -> Vector2:
+	var p := place_chosen()
+	if p < 0 or main.map == null:
+		return Vector2.INF
+	return main.map.to_screen(main.game.provinces[p].pos)
+
+
+## Screen point the orders and cards lie around: the place chosen, kept far enough
 ## from the edges for all of them.
 func focus_point() -> Vector2:
 	var p := place_chosen()
