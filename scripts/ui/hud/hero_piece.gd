@@ -20,7 +20,7 @@ func show_hero(h: Dictionary) -> void:
 	_tex = Look.hero_tex(h)
 	_dye = Look.col(h.fac)
 	_active = g.active_hero == h.id and g.hap > 0
-	say(h.name, "%s, à %s.\nClic : le lieu, ses compagnies et ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name])
+	say(h.name, "%s, à %s.\nClic : voir la province et ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name])
 	queue_redraw()
 
 

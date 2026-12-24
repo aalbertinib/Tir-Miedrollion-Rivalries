@@ -71,7 +71,7 @@ func drive() -> void:
 
 ## « Règle » of the dice table.
 func tell_rule() -> void:
-	main.ask.show("game", "Qui commence ?", "Chaque maison lance deux dés. Le premier dé le plus haut joue en premier, puis les autres dans l'ordre. À égalité, le petit dé départage ; s'il ne suffit pas, les maisons à égalité relancent.",
+	main.ask.show("game", "Qui commence ?", "Chaque maison lance deux dés. Le plus haut premier dé commence, les autres suivent dans l'ordre. En cas d'égalité, le second dé départage ; si l'égalité persiste, les maisons concernées relancent.",
 		[Order.make("check", "Compris", "", Callable())])
 
 
@@ -96,5 +96,5 @@ func wait_all() -> void:
 			return
 		if not told:
 			told = true
-			main.snack("En attente des autres joueurs : ils regardent encore la table des dés (%s)." % ", ".join(left.map(main.net.name_of)), "info")
+			main.snack("En attente des joueurs encore à la table des dés : %s." % ", ".join(left.map(main.net.name_of)), "info")
 		await main.get_tree().process_frame

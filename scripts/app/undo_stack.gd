@@ -5,7 +5,7 @@ extends RefCounted
 
 ## Dice-free actions that can be undone (solo) -> what the button shows.
 const UNDO_WHAT := {"start_move": "déplacement", "move_units": "déplacement", "recruit": "recrutement",
-	"resupply": "ravitaillement", "influence": "Influence", "levy": "levée", "curie_dhuir": "Dhuir de la Curie",
+	"resupply": "ravitaillement", "influence": "Influence", "levy": "recrutement", "curie_dhuir": "Dhuir de la Curie",
 	"hero_move": "déplacement du héros", "do_quest": "quête", "ether": "Éther", "assign_company": "rattachement", "detach_company": "rattachement", "propose_truce": "trêve", "sell_company": "vente", "exchange": "échange diplomatique", "sell_province": "vente", "garrison": "garnison", "ungarrison": "garnison", "use_potion": "potion", "give_item": "échange"}
 const UNDO_MAX := 30
 
@@ -38,6 +38,8 @@ func snap(method: String) -> bool:
 	elif method == "move_units" and open_move:
 		open_move = false   # the state from before the move order is already kept
 		return false
+	else:
+		open_move = false   # another order in between: the next march keeps its own state
 	stack.append({"s": main.game.to_state(), "what": UNDO_WHAT[method]})
 	if stack.size() > UNDO_MAX:
 		stack.pop_front()

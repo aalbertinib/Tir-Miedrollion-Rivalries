@@ -33,8 +33,8 @@ func fill() -> void:
 			break
 	var wait := main.still_to_play()
 	if not main.my_turn() and not wait.is_empty() and not g.over:
-		t = "%s avant le tour %d" % [Game.nb(wait.size(), "joueur"), g.turn + 1]
-		tooltip_text = "En attente\nPas encore fini : %s." % ", ".join(wait.map(main.player_label))
+		t = "En attente de %s avant le tour %d" % [Game.nb(wait.size(), "joueur"), g.turn + 1]
+		tooltip_text = "En attente\nN'ont pas fini leur tour : %s." % ", ".join(wait.map(main.player_label))
 	else:
 		tooltip_text = "Dernière nouvelle\n%s\nClic : ouvrir la chronique" % t
 	_words.text = t

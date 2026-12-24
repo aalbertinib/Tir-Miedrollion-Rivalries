@@ -19,7 +19,7 @@ done
 [ ${#SEL[@]} -eq 0 ] && SEL=(quick)
 
 HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest ruletest)
-WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest)
+WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest monkeytest)
 NET=(net-lobby net-rejoin net-relay)
 SHOTS=(shot shot-sizes shot-catalog shot-look shot-march shot-tuto)
 
@@ -48,7 +48,7 @@ run_one() {
 		net-rejoin) bash tools/net_scenario.sh rejoin 24690 ;;
 		net-relay) bash tools/net_scenario.sh relay 24700 ;;
 		# fixed frame length: the paces compared do not depend on the machine's load
-		followtest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps 20 --path . -- "--$m" ;;
+		followtest|monkeytest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps 20 --path . -- "--$m" ;;
 		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;
 	esac >"$OUT/$m.log" 2>&1
 	rc=$?

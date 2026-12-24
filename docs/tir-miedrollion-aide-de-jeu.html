@@ -240,8 +240,8 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
       </div>
     </div>
     <div class="wins">
-      <span class="win" tabindex="0" data-tip-t="Victoire au Prestige" data-tip="Fin du tour 20 : le plus de Prestige gagne. Égalité : plus de factions alliées, puis plus de capitales."><b>Prestige</b> le plus haut au tour 20</span>
-      <span class="win" tabindex="0" data-tip-t="Victoire militaire" data-tip="Contrôler un nombre de capitales que les règles ne chiffrent pas encore : les vôtres et celles de vos maisons alliées. Victoire immédiate, à tout moment."><b>Militaire</b> majorité des capitales, victoire immédiate</span>
+      <span class="win" tabindex="0" data-tip-t="Victoire au Prestige" data-tip="À la fin du tour 20, la maison qui a le plus de Prestige l'emporte. En cas d'égalité, le nombre d'alliances départage, puis le nombre de capitales."><b>Prestige</b> le plus haut au tour 20</span>
+      <span class="win" tabindex="0" data-tip-t="Victoire militaire" data-tip="Tenez 7 capitales sur 12 à la fin de votre tour pour gagner aussitôt la partie. Celles de vos maisons alliées comptent."><b>Militaire</b> majorité des capitales, victoire immédiate</span>
     </div>
     <div class="track">
       <div class="tr-head">
@@ -313,25 +313,25 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
         <div class="body">
           <span class="formula">D10 + (Attaque − Défense)</span>
           <div class="dice">
-            <div class="d-bad" tabindex="0" data-tip-t="2 · Défaite sévère" data-tip="L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule là où le défenseur veut.">2<small>déroute</small></div><div class="d-bad" tabindex="0" data-tip-t="3 · Repli de l'attaquant" data-tip="L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule.">3<small>repli</small></div><div class="d-bad" tabindex="0" data-tip-t="4 · Repli de l'attaquant" data-tip="L'attaquant recule vers une province adjacente.">4<small>repli</small></div>
+            <div class="d-bad" tabindex="0" data-tip-t="2 · Défaite sévère" data-tip="L'attaquant recule vers la province choisie par le défenseur et chacune de ses compagnies perd 1 Cohésion de plus.">2<small>déroute</small></div><div class="d-bad" tabindex="0" data-tip-t="3 · Repli de l'attaquant" data-tip="L'attaquant recule et chacune de ses compagnies perd 1 Cohésion de plus.">3<small>repli</small></div><div class="d-bad" tabindex="0" data-tip-t="4 · Repli de l'attaquant" data-tip="L'attaquant recule vers une province adjacente.">4<small>repli</small></div>
             <div class="d-mid" tabindex="0" data-tip-t="5 · Statu quo" data-tip="Les deux camps restent dans la province.">5<small>statu quo</small></div><div class="d-mid" tabindex="0" data-tip-t="6 · Statu quo" data-tip="Les deux camps restent dans la province.">6<small>statu quo</small></div>
-            <div class="d-ok" tabindex="0" data-tip-t="7 · Victoire mineure" data-tip="Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule.">7<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="8 · Victoire mineure" data-tip="Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule.">8<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="9 · Victoire majeure" data-tip="Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule.">9<small>repli imposé</small></div><div class="d-ok" tabindex="0" data-tip-t="10 · Victoire décisive" data-tip="Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut.">10<small>écrasé</small></div>
+            <div class="d-ok" tabindex="0" data-tip-t="7 · Victoire mineure" data-tip="Le défenseur recule et chacune de ses compagnies perd 1 Cohésion de plus.">7<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="8 · Victoire mineure" data-tip="Le défenseur recule et chacune de ses compagnies perd 1 Cohésion de plus.">8<small>repli déf.</small></div><div class="d-ok" tabindex="0" data-tip-t="9 · Victoire majeure" data-tip="Le défenseur recule et chacune de ses compagnies perd 2 Cohésion de plus.">9<small>repli lourd</small></div><div class="d-ok" tabindex="0" data-tip-t="10 · Victoire décisive" data-tip="Le défenseur recule vers la province choisie par l'attaquant et chacune de ses compagnies perd 2 Cohésion de plus.">10<small>écrasé</small></div>
           </div>
           <div class="tbl"><table>
             <tr><th>Jet</th><th>Effet</th></tr>
-            <tr><td class="n">2</td><td>Attaquant perd 1 Cohésion de plus sur chaque compagnie et recule là où le défenseur veut.</td></tr>
-            <tr><td class="n">3</td><td>Attaquant perd 1 Cohésion de plus sur chaque compagnie et recule.</td></tr>
-            <tr><td class="n">4</td><td>Attaquant recule.</td></tr>
-            <tr><td class="n">5–6</td><td>Personne ne bouge.</td></tr>
-            <tr><td class="n">7–8</td><td>Défenseur perd 1 Cohésion de plus sur chaque compagnie et recule.</td></tr>
-            <tr><td class="n">9</td><td>Défenseur perd 2 Cohésion de plus sur chaque compagnie et recule.</td></tr>
-            <tr><td class="n">10</td><td>Défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut.</td></tr>
+            <tr><td class="n">2</td><td>L'attaquant recule vers la province choisie par le défenseur. Chacune de ses compagnies perd 1 Cohésion de plus.</td></tr>
+            <tr><td class="n">3</td><td>L'attaquant recule. Chacune de ses compagnies perd 1 Cohésion de plus.</td></tr>
+            <tr><td class="n">4</td><td>L'attaquant recule.</td></tr>
+            <tr><td class="n">5–6</td><td>Statu quo : aucun camp ne recule.</td></tr>
+            <tr><td class="n">7–8</td><td>Le défenseur recule. Chacune de ses compagnies perd 1 Cohésion de plus.</td></tr>
+            <tr><td class="n">9</td><td>Le défenseur recule. Chacune de ses compagnies perd 2 Cohésion de plus.</td></tr>
+            <tr><td class="n">10</td><td>Le défenseur recule vers la province choisie par l'attaquant. Chacune de ses compagnies perd 2 Cohésion de plus.</td></tr>
           </table></div>
           <ul>
-            <li>Attaquant choisit ses compagnies. Défenseur engage toutes les siennes.</li>
-            <li>Héros dans la province : +2 à son camp (Stratège +3). −1 PV si son camp perd.</li>
-            <li>Toutes les compagnies engagées perdent <b class="tt" tabindex="0" data-tip-t="Cohésion" data-tip="Chaque compagnie a 0 à 5 de Cohésion. Toute bataille en retire 1 ; le perdant en perd 1 ou 2 de plus selon le jet. Bas, elle affaiblit l'Attaque puis la Défense. À 0, la compagnie est détruite. Le ravitaillement (2 R par compagnie) rend 1 Cohésion.">1 Cohésion</b>. Le perdant en perd davantage selon le jet. À 0, la compagnie est détruite.</li>
-            <li>Repli vers une province sans ennemi. Aucune ? Compagnie détruite.</li>
+            <li>L'attaquant choisit les compagnies qu'il engage. Le défenseur engage toutes les siennes.</li>
+            <li>Un héros présent donne +2 à son camp (Stratège : +3). Il perd 1 PV si son camp recule.</li>
+            <li>Toutes les compagnies engagées perdent <b class="tt" tabindex="0" data-tip-t="Cohésion" data-tip="5 au maximum. Chaque bataille en coûte 1, et 1 ou 2 de plus au perdant selon le jet. Plus elle baisse, plus l'Attaque et la Défense faiblissent. À 0, la compagnie est détruite. Ravitailler (2 R par compagnie) rend 1 Cohésion.">1 Cohésion</b>. Selon le résultat, celles du perdant en perdent davantage. À 0, une compagnie est détruite.</li>
+            <li>Le repli se fait vers une province sans ennemi. S'il n'y en a aucune, la compagnie est détruite.</li>
             <li>Cohésion 4 : −1 Attaque. 3 : −1 Défense. 2 : −1 Attaque de plus. 1 : −1 Défense de plus.</li>
           </ul>
         </div>
@@ -340,14 +340,14 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
       <details class="acc">
         <summary><h3>Troupes</h3><span>coûts et valeurs</span></summary>
         <div class="body"><div class="tbl"><table>
-          <tr><th>Compagnie</th><th><span class="tt" tabindex="0" data-tip-t="R = Richesses" data-tip="Monnaie du jeu. 1 R par province, 2 R par capitale, chaque tour.">Coût</span></th><th><span class="tt" tabindex="0" data-tip-t="Attaque" data-tip="Additionnée pour toutes vos compagnies engagées quand vous attaquez.">Att</span></th><th><span class="tt" tabindex="0" data-tip-t="Défense" data-tip="Additionnée pour toutes les compagnies présentes quand vous êtes attaqué.">Déf</span></th><th>Limite</th></tr>
+          <tr><th>Compagnie</th><th><span class="tt" tabindex="0" data-tip-t="R = Richesses" data-tip="La monnaie du jeu. À chaque tour : 1 R par province, 2 R par capitale.">Coût</span></th><th><span class="tt" tabindex="0" data-tip-t="Attaque" data-tip="Quand vous attaquez, les Attaques de vos compagnies engagées s'additionnent.">Att</span></th><th><span class="tt" tabindex="0" data-tip-t="Défense" data-tip="Quand vous êtes attaqué, les Défenses de toutes vos compagnies présentes s'additionnent.">Déf</span></th><th>Limite</th></tr>
           <tr><td><span class="tt" tabindex="0" data-tip-t="Levée Soathairs" data-tip="Paysans et artisans appelés aux armes quand les Dhuirs ne suffisent plus. Nombreux, peu entraînés.">Levée Soathairs</span></td><td class="n">2 R</td><td class="n">1</td><td class="n">2</td><td>1 par province</td></tr>
-          <tr><td><span class="tt" tabindex="0" data-tip-t="Clan Dhuir" data-tip="Guerriers professionnels liés à une maison ou réunis en clan mercenaire. Cœur des armées de Tir-Miedrollion : Rivalries.">Clan Dhuir</span></td><td class="n">3 R</td><td class="n">2</td><td class="n">3</td><td>3 par capitale</td></tr>
-          <tr><td><span class="tt" tabindex="0" data-tip-t="Compagnie-libre d'Archers" data-tip="Chasseurs ou compagnies-libres de Soathairs, souvent mercenaires. Appui à distance des troupes de mêlée.">Archers</span></td><td class="n">3 R</td><td class="n">3</td><td class="n">2</td><td>4 par capitale</td></tr>
-          <tr><td><span class="tt" tabindex="0" data-tip-t="Gardes Saigdhuirs" data-tip="Troupes d'élite des grandes maisons : mieux équipées, entraînées et loyales à leur seigneur.">Gardes Saigdhuirs</span></td><td class="n">5 R</td><td class="n">3</td><td class="n">3</td><td>2 par capitale</td></tr>
-          <tr><td><span class="tt" tabindex="0" data-tip-t="Varhliges" data-tip="Moniales-guerrières de Varrh, déesse du courage et de la guerre. Recrutables seulement à partir du pèlerinage du tour 15.">Varhliges</span></td><td class="n">6 R</td><td class="n">4</td><td class="n">3</td><td>1, dès le tour 15</td></tr>
-          <tr><td><span class="tt" tabindex="0" data-tip-t="Dhuirs de la Curie" data-tip="Clans au service des quatre ordres de la Curie. Influence Curie au palier 5 ou plus : dépenser 3 paliers pour en recevoir un dans votre capitale.">Dhuirs de la Curie</span></td><td class="n">3 paliers</td><td class="n">3</td><td class="n">4</td><td>Curie palier ≥ 5</td></tr>
-          <tr><td><span class="tt" tabindex="0" data-tip-t="Routiers" data-tip="Anciens mercenaires sans employeur. Hostiles à tous, ils ne quittent jamais leur province et la privent de revenu.">Routiers (ennemis)</span></td><td class="n">—</td><td class="n">2</td><td class="n">1</td><td>tour 5</td></tr>
+          <tr><td><span class="tt" tabindex="0" data-tip-t="Clan Dhuir" data-tip="Guerriers de métier, liés à une maison ou réunis en clan mercenaire. Le cœur des armées de Caringie.">Clan Dhuir</span></td><td class="n">3 R</td><td class="n">2</td><td class="n">3</td><td>3 par capitale</td></tr>
+          <tr><td><span class="tt" tabindex="0" data-tip-t="Compagnie-libre d'Archers" data-tip="Chasseurs ou Soathairs en compagnies libres, souvent mercenaires. Ils appuient la mêlée à distance.">Archers</span></td><td class="n">3 R</td><td class="n">3</td><td class="n">2</td><td>4 par capitale</td></tr>
+          <tr><td><span class="tt" tabindex="0" data-tip-t="Gardes Saigdhuirs" data-tip="Troupes d'élite des grandes maisons, bien équipées, bien entraînées et loyales à leur seigneur.">Gardes Saigdhuirs</span></td><td class="n">5 R</td><td class="n">3</td><td class="n">3</td><td>2 par capitale</td></tr>
+          <tr><td><span class="tt" tabindex="0" data-tip-t="Varhliges" data-tip="Moniales-guerrières de Varrh, déesse du courage et de la guerre. Recrutables à partir du tour 15.">Varhliges</span></td><td class="n">6 R</td><td class="n">4</td><td class="n">3</td><td>1, dès le tour 15</td></tr>
+          <tr><td><span class="tt" tabindex="0" data-tip-t="Dhuirs de la Curie" data-tip="Clans au service des quatre ordres de la Curie. Du palier 5 au palier 9 auprès de la Curie, vous pouvez en recevoir un pour 1 action et le prix de 3 paliers.">Dhuirs de la Curie</span></td><td class="n">prix de 3 paliers</td><td class="n">3</td><td class="n">4</td><td>Curie, paliers 5 à 9</td></tr>
+          <tr><td><span class="tt" tabindex="0" data-tip-t="Routiers" data-tip="Anciens mercenaires sans employeur, hostiles à tous. Ils ne quittent jamais leur province et la privent de revenu.">Routiers (ennemis)</span></td><td class="n">—</td><td class="n">2</td><td class="n">1</td><td>tour 5</td></tr>
         </table></div></div>
       </details>
 
@@ -356,21 +356,21 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
         <div class="body cols">
           <div>
             <div class="tbl"><table>
-              <tr><th>Profil</th><th><span class="tt" tabindex="0" data-tip-t="Combativité" data-tip="Ajoutée au 1D6 lors d'un duel entre héros.">Comb.</span></th><th><span class="tt" tabindex="0" data-tip-t="Points de Vie" data-tip="Départ 3, maximum 6. À 0, le héros est blessé et retourne à la capitale de sa faction.">PV</span></th><th>Talent</th></tr>
-              <tr><td>Diplomate</td><td class="n">1</td><td class="n">3</td><td>Investit 2 R pour 2 paliers (1 dès le palier 5)</td></tr>
+              <tr><th>Profil</th><th><span class="tt" tabindex="0" data-tip-t="Combativité" data-tip="S'ajoute au dé du héros lors d'un duel.">Comb.</span></th><th><span class="tt" tabindex="0" data-tip-t="Points de Vie" data-tip="3 au départ, 6 au maximum. À 0, le héros rentre dans la capitale de sa maison.">PV</span></th><th>Talent</th></tr>
+              <tr><td>Diplomate</td><td class="n">1</td><td class="n">3</td><td>Influence : 2 paliers pour 2 R (1 seul dès le palier 5)</td></tr>
               <tr><td>Stratège</td><td class="n">2</td><td class="n">3</td><td>+3 en bataille</td></tr>
               <tr><td>Champion</td><td class="n">3</td><td class="n">3</td><td>1 duel gratuit par tour</td></tr>
             </table></div>
-            <p class="note">Quête réussie : +1 Combativité ou +1 PV. Max 3 bonus, PV max 6. À 0 PV : retour à la capitale avec tous ses PV, son armée se replie et reste immobile.</p>
+            <p class="note">Une quête réussie donne +1 Combativité ou +1 PV : 3 bonus au plus par héros, 6 PV au maximum. À 0 PV, le héros rentre dans sa capitale avec tous ses PV ; son armée se replie et reste immobilisée.</p>
             <p class="note">Tour 8 : un héros de plus par maison. Le Stratège recrute dans toute province de sa maison. Objets (2 par héros, gagnés en quête) : Potion +1 PV, Arme / Armure +1 en duel, Bannières +1 en bataille, Bottes +1 déplacement.</p>
           </div>
           <div>
-            <span class="formula">1D6 + Combativité, chacun</span>
+            <span class="formula">Chaque héros : 1D6 + Combativité</span>
             <div class="tbl"><table>
               <tr><th>Écart</th><th>Effet</th></tr>
-              <tr><td class="n">0–3</td><td>Les deux −1 PV.</td></tr>
-              <tr><td class="n">4–6</td><td>Perdant −1 PV, peut reculer.</td></tr>
-              <tr><td class="n">7+</td><td>Perdant −2 PV, doit reculer.</td></tr>
+              <tr><td class="n">0–3</td><td>Chaque héros perd 1 PV.</td></tr>
+              <tr><td class="n">4–6</td><td>Le perdant perd 1 PV et peut reculer.</td></tr>
+              <tr><td class="n">7+</td><td>Le perdant perd 2 PV et doit reculer.</td></tr>
             </table></div>
           </div>
         </div>
@@ -382,26 +382,26 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
           <div>
             <h3>Maisons neutres</h3>
             <div class="tbl"><table>
-              <tr><th><span class="tt" tabindex="0" data-tip-t="Palier d'Influence" data-tip="Piste de 10 paliers par faction neutre, propre à chaque joueur. Paliers 1 à 5 : 2 R chacun. Paliers 6 à 10 : 3 R chacun.">Palier</span></th><th>Gain</th></tr>
-              <tr><td class="n">3</td><td>1 compagnie gratuite, qui vous appartient définitivement.</td></tr>
-              <tr><td class="n">5</td><td>Alliance : vous commandez leurs troupes, sans revenu. +3 Prestige.</td></tr>
-              <tr><td class="n">10</td><td>Intégration : provinces et revenus vous reviennent.</td></tr>
+              <tr><th><span class="tt" tabindex="0" data-tip-t="Palier d'Influence" data-tip="Votre progression auprès d'une maison neutre ou de la Curie, de 0 à 10. Un héros la fait monter pour 2 R.">Palier</span></th><th>Gain</th></tr>
+              <tr><td class="n">3</td><td>Une compagnie offerte, définitivement à vous.</td></tr>
+              <tr><td class="n">5</td><td>Alliance : +3 Prestige et vous commandez ses troupes. Ses provinces ne vous rapportent rien.</td></tr>
+              <tr><td class="n">10</td><td>Intégration : ses provinces et leurs revenus sont à vous.</td></tr>
             </table></div>
             <ul class="note">
-              <li>Seul un héros investit : Diplomate (2 R pour 2 paliers sous le palier 5, puis 1) ou Champion sans armée (2 R pour 1 palier), dans la capitale visée.</li>
-              <li>Allié : payer 1 palier = 1 compagnie de plus pour eux.</li>
-              <li>Un seul joueur allié par maison.</li>
+              <li>L'Influence se gagne avec un héros dans la capitale visée, pour 2 R : 2 paliers avec un Diplomate (1 seul dès le palier 5), 1 palier avec un Champion sans armée.</li>
+              <li>Contre 1 action et le prix d'un palier, votre alliée recrute un Clan Dhuir.</li>
+              <li>Une maison neutre n'a qu'un seul allié.</li>
             </ul>
           </div>
           <div>
             <h3>La Curie</h3>
             <div class="tbl"><table>
-              <tr><th><span class="tt" tabindex="0" data-tip-t="Palier d'Influence" data-tip="Piste de 10 paliers par faction neutre, propre à chaque joueur. Paliers 1 à 5 : 2 R chacun. Paliers 6 à 10 : 3 R chacun.">Palier</span></th><th>Gain</th></tr>
-              <tr><td class="n">3</td><td>Traverser ses troupes sans s'arrêter.</td></tr>
-              <tr><td class="n">5–9</td><td>Payer 3 paliers = 1 Dhuir de la Curie.</td></tr>
+              <tr><th><span class="tt" tabindex="0" data-tip-t="Palier d'Influence" data-tip="Votre progression auprès d'une maison neutre ou de la Curie, de 0 à 10. Un héros la fait monter pour 2 R.">Palier</span></th><th>Gain</th></tr>
+              <tr><td class="n">3</td><td>Droit de passage : ses troupes n'arrêtent plus vos marches.</td></tr>
+              <tr><td class="n">5–9</td><td>Contre 1 action et le prix de 3 paliers : 1 Dhuir de la Curie.</td></tr>
               <tr><td class="n">10</td><td>Alliance sacrée : ses troupes sont à vos ordres.</td></tr>
             </table></div>
-            <p class="note">Jamais intégrée. Ne tient plus que Demetras ; Aulps, Montbrun, Loyère et Carcans forment la maison neutre du Beuvron.</p>
+            <p class="note">La Curie ne tient que Demetras et ne peut pas être intégrée. Aulps, Montbrun, Loyère et Carcans forment une maison neutre à part, le Beuvron.</p>
           </div>
         </div>
       </details>
@@ -416,6 +416,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
           <tr><td>Carmes</td><td>Vertcastel</td><td>2 Gardes, Reynalt (Stratège)</td></tr>
           <tr><td>Lucerne</td><td>Tugurio</td><td>1 Garde, Veinhild (Diplomate) · Bricogne rapporte 2 R</td></tr>
           <tr><td>Seurin</td><td>Rochecastel</td><td>3 Dhuirs</td></tr>
+            <tr><td>Beuvron</td><td>Aulps</td><td>2 Dhuirs, Gaudric (Champion)</td></tr>
         </table></div></div>
       </details>
 
@@ -424,32 +425,32 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
         <div class="body"><div class="tbl"><table>
           <tr><th>Exploit</th><th>Points</th></tr>
           <tr><td>Gagner une bataille</td><td class="n">+2</td></tr>
-          <tr><td>Prendre une capitale (1re fois)</td><td class="n">+3</td></tr>
-          <tr><td>Prendre Demetras (1re fois)</td><td class="n">+5</td></tr>
-          <tr><td>Quête de province, 1er / 2e</td><td class="n">+3 / +2</td></tr>
-          <tr><td>Quête de duel, 1er</td><td class="n">+2</td></tr>
-          <tr><td>Alliance avec un neutre</td><td class="n">+3</td></tr>
-          <tr><td>Votre allié conquis par un autre joueur</td><td class="n">−3</td></tr>
+          <tr><td>Prendre une capitale pour la première fois</td><td class="n">+3</td></tr>
+          <tr><td>Prendre Demetras pour la première fois</td><td class="n">+5</td></tr>
+          <tr><td>Quête de province : première / deuxième maison</td><td class="n">+3 / +2</td></tr>
+          <tr><td>Quête de duel : première maison</td><td class="n">+2</td></tr>
+          <tr><td>S'allier à une maison neutre</td><td class="n">+3</td></tr>
+          <tr><td>Voir une alliée conquise par un autre joueur</td><td class="n">−3</td></tr>
         </table></div>
-        <p class="note">Égalité au tour 20 : plus d'alliés, puis plus de capitales.</p></div>
+        <p class="note">En cas d'égalité à la fin du tour 20, le nombre d'alliances départage, puis le nombre de capitales.</p></div>
       </details>
 
       <details class="acc">
         <summary><h3>Événements</h3><span>tours 5, 10, 15</span></summary>
         <div class="body ev">
-          <div><span class="eyebrow">Tour 5</span><h3>Les Routiers</h3><p>Chacun pose 1 Routier dans une province libre du voisin de gauche. Province sans revenu tant qu'ils restent.</p></div>
-          <div><span class="eyebrow">Tour 10</span><h3>Émanation d'Éther</h3><p>Province tirée dans la pioche de quêtes. Héros sur place, 1 action : 3 R ou +2 paliers.</p></div>
-          <div><span class="eyebrow">Tour 15</span><h3>Varhliges</h3><p>Chaque joueur peut recruter 1 compagnie de Varhliges.</p></div>
+          <div><span class="eyebrow">Tour 5</span><h3>Les Routiers</h3><p>Une compagnie de Routiers apparaît chez chaque maison, dans une province sans troupes choisie par son voisin de gauche. Cette province ne rapporte rien tant qu'ils y restent.</p></div>
+          <div><span class="eyebrow">Tour 10</span><h3>Émanation d'Éther</h3><p>L'Éther jaillit dans une province tirée au sort. Pour 1 action, un héros sur place y gagne 3 R ou 2 paliers d'Influence auprès d'une maison neutre. Une seule fois par maison.</p></div>
+          <div><span class="eyebrow">Tour 15</span><h3>Varhliges</h3><p>Chaque maison peut désormais recruter 1 compagnie de Varhliges.</p></div>
         </div>
       </details>
 
       <details class="acc">
         <summary><h3>Mise en place</h3><span>avant le tour 1</span></summary>
         <div class="body"><ol>
-          <li>2D6 chacun, un dé d'ordre et un dé de départage. Plus haut dé d'ordre = premier joueur ; à égalité, le plus haut dé de départage l'emporte ; égalité aux deux dés : les ex æquo relancent. Ordre horaire, fixe.</li>
-          <li>Choisir une maison et 2 héros différents (section « Votre maison »).</li>
-          <li>Prendre 1 Gardes Saigdhuirs + 2 Clans Dhuir.</li>
-          <li>Placer les 7 maisons neutres (dont le Beuvron) et la Curie avec leurs troupes.</li>
+          <li>Chaque maison lance deux dés à 6 faces. Le plus haut premier dé commence, le second départage. Si les deux sont égaux, les ex æquo relancent. L'ordre du tour ne change plus ensuite.</li>
+          <li>Chaque joueur choisit une maison et 2 héros différents.</li>
+          <li>Chaque maison commence avec 1 compagnie de Gardes Saigdhuirs et 2 Clans Dhuir.</li>
+          <li>Les 7 maisons neutres et la Curie sont placées avec leurs troupes.</li>
         </ol></div>
       </details>
 
@@ -485,7 +486,7 @@ const HOUSES=[
   {id:"bravecoeur",n:"Bravecoeur",bar:"Carpie",cap:"Queren",col:"Orange",hex:"#e07b2a"}
 ];
 const HT={
-  dip:{n:"Diplomate",c:1,tal:"Investit 2 R pour 2 paliers (1 dès le palier 5)",cap:"Influence",d:"Dans la capitale d'une maison neutre ou de la Curie, avec ou sans armée, investit 2 R pour 2 paliers d'Influence sous le palier 5, puis 1 palier à la fois. Une fois par tour."},
+  dip:{n:"Diplomate",c:1,tal:"Influence : 2 paliers pour 2 R (1 seul dès le palier 5)",cap:"Influence",d:"Dans la capitale d'une maison neutre ou de la Curie, avec ou sans armée, investit 2 R pour 2 paliers d'Influence sous le palier 5, puis 1 palier à la fois. Une fois par tour."},
   str:{n:"Stratège",c:2,tal:"+3 en bataille au lieu de +2",cap:"Commandement",d:"En bataille, ajoute 3 à l'Attaque ou à la Défense totale de son camp, au lieu de 2."},
   cha:{n:"Champion",c:3,tal:"1 duel gratuit par tour",cap:"Défi",d:"Une fois par tour, engage un duel contre un héros adverse de sa province sans dépenser d'action de héros."}
 };
@@ -520,16 +521,16 @@ function renderSheet(){
     const pips=Array.from({length:m},(_,i)=>`<span class="pip ${i<h.pv?'on':'lost'}"></span>`).join('');
     const cpips=Array.from({length:v.c+h.cb},()=>`<span class="pip on"></span>`).join('');
     return `<div class="hcard ${h.pv===0?'ko':''}">
-      <h3>${v.n}<small class="tt" tabindex="0" data-tip-t="Bonus de quête" data-tip="Améliorations gagnées par étapes de quête. Maximum 3 par héros sur toute la partie.">bonus ${h.cb+h.pb}/3</small></h3>
+      <h3>${v.n}<small class="tt" tabindex="0" data-tip-t="Bonus de quête" data-tip="Améliorations gagnées en quête : 3 au plus par héros sur toute la partie.">bonus ${h.cb+h.pb}/3</small></h3>
       <div class="stat"><span class="lbl tt" tabindex="0" data-tip-t="Combativité" data-tip="Ajoutée au 1D6 lors d'un duel. Base du profil, +1 par bonus de quête choisi.">Combativité</span><div class="pips">${cpips}</div><span class="mono">${v.c+h.cb}</span></div>
-      <div class="stat"><span class="lbl tt" tabindex="0" data-tip-t="Points de Vie" data-tip="Départ 3, maximum 6. À 0, le héros est blessé et retourne à la capitale de sa faction.">PV</span><div class="pips">${pips}</div>
+      <div class="stat"><span class="lbl tt" tabindex="0" data-tip-t="Points de Vie" data-tip="3 au départ, 6 au maximum. À 0, le héros rentre dans la capitale de sa maison.">PV</span><div class="pips">${pips}</div>
         <button class="step" data-a="pv-" data-k="${k}" ${h.pv<=0?'aria-disabled="true"':''} aria-label="Perdre 1 PV" data-tip-t="Perdre 1 PV" data-tip="Duel : 1 ou 2 PV selon l'écart. Bataille : 1 PV si son camp perd.">−</button>
-        <button class="step" data-a="pv+" data-k="${k}" ${h.pv>=m?'aria-disabled="true"':''} aria-label="Rendre 1 PV" data-tip-t="Rendre 1 PV" data-tip="Correction du compteur. Les règles ne prévoient pas encore de soin.">+</button></div>
+        <button class="step" data-a="pv+" data-k="${k}" ${h.pv>=m?'aria-disabled="true"':''} aria-label="Rendre 1 PV" data-tip-t="Rendre 1 PV" data-tip="Ravitaillement ou potion de soin.">+</button></div>
       <div class="boost">Quête réussie :
-        <button data-a="cb" data-k="${k}" ${left<=0?'aria-disabled="true"':''} data-tip-t="+1 Combativité" data-tip="Étape de quête accomplie (2 actions de héros dans la province visée). Ajoute 1 au jet de duel. Compte dans les 3 bonus maximum.">+1 Comb.</button>
-        <button data-a="pb" data-k="${k}" ${left<=0||m>=6?'aria-disabled="true"':''} data-tip-t="+1 Points de Vie maximum" data-tip="Étape de quête accomplie. PV maximum +1, plafond 6. L'appli ajoute aussi 1 PV actuel. Compte dans les 3 bonus maximum.">+1 PV max</button>
+        <button data-a="cb" data-k="${k}" ${left<=0?'aria-disabled="true"':''} data-tip-t="+1 Combativité" data-tip="Récompense de quête. Ajoute 1 aux jets de duel. Compte parmi les 3 bonus possibles.">+1 Comb.</button>
+        <button data-a="pb" data-k="${k}" ${left<=0||m>=6?'aria-disabled="true"':''} data-tip-t="+1 Points de Vie maximum" data-tip="Récompense de quête. Le héros gagne 1 PV et son maximum augmente de 1, jusqu'à 6. Compte parmi les 3 bonus possibles.">+1 PV max</button>
         <button data-a="undo" data-k="${k}" ${h.cb+h.pb===0?'aria-disabled="true"':''} data-tip-t="Annuler un bonus" data-tip="Retire d'abord un bonus de PV maximum, sinon un bonus de Combativité.">annuler</button></div>
-      ${h.pv===0?'<p class="ko-msg">Blessé : retour à la capitale de votre maison.</p>':''}
+      ${h.pv===0?'<p class="ko-msg">Il rentre dans votre capitale et retrouve tous ses PV.</p>':''}
     </div>`}).join('');
   const fx=[];
   if(hs)fx.push(`Couleur ${hs.col}, capitale ${hs.cap} : là où vous recrutez et déployez.`);
@@ -551,18 +552,18 @@ $('hcards').onclick=e=>{const b=e.target.closest('[data-a]');if(!b||b.getAttribu
 
 /* checklist */
 const PH=[
-  {t:"Début de tour",who:"pour toute la table",tip:"À vérifier une fois par tour, avant que le premier joueur joue.",items:[
+  {t:"Début de tour",who:"pour toute la table",tip:"Une fois par tour, avant le premier joueur.",items:[
     ["Événement ?","Tours 5, 10, 15. Voir Référence › Événements."],
     ["Nouvelle quête ?","Tous les 3 tours. Retirer l'ancienne. Province : 1er +3, 2e +2. Duel : 1er +2."],
-    ["Neutres sans troupe","Elles recrutent 1 Hommes d'armes dans leur capitale, si aucun ennemi n'y est."]]},
+    ["Neutres sans troupe","Elles recrutent un Clan Dhuir dans leur capitale, si aucun ennemi n'y est."]]},
   {t:"Revenus",who:"votre tour",items:[
     ["Encaisser","1 R par province, 2 R par capitale. Province avec un ennemi : 0. Les R non dépensées restent."],
     ["Accords","Recevoir les R promises par les autres joueurs."],
     ["Déployer","Compagnies recrutées au tour d'avant : dans une capitale sans ennemi."],
     ["Alliés neutres","Rendre gratuitement 1 Cohésion à jusqu'à 3 de leurs compagnies."]]},
-  {t:"Actions d'Autorité",who:"3 actions",tip:"3 Actions d'Autorité par tour. À tout moment, 1 Action peut être échangée contre 1 activation de héros.",acts:true,items:[
+  {t:"Actions d'Autorité",who:"3 actions",tip:"3 Actions d'Autorité par tour. L'une d'elles peut servir à activer un second héros.",acts:true,items:[
     ["Dépenser 3 actions","1 action peut devenir 1 activation de héros en plus."]]},
-  {t:"Héros",who:"1 activation = 2 actions",tip:"1 activation par tour, en plus des 3 Actions d'Autorité. Le héros activé fait 2 actions de héros à la suite.",items:[
+  {t:"Héros",who:"1 activation = 2 actions",tip:"1 activation gratuite par tour, en plus des 3 Actions d'Autorité. Le héros activé joue 2 actions de héros à la suite.",items:[
     ["Activer un héros",["Déplacer : 3 provinces, puis 2.","Quête : 2 actions dans la province visée.","Influence : Diplomate ou Champion sans armée, en capitale, 2 R, 1×/tour.","Duel contre un héros adverse.","Bataille : se joindre au moment où elle est lancée."]],
     ["Défi du Champion","1 duel gratuit par tour, sans action.","cha"]]},
   {t:"Fin de tour",who:"votre tour",items:[
@@ -570,13 +571,13 @@ const PH=[
     ["Victoire militaire ?","Majorité des capitales (les vôtres + alliés) : partie gagnée."]]}
 ];
 const ACTS=()=>[
-  ["Recruter","1 action + coût",["1 recrutement par capitale sans ennemi.","Arrive au tour suivant, dans une capitale.","Case « En garnison » : la recrue reste fixe dans la capitale."],"Coûts : Levée 2 R, Clan Dhuir 3 R, Archers 3 R, Gardes 5 R, Varhliges 6 R (dès le tour 15). R = Richesses."],
+  ["Recruter","1 action + prix de la compagnie",["1 recrutement par capitale sans ennemi.","Arrive au tour suivant, dans une capitale.","Option « En garnison » : la recrue défend la capitale sans héros."],"Coûts : Levée 2 R, Clan Dhuir 3 R, Archers 3 R, Gardes 5 R, Varhliges 6 R (dès le tour 15). R = Richesses."],
   ["Déplacer","3 compagnies",["1er mouvement : 2 provinces. 2e : 1 province. Max 2 par tour.","Entrer chez l'ennemi arrête le mouvement.","Montagnes : pas de passage."],"Une Action déplace jusqu'à 3 compagnies, chacune sur son propre trajet."],
-  ["Bataille","vous + ennemi",["Même province requise.","Héros présent : +2 à votre camp.",...(has('str')?['<span class="you">Votre Stratège : +3.</span>']:[]),"Voir Référence › Bataille."],"Possible quand vos compagnies et celles d'une autre faction sont dans la même province."],
+  ["Bataille","vous + ennemi",["Même province requise.","Héros présent : +2 à votre camp.",...(has('str')?['<span class="you">Votre Stratège : +3.</span>']:[]),"Voir Référence › Bataille."],"Vos compagnies doivent déjà s'y trouver."],
   ["Influence","2 R puis 3 R",["Seul un héros investit, 2 R : Diplomate = 2 paliers (1 dès le palier 5), Champion sans armée = 1 palier.",has('dip')?'<span class="you">Votre Diplomate en capitale neutre : 2 R pour 2 paliers.</span>':"Diplomate ou Champion sans armée, en capitale neutre."],"Paliers 1 à 5 : 2 R. Paliers 6 à 10 : 3 R. Palier 3 : compagnie gratuite. Palier 5 : alliance. Palier 10 : intégration."],
-  ["Rattacher","gratuit",["Une compagnie ne bouge que rattachée à un héros de sa province (menu « Troupes » de la barre du bas, héros choisi).","Un héros commande 2 compagnies (Stratège 3).","Son bonus de bataille exige au moins 1 compagnie rattachée ou une garnison.","Un héros qui se déplace emmène celles qui peuvent encore marcher ; les autres restent (avertissement « Partir seul »). Une garnison ne le suit jamais."],"Pas plus de compagnies de terrain que vos héros n'en commandent."],
-  ["Garnison","1 action",["Une compagnie dans une de vos capitales y reste fixe et la défend.","Lever la garnison coûte 1 action.","Elle n'attaque que si un de vos héros est présent."],"Une garnison ne compte pas dans le commandement et quitte celui de son héros."],
-  ["Échanger","1 action",["Avec une maison de l'ordinateur : R ou compagnies ; vous pouvez lui céder une capitale, elle ne cède jamais les siennes. +1 sympathie dès 3 R.","Acceptée si l'échange ne lui coûte pas plus qu'il ne lui rapporte."],"Menu « Diplomatie » de la barre du bas, province de la maison choisie : fenêtre « Échange diplomatique »."],
+  ["Affecter","gratuit",["Une compagnie ne marche que sous les ordres d'un héros de sa province (écran « Armées »).","Un héros commande 2 compagnies (Stratège : 3).","Il ne donne son bonus de bataille que s'il commande une compagnie, ou si une garnison est sur place.","Un héros qui voyage emmène celles qui peuvent encore marcher ; les autres restent. Une garnison ne le suit jamais."],"Le nombre total de compagnies n'est pas limité."],
+  ["Garnison","1 action",["Une compagnie reste dans une de vos capitales et la défend, sans héros.","Lever la garnison coûte 1 action.","Elle n'attaque que si un de vos héros est sur place."],"Une garnison n'occupe pas de place dans l'armée d'un héros."],
+  ["Échanger","1 action",["Avec une maison de l'ordinateur : R ou compagnies ; vous pouvez lui céder une capitale, elle ne cède jamais les siennes. +1 sympathie dès 3 R.","Elle accepte si elle n'y perd pas."],"Écran « Diplomatie », puis « Échange »."],
   ["Trêve, alliance","1 action",["Trêve : 3 tours, 3 R moins sa sympathie (1 R min.). Alliance : 5 tours, 7 R moins sa sympathie, sympathie ≥ 2.","Ni bataille, ni duel, ni prise de capitale ; on n'entre pas chez le partenaire."],"Entre joueurs : négociation libre, sans règle."],
   ["Ravitailler","2 R / compagnie",["Campagne : 3 compagnies max, dans vos provinces.","Cité : toute une de vos capitales.","Impossible avec un ennemi dans la province."],"Rend 1 Cohésion à chaque compagnie. À 0 Cohésion, une compagnie est détruite."]
 ];

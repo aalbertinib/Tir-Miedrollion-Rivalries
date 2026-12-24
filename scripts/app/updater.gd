@@ -256,7 +256,7 @@ func install() -> void:
 	if offer.zip == "" or not enabled():
 		_busy = false
 		state = "error"
-		message = "L'archive de la version %s pour ce système n'est pas encore en ligne (elle arrive environ une minute après la publication). Réessayez dans un instant." % offer.v
+		message = "L'archive de la version %s pour ce système n'est pas encore en ligne (comptez environ une minute après la publication). Réessayez dans un instant." % offer.v
 		_schedule(RETRY_S)
 		changed.emit()
 		return
@@ -287,7 +287,7 @@ func install() -> void:
 		return
 	if not _digest_ok(o.digest) or FileAccess.get_sha256(file) != o.digest.substr(7).to_lower():
 		DirAccess.remove_absolute(file)
-		_by_hand("L'archive téléchargée est abîmée (empreinte différente) : rien n'a été changé.")
+		_by_hand("Le fichier téléchargé est abîmé : rien n'a été modifié.")
 		return
 	state = "installing"
 	message = "Installation de la version %s…" % o.v
@@ -355,7 +355,7 @@ func _unpack(zip_path: String, root: String) -> String:
 			rel = f.substr(cut + 5)
 		if rel == "" or rel.begins_with("/") or rel.contains("..") or rel.contains(":") or rel.contains("\\"):
 			z.close()
-			return "Archive suspecte (chemin %s) : rien n'a été changé." % f
+			return "Archive suspecte (chemin %s) : rien n'a été modifié." % f
 		plan.append([f, root.path_join(rel)])
 	if plan.is_empty():
 		z.close()
@@ -363,7 +363,7 @@ func _unpack(zip_path: String, root: String) -> String:
 	var j := FileAccess.open(JOURNAL, FileAccess.WRITE)
 	if j == null:
 		z.close()
-		return "Écriture impossible dans le dossier de mise à jour : rien n'a été changé."
+		return "Impossible d'écrire dans le dossier de mise à jour : rien n'a été modifié."
 	j.store_string("\n".join(plan.map(func(p: Variant) -> String: return "%s\t%d" % [p[1], int(FileAccess.file_exists(p[1]))])))
 	j.close()
 	var done := []   # [destination, old file moved aside or ""]
@@ -407,7 +407,7 @@ func _unpack(zip_path: String, root: String) -> String:
 			else:
 				DirAccess.remove_absolute(d[0])
 		DirAccess.remove_absolute(JOURNAL)
-		return fail + " Rien n'a été changé."
+		return fail + " Rien n'a été modifié."
 	var olds := done.filter(func(d: Variant) -> bool: return d[1] != "").map(func(d: Variant) -> Variant: return d[1])
 	var c := FileAccess.open(CLEANUP, FileAccess.WRITE)
 	if c != null:

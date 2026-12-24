@@ -40,8 +40,8 @@ var travel_k := 1.0    # march figure duration factor (pace of the other houses)
 var mode := ""
 const MODES := ["", "inf", "threat"]
 const MODE_HELP := {
-	"inf": "Influence · or : vos paliers auprès des maisons neutres, plein : votre alliée · rouge : une rivale vous devance ou s'en est alliée",
-	"threat": "Menaces · de l'ambre au rouge : chances qu'un voisin prenne votre province en attaquant avec tout ce qu'il a autour (héros non comptés)"}
+	"inf": "Influence · Or : vos paliers auprès des maisons neutres. Rouge : une maison rivale vous devance ou est déjà alliée.",
+	"threat": "Menaces · De l'ambre au rouge : risque qu'un voisin prenne votre province en attaquant avec toutes ses troupes proches, sans héros."}
 const THREAT_LOW := UITheme.THREAT_LOW
 const THREAT_HIGH := UITheme.THREAT_HIGH
 var legend: PanelContainer
@@ -80,13 +80,13 @@ var board_mat: ShaderMaterial   # look of the map image (set_look)
 const LOOK := {"map_tint": "tint", "map_glow": "glow", "map_glow_sat": "glow_sat", "map_lines": "lines", "map_dim": "dim"}
 ## « Carte » presets (Paramètres › Carte): [name, tip, values]. The first is the default.
 const LOOK_PRESETS := {
-	"equilibre": ["Équilibré", "Couleurs des maisons nettes, lueur des frontières modérée (par défaut)",
+	"equilibre": ["Équilibré", "Couleurs nettes, frontières légèrement lumineuses (par défaut)",
 		{"map_tint": 0.55, "map_glow": 0.75, "map_glow_sat": 0.7, "map_lines": 1.0, "map_dim": 0.9}],
-	"franc": ["Couleurs franches", "Provinces pleinement teintées, lueur discrète : qui tient quoi d'un coup d'œil",
+	"franc": ["Couleurs vives", "Provinces très colorées, lueur discrète : chaque maison se repère d'un coup d'œil",
 		{"map_tint": 0.7, "map_glow": 0.55, "map_glow_sat": 0.6, "map_lines": 1.0, "map_dim": 1.0}],
-	"relief": ["Relief", "La carte peinte d'abord : teinte légère, frontières vives",
+	"relief": ["Relief", "La carte peinte avant tout : couleurs légères, frontières vives",
 		{"map_tint": 0.25, "map_glow": 1.0, "map_glow_sat": 1.0, "map_lines": 0.8, "map_dim": 0.5}],
-	"lueurs": ["Lueurs", "Halo lumineux et fort le long des frontières (ancien réglage par défaut)",
+	"lueurs": ["Lueurs", "Halo lumineux le long des frontières",
 		{"map_tint": 0.45, "map_glow": 1.0, "map_glow_sat": 0.75, "map_lines": 1.0, "map_dim": 1.0}],
 }
 const LOOK_DEFAULT: Dictionary = LOOK_PRESETS.equilibre[2]
@@ -99,6 +99,7 @@ var banner_label: Label
 var banner_y := 10.0     # height of the banner (under main.gd's top bar)
 var banner_bottom := 80.0   # order prompts: this far from the bottom (above the bottom bar)
 const BANNER_MAX := 960.0   # wider texts wrap
+var banner_right := 1600.0  # and left of this
 var _banner_low := false
 
 var zoom := 1.0
@@ -330,7 +331,7 @@ func threat(p: int) -> float:
 		for u: Variant in game.units_in(n):
 			var c: String = game.ctrl(u.fac)
 			if c != viewer:
-				att[c] = att.get(c, 0) + GameData.UNITS[u.type].a
+				att[c] = att.get(c, 0) + game.stat_of(u, "a")
 	var best := 0.0
 	for c: Variant in att:
 		var wins := 0
@@ -347,7 +348,7 @@ func set_banner(t: String, low := false) -> void:
 	var widest := 0.0
 	for line in t.split("\n"):
 		widest = maxf(widest, banner_label.get_theme_font("font").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_H3 - 1).x)
-	var room := minf(BANNER_MAX, get_viewport_rect().size.x - 80.0)
+	var room := minf(BANNER_MAX, (banner_right if low else get_viewport_rect().size.x) - 80.0)
 	banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if widest > room else TextServer.AUTOWRAP_OFF
 	banner_label.custom_minimum_size.x = room if widest > room else 0.0
 	banner.visible = t != ""
@@ -359,6 +360,8 @@ func set_banner(t: String, low := false) -> void:
 func _place_banner() -> void:
 	var y := size.y - banner_bottom - banner.size.y if _banner_low else banner_y
 	var x := get_viewport_rect().size.x / 2.0 - global_position.x if _banner_low else size.x / 2.0 + view_offset.x   # low: over the hub, at the screen's centre
+	if _banner_low:
+		x = minf(x, banner_right - 8.0 - banner.size.x / 2.0)
 	banner.position = Vector2(x - banner.size.x / 2.0, y)
 
 
@@ -852,7 +855,7 @@ func hint() -> String:
 			var via: String = " puis ".join(path.slice(1, path.size() - 1).map(func(q: Variant) -> Variant: return game.provinces[q].name))
 			if not vias.has(via):
 				vias.append(via)
-	return ("" if note == "" else note + "\n") + "%d chemins vers %s : par %s · %s : chemin suivant (%d/%d)" % [n, game.provinces[hover].name, " ou par ".join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
+	return ("" if note == "" else note + "\n") + "%d trajets vers %s : par %s · %s : trajet suivant (%d/%d)" % [n, game.provinces[hover].name, " ou par ".join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
 
 
 ## The marches drawn to p become those the figurines walk (travel) when the move is played.

@@ -58,8 +58,8 @@ func build(parent: Control) -> void:
 	_hidden = Button.new()
 	_hidden.theme_type_variation = "ChipButton"
 	_hidden.icon = Icons.tex("hide", 20, Color.WHITE)
-	_hidden.text = "%s : revenir" % Keybinds.first_label("hide")
-	_hidden.tooltip_text = "Carte seule\nLes commandes sont cachées. Un clic les ramène."
+	_hidden.text = "%s : réafficher" % Keybinds.first_label("hide")
+	_hidden.tooltip_text = "Carte seule\nL'interface est masquée. Cliquez pour la réafficher."
 	_hidden.focus_mode = Control.FOCUS_NONE
 	_hidden.pressed.connect(show_all.bind(true))
 	_hidden.visible = false
@@ -125,10 +125,11 @@ func place() -> void:
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
 	foes.reset_size()
 	foes.position = Vector2(v.x - foes.size.x - EDGE, banners.bottom() + 16.0)
+	ring.refit()
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 110.0)
 	if main.map:
-		main.map.banner_bottom = v.y - minf(bench.position.y, corner.position.y) + 12.0
+		seat_banner()
 	main.sync_view_offset()
 	main.notifs.place()
 
@@ -163,9 +164,12 @@ func focus_point() -> Vector2:
 	if p < 0 or main.map == null:
 		return Vector2.INF
 	var k := reach()
-	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + OrderRing.far(small) + 55.0
-	var right := maxf(left, corner.position.x - 190.0 * k)
-	var top := track.size.y + OrderRing.far(small) + OrderRing.side(small) / 2.0 + 8.0 - 15.0 * k
+	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + ring.radius() + 55.0
+	var right := minf(corner.position.x - 190.0 * k, layer.size.x - EDGE - Notifications.WIDE - hand.wide() / 2.0 - 8.0)   # cards clear of the notices
+	if foes.visible:   # no order under their cards
+		right = minf(right, foes.position.x - ring.radius() - 45.0)
+	right = maxf(left, right)
+	var top := track.size.y + ring.radius() + OrderRing.side(small) / 2.0 + 8.0 - 15.0 * k
 	var low := maxf(top, bench.position.y - HeroStage.CARDS_Y * k - UnitCard.FULL.y * CompanyHand.zoom(small) - CompanyHand.LIFT - MESSAGE)
 	return main.map.to_screen(main.game.provinces[p].pos).clamp(Vector2(left, top), Vector2(right, low))
 
@@ -176,6 +180,15 @@ func open_recruit() -> void:
 	main.refresh()
 
 
+## Where the map writes its prompt: above the seal while aiming, else in the room kept
+## under the cards, beside the seal.
+func seat_banner() -> void:
+	var v := layer.size
+	var aiming := main.mode != ""
+	main.map.banner_bottom = v.y - (minf(bench.position.y, corner.position.y) if aiming else bench.position.y) + (12.0 if aiming else 8.0)
+	main.map.banner_right = v.x if aiming else corner.position.x
+
+
 ## Room a short message leaves at the bottom: the line of heroes, or the recruiting hand.
 func message_low() -> float:
 	if ring.stop.visible:   # over the prompt of the march aimed
@@ -183,6 +196,8 @@ func message_low() -> float:
 	var top := bench.position.y
 	if hand.recruiting:
 		top -= hand.tall()
+	elif main.map.banner.visible:
+		top = main.map.banner.position.y
 	return layer.size.y - top + 8.0
 
 

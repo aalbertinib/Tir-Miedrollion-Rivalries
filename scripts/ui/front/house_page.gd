@@ -1,6 +1,6 @@
 class_name HousePage
 extends FrontPage
-## « Quelle bannière levez-vous ? »: the five banners, the dye, two heroes out of three.
+## « Choisissez votre maison »: the five banners, the dye, two heroes out of three.
 
 
 func fill() -> void:
@@ -13,7 +13,7 @@ func fill() -> void:
 	var mid := row(v, UITheme.SP_5)
 	var say := column(mid, 0)
 	say.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	line(say, "Quelle bannière levez-vous ?", "HeadingLabel" if small else "TitleLabel")
+	line(say, "Choisissez votre maison", "HeadingLabel" if small else "TitleLabel")
 	line(say, "Reprise de la partie sauvegardée, tour %d" % _resume_turn() if st.resuming() else "Puis vos deux héros", "MutedLabel")
 	if st.pick_house != "" and not st.resuming():
 		_dyes(mid)
@@ -30,7 +30,7 @@ func fill() -> void:
 	v.add_child(band)
 	var h := row(band, UITheme.SP_5)
 	if st.resuming():
-		var l := text(h, "Les héros et les teintures sont ceux de la partie.", "MutedLabel")
+		var l := text(h, "Les héros et les couleurs sont ceux de la sauvegarde.", "MutedLabel")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		l.custom_minimum_size.y = 200.0
 		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
@@ -38,14 +38,16 @@ func fill() -> void:
 		for k: String in ["dip", "str", "cha"]:
 			_hero(h, k, 130.0 if small else 190.0)
 	var why := st.choice_reason()
-	var seal := WaxSeal.make("Prendre place" if not st.resuming() or main.net.is_online() else "Reprendre", _next, "", why)
+	var seal := WaxSeal.make("Continuer" if not st.resuming() or main.net.is_online() else "Reprendre", _next, "", why)
 	seal.house = st.pick_house
-	seal.say(seal.caption, "Vers la table." if main.net.is_online() else ("La partie reprend." if st.resuming() else "Reste à choisir vos adversaires."))
+	seal.say(seal.caption, "Revient à la table." if main.net.is_online() else ("La partie reprend." if st.resuming() else "Ensuite : vos adversaires."))
 	seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(seal.sized(112.0 if small else 140.0))
 	var side := column(h, UITheme.SP_3)
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
-	side.add_child(CommandTile.make("prev", "Table" if main.net.is_online() else "Menu", st.go_back, "Revient en arrière.\nRaccourci : Échap"))
+	side.add_child(CommandTile.make("prev", "Table" if main.net.is_online() else "Retour", st.go_back, "Revient à l'écran précédent.\nRaccourci : Échap"))
+	if main.net.is_online():
+		side.add_child(CommandTile.make("player", "Nom", st.ask_name, "Votre nom à la table."))
 	side.add_child(CommandTile.make("rules", "Règles", main.rules_win.open.bind("Maisons neutres", ""), "Ouvre le livre des règles."))
 
 
@@ -97,7 +99,7 @@ func _dyes(parent: Node) -> void:
 	var v := column(parent, 2)
 	var now := st.set_of(st.pick_house)
 	var gave := GameData.PLAYERS.filter(func(f: String) -> bool: return f != st.pick_house and Look.DEFAULT[f] == now)
-	line(v, "Teinture du drap : %s%s" % [Look.SET_NAMES[now].to_lower(), ", %s prend la vôtre" % GameData.FACTIONS[gave[0]].n if not gave.is_empty() else ""], "SmallLabel")
+	line(v, "Couleur : %s%s" % [Look.SET_NAMES[now].to_lower(), ", %s prend la vôtre" % GameData.FACTIONS[gave[0]].n if not gave.is_empty() else ""], "SmallLabel")
 	var h := row(v, 3)
 	var taken: Array = main.net.taken("set") if main.net.is_online() else []
 	for s: String in Look.SETS:
@@ -117,4 +119,4 @@ func _hero(parent: Node, k: String, px: float) -> void:
 	h.add_child(b)
 	var g := column(h, UITheme.SP_1)
 	for s: Array in [["m", "man", "Homme"], ["f", "woman", "Femme"]]:
-		g.add_child(CommandTile.make(s[1], s[2], st.choose_gender.bind(k, s[0]), "L'allure de la figurine.").sized(34.0).toggled_on(st.pick_gender[k] == s[0]))
+		g.add_child(CommandTile.make(s[1], s[2], st.choose_gender.bind(k, s[0]), "Apparence de la figurine.").sized(34.0).toggled_on(st.pick_gender[k] == s[0]))

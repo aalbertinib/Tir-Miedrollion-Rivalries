@@ -55,5 +55,5 @@ func fill() -> void:
 	var red := main.explain.capital_threat()
 	_keep.icon = "warn" if red else "garrison"
 	_keep.tint = UITheme.DANGER if red else UITheme.TEXT
-	_keep.tooltip_text = _caps.tooltip_text + ("\nAttention : une maison est à 2 capitales ou moins de gagner la guerre." if red else "")
+	_keep.tooltip_text = _caps.tooltip_text + ("\nAttention : il manque 2 capitales ou moins à une maison pour la victoire militaire." if red else "")
 	_keep.queue_redraw()

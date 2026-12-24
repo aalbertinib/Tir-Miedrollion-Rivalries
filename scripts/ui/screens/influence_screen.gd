@@ -3,7 +3,7 @@ extends GameScreen
 ## The favours of the realm: one ladder of ten tiers per neutral house and the Curie,
 ## what each threshold brings, and what your heroes can offer now.
 
-const STEPS := [[10, "Intégration", "Provinces et revenus"], [5, "Alliance", "Troupes, +3 Prestige"], [3, "Compagnie offerte", "Elle reste à vous"]]
+const STEPS := [[10, "Intégration", "Ses provinces à vous"], [5, "Alliance", "+3 Prestige, troupes"], [3, "Compagnie", "Offerte, à vous"]]
 
 var _marks: Control
 
@@ -12,7 +12,7 @@ func fill() -> void:
 	wipe()
 	var g := main.game
 	var v := page(56.0, 24.0, UITheme.SP_3)
-	title(v, "Les faveurs du royaume", "Un pion par maison. En haut de l'échelle, le fief est à vous.")
+	title(v, "Influence", "Gagnez des paliers auprès des maisons neutres. Au palier 10, leurs provinces sont à vous.")
 	var sheet := Vellum.make(0.0, 22.0)
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sheet)
@@ -28,11 +28,11 @@ func fill() -> void:
 	_offers(sheet.col)
 	var f_row := row(v, UITheme.SP_4)
 	f_row.add_child(back())
-	f_row.add_child(CommandTile.make("letter", "Ambassades", main.windows.open.bind("embassy"), "Trêves, alliances, échanges avec les autres maisons du trône."))
+	f_row.add_child(CommandTile.make("letter", "Diplomatie", main.windows.open.bind("embassy"), "Trêves, alliances et échanges avec les maisons rivales."))
 	f_row.add_child(rule_tile("Influence", "palier"))
 	spring(f_row)
 	var purse: int = g.players[main.acting_house].r
-	f_row.add_child(Mark.coin(str(purse), 46.0, "Vos Richesses\nUne offre coûte %d Richesses." % GameData.HERO_INFL_COST))
+	f_row.add_child(Mark.coin(str(purse), 46.0, "Vos Richesses\nGagner de l'Influence coûte %d Richesses." % GameData.HERO_INFL_COST))
 
 
 ## Names of the thresholds, level with the ladders (drawn: they follow the ladders' height).
@@ -40,7 +40,7 @@ func _legend(parent: Node) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size.x = 150.0 if compact() else 210.0
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
-	c.tooltip_text = "Les paliers\nPalier 3 : une compagnie offerte. Palier 5 : alliance, 3 Prestige. Palier 10 : ses provinces sont à vous.\nLa Curie : 3, droit de passage. 5, un Dhuir de la Curie. 10, alliance sacrée."
+	c.tooltip_text = "Les paliers\nPalier 3 : une compagnie offerte. Palier 5 : alliance, 3 Prestige. Palier 10 : ses provinces sont à vous.\nPour la Curie, palier 3 : droit de passage. Palier 5 : un Dhuir de la Curie. Palier 10 : alliance sacrée."
 	parent.add_child(c)
 	return c
 
@@ -82,16 +82,16 @@ func _ladder(parent: Node, f: String) -> FavourLadder:
 		if l.tiers[pid] > 0:
 			lines.append("%s : palier %d sur 10." % ["Vous" if pid == me else g.fname(pid), l.tiers[pid]])
 	if lines.size() == 1:
-		lines.append("Personne ne la courtise encore.")
+		lines.append("Aucune maison n'y a d'Influence.")
 	if ally != "":
-		lines.append("Alliée à %s." % ("vous" if ally == me else g.fname(ally)))
+		lines.append("Alliée de %s." % ("vous" if ally == me else g.fname(ally)))
 	var hid := g.influence_hero(me, f) if up else -1
 	if hid >= 0 and g.influence_reason(me, f, hid) == "":
 		l.next = mini(l.tiers[me] + maxi(1, g.hero_infl_steps(g.hero(hid), f)), 10)
-	lines.append("Clic : sa capitale sur la carte.")
+	lines.append("Clic : voir sa capitale sur la carte.")
 	if not up:
 		var by: String = g.fallen.get(f, "")
-		lines = [g.fname(f), "Tombée%s." % (" : %s l'a prise" % g.fname(by) if by != "" else "")]
+		lines = [g.fname(f), "Sa capitale est tombée%s." % (", prise par %s" % g.fname(by) if by != "" else "")]
 	l.tooltip_text = "\n".join(lines)
 	l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	l.gui_input.connect(func(ev: InputEvent) -> void:
@@ -119,15 +119,15 @@ func _offers(parent: Node) -> void:
 			var box := row(list)
 			box.add_child(Mark.figure(Look.hero_tex(h), 64.0))
 			var to: int = mini(g.players[me].inf[f] + maxi(1, g.hero_infl_steps(h, f)), 10)
-			var say := line(box, "%s est à %s.\nSon offre mène au palier %d." % [h.name, g.provinces[h.prov].name, to], "StrongLabel")
+			var say := line(box, "%s est à %s.\nIl peut atteindre le palier %d." % [h.name, g.provinces[h.prov].name, to], "StrongLabel")
 			say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			box.add_child(CommandTile.make("coin", "Offrir", _do.bind("influence", [f, hid]), "Gagne un palier ou deux auprès de %s.\nCoût : %d Richesses et 1 action de héros." % [g.fname(f), GameData.HERO_INFL_COST], g.influence_reason(me, f, hid)))
+			box.add_child(CommandTile.make("influence", "Gagner", _do.bind("influence", [f, hid]), "Gagne 1 ou 2 paliers auprès de %s.\nCoût : %d Richesses et 1 action de héros." % [g.the(f), GameData.HERO_INFL_COST], g.influence_reason(me, f, hid)))
 		if g.allies.get(f, "") == me and g.kind(f) == "neutral":
-			_favour(list, "%s vous doit des troupes." % g.fname(f), CommandTile.make("recruit", "Lever", _do.bind("levy", [f]), "%s lève un Clan Dhuir dans sa capitale.\nCoût : 1 Action et 1 palier." % g.fname(f), g.levy_reason(me, f)))
+			_favour(list, "%s peut vous fournir des troupes." % g.fname(f), CommandTile.make("recruit", "Recruter", _do.bind("levy", [f]), "%s recrute pour vous un Clan Dhuir dans sa capitale.\nCoût : 1 Action et %d Richesses." % [g.fname(f), g.infl_cost(me, f)], g.levy_reason(me, f)))
 		if f == "curie" and g.players[me].inf[f] >= 5:
-			_favour(list, "La Curie peut vous armer.", CommandTile.make("recruit", "Dhuir", _do.bind("curie_dhuir", []), "Un Dhuir de la Curie, à vous, dans votre capitale.\nCoût : 1 Action et 3 paliers.", g.curie_reason(me)))
+			_favour(list, "La Curie peut vous fournir un Dhuir.", CommandTile.make("recruit", "Dhuir", _do.bind("curie_dhuir", []), "Un Dhuir de la Curie rejoint votre capitale.\nCoût : 1 Action et %d Richesses." % (3 * g.infl_cost(me, "curie")), g.curie_reason(me)))
 	if list.get_child_count() == 0:
-		text(parent, "Envoyez un Diplomate, ou un Champion sans armée, dans la capitale d'une maison pour gagner ses faveurs.", "BodyLabel")
+		text(parent, "Envoyez un Diplomate, ou un Champion sans armée, dans la capitale d'une maison neutre pour y gagner de l'Influence.", "BodyLabel")
 
 
 func _favour(parent: Node, words: String, tile: CommandTile) -> void:

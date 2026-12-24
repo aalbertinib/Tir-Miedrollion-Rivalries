@@ -70,4 +70,4 @@ func fill() -> void:
 	var n := _alone().size()
 	alone.visible = n > 0
 	alone.text = str(n) if main.hud.small else "%d sans héros" % n
-	alone.tooltip_text = "Compagnies sans héros\nElles gardent leur place mais ne marchent pas : %s.\nClic : les voir l'une après l'autre." % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))
+	alone.tooltip_text = "Compagnies sans héros\nElles ne marchent pas : %s.\nClic : les voir l'une après l'autre." % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))

@@ -51,8 +51,8 @@ func _ready() -> void:
 	_bar = StepBar.new()
 	v.add_child(_bar)
 	var foot := GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
-	_prev = CommandTile.make("prev", "Avant", func() -> void: go(idx - 1), "Revient à l'étape d'avant.")
-	_next = CommandTile.make("next", "Suivant", func() -> void: go(idx + 1), "Passe à l'étape d'après.")
+	_prev = CommandTile.make("prev", "Précédent", func() -> void: go(idx - 1), "Revient à l'étape précédente.")
+	_next = CommandTile.make("next", "Suivant", func() -> void: go(idx + 1), "Passe à l'étape suivante.")
 	for t: CommandTile in [_prev, _next, CommandTile.make("exit", "Quitter", stop.bind(false), "Ferme la leçon. Elle se reprend depuis l'écran de pause.")]:
 		t.focus_mode = Control.FOCUS_NONE
 		foot.add_child(t)

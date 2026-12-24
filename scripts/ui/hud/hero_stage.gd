@@ -112,7 +112,7 @@ func _rename(nm: Label, h: Dictionary) -> void:
 	pen.theme_type_variation = "BareButton"
 	pen.icon = Icons.tex("feather", 18, Color.WHITE)
 	pen.custom_minimum_size = Vector2(28, UITheme.HIT)
-	pen.tooltip_text = "Renommer\nDonne un autre nom à ce héros. Gratuit."
+	pen.tooltip_text = "Renommer\nChange le nom de ce héros."
 	pen.pressed.connect(func() -> void:
 		nm.visible = false
 		pen.visible = false

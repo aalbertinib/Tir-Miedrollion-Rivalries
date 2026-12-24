@@ -55,7 +55,7 @@ func show_hero(h: Dictionary) -> void:
 	var why := g.hero_ready_reason(main.acting_house, id) if main.my_turn() else "Ce n'est pas votre tour."
 	_lit = why == ""
 	_state = _what_next(h, why)
-	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d. Mène %s sur %d.\n%s\nClic : le choisir et voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
+	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d. Commande %s sur %d.\n%s\nClic : voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
 		Game.nb(_led.size(), "compagnie"), _cmd, main.hud.sheet.hero_cost(id)[1] if why == "" else why])
 	custom_minimum_size = Vector2(_width(), TALL)
 	size = custom_minimum_size

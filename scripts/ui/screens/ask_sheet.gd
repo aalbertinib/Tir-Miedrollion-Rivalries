@@ -66,7 +66,7 @@ func show(icon: String, title: String, body: String, answers: Array[Order], back
 
 
 ## « Yes » does cb; the way back changes nothing.
-func confirm(icon: String, title: String, body: String, yes: String, cb: Callable, no := "Renoncer", back := Callable()) -> void:
+func confirm(icon: String, title: String, body: String, yes: String, cb: Callable, no := "Annuler", back := Callable()) -> void:
 	show(icon, title, body, [Order.make("close", no, "Ne change rien.\nRaccourci : Échap", back), Order.make(icon, yes, "", cb)], back)
 
 
@@ -81,7 +81,7 @@ func choose(title: String, body: String, rows: Array[Order]) -> void:
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.y = UITheme.HIT + 4.0
 		list.add_child(b)
-	held[0] = show(rows[0].icon, title, body, [Order.make("close", "Renoncer", "Ne change rien.\nRaccourci : Échap", Callable())], Callable(), list)
+	held[0] = show(rows[0].icon, title, body, [Order.make("close", "Annuler", "Ne change rien.\nRaccourci : Échap", Callable())], Callable(), list)
 
 
 func is_open(tag := "") -> bool:

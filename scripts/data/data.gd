@@ -39,9 +39,9 @@ const UNITS := {
 const RECRUITABLE := ["levee", "dhuir", "arch", "garde", "varh"]
 
 const HERO_TYPES := {
-	"dip": {"n": "Diplomate", "c": 1, "tal": "Investit 2 R pour 2 paliers (1 dès le palier 5)"},
+	"dip": {"n": "Diplomate", "c": 1, "tal": "Influence : 2 paliers pour 2 R (1 à partir du palier 5)"},
 	"str": {"n": "Stratège", "c": 2, "tal": "+3 en bataille au lieu de +2"},
-	"cha": {"n": "Champion", "c": 3, "tal": "1 duel gratuit par tour ; sans armée, investit 2 R pour 1 palier"},
+	"cha": {"n": "Champion", "c": 3, "tal": "1 duel gratuit par tour ; Influence sans armée : 1 palier pour 2 R"},
 }
 
 ## Companies a hero commands (a quest can add up to COMPANY_BONUS_MAX), items a hero carries.
@@ -51,12 +51,12 @@ const COMPANY_BONUS_MAX := 2
 const ITEM_MAX := 2
 const THIRD_HERO_TURN := 8
 const ITEMS := {
-	"potion": {"n": "Potion de soin", "d": "+1 PV, action gratuite (consommée)"},
-	"arme": {"n": "Arme", "d": "+1 en duel quand le héros défie"},
-	"armure": {"n": "Armure", "d": "+1 en duel quand le héros est défié"},
+	"potion": {"n": "Potion de soin", "d": "+1 point de vie, action gratuite, usage unique"},
+	"arme": {"n": "Arme", "d": "+1 en duel quand le héros lance le défi"},
+	"armure": {"n": "Armure", "d": "+1 en duel quand le héros reçoit le défi"},
 	"banniere_a": {"n": "Bannière d'assaut", "d": "+1 en bataille quand le héros attaque"},
 	"banniere_d": {"n": "Bannière de garde", "d": "+1 en bataille quand le héros défend"},
-	"bottes": {"n": "Bottes", "d": "+1 déplacement du héros sans armée"},
+	"bottes": {"n": "Bottes", "d": "Voyage : +1 province quand le héros est sans armée"},
 }
 
 const PLAYER_START := ["garde", "dhuir", "dhuir"]  # module: 1 Garde + 2 Dhuirs
@@ -77,28 +77,28 @@ const COH_LOSS := {2: 1, 3: 1, 4: 0, 7: 1, 8: 1, 9: 2, 10: 2}
 const COH_MAX := 5
 
 const OUTCOMES := {
-	2: ["Défaite sévère", "L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule."],
-	3: ["Repli de l'attaquant", "L'attaquant perd 1 Cohésion de plus sur chaque compagnie et recule."],
+	2: ["Défaite sévère", "L'attaquant recule et chacune de ses compagnies perd 1 Cohésion de plus."],
+	3: ["Repli de l'attaquant", "L'attaquant recule et chacune de ses compagnies perd 1 Cohésion de plus."],
 	4: ["Repli de l'attaquant", "L'attaquant recule."],
-	5: ["Statu quo", "Personne ne bouge."],
-	6: ["Statu quo", "Personne ne bouge."],
-	7: ["Victoire mineure", "Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule."],
-	8: ["Victoire", "Le défenseur perd 1 Cohésion de plus sur chaque compagnie et recule."],
-	9: ["Victoire majeure", "Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule."],
-	10: ["Victoire décisive", "Le défenseur perd 2 Cohésion de plus sur chaque compagnie et recule là où l'attaquant veut."],
+	5: ["Statu quo", "Aucun camp ne recule."],
+	6: ["Statu quo", "Aucun camp ne recule."],
+	7: ["Victoire mineure", "Le défenseur recule et chacune de ses compagnies perd 1 Cohésion de plus."],
+	8: ["Victoire", "Le défenseur recule et chacune de ses compagnies perd 1 Cohésion de plus."],
+	9: ["Victoire majeure", "Le défenseur recule et chacune de ses compagnies perd 2 Cohésion de plus."],
+	10: ["Victoire décisive", "Le défenseur recule et chacune de ses compagnies perd 2 Cohésion de plus."],
 }
 
 const EVENTS := {
-	5: ["Les Routiers", "« Les anciennes bandes de mercenaires privées d'employeur reprennent les armes et ravagent les campagnes. » Une compagnie de Routiers apparaît dans une province inoccupée de chaque joueur."],
-	10: ["Émanation d'Éther", "Une province est marquée. Un héros qui s'y trouve peut, pour 1 action de héros, gagner 3 R ou +2 paliers d'Influence (une fois par maison)."],
-	15: ["Varhliges", "Chaque maison peut recruter 1 compagnie de Varhliges (6 R, Att 4, Déf 3)."],
+	5: ["Les Routiers", "« Privées d'employeur, d'anciennes bandes de mercenaires reprennent les armes et ravagent les campagnes. » Une compagnie de Routiers apparaît chez chaque maison, dans une province sans troupes."],
+	10: ["Émanation d'Éther", "Une source d'Éther jaillit dans une province. Un héros sur place peut y puiser pour 1 action de héros : 3 R, ou 2 paliers d'Influence auprès d'une maison neutre. Une seule fois par maison."],
+	15: ["Varhliges", "Les moniales-guerrières de Varrh prennent les armes. Chaque maison peut recruter 1 compagnie de Varhliges (6 R, Attaque 4, Défense 3)."],
 }
 
 ## Events taken out on 23/12 (meeting): move an entry into EVENTS to bring it back.
 const EVENTS_SPARE := {
 	7: ["Bonnes récoltes", "Les greniers sont pleins. Chaque maison gagne 3 R."],
-	13: ["Mauvaises récoltes", "Une saison maigre. Chaque maison perd 2 R (sans passer sous 0)."],
-	18: ["Largesse du trône", "Le trône vacant récompense ses fidèles. Chaque maison dont un héros a de la place reçoit un objet."],
+	13: ["Mauvaises récoltes", "La saison est maigre. Chaque maison perd 2 R, sans passer sous 0."],
+	18: ["Largesse du trône", "Le trône vacant récompense ses fidèles. Chaque maison reçoit un objet, si l'un de ses héros peut le porter."],
 }
 
 # --- Map -----------------------------------------------------------------------
@@ -125,57 +125,57 @@ const REGIONS := [
 ## A province quest is drawn from them (Game._new_quest).
 const QUESTS := {
 	"Demetras": [
-		["Les archives de la Curie", "Les plus anciens registres du royaume seraient conservés dans les archives de Demetras. Certains affirment qu'ils renferment encore des écrits d'Almyr lui-même. Cela pourrait légitimer notre position sur le trône.", "dip"],
-		["Le Lexignose apocryphe", "Un ancien jugement rendu par Almyr avant sa disparition pourrait encore faire autorité, le problème c’est qu’il a été écrit par son page : sa légitimité reste questionnée. Cependant, le texte est bien gardé par les dhuirs de la Curie, mais nous pourrions interpréter la loi en notre faveur.", "cha"],
-		["Les voix du sanctuaire", "Les prêtres racontent que certains pèlerins entendent encore les paroles du Champion dans les salles les plus anciennes du temple. Faire reconnaître ce miracle de notre héritier par un prêtre légitimerait un peu plus notre position.", "any"],
+		["Les archives de la Curie", "Les plus anciens registres du royaume seraient conservés à Demetras. Certains affirment qu'ils renferment des écrits d'Almyr lui-même : de quoi légitimer nos droits sur le trône.", "dip"],
+		["Le Lexignose apocryphe", "Un jugement rendu par Almyr avant sa disparition pourrait encore faire autorité. Mais il est de la main de son page, et son authenticité est contestée. Les dhuirs de la Curie gardent le texte ; à nous de l'atteindre et de l'interpréter en notre faveur.", "cha"],
+		["Les voix du sanctuaire", "Dans les plus anciennes salles du temple, des pèlerins entendraient encore les paroles du Champion. Qu'un prêtre reconnaisse ce miracle à notre héritier, et nos droits au trône en sortiraient renforcés.", "any"],
 	],
 	"Aulps": [
-		["La chevalière perdue", "C'est dans les forêts d'Aulps qu'Almyr aurait perdu sa chevalière en poursuivant un immense cerf capable de disparaître dans la brume. La retrouver légitimerait un peu plus notre position.", "str"],
-		["La dernière chasse", "Les anciens chasseurs jurent connaître le vallon où débuta la traque qui fit entrer Almyr dans la légende. Reproduire la chasse du champion nous assurerait un certain prestige.", "any"],
-		["Les traces du brouillard", "Lorsque les premières brumes de l'automne apparaissent, certains disent revoir les empreintes du Cerf Blanc. Si un tel animal existe encore, ses bois pourraient nous apporter un grand prestige.", "cha"],
+		["La chevalière perdue", "C'est dans les forêts d'Aulps qu'Almyr aurait perdu sa chevalière en poursuivant un immense cerf capable de disparaître dans la brume. La retrouver renforcerait nos droits au trône.", "str"],
+		["La dernière chasse", "De vieux chasseurs jurent connaître le vallon où débuta la traque qui fit entrer Almyr dans la légende. Refaire la chasse du Champion servirait notre renommée.", "any"],
+		["Les traces du brouillard", "Aux premières brumes de l'automne, certains disent revoir les empreintes du Cerf Blanc. Si l'animal vit encore, rapporter ses bois nous couvrirait de gloire.", "cha"],
 	],
 	"Capèle": [
-		["Le champ du Champion", "Les terres de Capèle portent encore les cicatrices du combat qui opposa Almyr au terrible Gévaud. Nous pourrions être la première maison à organiser une nouvelle cérémonie d’hommage.", "dip"],
-		["Les reliques du duel", "Nombreux sont ceux qui cherchent encore la lance, la cape ou le bouclier abandonnés durant ce combat titanesque. Retrouver même un ossement d’un des deux combattants serait une gloire immense.", "cha"],
-		["Le sang des héros", "On raconte que certaines pierres de Capèle portent encore les marques laissées par le sang du Champion. Remplir un phylactère de prétendu sang du Champion ferait pâlir de jalousie toute la Curie.", "any"],
+		["Le champ du Champion", "Les terres de Capèle portent encore les cicatrices du combat qui opposa Almyr au terrible Gévaud. Soyons la première maison à y organiser une cérémonie d'hommage.", "dip"],
+		["Les reliques du duel", "Beaucoup cherchent encore la lance, la cape ou le bouclier abandonnés durant ce combat titanesque. Retrouver ne serait-ce qu'une de ces reliques nous vaudrait une gloire immense.", "cha"],
+		["Le sang des héros", "On raconte que certaines pierres de Capèle portent encore la trace du sang du Champion. Un phylactère de ce sang, vrai ou prétendu, ferait pâlir d'envie toute la Curie.", "any"],
 	],
 	"Bricogne": [
-		["Les Véneurs", "Les plus anciens Véneurs de l'Œil Blanc se réunissent encore à Bricogne pour transmettre leurs traditions.", "dip"],
-		["Le sanctuaire oublié", "Une ancienne pierre sacrée de Sudha serait cachée dans les bois entourant la cité.", "str"],
-		["Le dernier serment", "Les jeunes chasseurs viennent encore à Bricogne prononcer leur premier serment devant les anciens.", "any"],
+		["Les Véneurs", "Les doyens des Véneurs de l'Œil Blanc se réunissent encore à Bricogne pour transmettre leurs traditions.", "dip"],
+		["Le sanctuaire oublié", "Une ancienne pierre sacrée de Sudha serait cachée dans les bois qui entourent la cité.", "str"],
+		["Le dernier serment", "Les jeunes chasseurs viennent encore à Bricogne prêter leur premier serment devant les anciens.", "any"],
 	],
 	"Aume": [
-		["Les bêtes de l'éther", "Les créatures qui hantent Aume sont devenues le sujet de nombreuses légendes. Ramener la preuve de leur existence montrerait que notre maison protège encore les terres d'Almyr.", "cha"],
-		["Le bois interdit", "Peu de voyageurs osent s'aventurer dans les profondeurs d'Aume. Être les premiers à en revenir vivants ferait grandir notre renommée.", "any"],
-		["Les lueurs de l'éther", "D'étranges phénomènes apparaissent régulièrement dans les sous-bois. Les Scriobhs pensent qu'ils pourraient révéler un ancien lieu sacré oublié depuis la Guerre sacrée.", "dip"],
+		["Les bêtes de l'éther", "Les créatures qui hantent Aume nourrissent bien des légendes. Rapporter la preuve de leur existence montrerait que notre maison veille encore sur les terres d'Almyr.", "cha"],
+		["Le bois interdit", "Peu de voyageurs osent s'aventurer dans les profondeurs d'Aume. En revenir vivants les premiers ferait grandir notre renommée.", "any"],
+		["Les lueurs de l'éther", "D'étranges lueurs apparaissent dans les sous-bois. Selon les Scriobhs, elles pourraient révéler un lieu sacré oublié depuis la Guerre sacrée.", "dip"],
 	],
 	"Veauce": [
-		["Les chroniques Direac", "La maison Direac conserve des archives remontant à la fondation de la Caringie. Peut-être y trouve-t-on la preuve que notre maison a plus contribué au règne du Champion que les autres.", "dip"],
-		["Le savoir des Scriobhs", "Les érudits de Veauce compilent depuis des siècles les généalogies des grandes maisons. Une découverte pourrait établir l'ancienneté de notre lignée.", "str"],
-		["Le Lexignose disparu", "Un Lexignose particulièrement ancien serait enfermé dans une crypte du clan Direac. Son contenu pourrait contenir des révélations qu'aucune maison ne souhaite voir réapparaître.", "cha"],
+		["Les chroniques Direac", "Les archives de la maison Direac remontent à la fondation de la Caringie. Peut-être prouvent-elles que notre maison a servi le règne du Champion mieux que toute autre.", "dip"],
+		["Le savoir des Scriobhs", "Les érudits de Veauce compilent depuis des siècles les généalogies des grandes maisons. Une découverte pourrait y établir l'ancienneté de notre lignée.", "str"],
+		["Le Lexignose disparu", "Un très ancien Lexignose serait enfermé dans une crypte du clan Direac. Il contiendrait des révélations qu'aucune maison ne souhaite voir ressurgir.", "cha"],
 	],
 	"Bassane": [
-		["Les gardiens de la frontière", "Les capitaines de Bassane sont les premiers défenseurs du royaume face au Hohenfeld. Gagner leur confiance prouverait notre capacité à protéger la Caringie.", "str"],
-		["Le traité du Nord", "On raconte qu'un ancien accord conclu par Almyr avec les chefs du Nord dort encore dans une forteresse oubliée. Le retrouver renforcerait notre légitimité aux yeux des autres maisons.", "any"],
-		["Les jouteurs", "Des scriobhs venus du Hohenfeld ont apporté avec eux une tradition de joute verbale. Selon un système de règles complexe, on doit réussir à convaincre une assemblée de soathairs qu’une idée est bonne ou mauvaise, il se trouve que peu d’Almyrains ont remporté cette joute. Nous pourrions être les premiers.", "dip"],
+		["Les gardiens de la frontière", "Les capitaines de Bassane sont le premier rempart du royaume face au Hohenfeld. Gagner leur confiance prouverait notre capacité à protéger la Caringie.", "str"],
+		["Le traité du Nord", "Un accord conclu par Almyr avec les chefs du Nord dormirait dans une forteresse oubliée. Le retrouver renforcerait notre légitimité aux yeux des autres maisons.", "any"],
+		["Les jouteurs", "Des Scriobhs du Hohenfeld ont apporté une tradition de joute verbale : selon des règles complexes, il faut convaincre une assemblée de soathairs qu'une idée est bonne ou mauvaise. Peu d'Almyrains l'ont emporté. À nous d'essayer.", "dip"],
 	],
 	"Haguerue": [
-		["Les marchands du Nord", "Les plus riches marchands du royaume se retrouvent à Haguerue. Obtenir leur soutien assurerait à notre maison une influence considérable.", "str"],
-		["Entrevues discrètes", "Un de nos informateurs voudrait nous rencontrer pour nous faire parvenir des informations compromettantes sur la Curie. Il nous faut rapidement le retrouver.", "dip"],
-		["La fête du marché", "Chaque année, Haguerue accueille la fête du marché. Trois jours de festivités commémorant l’ouverture du commerce avec Hohenfeld par Almyr. Un tournoi y sera organisé, une victoire nous accorderait un grand prestige.", "any"],
+		["Les marchands du Nord", "Les plus riches marchands du royaume se retrouvent à Haguerue. Leur soutien assurerait à notre maison un poids considérable.", "str"],
+		["Entrevues discrètes", "Un informateur détient des secrets compromettants sur la Curie et veut nous les remettre en personne. Retrouvons-le au plus vite.", "dip"],
+		["La fête du marché", "Chaque année, trois jours de fête célèbrent à Haguerue l'ouverture du commerce avec le Hohenfeld par Almyr. Un tournoi y est organisé : le remporter nous couvrirait de gloire.", "any"],
 	],
 	"Landebois": [
-		["Les pierres levées", "Les anciens menhirs de Landebois auraient été dressés du vivant d'Almyr. Les étudier pourrait révéler un symbole oublié de son règne.", "any"],
-		["Chasse aux loups", "Une meute de loups capable de manier la glace a été repérée. Les chasser renforcerait notre légitimité de protecteur du peuple.", "str"],
-		["Les sentiers oubliés", "Les plus vieux chemins de Landebois mèneraient à un refuge qu'Almyr utilisait lors de ses déplacements. Le retrouver serait une découverte majeure.", "cha"],
+		["Les pierres levées", "Les anciens menhirs de Landebois auraient été dressés du vivant d'Almyr. Leur étude pourrait révéler un symbole oublié de son règne.", "any"],
+		["Chasse aux loups", "Une meute de loups capables de manier la glace a été repérée. La chasser ferait de nous les protecteurs du peuple.", "str"],
+		["Les sentiers oubliés", "Les plus vieux chemins de Landebois mèneraient à un refuge où Almyr s'arrêtait durant ses voyages. Le retrouver serait une découverte majeure.", "cha"],
 	],
 	"Marennes": [
-		["Le feu éternel", "Le clan Sartes veille sur un foyer consacré à Belffo qui brûle depuis le diktat divin. Être reconnu par ses gardiens renforcerait notre prestige.", "dip"],
-		["Le tournoi des dames", "Un tournoi est organisé chaque année par le clan Sartes, afin de célébrer la saison d’été, une victoire nous accorderait un grand prestige.", "cha"],
-		["Le serment des Sartes", "Le clan Sartes affirme qu'un pacte ancien le lie à la maison du Champion. Si cette tradition est authentique, leur reconnaissance constituerait un puissant soutien à notre légitimité.", "any"],
+		["Le feu éternel", "Le clan Sartes veille sur un foyer consacré à Belffo qui brûle depuis le diktat divin. La reconnaissance de ses gardiens rehausserait notre nom.", "dip"],
+		["Le tournoi des dames", "Chaque année, le clan Sartes célèbre l'été par un tournoi. Le remporter nous couvrirait de gloire.", "cha"],
+		["Le serment des Sartes", "Le clan Sartes affirme qu'un pacte ancien le lie à la maison du Champion. Si cette tradition est authentique, sa reconnaissance appuierait puissamment notre légitimité.", "any"],
 	],
 }
 
 ## The duel quest: a win against a hero with at least this Combativity.
-const DUEL_QUEST := ["Prouver sa valeur", "Remporter un duel contre un héros adverse de Combativité %d au moins."]
+const DUEL_QUEST := ["Prouver sa valeur", "Vaincre en duel un héros adverse d'au moins %d de Combativité."]
 const DUEL_QUEST_MIN_COMB := 2

@@ -56,7 +56,7 @@ func save_houses(d: Dictionary) -> Array:
 func on_version_refused(upgrade: String, v: String) -> void:
 	match upgrade:
 		"me":
-			main.updater.want(v, "Il faut au moins la %s pour jouer avec cette partie." % v)
+			main.updater.want(v, "Il faut au moins la version %s pour rejoindre cette partie." % v)
 		"both":
 			main.updater.check_latest("Installez tous deux la dernière version pour jouer ensemble.")
 	if main.game == null:
@@ -107,9 +107,11 @@ func resume_host(d: Dictionary) -> void:
 	main.resume_data = d
 	main.setup.pick_house = ""
 	main.net_msg = main.net.host(main.setup.port.to_int(), {"houses": save_houses(d), "turn": d.turn, "seats": save_seats(d)})
+	main.net_sync.pick_sent = {}
 	if main.net_msg != "":
 		main.resume_data = {}
-	main.net_sync.pick_sent = {}
+		main.setup.go("join")   # says why, and lets the port be changed
+		return
 	main.setup.check()
 
 

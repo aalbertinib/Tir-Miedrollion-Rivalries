@@ -9,7 +9,7 @@ static func make(zoom: float, cb: Callable) -> CardSlot:
 	var s := CardSlot.new()
 	s.k = zoom
 	s.pressed.connect(cb)
-	s.say("Place libre", "Ce héros peut mener une compagnie de plus : une recrue le rejoint d'elle-même.\nClic : le camp, qui mène quoi.")
+	s.say("Place libre", "Ce héros peut commander une compagnie de plus : une recrue sur place le rejoint.\nClic : ouvrir l'écran Armées.")
 	return s
 
 

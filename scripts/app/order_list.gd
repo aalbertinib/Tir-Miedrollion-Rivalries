@@ -53,7 +53,7 @@ func of_place(p: int) -> Array[Order]:
 
 
 func _march(ids: Array) -> Order:
-	return Order.make("move", "Marcher" + (" %d" % ids.size() if not ids.is_empty() else ""), "Les cartes levées marchent ensemble, 3 au plus pour une Action. Cliquez ensuite sur une province claire.",
+	return Order.make("move", "Marcher" + (" %d" % ids.size() if not ids.is_empty() else ""), "Déplace les compagnies sélectionnées, 3 au plus par Action. Cliquez ensuite sur une province éclairée.",
 		main.orders.begin_move, main.game.move_reason(main.acting_house, ids, -1))
 
 
@@ -64,7 +64,7 @@ func _attacks(p: int, hid: int) -> Array[Order]:
 	var out: Array[Order] = []
 	for t: String in g.battle_targets(me, p):
 		var od: Dictionary = g.battle_odds(me, p, main.sel_here(), t, hid)
-		out.append(Order.make("attack", "Attaquer %d %%" % (od.win * 10), "%s : %d %% de victoire. La bataille s'ouvre avant tout jet de dé." % [g.fname(t), od.win * 10],
+		out.append(Order.make("attack", "Attaquer %d %%" % (od.win * 10), "%s : %d %% de victoire. Vous pourrez préparer la bataille avant de lancer le dé." % [g.fname(t), od.win * 10],
 			main.orders.attack.bind(t, hid), g.battle_reason(me, p, t)))
 	return out
 
@@ -77,19 +77,19 @@ func _of_own_place(pr: Dictionary, here: Array, own: bool) -> Array[Order]:
 	var whys: Array = GameData.RECRUITABLE.map(func(t: String) -> String: return g.recruit_reason(me, p, t))
 	var can: bool = whys.has("")
 	if pr.capital or can:
-		out.append(Order.make("recruit", "Recruter", "Lève une compagnie ici. Elle arrive au prochain tour.\nCoût : 1 Action et ses Richesses.",
+		out.append(Order.make("recruit", "Recruter", "Recrute une compagnie ici. Elle arrive au prochain tour.\nCoût : 1 Action, plus le prix de la compagnie.",
 			main.hud.open_recruit, "" if can else whys[0]))
 	if own:
 		if pr.capital:
 			out.append(garrison(here))
-		out.append(Order.make("supply", "Ravitailler", "Rend toute leur Cohésion aux compagnies entamées : 1 Action et 2 Richesses par compagnie.",
+		out.append(Order.make("supply", "Ravitailler", "Rend 1 de Cohésion à vos compagnies affaiblies (3 au plus hors d'une capitale) et 1 point de vie à vos héros sur place.\nCoût : 1 Action, plus 2 Richesses par compagnie.",
 			_act("resupply", [p, here]), g.resupply_reason(me, p, here)))
 	if not pr.capital:
 		var rows := sales(p)
 		var ok := rows.any(func(o: Order) -> bool: return o.allowed())
 		if not rows.is_empty():
-			out.append(Order.make("sell", "Vendre", "Cède cette province à une maison de l'ordinateur contre des Richesses.",
-				main.ask.choose.bind("Vendre %s" % pr.name, "La province change de maison. Elle doit être vide de troupes et de héros.", rows), "" if ok else rows[0].reason))
+			out.append(Order.make("sell", "Vendre", "Vend cette province à une maison de l'ordinateur.",
+				main.ask.choose.bind("Vendre %s" % pr.name, "La province change de propriétaire. Aucune troupe ni aucun héros ne doit s'y trouver.", rows), "" if ok else rows[0].reason))
 	return out
 
 
@@ -97,11 +97,11 @@ func _of_own_place(pr: Dictionary, here: Array, own: bool) -> Array[Order]:
 func garrison(here: Array) -> Order:
 	var g := main.game
 	if here.is_empty():
-		return Order.make("garrison", "Garnison", "La compagnie levée garde la capitale : elle ne marche plus et défend toujours.", func() -> void: pass, "Levez d'abord une carte.")
+		return Order.make("garrison", "Garnison", "La compagnie sélectionnée garde la capitale : elle la défend sans héros, mais ne marche plus.", func() -> void: pass, "Sélectionnez d'abord une compagnie.")
 	var u := g.unit(here[0])
 	if u.get("garrison", false):
-		return Order.make("garrison", "Lever\nla garnison", "La compagnie levée reprend la route.\nCoût : 1 Action.", _act("ungarrison", [u.id]), g.garrison_reason(main.acting_house, u.id, false))
-	return Order.make("garrison", "Garnison", "La compagnie levée garde la capitale : elle ne marche plus et défend toujours.\nCoût : 1 Action.", _act("garrison", [u.id]), g.garrison_reason(main.acting_house, u.id))
+		return Order.make("garrison", "Lever\nla garnison", "La compagnie peut de nouveau marcher, sous les ordres d'un héros.\nCoût : 1 Action.", _act("ungarrison", [u.id]), g.garrison_reason(main.acting_house, u.id, false))
+	return Order.make("garrison", "Garnison", "La compagnie sélectionnée garde la capitale : elle la défend sans héros, mais ne marche plus.\nCoût : 1 Action.", _act("garrison", [u.id]), g.garrison_reason(main.acting_house, u.id))
 
 
 ## Sale of province p to each computer house.
@@ -121,7 +121,7 @@ func of_hero(h: Dictionary) -> Array[Order]:
 	var me := main.acting_house
 	var hid: int = h.id
 	var out: Array[Order] = []
-	out.append(Order.make("move", "Voyager", "3 provinces au premier voyage, 2 ensuite. Ses compagnies le suivent si elles le peuvent.",
+	out.append(Order.make("move", "Voyager", "3 provinces au plus, puis 2 s'il repart. Ses compagnies le suivent si elles le peuvent.",
 		func() -> void:
 			main.mode = "hero_move"
 			main.mode_hero = hid
@@ -129,7 +129,7 @@ func of_hero(h: Dictionary) -> Array[Order]:
 	if not main.sel_units.is_empty():
 		out.append(_march(main.sel_units.keys()))
 	out.append_array(_attacks(h.prov, hid))
-	out.append(Order.make("quest", "Quête", "Prend les 2 actions du héros et rapporte Prestige, bonus et parfois un objet.",
+	out.append(Order.make("quest", "Quête", "Rapporte du Prestige, un bonus au héros et parfois un objet.\nCoût : 2 actions de héros.",
 		main.windows.open.bind("quest", hid), g.quest_reason(me, hid)))
 	out.append(influence(h))
 	if g.ether_open(me):
@@ -140,10 +140,10 @@ func of_hero(h: Dictionary) -> Array[Order]:
 	var gifts := give(h)
 	if not gifts.is_empty():
 		var ok := gifts.any(func(o: Order) -> bool: return o.allowed())
-		out.append(Order.make("swap", "Donner", "Passe un objet à un autre de vos héros au même endroit.", main.ask.choose.bind("Donner un objet", "%s est avec eux." % h.name, gifts), "" if ok else gifts[0].reason))
-	out.append(Order.make("flag_down", "Troupes", "Le camp : qui commande quoi. Il mène %s sur %d." % [Game.nb(g.attached_to(hid).size(), "compagnie"), g.hero_cmd(h)], main.windows.open.bind("armies")))
+		out.append(Order.make("swap", "Donner", "Donne un objet à un autre de vos héros sur place.", main.ask.choose.bind("Donner un objet", "Destinataire : un héros présent avec %s." % h.name, gifts), "" if ok else gifts[0].reason))
+	out.append(Order.make("flag_down", "Armée", "Répartit vos compagnies entre vos héros. Il commande %s sur %d." % [Game.nb(g.attached_to(hid).size(), "compagnie"), g.hero_cmd(h)], main.windows.open.bind("armies")))
 	if g.active_hero == hid and g.hap > 0:
-		out.append(Order.make("check", "Terminer", "Finit son activation sans jouer l'action qui reste.", _act("close_orders")))
+		out.append(Order.make("check", "Terminer", "Termine son activation, même s'il lui reste une action.", _act("close_orders")))
 	return out
 
 
@@ -157,9 +157,9 @@ func influence(h: Dictionary) -> Order:
 		if g.alive[f] and g.capital_of(f) >= 0 and (near == "" or dist.get(g.capital_of(f), 99) < dist.get(g.capital_of(near), 99)):
 			near = f
 	if near == "":
-		return Order.make("influence", "Influence", "Gagne un palier auprès d'une maison neutre.", func() -> void: pass, "Plus aucune maison neutre.")
+		return Order.make("influence", "Influence", "Gagne un palier auprès d'une maison neutre.", func() -> void: pass, "Il n'y a plus de maison neutre.")
 	var here := g.capital_of(near) == int(h.prov)
-	return Order.make("influence", "Influence" + ("\n%s" % g.fname(near) if here else ""), "Gagne %s auprès de %s.\nCoût : %d Richesses." % [Game.nb(maxi(g.hero_infl_steps(h, near), 1), "palier"), g.fname(near), GameData.HERO_INFL_COST],
+	return Order.make("influence", "Influence" + ("\n%s" % g.fname(near) if here else ""), "Gagne %s auprès de %s.\nCoût : 1 action de héros et %d Richesses." % [Game.nb(maxi(g.hero_infl_steps(h, near), 1), "palier"), g.the(near), GameData.HERO_INFL_COST],
 		_act("influence", [near, h.id]), g.influence_reason(me, near, h.id))
 
 
@@ -196,8 +196,8 @@ func _ask_ether(hid: int) -> void:
 	var rows: Array[Order] = [Order.make("coin", "3 Richesses", "", _act("ether", [hid, "r"]), g.ether_reason(me, hid))]
 	for f: String in g.alive:
 		if g.ether_reason(me, hid, f) == "" and g.players[me].inf[f] < 10:
-			rows.append(Order.make("influence", "2 paliers auprès de %s" % g.fname(f), "", _act("ether", [hid, f])))
-	main.ask.choose("L'émanation d'Éther", "On n'y puise qu'une fois par partie.", rows)
+			rows.append(Order.make("influence", "2 paliers auprès de %s" % g.the(f), "", _act("ether", [hid, f])))
+	main.ask.choose("L'émanation d'Éther", "Une seule fois par partie. Que choisissez-vous ?", rows)
 
 
 # --- Another house ---------------------------------------------------------------------------
@@ -206,17 +206,17 @@ func _ask_ether(hid: int) -> void:
 func diplomacy(o: String) -> Array[Order]:
 	var g := main.game
 	var me := main.acting_house
-	var turn := "" if main.my_turn() else "Pas votre tour : %s joue." % g.fname(g.cur_pid())
+	var turn := "" if main.my_turn() else "Ce n'est pas votre tour : %s joue." % g.fname(g.cur_pid())
 	var out: Array[Order] = [
 		Order.make("treaty", "Trêve", "Aucune attaque entre vous pendant %d tours.\nCoût : 1 Action et %d Richesses." % [g.TRUCE_TURNS, g.truce_price(me, o, "truce")], _act("propose_truce", [o, "truce"]), g.diplo_reason(me, o, "truce")),
-		Order.make("banner", "Alliance", "Comme une trêve, pour %d tours, avec droit de passage. Il faut une sympathie de 2.\nCoût : 1 Action et %d Richesses." % [g.PACT_TURNS, g.truce_price(me, o, "pact")], _act("propose_truce", [o, "pact"]), g.diplo_reason(me, o, "pact")),
-		Order.make("swap", "Échange", "Des Richesses, des compagnies ou des capitales. La maison accepte si elle y gagne.", main.windows.open.bind("exch", o),
-			"Cette maison se décide à la table, entre joueurs." if g.humans.get(o, false) else ("" if g.players[me].acts > 0 else "Plus aucune Action d'Autorité."))]
+		Order.make("banner", "Alliance", "Une trêve de %d tours, avec droit de passage. Demande une sympathie d'au moins 2.\nCoût : 1 Action et %d Richesses." % [g.PACT_TURNS, g.truce_price(me, o, "pact")], _act("propose_truce", [o, "pact"]), g.diplo_reason(me, o, "pact")),
+		Order.make("swap", "Échange", "Échange des Richesses et des compagnies ; vous pouvez aussi céder une capitale. La maison accepte si elle n'y perd pas.", main.windows.open.bind("exch", o),
+			"Un joueur dirige cette maison : négociez directement avec lui." if g.humans.get(o, false) else ("" if g.players[me].acts > 0 else "Plus aucune Action d'Autorité."))]
 	var here: Array = main.sel_here()
 	if here.is_empty():
-		out.append(Order.make("sell", "Vendre", "Vend la compagnie dont la carte est levée.", func() -> void: pass, "Levez d'abord une carte sur la carte du royaume."))
+		out.append(Order.make("sell", "Vendre", "Vend la compagnie sélectionnée.", func() -> void: pass, "Sélectionnez d'abord une compagnie sur la carte du royaume."))
 	else:
-		out.append(Order.make("sell", "Vendre", "%s part contre %d Richesses." % [GameData.UNITS[g.unit(here[0]).type].n, g.sell_company_price(here[0])], _act("sell_company", [o, here[0]]), g.sell_company_reason(me, o, here[0])))
+		out.append(Order.make("sell", "Vendre", "%s contre %d Richesses." % [GameData.UNITS[g.unit(here[0]).type].n, g.sell_company_price(here[0])], _act("sell_company", [o, here[0]]), g.sell_company_reason(me, o, here[0])))
 	if turn != "":
 		for x in out:
 			x.reason = turn
