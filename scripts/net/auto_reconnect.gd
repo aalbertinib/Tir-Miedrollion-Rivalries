@@ -26,7 +26,7 @@ func _init(m: Main) -> void:
 ## Rejoin the current game (key received at launch, see on_key_received).
 func reconnect() -> void:
 	var rc := ConfigFile.new()
-	if rc.load(file) != OK:
+	if CrashReport.tolerate(rc.load.bind(file)) != OK:
 		return
 	main.net_msg = main.net.rejoin(rc.get_value("last", "addr", ""), rc.get_value("last", "key", ""))
 	main.net_sync.pick_sent = {}
@@ -75,7 +75,7 @@ func _step(gen: int, delay: float) -> void:
 ## (if it fails, « Revenir » is still offered).
 func try_at_launch() -> void:
 	var rc := ConfigFile.new()
-	if rc.load(file) != OK or rc.get_value("last", "key", "") == "":
+	if CrashReport.tolerate(rc.load.bind(file)) != OK or rc.get_value("last", "key", "") == "":
 		return
 	var age: int = int(Time.get_unix_time_from_system()) - int(rc.get_value("last", "at", 0))
 	if age > AUTO_MAX_AGE or rc.get_value("last", "asked", false):
@@ -94,7 +94,7 @@ func try_at_launch() -> void:
 ## An online game was left that can still be gone back to.
 func known() -> bool:
 	var rc := ConfigFile.new()
-	return rc.load(file) == OK and rc.get_value("last", "key", "") != ""
+	return CrashReport.tolerate(rc.load.bind(file)) == OK and rc.get_value("last", "key", "") != ""
 
 
 ## Goes back to it, from the title or the join page.

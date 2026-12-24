@@ -77,9 +77,7 @@ func _start() -> void:
 
 func walk(steps: int) -> void:
 	quiet_since = Time.get_ticks_msec()
-	if CrashReport.watch == null:
-		CrashReport.watch = CrashReport.ErrorWatch.new()
-		OS.add_logger(CrashReport.watch)
+	CrashReport.listen()
 	errors = CrashReport.watch.count()
 	for i in steps:
 		var at: String = main.windows.open_key + main.setup.step
