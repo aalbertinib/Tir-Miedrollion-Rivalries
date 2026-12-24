@@ -134,6 +134,12 @@ func toggle(key: String) -> void:
 		open(key)
 
 
+## The open screen hides the whole map (its veil opaque and faded in).
+func covers() -> bool:
+	var s := current()
+	return s != null and s.is_open() and not s.beside and _veil.visible and _veil.color.a >= 0.99 and _veil.modulate.a >= 0.99
+
+
 func is_open(key := "") -> bool:
 	return open_key != "" if key == "" else open_key == key
 

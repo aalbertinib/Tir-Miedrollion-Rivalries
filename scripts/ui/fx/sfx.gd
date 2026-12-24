@@ -20,6 +20,7 @@ var _players: Array = []
 var _last := {}          # sound -> ms of the last play (anti-burst)
 var _next := 0
 var _off := false        # no screen: no sound
+var _making := -1        # task synthesising every sound ahead (-1: none)
 
 ## Sound -> [gain in dB, minimum interval in ms].
 const MIX := {
@@ -40,6 +41,26 @@ func _ready() -> void:
 		var p := AudioStreamPlayer.new()
 		add_child(p)
 		_players.append(p)
+	if not _off:
+		_making = WorkerThreadPool.add_task(_make_all, false, "Sfx")
+
+
+## Every sound synthesised off the main thread (up to ~60 ms each on a phone): the first
+## dice, turn or victory no longer stall a frame.
+func _make_all() -> void:
+	var out := {}
+	for k: String in ["dice", "dice_land", "click", "hover", "open", "close", "select", "notify", "turn"]:
+		out[k] = _make(k)
+	for k: String in MIX:
+		if not out.has(k):
+			out[k] = _make(k)
+	_take.call_deferred(out)
+
+
+func _take(made: Dictionary) -> void:
+	for k: String in made:
+		if not _streams.has(k):
+			_streams[k] = made[k]
 
 
 ## Plays the background music: the tracks (res:// paths) in turn from a random one,
@@ -133,6 +154,9 @@ func _music_level() -> void:
 
 ## A sound still playing at game shutdown would leak (audio server playback).
 func _exit_tree() -> void:
+	if _making >= 0:
+		WorkerThreadPool.wait_for_task_completion(_making)
+		_making = -1
 	for p: Variant in _players:
 		p.stop()
 		p.stream = null
