@@ -25,7 +25,7 @@ func check() -> void:
 func lay() -> void:
 	var t := TextEdit.new()
 	t.editable = false
-	t.custom_minimum_size = Vector2(620, 200)
+	t.custom_minimum_size = Vector2(620, clampf(main.get_viewport_rect().size.y - 340.0, 90.0, 200.0))
 	t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	t.text = details()
 	main.ask.show("warn", "Une erreur est survenue", "Vous pouvez continuer, mais la partie risque de mal fonctionner. Envoyez un rapport pour nous aider à corriger l'erreur.", [

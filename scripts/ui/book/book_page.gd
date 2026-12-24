@@ -12,6 +12,7 @@ var chapter := ""          # tab under which this page lies
 var book: BookFrame
 var left: VBoxContainer
 var right: VBoxContainer
+var _head: Label           # phone: title, beside the way back
 var acts: HBoxContainer    # tiles of the right page, on the line of « Fermer »
 
 
@@ -21,7 +22,14 @@ func _init(m: Main, tab: String) -> void:
 	note_at = Vector2(0.28, 2.0)   # over the edge of the left page, clear of the tabs
 
 
+func hugs() -> bool:
+	return true
+
+
 func build() -> void:
+	if phone():
+		_build_phone()
+		return
 	var small := compact()
 	var view := main.get_viewport_rect().size
 	book = BookFrame.new()
@@ -96,11 +104,73 @@ func _tabs() -> void:
 	h.offset_top = -14.0
 
 
+## Phone: title and chapters on a dark band, then one sheet to the edges of the screen.
+func _build_phone() -> void:
+	var way := CommandTile.make("prev", "", main.windows.close).sized(46.0)
+	way.bare = true
+	way.touch = 6.0
+	way.say("Fermer", "Ferme le livre.")
+	root.add_child(way)
+	way.position = Vector2(EDGE, 9)
+	way.size = way.get_combined_minimum_size()
+	_head = line(root, "", "TitleLabel")
+	_head.position = Vector2(EDGE + 62.0, 32.0 - _head.get_combined_minimum_size().y / 2.0)
+	var tabs := row(root, UITheme.SP_2)
+	for c: Array in CHAPTERS:
+		var t := CommandTile.make(c[1], c[2], main.windows.turn_to.bind(c[0]), c[3]).laid_flat(true).toggled_on(c[0] == chapter)
+		t.refuse("Disponible pendant une partie." if main.game == null and c[0] in OF_A_GAME else "")
+		tabs.add_child(t)
+	tabs.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	tabs.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	tabs.offset_right = -EDGE
+	tabs.offset_left = -EDGE - tabs.get_combined_minimum_size().x
+	tabs.offset_top = 9.0
+	var out := main.get_viewport_rect().size - root.get_global_rect().end   # under the gesture bar too
+	book = BookFrame.new()
+	book.plain = true
+	book.theme = UITheme.vellum()
+	root.add_child(book)
+	book.set_anchors_preset(Control.PRESET_FULL_RECT)
+	book.offset_left = -root.global_position.x
+	book.offset_top = HEAD
+	book.offset_right = out.x
+	book.offset_bottom = out.y
+	var pages := row(book, UITheme.SP_5)
+	pages.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pages.offset_left = clear_x() + root.global_position.x
+	pages.offset_right = -EDGE - out.x
+	pages.offset_top = 10.0
+	pages.offset_bottom = -8.0 - out.y
+	left = _page(pages)
+	right = _page(pages)
+	left.add_theme_constant_override("separation", UITheme.SP_2)
+	right = column(right, UITheme.SP_2)
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	acts = flat(row(right.get_parent(), UITheme.SP_2))
+	note_at = Vector2(0.5, 8.0)
+
+
+## Title of the chapter: at the head of the left page, or on the band of a phone.
+func heading(words_in: String) -> void:
+	if phone():
+		_head.text = words_in
+	else:
+		line(left, words_in, "ScreenLabel")
+
+
+## On a phone, the tiles put in this row have their name beside the icon.
+static func flat(r: Container) -> Container:
+	r.child_entered_tree.connect(func(n: Node) -> void:
+		if n is CommandTile and is_phone(n.get_viewport().get_visible_rect().size):
+			(n as CommandTile).laid_flat((n as CommandTile).toggle_mode and not (n as CommandTile).button_pressed))
+	return r
+
+
 # --- Bricks of the pages ---------------------------------------------------------------------
 
 ## Row of toggled tiles: sections or filters. spec: [key, icon, name, sentence].
 func tiles(parent: Node, specs: Array, now: String, pick: Callable) -> HFlowContainer:
-	var f := flow(parent, UITheme.SP_4)
+	var f: HFlowContainer = flat(flow(parent, UITheme.SP_2 if phone() else UITheme.SP_4))
 	for s: Array in specs:
 		f.add_child(CommandTile.make(s[1], s[2], pick.bind(s[0]), s[3]).sized(44.0).toggled_on(s[0] == now))
 	return f
@@ -112,7 +182,7 @@ static func foot_tiles(parent: Node) -> HBoxContainer:
 	gap.custom_minimum_size.y = UITheme.SP_4
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(gap)
-	return row(parent, UITheme.SP_4)
+	return flat(row(parent, UITheme.SP_4))
 
 
 ## A row between two thin lines, tinted when chosen; cb: what a click does.

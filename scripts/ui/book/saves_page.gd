@@ -32,7 +32,7 @@ func fill() -> void:
 	var shown := visible_rows()
 	if not shown.any(func(r: Dictionary) -> bool: return r.file == picked):
 		picked = shown[0].file if not shown.is_empty() else ""
-	line(left, "Sauvegardes", "ScreenLabel")
+	heading("Sauvegardes")
 	var f := tiles(left, FILTERS, filter, func(k: String) -> void:
 		filter = k
 		main.windows.refresh())
@@ -44,7 +44,7 @@ func fill() -> void:
 		_save_row(list, r)
 	if shown.is_empty():
 		text(list, "Aucune partie. La sauvegarde est automatique à chaque tour ; en ligne, chaque joueur en reçoit une copie.", "MutedLabel")
-	var bar := row(left, UITheme.SP_4)
+	var bar := flat(row(left, UITheme.SP_4))
 	line(bar, "%d partie%s cochée%s" % [n, "s" if n > 1 else "", "s" if n > 1 else ""] if n > 0 else "", "StrongLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(CommandTile.make("trash", "Supprimer", ask_delete, "Supprime les parties cochées de cet ordinateur.\nRaccourci : Suppr", "Cochez d'abord les parties à supprimer." if n == 0 else "").red())
 	_tell()

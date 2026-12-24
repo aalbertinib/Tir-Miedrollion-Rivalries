@@ -232,7 +232,9 @@ func _phone_steps() -> Array:
 			main.go_capital()
 			main.orders.begin_move(main.orders.marchers())
 			main.orders.on_province(main.map.reach.keys()[0])],
+		["set_map", _open_settings("map")], ["set_game", _open_settings("game")], ["set_version", _open_settings("version")],
 		["rival_plays", func() -> void:
+			main.windows.close()
 			main.orders.cancel()
 			main.game.cur = (main.game.order.find(main.acting_house) + 1) % main.game.order.size()
 			main.turns.ai_running = true

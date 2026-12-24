@@ -115,6 +115,9 @@ func _hold_and_tap() -> void:
 func _back() -> void:
 	main.windows.open("rules")
 	await main.dev.frames(10)
+	if main.hud.phone:
+		await _tap(main.windows.current().root.find_children("*", "CommandTile", true, false).filter(func(t: CommandTile) -> bool: return t.caption == "Réglages")[0])
+		_check("touchtest livre : chapitre touché", main.windows.is_open("settings"))
 	main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	await main.dev.frames(10)
 	_check("touchtest retour ferme le livre", main.windows.current() == null)

@@ -68,7 +68,8 @@ func closed() -> void:
 
 func build() -> void:
 	super()
-	line(left, "Règles", "ScreenLabel")
+	heading("Règles")
+	left.size_flags_stretch_ratio = 0.6 if phone() else 1.0
 	search = LineEdit.new()
 	search.placeholder_text = "Rechercher : ravitailler, palier…"
 	search.tooltip_text = "Rechercher dans les règles\nLe nombre de résultats s'affiche à côté de chaque section."
@@ -161,6 +162,7 @@ func fill() -> void:
 		parts.append("%s [font_size=%d][b][i]%s[/i][/b][/font_size]\n[i][color=%s]%s[/color][/i]\n%s" % [
 			Icons.img(main.hints.RULE_ICONS.get(s.t, "rules"), 28, UITheme.INK), UITheme.FS_H2, name, main.hex(UITheme.INK_SOFT), s.sub, body])
 	section_btns[0].set_pressed_no_signal(selected < 0)
+	_found.visible = q != "" or not phone()
 	_found.text = "" if q == "" else ("%d résultat%s" % [total, "s" if total > 1 else ""] if total > 0 else "Aucun résultat")
 	view.text = "\n\n".join(parts) if not parts.is_empty() else "Aucun résultat pour « %s »." % search.text.replace("[", "[lb]")
 	(_nav.get_child(0) as CommandTile).refuse("" if selected > 0 else "C'est la première section.")

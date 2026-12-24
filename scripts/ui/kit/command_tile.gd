@@ -15,6 +15,8 @@ var count := ""          # red counter on the corner (unread news)
 var halo := false        # over the map: words on a dark plate
 var inside := ""         # TOKEN: figure under the icon (chances of an attack)
 var hue := Color(0, 0, 0, 0)   # TOKEN: its ground, for the order that matters most
+var flat := false         # phone: icon and name on one line
+var short := false        # flat: the icon alone, the name is in the bubble
 var bare := false        # small: may be less than UITheme.HIT, `touch` makes up for it
 
 
@@ -67,7 +69,17 @@ func named() -> bool:
 	return caption != ""
 
 
+## Icon and name on one line (a phone has more width than height).
+func laid_flat(icon_alone := false) -> CommandTile:
+	flat = true
+	short = icon_alone
+	update_minimum_size()
+	return self
+
+
 func _get_minimum_size() -> Vector2:
+	if flat:
+		return Vector2(46.0 if short else 50.0 + Paint.width(caption, UITheme.sans_bold, UITheme.FS_SMALL), 46.0)
 	if caption == "":
 		return Vector2(side, side) if bare else Vector2(maxf(side, UITheme.HIT), maxf(side, UITheme.HIT))
 	var f := UITheme.sans_bold
@@ -79,6 +91,9 @@ func _get_minimum_size() -> Vector2:
 
 
 func _paint(off: Vector2) -> void:
+	if flat:
+		_paint_flat()
+		return
 	var box := Rect2(Vector2((size.x - side) / 2.0, 0) + off, Vector2(side, side))
 	var c := box.get_center()
 	var hot := _lift > 0.01
@@ -118,6 +133,19 @@ func _paint(off: Vector2) -> void:
 		draw_circle(corner, 12.0, UITheme.WAX, true, -1.0, true)
 		Paint.text(self, corner - Vector2(12, 10), count, UITheme.sans_bold, UITheme.FS_SMALL, UITheme.IVORY, 24.0, HORIZONTAL_ALIGNMENT_CENTER)
 	_paint_words(word)
+
+
+func _paint_flat() -> void:
+	var on := toggle_mode and button_pressed
+	var ink := UITheme.kit(self, "off" if disabled else "chosen_ink" if on else "danger" if danger else "text")
+	var box := Rect2(Vector2.ZERO, size)
+	_paint_tile(box, on, _lift > 0.01)
+	Paint.icon(self, Vector2(23.0, size.y / 2.0), icon, 22, ink)
+	if not short:
+		Paint.text(self, Vector2(40.0, (size.y - UITheme.sans_bold.get_height(UITheme.FS_SMALL)) / 2.0), caption, UITheme.sans_bold, UITheme.FS_SMALL, ink)
+	if has_focus(true):
+		draw_style_box(get_theme_stylebox("focus", "Button"), box)
+	_paint_lock(Vector2(size.x - 4.0, 4.0))
 
 
 func _paint_words(word: Color) -> void:

@@ -19,7 +19,7 @@ func closed() -> void:
 func fill() -> void:
 	main.clear_children(left)
 	main.clear_children(right)
-	line(left, "Touches", "ScreenLabel")
+	heading("Touches")
 	main.settings_win.section_tiles(self, "keys")
 	var l := scroll(left, 0)
 	var head := row(l)

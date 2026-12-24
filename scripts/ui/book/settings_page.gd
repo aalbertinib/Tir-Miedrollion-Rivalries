@@ -44,12 +44,36 @@ func fill() -> void:
 	_shown = from
 	main.clear_children(left)
 	main.clear_children(right)
-	line(left, "Réglages", "ScreenLabel")
+	heading("Réglages")
+	if phone():
+		_fill_phone()
+		return
 	section_tiles(self, section)
 	var pair: Array = PAIRS.filter(func(p: Array) -> bool: return section in p)[0]
 	call("_" + pair[0], scroll(left, 0))
 	line(right, SECTIONS.filter(func(s: Array) -> bool: return s[0] == pair[1])[0][2], "HeadingLabel")
 	call("_" + pair[1], scroll(right, 0))
+
+
+## Phone: the sections in a column, the one chosen beside it on the whole width.
+func _fill_phone() -> void:
+	left.size_flags_horizontal = Control.SIZE_FILL
+	left.custom_minimum_size.x = 210.0
+	for s: Array in SECTIONS:
+		if s[0] == "keys" and Platform.mobile():   # no keyboard
+			continue
+		var t := PickRow.make(s[2], "", s[0] == section, func() -> void:
+			if s[0] == "keys":
+				main.windows.turn_to("keys")
+				return
+			section = s[0]
+			main.sfx.play("select")
+			main.windows.refresh())
+		t.icon = s[1]
+		t.tall = 46.0
+		t.say(s[2], s[3])
+		left.add_child(t)
+	call("_" + section, scroll(right, 0))
 
 
 ## The interface size really applied (SettingsController.fit_scale).
@@ -95,7 +119,7 @@ func _game(v: Node) -> void:
 	var host := "Partie en ligne : seul l'hôte règle cela." if main.net.role == "client" else ""
 	_rows.option(v, "ai_pause", "Vitesse des autres maisons", "Vitesse des marches et des pauses entre deux actions. Instantané : ni animation ni pause.", "", host)
 	_rows.option(v, "dice", "Dés de l'ordre du tour", "En début de partie, chaque maison lance deux dés : le premier donne l'ordre, le second départage. Manuels : vous lancez les vôtres.", "", host)
-	_rows.option(v, "toast", "Durée des notifications", "Temps d'affichage. Survolez une notification pour la garder.")
+	_rows.option(v, "toast", "Durée des notifications", "Temps d'affichage." + ("" if Platform.mobile() else " Survolez une notification pour la garder."))
 	_rows.check(v, "confirm_end", "Rappel avant la fin du tour", "Affiche les ordres encore possibles avant de terminer le tour.")
 	_rows.check(v, "first_steps", "Conseils des trois premiers tours", "Rappelle les commandes de base sur la fiche des provinces.")
 	text(v, "Chaque réglage s'applique aussitôt.", "SmallLabel")

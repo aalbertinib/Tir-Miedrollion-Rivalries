@@ -72,7 +72,7 @@ func open(key: String, what: Variant = null) -> void:
 ## The leaf that goes over between two chapters; null within one, or without animations.
 func _leaf_to(to: BookPage) -> PageTurn:
 	var from := current() as BookPage
-	if not main.fx.anim or from.chapter == to.chapter or not from.is_open():
+	if from.phone() or not main.fx.anim or from.chapter == to.chapter or not from.is_open():
 		return null
 	return PageTurn.make(from.book, to.order() > from.order())
 

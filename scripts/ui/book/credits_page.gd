@@ -12,11 +12,11 @@ func _init(m: Main) -> void:
 
 func build() -> void:
 	super()
-	line(left, "Crédits", "ScreenLabel")
+	heading("Crédits")
 	var list := scroll(left, 0)
 	for p: Array in PEOPLE:
 		words(entry(list, "%s\n%s" % p), p[0], p[1])
-	var f := row(left, UITheme.SP_4)
+	var f := flat(row(left, UITheme.SP_4))
 	f.add_child(CommandTile.make("undo", "Réglages", main.windows.turn_to.bind("settings"), "Revient aux réglages."))
 	line(right, "Licences", "HeadingLabel")
 	var t := TextEdit.new()   # read-only: can be selected and copied

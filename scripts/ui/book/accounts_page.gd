@@ -37,11 +37,12 @@ func fill() -> void:
 	main.clear_children(left)
 	main.clear_children(right)
 	var g := main.game
-	line(left, "Statistiques", "ScreenLabel")
-	line(left, "Évolution", "SectionLabel")
+	heading("Statistiques")
+	if not phone():
+		line(left, "Évolution", "SectionLabel")
 	var pick := row(left, UITheme.SP_4)
 	var ob := OptionButton.new()
-	ob.custom_minimum_size = Vector2(250, 46)
+	ob.custom_minimum_size = Vector2(180 if phone() else 250, 46)
 	for i in STATS.size():
 		ob.add_item(STATS[i][1])
 		if STATS[i][0] == stat:
@@ -59,6 +60,8 @@ func fill() -> void:
 	for f: String in g.order:
 		if not hidden.has(f):
 			ch.series.append({"v": _values(f), "col": UITheme.readable(Look.col(f), UITheme.VELLUM, 3.0), "me": f == main.acting_house, "name": g.fname(f)})
+	if phone():
+		ch.custom_minimum_size.y = 150.0
 	left.add_child(ch)
 	var legend := row(left, UITheme.SP_2)
 	for f: String in g.order:

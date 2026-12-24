@@ -5,6 +5,7 @@ extends Control
 const BINDING := 12.0
 const LEATHER := Color("#5c2a1c")
 
+var plain := false        # phone: a sheet to the edges, without binding nor fold
 var _shadow: StyleBoxFlat
 var _fold: GradientTexture2D
 
@@ -25,6 +26,9 @@ func _init() -> void:
 
 
 func _draw() -> void:
+	if plain:
+		draw_rect(Rect2(Vector2.ZERO, size), UITheme.VELLUM)
+		return
 	draw_style_box(_shadow, Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(Vector2.ZERO, size).grow(-BINDING), UITheme.VELLUM)
 	draw_texture_rect(_fold, Rect2(size.x / 2.0 - 36.0, BINDING, 72.0, size.y - BINDING * 2.0), false)

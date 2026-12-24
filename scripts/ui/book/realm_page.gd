@@ -10,7 +10,8 @@ func _init(m: Main) -> void:
 func fill() -> void:
 	main.clear_children(left)
 	main.clear_children(right)
-	line(left, "Royaume", "ScreenLabel")
+	heading("Royaume")
+	left.size_flags_stretch_ratio = 1.7 if phone() else 1.0
 	var body := scroll(left)
 	_ranking(body)
 	var me := main.acting_house
@@ -18,7 +19,7 @@ func fill() -> void:
 	var ways := row(body)
 	ways.add_child(Mark.sign("crown", 28.0))
 	text(ways, "Deux façons de gagner : avoir le plus de Prestige à la fin du tour %d, ou tenir %d capitales à la fin de votre tour. Il vous en manque %d." % [GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, need]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var f := row(left, UITheme.SP_4)
+	var f := flat(row(left, UITheme.SP_2 if phone() else UITheme.SP_4))
 	f.add_child(CommandTile.make("chart", "Statistiques", main.windows.turn_to.bind("stats"), "Courbes de chaque maison, combats, territoire."))
 	f.add_child(main.save_store.save_tile())
 	f.add_child(rule_tile("Prestige"))
