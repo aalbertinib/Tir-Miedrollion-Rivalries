@@ -94,7 +94,7 @@ func _bubble(id: int) -> String:
 		lines.append("Troupes : " + ", ".join(by.keys().map(func(f: String) -> String: return "%s %s" % [Game.nb(by[f], "compagnie"), "à vous" if f == me else g.fname(f)])) + ".")
 	if main.my_turn():
 		for why: String in g.still_here(me, id):
-			lines.append(why + ".")
+			lines.append(why.left(1).to_upper() + why.substr(1) + ".")
 	for q: Dictionary in g.quests:
 		if q.kind == "prov" and not q.closed and q.prov == id and g.quest_seen(q, me):
 			lines.append("Quête%s pour %s." % [" « %s »" % q.title if q.get("title", "") != "" else "", g.quest_who(q.req)])
