@@ -28,7 +28,11 @@ var alt_i := 0        # which of the hovered province's equal marches is drawn (
 var chosen := {}      # Vector2i(from, to) -> march picked by the player, for travel
 var emblems := true    # shape marker per house near the tokens (colour blindness)
 var ready_pid := ""    # house now playing here: its figures are clickable, those who are done greyed ("": none)
-var staged := -1       # hero the Hud draws in large: not drawn here
+var staged := -1:      # hero the Hud draws in large: not drawn here
+	set(v):
+		if v != staged:
+			staged = v
+			queue_redraw()
 var facing := {}       # province -> 1 (faces right, as drawn) or -1: last march into it
 var tokens: MapTokens
 var viewer := ""       # house of the local player (Ether marker hidden once it has used it)

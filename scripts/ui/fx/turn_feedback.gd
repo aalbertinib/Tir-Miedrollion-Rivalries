@@ -214,9 +214,7 @@ func ribbon(f: String, words: String, under := "", sound := "turn") -> void:
 	main.sfx.play(sound)
 	var r := _short
 	if not main.settings.anim:
-		main.get_tree().create_timer(1.6).timeout.connect(func() -> void:
-			if is_instance_valid(r):
-				r.queue_free())
+		main.get_tree().create_timer(1.6).timeout.connect(r.queue_free)
 		return
 	var y := r.position.y
 	r.modulate.a = 0.0

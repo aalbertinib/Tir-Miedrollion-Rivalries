@@ -26,6 +26,9 @@ func fill() -> void:
 			by[u.fac].append(u)
 	visible = not by.is_empty()
 	var zoom := 0.6 if main.hud.small or by.size() > 1 else 0.86
+	var crowd := main.hud.small and by.size() > 2   # kept clear of the seal: the orders tell the odds
+	if crowd:
+		zoom = 0.42
 	for f: String in by:
 		var foe: bool = g.players.has(f) or f == "routiers"
 		_word(("Ennemis : " if foe and not g.at_truce(main.acting_house, f) else "") + g.fname(f), "NameLabel")
@@ -39,7 +42,7 @@ func fill() -> void:
 			c.focus_mode = Control.FOCUS_NONE
 			c.mouse_default_cursor_shape = Control.CURSOR_ARROW
 			row.add_child(c)
-	for t: String in g.battle_targets(main.acting_house, main.sel_prov):
+	for t: String in g.battle_targets(main.acting_house, main.sel_prov) if not crowd else []:
 		var od := g.battle_odds(main.acting_house, main.sel_prov, main.sel_here(), t, -1)
 		var with: String = od.def_hero[0]
 		var l := _word("Attaque %d, Défense %d%s" % [od.A, od.Df, " avec %s" % with if with != "" and od.def_hero[2] > 0 else ""], "StrongLabel")

@@ -62,9 +62,11 @@ func _attacks(p: int, hid: int) -> Array[Order]:
 	var g := main.game
 	var me := main.acting_house
 	var out: Array[Order] = []
-	for t: String in g.battle_targets(me, p):
+	var foes := g.battle_targets(me, p)
+	for t: String in foes:
 		var od: Dictionary = g.battle_odds(me, p, main.sel_here(), t, hid)
-		out.append(Order.make("attack", "Attaquer %d %%" % (od.win * 10), "%s : %d %% de victoire. Vous pourrez préparer la bataille avant de lancer le dé." % [g.fname(t), od.win * 10],
+		var nm := "Attaquer" if foes.size() == 1 else g.fname(t)   # several: which one
+		out.append(Order.make("attack", "%s %d %%" % [nm, od.win * 10], "%s : %d %% de victoire. Vous pourrez préparer la bataille avant de lancer le dé." % [g.fname(t), od.win * 10],
 			main.orders.attack.bind(t, hid), g.battle_reason(me, p, t)))
 	return out
 
@@ -100,7 +102,7 @@ func garrison(here: Array) -> Order:
 		return Order.make("garrison", "Garnison", "La compagnie sélectionnée garde la capitale : elle la défend sans héros, mais ne marche plus.", func() -> void: pass, "Sélectionnez d'abord une compagnie.")
 	var u := g.unit(here[0])
 	if u.get("garrison", false):
-		return Order.make("garrison", "Lever\nla garnison", "La compagnie peut de nouveau marcher, sous les ordres d'un héros.\nCoût : 1 Action.", _act("ungarrison", [u.id]), g.garrison_reason(main.acting_house, u.id, false))
+		return Order.make("garrison", "Lever la\ngarnison", "La compagnie peut de nouveau marcher, sous les ordres d'un héros.\nCoût : 1 Action.", _act("ungarrison", [u.id]), g.garrison_reason(main.acting_house, u.id, false))
 	return Order.make("garrison", "Garnison", "La compagnie sélectionnée garde la capitale : elle la défend sans héros, mais ne marche plus.\nCoût : 1 Action.", _act("garrison", [u.id]), g.garrison_reason(main.acting_house, u.id))
 
 

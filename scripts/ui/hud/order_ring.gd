@@ -6,6 +6,7 @@ extends Control
 const NEAR := 88.0                   # radius of the circle on a place
 const FAR := 225.0                   # counters' centres
 const FAR_SMALL := 194.0             # the same in a small window: names keep clear of the next counter
+const LONG := 88.0                   # a name this wide would touch the next one
 const STEP := deg_to_rad(33.2)       # between two counters
 const SPREAD := deg_to_rad(222.0)    # widest arc
 
@@ -33,9 +34,10 @@ static func far(small: bool) -> float:
 	return FAR_SMALL if small else FAR
 
 
-## Distance of the counters: farther when there are more than the arc holds.
+## Distance of the counters: farther when there are more than the arc holds, or long names in a small window.
 func radius() -> float:
-	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD)
+	var wide := main.hud.small and tokens.any(func(t: CommandTile) -> bool: return t.get_combined_minimum_size().x > LONG)
+	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
 
 
 static func side(small: bool) -> float:

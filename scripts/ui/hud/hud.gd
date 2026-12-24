@@ -89,6 +89,7 @@ func show_all(on: bool) -> void:
 	alone = not on
 	_hidden.visible = alone
 	step_aside(main.windows.is_open())
+	stage.fill()   # the hero chosen goes back among the figures of the map
 	place()
 
 
@@ -199,6 +200,11 @@ func message_low() -> float:
 	elif main.map.banner.visible:
 		top = main.map.banner.position.y
 	return layer.size.y - top + 8.0
+
+
+## Bottom of the enemy cards, 0 without any.
+func foes_low() -> float:
+	return foes.get_rect().end.y if foes.visible else 0.0
 
 
 ## Parts of the window taken by menus the messages must not cover.
