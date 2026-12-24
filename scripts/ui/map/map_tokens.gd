@@ -131,7 +131,7 @@ func _draw_tags(ci: CanvasItem, p: Dictionary, heroes: int, font: Font) -> void:
 		_tag(ci, at, k, Look.col(f), "garrison" if grp.kept == grp.n else "flag_down", str(grp.n) + ("*" if grp.worn else ""), font, f if map.emblems else "")
 		at.y += (TAG.y + 4.0) * k
 	if coming > 0:
-		_tag(ci, at, k, Color(UITheme.BG, 0.8), "hourglass", "+%d" % coming, font)
+		_tag(ci, at, k, UITheme.PLATE, "hourglass", "+%d" % coming, font)
 
 
 func _tag(ci: CanvasItem, c: Vector2, k: float, dye: Color, icon: String, word: String, font: Font, house := "") -> void:

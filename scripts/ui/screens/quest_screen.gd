@@ -10,7 +10,7 @@ var _gain := "cb"
 
 func _init(m: Main) -> void:
 	super(m)
-	veil = 0.6
+	veil = 0.88
 
 
 func build() -> void:

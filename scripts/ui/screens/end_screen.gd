@@ -11,7 +11,6 @@ var reason := ""         # why the game ended (TurnFlow)
 
 func _init(m: Main) -> void:
 	super(m)
-	veil = 0.94
 
 
 func fill() -> void:

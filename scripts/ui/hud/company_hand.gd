@@ -252,7 +252,7 @@ func _draw() -> void:
 	var from := size.y - tall() - 90.0
 	var full := from + 90.0
 	var clear := Color(UITheme.BG, 0.0)
-	var dark := Color(UITheme.BG, 0.94)
+	var dark := UITheme.BG
 	var x := -_room.position.x
 	draw_polygon(PackedVector2Array([Vector2(x, from), Vector2(x + across, from), Vector2(x + across, full), Vector2(x, full)]), PackedColorArray([clear, clear, dark, dark]))
 	draw_rect(Rect2(x, full, across, get_viewport_rect().size.y - full), dark)

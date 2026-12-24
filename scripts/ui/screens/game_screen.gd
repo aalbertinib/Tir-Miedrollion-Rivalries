@@ -8,7 +8,7 @@ extends RefCounted
 var main: Main
 var root: Control          # full-window host; null while closed
 var arg: Variant = null    # what open() was given (a hero, a house…)
-var veil := 0.94           # how dark the map gets behind: its names must not mix with the words above
+var veil := 1.0            # how dark the map gets behind; 1: hidden, nothing mixes with the words
 var note_at := Vector2(0.5, 8.0)   # short messages: middle (share of the width), top
 var beside := false        # lies beside the map, which stays bright and clickable
 

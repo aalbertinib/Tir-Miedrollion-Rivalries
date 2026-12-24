@@ -42,10 +42,12 @@ func open(key: String, what: Variant = null) -> void:
 	if not screens.has(key):
 		return
 	var was := open_key != ""
+	var s: GameScreen = screens[key]
+	var in_book := current() is BookPage and s is BookPage   # the book stays: no fade, a leaf at most
+	var leaf := _leaf_to(s as BookPage) if in_book else null
 	_shut()
 	_under = []
 	open_key = key
-	var s: GameScreen = screens[key]
 	s.arg = what
 	_mount(s)
 	main.hud.step_aside(true)
@@ -53,7 +55,11 @@ func open(key: String, what: Variant = null) -> void:
 		main.map.tooltip_text = ""
 	main.notifs.close()
 	main.todo_menu.close()
-	if was:
+	if leaf:
+		(s as BookPage).turned(leaf)
+	elif in_book:
+		pass
+	elif was:
 		main.fx.fade_in(s.root)
 	else:
 		_veil.visible = true
@@ -61,6 +67,14 @@ func open(key: String, what: Variant = null) -> void:
 		main.fx.fade_in(s.root, Fx.T_MID)
 		main.sfx.play("open")
 	main.refresh()
+
+
+## The leaf that goes over between two chapters; null within one, or without animations.
+func _leaf_to(to: BookPage) -> PageTurn:
+	var from := current() as BookPage
+	if not main.fx.anim or from.chapter == to.chapter or not from.is_open():
+		return null
+	return PageTurn.make(from.book, to.order() > from.order())
 
 
 func _mount(s: GameScreen) -> void:

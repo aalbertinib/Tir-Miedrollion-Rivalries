@@ -58,7 +58,7 @@ const TOKEN_RIM := Color("#a59a86")
 const THREAT_LOW := Color("#e0a030")    # map « Menaces » lens: weak to strong threat
 const THREAT_HIGH := Color("#e03a2a")
 const VEIL := Color("#10151bd9")        # what a lesson leaves in the dark
-const PLATE := Color("#1b2129d9")       # under words that lie on the map
+const PLATE := Color("#1b2129f7")       # under words that lie on the map
 const SHADOW := Color(0, 0, 0, 0.5)
 # game resources, on slate and on vellum (Icons.res_col)
 const RICHES := Color("#f5c84c")
@@ -478,7 +478,7 @@ static func _panels(th: Theme, c: Dictionary) -> void:
 	th.set_type_variation("Slot", "PanelContainer")      # framed line or box inside a panel
 	th.set_stylebox("panel", "Slot", box(Color(c.fill, 0.7), R_FIELD, Vector4(12, 8, 12, 8), c.line, 1))
 	th.set_type_variation("Pill", "PanelContainer")      # short line over the map
-	th.set_stylebox("panel", "Pill", box(Color(BG, 0.92), 20, Vector4(18, 6, 18, 6), OUTLINE, 2))
+	th.set_stylebox("panel", "Pill", box(BG, 20, Vector4(18, 6, 18, 6), OUTLINE, 2))
 	th.set_stylebox("panel", "TooltipPanel", sheet_box(12.0, false))
 	th.set_color("font_color", "TooltipLabel", INK)
 	th.set_font_size("font_size", "TooltipLabel", FS_NOTE)

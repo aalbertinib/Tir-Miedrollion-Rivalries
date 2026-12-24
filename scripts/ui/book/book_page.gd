@@ -9,6 +9,7 @@ const CHAPTERS := [["journal", "journal", "Chronique", "Tout ce qui s'est passé
 const OF_A_GAME := ["journal", "info", "stats"]
 
 var chapter := ""          # tab under which this page lies
+var book: BookFrame
 var left: VBoxContainer
 var right: VBoxContainer
 var acts: HBoxContainer    # tiles of the right page, on the line of « Fermer »
@@ -23,7 +24,7 @@ func _init(m: Main, tab: String) -> void:
 func build() -> void:
 	var small := compact()
 	var view := main.get_viewport_rect().size
-	var book := BookFrame.new()
+	book = BookFrame.new()
 	book.theme = UITheme.vellum()
 	book.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var side := 24.0 if small else maxf(70.0, (view.x - 1740.0) / 2.0)
@@ -54,7 +55,18 @@ func build() -> void:
 	acts = row(end, UITheme.SP_4)
 	acts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	end.add_child(CommandTile.make("close", "Fermer", main.windows.close, "Ferme le livre.\nRaccourci : Échap"))
-	_tabs(book)
+	_tabs()
+
+
+## Position of its chapter in the book.
+func order() -> int:
+	return CHAPTERS.find_custom(func(c: Array) -> bool: return c[0] == chapter)
+
+
+## The leaf that uncovers this page from the one just left, under the tabs.
+func turned(leaf: PageTurn) -> void:
+	book.add_child(leaf)
+	book.move_child(leaf, -2)
 
 
 func _page(parent: Node) -> VBoxContainer:
@@ -65,7 +77,7 @@ func _page(parent: Node) -> VBoxContainer:
 	return v
 
 
-func _tabs(book: Control) -> void:
+func _tabs() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 4)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -38,7 +38,7 @@ func _ready() -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(UITheme.BG, 0.94))
+	draw_rect(Rect2(Vector2.ZERO, size), UITheme.BG)
 
 
 func playing() -> bool:

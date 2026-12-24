@@ -286,6 +286,7 @@ func animtest() -> void:
 	main.dev.snap("shot_anim_closing")
 	await main.dev.wait_s(0.6)
 	_check("animtest : la copie est retirée", ghosts.call() == 0)
+	await _page_turns()
 	var id: int = main.my_capital()
 	var m := main.map
 	var tint := func() -> float: return m._hov_k.get(id, 0.0)
@@ -302,6 +303,31 @@ func animtest() -> void:
 	await _dice_throws()
 	await _fight_throws()
 	_end("animtest")
+
+
+## Another chapter: the book never fades nor blinks, a leaf goes over both ways, then leaves.
+func _page_turns() -> void:
+	main.windows.open("stats")
+	await main.dev.wait_s(0.5)
+	for key: String in ["rules", "info"]:
+		main.windows.turn_to(key)
+		var page := main.windows.current() as BookPage
+		var leaves := func() -> int: return page.book.find_children("*", "PageTurn", false, false).size()
+		_check("animtest : une page tourne vers %s" % key, leaves.call() == 1)
+		var pale := true
+		var shots := 0
+		while leaves.call() > 0 and shots < 60:
+			await RenderingServer.frame_post_draw
+			var img := main.get_viewport().get_texture().get_image()
+			var at := Vector2i(page.book.get_global_rect().position * main.get_viewport().get_final_transform().get_scale()) + Vector2i(24, 24)
+			pale = pale and page.root.modulate.a == 1.0 and img.get_pixelv(at).get_luminance() > 0.5
+			if shots in [2, 5, 8]:
+				main.dev.snap("shot_anim_page_%s_%d" % [key, shots])
+			shots += 1
+			await main.dev.frames(1)
+		_check("animtest : le livre reste affiché", pale and shots < 60)
+	main.windows.close()
+	await main.dev.wait_s(0.5)
 
 
 ## A battle and a duel show the dice the rules rolled, then the screen catches up; not between
