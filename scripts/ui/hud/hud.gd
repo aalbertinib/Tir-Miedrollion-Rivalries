@@ -155,6 +155,8 @@ func free_rect() -> Rect2:
 	var left := (sheet.get_minimum_size().x if sheet.visible else 0.0) + EDGE
 	var top := track.size.y + 12.0
 	var low := (150.0 if small else 200.0)
+	if ring.docked():   # what is chosen sits high enough for its cards over the counters
+		low = v.y - ring.dock_top() + HeroStage.CARDS_Y * reach() + UnitCard.FULL.y * CompanyHand.zoom(small) - 40.0
 	return Rect2(left, top, v.x - left - (120.0 if small else 200.0), v.y - top - low)
 
 
@@ -251,7 +253,8 @@ func _room(p: int) -> Rect2:
 		right = minf(right, foes.position.x - ring.radius() - 45.0)
 	right = maxf(left, right)
 	var top := track.size.y + ring.radius() + OrderRing.side(small) / 2.0 + 8.0 - 15.0 * k
-	var low := maxf(top, bench.position.y - HeroStage.CARDS_Y * k - UnitCard.FULL.y * CompanyHand.zoom(small) - CompanyHand.LIFT - MESSAGE)
+	var floor_y := ring.dock_top() - 6.0 if ring.docked() else bench.position.y - MESSAGE
+	var low := maxf(top, floor_y - HeroStage.CARDS_Y * k - UnitCard.FULL.y * CompanyHand.zoom(small) - CompanyHand.LIFT)
 	return Rect2(left, top, right - left, low - top)
 
 

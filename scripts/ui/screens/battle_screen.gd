@@ -47,9 +47,9 @@ func fill() -> void:
 	_hang(foe, Control.PRESET_TOP_RIGHT)
 	var v := page(56.0, 24.0, UITheme.SP_2 if compact() else UITheme.SP_3)
 	title_centred(v, "Bataille à %s" % g.provinces[p].name)
-	if not compact():
+	if not compact() or phone():
 		var under := Control.new()   # clear of the banners
-		under.custom_minimum_size.y = 26.0
+		under.custom_minimum_size.y = 30.0 if phone() else 26.0
 		v.add_child(under)
 	_scale_cards(p, foe)
 	var field := row(v, UITheme.SP_5)
@@ -70,8 +70,8 @@ func fill() -> void:
 
 
 func _hang(f: String, where: Control.LayoutPreset) -> void:
-	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 96.0 if compact() else 128.0)
-	b.top_pad = 12.0 if compact() else 24.0
+	var b := HouseBanner.make(f, 60.0 if phone() else 84.0 if compact() else 104.0, 66.0 if phone() else 96.0 if compact() else 128.0)
+	b.top_pad = 6.0 if phone() else 12.0 if compact() else 24.0
 	b.say(main.game.house_name(f), main.explain.house(f) if main.game.players.has(f) else "")
 	b.focus_mode = Control.FOCUS_NONE
 	root.add_child(b)

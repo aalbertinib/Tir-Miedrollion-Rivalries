@@ -36,11 +36,19 @@ static func far(small: bool) -> float:
 ## Distance of the counters: farther when there are more than the arc holds, or long or two-line names in a small window.
 func radius() -> float:
 	var wide := main.hud.small and tokens.any(func(t: CommandTile) -> bool: return t.get_combined_minimum_size().x > LONG or t.caption.contains("\n"))
+	if docked():
+		return 70.0   # nothing round the hero but its cards
 	return (FAR_PHONE if main.hud.phone else far(main.hud.small)) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
 
 
 static func side(small: bool) -> float:
 	return 54.0 if small else 66.0
+
+
+## Phone, « Sous le pouce »: the counters lie in a row over the line of heroes, ending by the
+## corner's tiles, under the right thumb.
+func docked() -> bool:
+	return main.hud.phone and main.settings.get("cmd_place", "dock") == "dock"
 
 
 ## Province under the circle (-1: none).
@@ -129,6 +137,9 @@ func _follow() -> void:
 	queue_redraw()
 	if p < 0:
 		return
+	if docked():
+		_dock()
+		return
 	var k := main.hud.reach()
 	var step := minf(STEP, SPREAD / maxf(1.0, tokens.size() - 1))
 	for i in tokens.size():
@@ -139,8 +150,47 @@ func _follow() -> void:
 		t.position = (o - Vector2(t.size.x / 2.0, t.side / 2.0)).round()
 
 
+## Right to left from the corner's tiles, over the line of heroes; a second row above when full.
+func _dock() -> void:
+	for t: Array in _dock_spots():
+		var tok: CommandTile = t[0]
+		tok.size = tok.get_combined_minimum_size()
+		tok.position = t[1]
+
+
+## [counter, position] of each docked counter, from their sizes alone.
+func _dock_spots() -> Array:
+	var hud := main.hud
+	var right := hud.corner.position.x - 12.0
+	var low := hud.bench.position.y - 8.0
+	var x := right
+	var y := low
+	var tall := 0.0
+	var out := []
+	for i in range(tokens.size() - 1, -1, -1):
+		var sz := tokens[i].get_combined_minimum_size()
+		tall = maxf(tall, sz.y)
+		if x - sz.x < 12.0:
+			x = right
+			y -= tall + 6.0
+		x -= sz.x
+		out.append([tokens[i], Vector2(x, y - sz.y).round()])
+		x -= 10.0
+	return out
+
+
+## Top of the docked counters (the line of heroes when there are none).
+func dock_top() -> float:
+	var y := main.hud.bench.position.y - 8.0
+	for t: Array in _dock_spots():
+		y = minf(y, (t[1] as Vector2).y)
+	return y
+
+
 func _draw() -> void:
 	if _at == Vector2.INF or place() < 0 or main.mode != "" or main.hud.hand.recruiting:
+		return
+	if docked():
 		return
 	if _there.distance_to(_at) > 24.0:   # held back from an edge: a thread to the place
 		draw_line(_at, _there, Color(_tint, 0.7), 2.5, true)

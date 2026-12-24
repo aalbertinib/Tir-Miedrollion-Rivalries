@@ -72,7 +72,7 @@ var away := {}            # host: houses taken over by the computer when their p
 var settings := {"fullscreen": false, "scale": 1.0,
 	"ai_pause": 0.7, "toast": 9.0, "confirm_end": true, "emblems": true, "map_cb": false, "first_steps": true,
 	"scale_mode": "native", "text": "net", "tip_delay": 0.5, "sound_volume": 0.7, "mute": false, "music_volume": 0.5, "mute_music": false,
-	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "beta": false, "map_mode": "", "cmd_follow": "fade", "names": false, "player_name": ""}.merged(MapView.LOOK_DEFAULT)
+	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "beta": false, "map_mode": "", "cmd_follow": "fade", "cmd_place": "dock", "names": false, "player_name": ""}.merged(MapView.LOOK_DEFAULT)
 var settings_io := true        # read and write SETTINGS_FILE (not during the tests)
 var end_ask := true       # ask for confirmation if Actions remain
 

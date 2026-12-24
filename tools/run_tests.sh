@@ -19,9 +19,9 @@ done
 [ ${#SEL[@]} -eq 0 ] && SEL=(quick)
 
 HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest ruletest)
-WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest monkeytest)
+WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest monkeytest phone-touch)
 NET=(net-lobby net-rejoin net-relay)
-SHOTS=(shot shot-sizes shot-catalog shot-look shot-march shot-tuto)
+SHOTS=(shot shot-sizes shot-catalog shot-look shot-march shot-tuto phone-shot)
 
 MODES=()
 for s in "${SEL[@]}"; do
@@ -49,6 +49,9 @@ run_one() {
 		net-relay) bash tools/net_scenario.sh relay 24700 ;;
 		# fixed frame length: the paces compared do not depend on the machine's load
 		followtest|monkeytest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps 20 --path . -- "--$m" ;;
+		# a 2400 × 1080 phone at 400 dpi, played on a computer (Platform: --mobile)
+		phone-touch) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --touchtest ;;
+		phone-shot) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --shot ;;
 		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;
 	esac >"$OUT/$m.log" 2>&1
 	rc=$?
@@ -66,7 +69,7 @@ START=$(date +%s)
 RUN=()
 for m in "${MODES[@]}"; do
 	case "$m" in
-		net-*|shot*) RUN+=("$m") ;;
+		net-*|shot*|phone-*) RUN+=("$m") ;;
 		*) if grep -qs -- "\"--$m\"" scripts/dev/dev_modes.gd scripts/app/main.gd; then RUN+=("$m"); else echo "$m skipped (not in this tree)"; fi ;;
 	esac
 done
