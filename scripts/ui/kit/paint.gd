@@ -3,7 +3,7 @@ extends RefCounted
 ## Drawing helpers shared by the components of the kit: every function draws on the
 ## CanvasItem given, inside its _draw(). No state, no layout.
 
-const CLOTH := preload("res://assets/ui/drap.png")
+const FOLDS: Array[float] = [-0.12, 0.0, 0.04, 0.0, -0.04, 0.0, -0.12]   # light across a hanging cloth, odd: the middle is a point
 const DASH := 6.0        # dashed outline: a dash and the space after it
 const DASH_GAP := 4.5
 
@@ -74,16 +74,37 @@ static func hearts(ci: CanvasItem, at: Vector2, pv: int, m: int, px := 16, on_ve
 		icon(ci, c, "heart" if i < pv else "heart_line", px, col)
 
 
-## Cloth hanging in r: dyed, folded, its foot cut in a swallowtail `cut` px deep.
+## Cloth hanging in r: dyed, its foot cut in a swallowtail `cut` px deep.
 static func cloth(ci: CanvasItem, r: Rect2, dye: Color, cut: float) -> void:
-	var pts := PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.get_center().x, r.end.y - cut), Vector2(r.position.x, r.end.y)])
-	var shade := PackedVector2Array()
-	var uv := PackedVector2Array()
-	for p in pts:
-		shade.append(p + Vector2(0, 5))
-		uv.append(Vector2((p.x - r.position.x) / r.size.x, (p.y - r.position.y) / 300.0))
-	ci.draw_colored_polygon(shade, Color(0, 0, 0, 0.35))
-	ci.draw_colored_polygon(pts, dye.lightened(0.12), uv, CLOTH)
+	var top := PackedVector2Array()
+	var foot := PackedVector2Array()
+	for i in FOLDS.size():
+		var u := i / float(FOLDS.size() - 1)
+		var x := r.position.x + r.size.x * u
+		top.append(Vector2(x, r.position.y))
+		foot.append(Vector2(x, r.end.y - cut * (1.0 - absf(u * 2.0 - 1.0))))
+	if cut > 0.0:
+		dyed(ci, top, foot, dye, FOLDS, 0.35)
+	else:
+		dyed(ci, top, foot, dye, FOLDS)
+
+
+## Dyed cloth between two edges, point facing point: plain colour, softly shaded by `shades`
+## from one pair to the next. No picture, so nothing to stretch. drop: strength of its shadow.
+static func dyed(ci: CanvasItem, a: PackedVector2Array, b: PackedVector2Array, dye: Color, shades: Array[float], drop := 0.0) -> void:
+	var back := b.duplicate()
+	back.reverse()
+	var rim := a + back
+	if drop > 0.0:
+		ci.draw_colored_polygon(Transform2D(0.0, Vector2(0, 5)) * rim, Color(0, 0, 0, drop))
+	var tone: Array[Color] = []
+	for k in shades:
+		tone.append(dye.lightened(k) if k > 0.0 else dye.darkened(-k))
+	for i in a.size() - 1:
+		ci.draw_polygon(PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), PackedColorArray([tone[i], tone[i + 1], tone[i + 1], tone[i]]))
+	if drop > 0.0:
+		rim.append(rim[0])
+		ci.draw_polyline(rim, dye.darkened(0.25), 1.5, true)
 
 
 ## Small round sign on a corner: why something is out of reach, or its state.

@@ -36,15 +36,9 @@ func _get_minimum_size() -> Vector2:
 
 func _draw() -> void:
 	var cut := 20.0
-	var pts := PackedVector2Array([Vector2(0, 0), Vector2(size.x, 0), Vector2(size.x - cut, H / 2.0), Vector2(size.x, H), Vector2(0, H), Vector2(cut, H / 2.0)])
-	var shade := PackedVector2Array()
-	var uv := PackedVector2Array()
-	for p in pts:
-		shade.append(p + Vector2(0, 5))
-		uv.append(Vector2(p.y / H, p.x / 300.0))
 	var col := Look.col(house) if house != "" else dye
-	draw_colored_polygon(shade, Color(0, 0, 0, 0.4))
-	draw_colored_polygon(pts, col.lightened(0.05), uv, Paint.CLOTH)
+	Paint.dyed(self, PackedVector2Array([Vector2.ZERO, Vector2(cut, H / 2.0), Vector2(0, H)]),
+		PackedVector2Array([Vector2(size.x, 0), Vector2(size.x - cut, H / 2.0), Vector2(size.x, H)]), col, [0.03, 0.0, -0.1], 0.4)
 	if house != "":
 		Paint.crest(self, Vector2(66, H / 2.0), house, 46.0)
 	var x := 110.0 if house != "" else 60.0

@@ -103,7 +103,7 @@ func _paint(off: Vector2) -> void:
 	draw_style_box(sb, box)
 	var tint := Color.WHITE if _lit or _chosen else Color(0.62, 0.64, 0.7)
 	var cloth := Rect2(box.position + Vector2(3, 3), Vector2(PORTRAIT - 4.0, TALL - 6.0))
-	draw_texture_rect_region(Paint.CLOTH, cloth, Rect2(Vector2.ZERO, cloth.size), _dye.lightened(0.12) * tint)
+	Paint.cloth(self, cloth, _dye * tint, 0.0)
 	if _tex:   # head and shoulders
 		var src := _tex.get_size()
 		var part := Rect2(src * Vector2(0.08, 0.1), src * Vector2(0.62, 0.64))
