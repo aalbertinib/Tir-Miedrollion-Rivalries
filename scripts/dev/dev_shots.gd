@@ -322,7 +322,7 @@ func _game_steps() -> Array:
 			for i in 8:
 				main.game.log_msg("Ceste prend Bassane : toute la région rejoint son domaine.", main.acting_house, main.sel_prov, "conquest")
 			main.game._win(main.acting_house, "Le plus de Prestige à la fin du tour 20.")
-			main.end_screen.reason = "Le plus de Prestige à la fin du tour 20."
+			main.end_screen.reason = "Fin du tour 20. Ceste monte sur le trône d'Almyr.\n\n" + "\n".join(main.game.order.map(func(f: String) -> String: return main.game.fname(f) + " : 9 Prestige"))   # as Game._final_scoring
 			main.windows.open("end")],
 		["title_saves", func() -> void: main.leave_game("main")],
 	]
