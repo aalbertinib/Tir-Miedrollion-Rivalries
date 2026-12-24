@@ -197,14 +197,14 @@ func open_rule(section := "", term := "") -> void:
 	main.rules_win.open(section, term)
 
 
-var _was_compact := false
+var _was: Array[bool] = [false, false]   # compact, phone
 
 
-## Crossing the small-window limit: the open screen is laid out again.
+## Crossing the small-window limit, or a phone's (a folding screen opened): the open screen is laid out again.
 func _on_resized() -> void:
-	var c := GameScreen.is_compact(stage.size)
-	if c != _was_compact:
-		_was_compact = c
+	var now: Array[bool] = [GameScreen.is_compact(stage.size), GameScreen.is_phone(main.get_viewport_rect().size)]
+	if now != _was:
+		_was = now
 		var s := current()
 		if s and s.is_open():
 			stage.remove_child(s.root)

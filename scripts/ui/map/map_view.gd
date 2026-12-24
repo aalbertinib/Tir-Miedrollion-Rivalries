@@ -768,6 +768,15 @@ func key_action(id: String) -> bool:
 	return true
 
 
+## Another app comes in front: a finger lifted there is never told.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
+		_fingers.clear()
+		_pinch = Vector3.ZERO
+		_press_btn = 0
+		_dragging = false
+
+
 ## Two fingers: pinch to zoom, both moving to pan; the press of the first finger is dropped.
 func _touch(ev: InputEvent) -> bool:
 	if ev is InputEventScreenTouch:

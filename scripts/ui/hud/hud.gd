@@ -104,6 +104,8 @@ func _build_phone() -> void:
 
 ## The canvas crossed the phone's height (a folding screen opened): the Hud is built anew.
 func _rebuild() -> void:
+	if main.game == null or not is_instance_valid(layer) or not layer.is_inside_tree() or phone == GameScreen.is_phone(main.get_viewport_rect().size):
+		return   # left meanwhile, or asked twice
 	var parent := layer.get_parent() as Control
 	parent.resized.disconnect(place)
 	for c: Control in [layer, _hidden]:

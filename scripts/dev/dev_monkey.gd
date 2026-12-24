@@ -9,6 +9,7 @@ extends RefCounted
 const FORBIDDEN := ["Dossier", "Rapport", "Installer", "Télécharger", "Ouvrir", "Rejoindre", "Revenir", "Plein écran", "Vérifier"]
 const KEYS := [KEY_ESCAPE, KEY_TAB, KEY_ENTER, KEY_SPACE, KEY_ALT, KEY_DELETE, KEY_UP, KEY_DOWN]
 const STUCK_MS := 45000
+const ORPHANS := 5
 
 ## The main screen being driven.
 var main: Main
@@ -43,6 +44,11 @@ func monkeytest() -> void:
 	else:
 		_start()
 	await walk(steps)
+	await main.dev.frames(5)
+	var lost := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if lost > ORPHANS:   # controls made, never shown nor freed: memory that only grows
+		bad.append("%d nœuds orphelins" % lost)
+		Node.print_orphan_nodes()
 	for b in bad:
 		print("monkeytest ÉCHEC : ", b)
 	print("monkeytest : graine %d, %d gestes, %d échec(s)" % [rng.seed, steps, bad.size()])
@@ -121,6 +127,9 @@ func _enemy(i: int) -> void:
 
 
 func _gesture(i: int) -> void:
+	if Platform.mobile() and rng.randf() < 0.12:
+		await _phone_gesture(i)
+		return
 	for p: PopupMenu in main.get_tree().root.find_children("*", "PopupMenu", true, false):
 		if p.visible and p.item_count > 0:
 			_say(i, "liste, choix")
@@ -153,7 +162,7 @@ func _gesture(i: int) -> void:
 		await _click_at(_anywhere(), b)
 	elif x < 0.97:
 		await _drag(i)
-	elif x < 0.985:
+	elif x < 0.985 and not Platform.mobile():
 		var to: Vector2i = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1450, 1000), Vector2i(900, 900), Vector2i(2500, 700)][rng.randi_range(0, 5)]
 		_say(i, "fenêtre %s" % to)
 		main.get_window().size = to
@@ -161,6 +170,67 @@ func _gesture(i: int) -> void:
 	else:
 		_say(i, "attente")
 		await main.dev.wait_s(0.4)
+
+
+## What only a phone does: two fingers, a finger held or slid, the back gesture, another app in
+## front and back (a finger may be left down), the screen folded or turned.
+func _phone_gesture(i: int) -> void:
+	var a := _anywhere()
+	var b := _anywhere()
+	match rng.randi_range(0, 6):
+		0, 1:
+			_say(i, "deux doigts")
+			_finger(0, a, true)
+			_finger(1, b, true)
+			for k in 6:
+				_slide(0, a.lerp(b, k / 14.0))
+				_slide(1, b.lerp(a, k / 14.0))
+				await main.dev.frames(1)
+			_finger(rng.randi_range(0, 1), b, false)
+			await main.dev.frames(1)
+			_finger(0, a, false)
+			_finger(1, b, false)
+		2:
+			_say(i, "doigt gardé %s" % a.round())
+			_finger(0, a, true)
+			await main.dev.wait_s(TipLayer.HOLD + 0.2)
+			_finger(0, a, false)
+		3:
+			_say(i, "geste retour")
+			if main.game != null or main.windows.is_open():
+				main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		4, 5:
+			_say(i, "autre application, puis retour")
+			var held := rng.randf() < 0.5
+			if held:
+				_finger(0, a, true)
+				await main.dev.frames(1)
+			for n: int in [Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_PAUSED, Node.NOTIFICATION_APPLICATION_RESUMED, Node.NOTIFICATION_APPLICATION_FOCUS_IN]:
+				main.get_tree().root.propagate_notification(n)
+				await main.dev.frames(1)
+			if main.map and not main.map._fingers.is_empty():
+				_fail(i, "un doigt reste posé sur la carte après le retour")
+			_finger(0, a, false)
+		6:
+			var to: Vector2i = [Vector2i(2400, 1080), Vector2i(1600, 720), Vector2i(2208, 1840), Vector2i(2316, 904), Vector2i(1080, 1080)][rng.randi_range(0, 4)]
+			_say(i, "écran %s" % to)
+			main.get_window().size = to
+	await main.dev.frames(3)
+
+
+func _finger(n: int, at: Vector2, down: bool) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = n
+	t.position = main.get_viewport().get_final_transform() * at
+	t.pressed = down
+	Input.parse_input_event(t)
+
+
+func _slide(n: int, at: Vector2) -> void:
+	var d := InputEventScreenDrag.new()
+	d.index = n
+	d.position = main.get_viewport().get_final_transform() * at
+	Input.parse_input_event(d)
 
 
 func _say(i: int, what: String) -> void:
@@ -240,6 +310,12 @@ func _anywhere() -> Vector2:
 
 
 func _click_at(at: Vector2, button: MouseButton) -> void:
+	if Platform.mobile() and button == MOUSE_BUTTON_LEFT:
+		_finger(0, at, true)
+		await main.dev.frames(2)
+		_finger(0, at, false)
+		await main.dev.frames(2)
+		return
 	var mv := InputEventMouseMotion.new()
 	mv.position = at
 	mv.global_position = at
