@@ -123,7 +123,8 @@ func away() -> bool:
 
 func open_sheet(on: bool) -> void:
 	sheet_open = on
-	more.open = false
+	if phone:   # « Plus » only exists there
+		more.open = false
 	main.sfx.play("select")
 	main.refresh()
 
@@ -287,7 +288,7 @@ func place() -> void:
 	main.notifs.place()
 
 
-## Part of the window where the map shows: what is chosen is centred there.
+## Part of the window where the map shows: what is chosen is centred there. Never negative.
 func free_rect() -> Rect2:
 	var v := layer.size if is_instance_valid(layer) and layer.size.x > 0.0 else main.get_viewport_rect().size
 	if not is_instance_valid(layer) or alone:
@@ -295,11 +296,18 @@ func free_rect() -> Rect2:
 	if phone:
 		var from := sheet.position.x + sheet.size.x * sheet.scale.x if sheet.visible else clear_x()
 		var low_y := hand.tall() + 8.0 if hand.recruiting else 96.0
-		return Rect2(from, 64.0, v.x - from - 20.0, v.y - 64.0 - low_y)
+		return _between(Vector2(from, 64.0), v - Vector2(20.0, low_y))
 	var left := (sheet.get_minimum_size().x if sheet.visible else 0.0) + EDGE
 	var top := track.size.y + 12.0
 	var low := (150.0 if small else 200.0)
-	return Rect2(left, top, v.x - left - (120.0 if small else 200.0), v.y - top - low)
+	return _between(Vector2(left, top), v - Vector2(120.0 if small else 200.0, low))
+
+
+## Rectangle between two corners, 1 px at least where they cross (panels larger than the canvas).
+func _between(from: Vector2, to: Vector2) -> Rect2:
+	var end := to.max(Vector2.ONE)
+	var at := from.min(end - Vector2.ONE)
+	return Rect2(at, end - at)
 
 
 ## Scale of what lies around the place chosen.

@@ -505,8 +505,10 @@ func ensure_visible(p: int, safe: Rect2) -> void:
 		return
 	if zoom < SEL_ZOOM - 0.01:
 		focus(p, SEL_ZOOM)
-	elif not safe.grow(-40.0).has_point(to_screen(game.provinces[p].pos)):
-		focus(p)
+	else:
+		var edge := (safe.size * 0.25).min(Vector2(40.0, 40.0)).max(Vector2.ZERO)   # a narrow strip keeps its middle
+		if not Rect2(safe.position, (safe.size - edge * 2.0).max(Vector2.ZERO)).has_point(to_screen(game.provinces[p].pos) - edge):
+			focus(p)
 
 
 ## Map point -> view point.
