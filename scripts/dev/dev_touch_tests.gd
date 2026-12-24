@@ -5,6 +5,9 @@ extends RefCounted
 ## its bubble and presses nothing; a tap presses it; the back gesture closes the screen on top,
 ## then opens the pause screen. Exit 1 on a failure.
 
+## Windows of phones, a folding one open and a tablet, in pixels.
+const PHONES := [Vector2i(2400, 1080), Vector2i(1600, 720), Vector2i(1280, 720), Vector2i(1920, 880), Vector2i(2316, 904), Vector2i(2208, 1768)]
+
 var main: Main
 var _bad: Array[String] = []
 
@@ -26,6 +29,7 @@ func touchtest() -> void:
 	await _hold_and_tap()
 	await _back()
 	await _thumbs()
+	await _room()
 	print("touchtest : %s" % ("ok" if _bad.is_empty() else "%d échec(s) : %s" % [_bad.size(), ", ".join(_bad)]))
 	main.get_tree().quit(1 if not _bad.is_empty() else 0)
 
@@ -184,3 +188,50 @@ func _thumbs() -> void:
 	_check("touchtest recrue choisie, rien de payé", main.game.players[main.acting_house].acts == acts)
 	await _tap(hud.hand._hire)
 	_check("touchtest recrue engagée", main.game.players[main.acting_house].acts == acts - 1)
+
+
+## On every phone, whatever is open, some map stays free for what is touched (Hud.free_rect),
+## and touching a province logs no error.
+func _room() -> void:
+	var was := main.get_window().size
+	var tight: Array[String] = []
+	var watch := CrashReport.ErrorWatch.new()
+	OS.add_logger(watch)
+	var g := main.game
+	Platform._dpi = 520.0   # the largest interface, so the least room
+	for px: Vector2i in PHONES:
+		main.get_window().size = px
+		await main.dev.frames(4)
+		var states := {
+			"carte": func() -> void: main.orders.cancel(),
+			"fiche": func() -> void:
+				main.go_capital()
+				main.hud.open_sheet(true),
+			"héros": func() -> void:
+				main.show_hero(g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house)[0].id)
+				if main.hud.phone:
+					main.hud.open_sheet(true),
+			"recrues": func() -> void:
+				main.go_capital()
+				main.hud.open_recruit()}
+		for k: String in states:
+			states[k].call()
+			await main.dev.frames(2)
+			var r := main.hud.free_rect()
+			if r.size.x < 120.0 or r.size.y < 60.0:
+				tight.append("%s, %s : %s" % [px, k, r])
+			main.map.zoom = MapView.SEL_ZOOM   # close enough: only the place under a panel moves the camera
+			main.select_province((main.sel_prov + 7) % g.provinces.size(), false)
+			await main.dev.frames(2)
+	Platform._dpi = -1.0
+	main.get_window().size = was
+	await main.dev.frames(4)
+	_check("touchtest place libre sur la carte", tight.is_empty(), "\n  ".join(tight))
+	var odd: Array[String] = []   # corners that cross
+	for to: Vector2 in [Vector2(50, 50), Vector2(300, 20), Vector2(-40, -40)]:
+		var r := main.hud._between(Vector2(200, 64), to)
+		if r.size.x < 1.0 or r.size.y < 1.0:
+			odd.append(str(r))
+	_check("touchtest place libre jamais négative", odd.is_empty(), ", ".join(odd))
+	_check("touchtest aucune erreur du moteur", watch.count() == 0, "\n".join(watch.recent()).left(900))
+	OS.remove_logger(watch)

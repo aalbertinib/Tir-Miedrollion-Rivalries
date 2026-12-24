@@ -199,7 +199,7 @@ func _place_card() -> void:
 	var full := Rect2(Vector2(10, 10), size - Vector2(20, 20))
 	var pos := _pos_in(full, cs)
 	if safe.is_valid():
-		var sr: Rect2 = (safe.call() as Rect2).grow(-10.0)
+		var sr: Rect2 = (safe.call() as Rect2).grow(-10.0)   # may turn negative: sizes compared first
 		if sr.size.x >= cs.x and sr.size.y >= cs.y:
 			var p2 := _pos_in(sr, cs)
 			if not _hole.has_area() or not Rect2(p2, cs).intersects(_hole):
