@@ -457,6 +457,7 @@ func _dice_throws() -> void:
 ## their cross, a click or a right click; a rule word opens the rule and keeps the notice.
 func toasttest() -> void:
 	await main.dev.play()
+	main.settings.cmd_follow = "fade"   # cards kept inside the window, so clear of the notices; « stuck » lets them lie under
 	var w := main.get_window()
 	for f: float in [1.0, 1.5]:
 		main.settings.scale = f

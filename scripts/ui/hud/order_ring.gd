@@ -85,7 +85,11 @@ func fill() -> void:
 
 
 func _process(_delta: float) -> void:
-	_follow()
+	var a := main.hud.commands_alpha() if main.game != null else 1.0
+	visible = a > 0.02
+	modulate.a = a
+	if visible:
+		_follow()
 
 
 ## The cards beside it moved: placed anew.

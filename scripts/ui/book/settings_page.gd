@@ -82,6 +82,7 @@ func _sound(v: Node) -> void:
 	_rows.check(v, "voices", "Voix entre les tours", "Une courte réplique, de temps en temps, au début d'un tour. En ligne, tout le monde entend la même.")
 	_rows.check(v, "anim", "Animations", "Marches, batailles et mouvements de l'interface.", "Désactivées : tout est instantané.")
 	_rows.check(v, "follow_sel", "Centrer la carte sur la sélection", "Sélectionner une province ou un héros rapproche et centre la carte.")
+	_rows.option(v, "cmd_follow", "Ordres et cartes du héros", "Quand la carte bouge ou change de zoom. Collés : ils restent sur le héros et sortent de l'écran avec lui. Cachés : ils disparaissent pendant le mouvement et reviennent autour du héros.")
 	_rows.check(v, "follow_others", "Suivre les autres maisons", "Pendant leur tour, la carte se déplace vers chaque action visible.")
 
 

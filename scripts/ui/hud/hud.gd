@@ -22,6 +22,12 @@ var foes: FoeCards
 var bench: HeroBench
 var hand: CompanyHand
 var ring: OrderRing
+var _cmd_frame := -1
+var _cmd_alpha := 1.0
+var _cmd_anchor := Vector3.ZERO
+var _cmd_last := Vector3.ZERO
+var _cmd_still := 0.0
+var _cmd_moved := false
 var stage: HeroStage
 var corner: TurnCorner
 var halt: HaltNotice
@@ -166,6 +172,37 @@ func place_chosen() -> int:
 	return main.sel_prov
 
 
+## Opacity of the orders and cards (« Se cachent pendant le mouvement » only): out while the map moves
+## or zooms past a few pixels, or when the hero is off screen; back once it has been still a moment.
+func commands_alpha() -> float:
+	var now := Engine.get_process_frames()
+	if now == _cmd_frame or main.map == null:
+		return _cmd_alpha
+	_cmd_frame = now
+	var dt := main.map.get_process_delta_time()
+	var board := main.map.board
+	var cam := Vector3(board.position.x, board.position.y, board.scale.x * 400.0)
+	var target := 1.0
+	if main.settings.cmd_follow != "fade" or main.mode != "" or hand.recruiting:
+		_cmd_anchor = cam
+		_cmd_still = 1.0
+	else:
+		if absf(cam.x - _cmd_anchor.x) + absf(cam.y - _cmd_anchor.y) > 12.0 or absf(cam.z - _cmd_anchor.z) > 8.0:
+			_cmd_moved = true
+		if cam.distance_to(_cmd_last) > 0.5:
+			_cmd_still = 0.0
+		else:
+			_cmd_still += dt
+		if _cmd_moved and _cmd_still >= 0.25:
+			_cmd_moved = false
+			_cmd_anchor = cam
+		if _cmd_moved or not free_rect().grow(40.0).has_point(spot()):
+			target = 0.0
+	_cmd_last = cam
+	_cmd_alpha = target if not main.settings.anim else move_toward(_cmd_alpha, target, dt / 0.18)
+	return _cmd_alpha
+
+
 ## Screen point of the place chosen, exactly where the map puts it (Vector2.INF: none).
 func spot() -> Vector2:
 	var p := place_chosen()
@@ -180,6 +217,8 @@ func focus_point() -> Vector2:
 	var p := place_chosen()
 	if p < 0 or main.map == null:
 		return Vector2.INF
+	if main.settings.cmd_follow == "stuck":
+		return spot()   # orders and cards leave the screen with the hero
 	var k := reach()
 	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + ring.radius() + 55.0
 	var right := minf(corner.position.x - 190.0 * k, layer.size.x - EDGE - Notifications.WIDE - hand.wide() / 2.0 - 8.0)   # cards clear of the notices

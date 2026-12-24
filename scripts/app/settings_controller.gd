@@ -19,6 +19,7 @@ const OPT := {
 	"ai_pause": [[1.4, "Lent"], [0.7, "Normal"], [0.3, "Rapide"], [0.0, "Instantané"]],
 	"dice": [["manual", "Manuels"], ["auto", "Automatiques"]],
 	"toast": [[5.0, "5 s"], [9.0, "9 s"], [15.0, "15 s"], [30.0, "30 s"]],
+	"cmd_follow": [["stuck", "Collés au héros"], ["fade", "Cachés pendant le mouvement"]],
 	"map_mode": [["", "Royaumes"], ["inf", "Influence"], ["threat", "Menaces"]],
 }
 

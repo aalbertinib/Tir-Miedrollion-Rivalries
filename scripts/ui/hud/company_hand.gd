@@ -174,6 +174,9 @@ static func zoom(small: bool) -> float:
 
 
 func _process(_delta: float) -> void:
+	var a := main.hud.commands_alpha() if main.game != null else 1.0
+	visible = a > 0.02
+	modulate.a = a
 	if not recruiting and not (cards.is_empty() and slots.is_empty()) and main.game != null and main.map != null:
 		_lay_around()
 
