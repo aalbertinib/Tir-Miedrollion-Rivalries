@@ -256,6 +256,7 @@ func float_text(at: Vector2, text: String, col: Color, size := UITheme.FS_H3, ic
 		l.add_child(ic)
 	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	l.add_child(t)
+	l.add_to_group("float_text")
 	layer.add_child(l)
 	l.reset_size()
 	l.position = at - l.size / 2.0

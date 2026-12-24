@@ -260,8 +260,9 @@ func step_aside(on: bool) -> void:
 		_playing.visible = not on
 
 
-## The screen changes: no ribbon stays.
+## The screen changes: no ribbon or floating number stays.
 func reset() -> void:
+	main.get_tree().call_group("float_text", "queue_free")
 	if is_instance_valid(_short):   # not in a loop: a freed ribbon does not go into a list
 		_short.queue_free()
 	if is_instance_valid(_playing):

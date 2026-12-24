@@ -30,7 +30,7 @@ func open() -> void:
 
 func build() -> void:
 	var small := compact()
-	root.add_child(MapOnTable.new(main))
+	root.add_child(TitleBackdrop.new(main))
 	var v := page(100.0, 0.0, 0)
 	spring(v)
 	var name := line(v, "Tir-Miedrollion", "GameLabel")
