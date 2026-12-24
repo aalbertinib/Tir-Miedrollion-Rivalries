@@ -258,6 +258,18 @@ func _game_steps() -> Array:
 			var b := main.windows.current() as BattleScreen
 			b._hero = _hero().id
 			main.windows.refresh()],
+		["battle_big", func() -> void:
+			_foe_here()
+			var p := main.sel_prov
+			for h: Dictionary in main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac in [main.acting_house, _rival()]):
+				h.prov = p
+			for f: String in [main.acting_house, _rival()]:
+				while main.game.units_in(p).filter(func(u: Dictionary) -> bool: return u.fac == f).size() < 9:
+					main.game._spawn("dhuir", f, p)
+			main.refresh()
+			main.orders.attack(_rival())
+			(main.windows.current() as BattleScreen)._hero = _hero().id
+			main.windows.refresh()],
 		["duel", func() -> void:
 			var h := _hero()
 			var foe: Dictionary = main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == _rival())[0]

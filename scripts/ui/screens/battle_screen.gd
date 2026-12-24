@@ -8,6 +8,7 @@ var _hero := -1        # hero who declares, -1: none
 var _detail := false   # the calculation is unfolded
 var _zoom := 1.0       # scale of the cards, the same on both sides
 var _share := Vector2.ONE   # width of each side, by its number of cards
+var _lines := 1        # lines of cards: two in a large battle, who commands then stands beside them
 
 
 func build() -> void:
@@ -88,8 +89,11 @@ func _own_side(parent: Node, able: Array) -> void:
 	col.size_flags_stretch_ratio = _share.x
 	var line_up := row(col, UITheme.SP_4)
 	line_up.size_flags_horizontal = Control.SIZE_FILL
-	_figure(line_up, g.hero(_hero), false)
-	var cards := CardRow.make(line_up)
+	var beside := column(line_up, UITheme.SP_2) if _lines > 1 else null
+	var mine := g.heroes_in(arg.prov).filter(func(h: Dictionary) -> bool: return h.fac == me)
+	if _lines == 1 or mine.size() < 2 or root.get_viewport_rect().size.y >= 950.0:   # else the tiles need the room
+		_figure(beside if beside else line_up, g.hero(_hero), false)
+	var cards := CardRow.make(line_up, false, _lines)
 	var ours := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
 	for u: Dictionary in ours:
 		var id: int = u.id
@@ -108,11 +112,18 @@ func _own_side(parent: Node, able: Array) -> void:
 			main.sfx.play("select")
 			main.windows.refresh())
 		cards.add_child(c)
-	var mine := g.heroes_in(arg.prov).filter(func(h: Dictionary) -> bool: return h.fac == me)
 	if mine.is_empty():
-		text(col, "Cliquez sur une compagnie pour l'engager ou la retirer.", "MutedLabel")
+		if _lines == 1:
+			text(col, "Cliquez sur une compagnie pour l'engager ou la retirer.", "MutedLabel")
 		return
-	var who := row(col, UITheme.SP_4)
+	var who: Container
+	if beside:
+		who = GridContainer.new()
+		(who as GridContainer).columns = 2
+		who.add_theme_constant_override("h_separation", UITheme.SP_2)
+		beside.add_child(who)
+	else:
+		who = row(col, UITheme.SP_4)
 	_commander(who, {})
 	for h: Dictionary in mine:
 		_commander(who, h)
@@ -123,7 +134,7 @@ func _commander(parent: Node, h: Dictionary) -> void:
 	var g := main.game
 	var id: int = h.get("id", -1)
 	var bonus: int = 0 if h.is_empty() else g.hero_bonus(main.acting_house, arg.prov, id, "a").b
-	var t := CommandTile.make("close" if h.is_empty() else "helm", "Sans héros" if h.is_empty() else "%s\n+%d" % [h.name, bonus], func() -> void:
+	var t := CommandTile.make("close" if h.is_empty() else "helm", "Sans héros" if h.is_empty() else "%s\n+%d" % [_called(h), bonus], func() -> void:
 		_hero = id
 		main.windows.refresh(), "Attaque sans héros : aucun bonus, aucun risque pour eux." if h.is_empty() else "%s commande : +%d en Attaque. Il perd 1 point de vie si vous reculez." % [h.name, bonus],
 		"" if h.is_empty() or bonus > 0 else "Sans compagnie, un héros n'apporte aucun bonus.")
@@ -136,7 +147,7 @@ func _foe_side(parent: Node, od: Dictionary) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_stretch_ratio = _share.y
 	var line_up := row(col, UITheme.SP_4)
-	var cards := CardRow.make(line_up, true)
+	var cards := CardRow.make(line_up, true, _lines)
 	var theirs := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == arg.foe)
 	for u: Dictionary in theirs:
 		var c := UnitCard.of(g, u, _zoom)
@@ -147,8 +158,15 @@ func _foe_side(parent: Node, od: Dictionary) -> void:
 		cards.add_child(c)
 	var boss: Dictionary = g.hero_bonus(arg.foe, arg.prov, -2, "d").h
 	_figure(line_up, boss, true)
+	if _lines > 1:
+		return   # the bonus is written under the figure
 	var l := text(col, "%s défend avec +%d." % [boss.name, od.def_hero[2]] if not boss.is_empty() else "Aucun héros ne défend.", "MutedLabel")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+
+## Short name in a large battle: the cards need the width.
+func _called(h: Dictionary) -> String:
+	return HeroFigure.short_name(main.game, h) if _lines > 1 else h.name
 
 
 func _figure(parent: Node, h: Dictionary, theirs: bool) -> void:
@@ -156,12 +174,14 @@ func _figure(parent: Node, h: Dictionary, theirs: bool) -> void:
 		return
 	var px := 106.0 if compact() else clampf(_tall() - 26.0, 130.0, 200.0)
 	var col := column(parent, 0)
-	col.size_flags_vertical = Control.SIZE_SHRINK_END
+	col.size_flags_vertical = Control.SIZE_SHRINK_END if _lines == 1 else Control.SIZE_SHRINK_BEGIN
 	col.custom_minimum_size.x = px * 0.8
 	var m := Mark.figure(Look.hero_tex(h), px, "%s\nCombativité %d, %d points de vie." % [h.name, main.game.comb(h), h.pv], theirs)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(m)
-	line(col, h.name, "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line(col, _called(h), "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if theirs and _lines > 1:
+		line(col, "+%d" % main.game.hero_bonus(arg.foe, arg.prov, -2, "d").b, "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 ## Height left for the cards of both sides, between the banners and what lies under yours.
@@ -169,7 +189,8 @@ func _tall() -> float:
 	return root.get_viewport_rect().size.y - 724.0
 
 
-## Shares the width between the two sides, and shrinks the cards so that all lie side by side.
+## Shares the width between the two sides, and shrinks the cards so that all lie side by side;
+## on two lines when one would make them too small.
 func _scale_cards(p: int, foe: String) -> void:
 	var g := main.game
 	var me := main.acting_house
@@ -180,6 +201,14 @@ func _scale_cards(p: int, foe: String) -> void:
 	var room := root.get_viewport_rect().size.x - 112.0 - UITheme.SP_5 - stand.x - stand.y
 	var least := 0.7 if compact() else 0.8
 	_zoom = clampf(minf(room / (n.x + n.y) / (UnitCard.FULL.x + CardRow.GAP), _tall() / UnitCard.FULL.y), least, 0.7 if compact() else 1.15)
+	_lines = 1
+	if (n.x + n.y) * (UnitCard.FULL.x * least + CardRow.GAP) > room:
+		_lines = 2
+		n = (n / 2.0).ceil()
+		stand = Vector2(215.0, 150.0 if stand.y > 0.0 else 0.0)
+		room = root.get_viewport_rect().size.x - 112.0 - UITheme.SP_5 - stand.x - stand.y
+		var high := (root.get_viewport_rect().size.y - (450.0 if compact() else 560.0) - CardRow.LINE_GAP) / 2.0
+		_zoom = clampf(minf((room / (n.x + n.y) - CardRow.GAP) / UnitCard.FULL.x, high / UnitCard.FULL.y), 0.46, 1.0)
 	_share = (n * (UnitCard.FULL.x * _zoom + CardRow.GAP) + stand).max(Vector2(420, 420))
 
 
