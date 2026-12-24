@@ -26,10 +26,10 @@ func _init(m: Main) -> void:
 		l.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.85))
 		add_child(l)
 	_tools = GameScreen.row(self, UITheme.SP_4)
-	_tools.add_child(CommandTile.make("close", "Renoncer", stop_recruiting, "Range les cartes sans rien lever.\nRaccourci : Échap").sized(46.0))
+	_tools.add_child(CommandTile.make("close", "Renoncer", stop_recruiting, "Revient à la carte sans recruter.\nRaccourci : Échap").sized(46.0))
 	_garrison = CheckBox.new()
 	_garrison.text = "En garnison"
-	_garrison.tooltip_text = "En garnison\nLa compagnie arrive en garnison : elle garde la capitale et n'a pas besoin de héros."
+	_garrison.tooltip_text = "En garnison\nLa compagnie défendra la capitale sans héros, mais ne marchera pas."
 	_garrison.focus_mode = Control.FOCUS_NONE
 	_tools.add_child(_garrison)
 
@@ -98,26 +98,26 @@ func _add_company(u: Dictionary) -> void:
 	var state := ""
 	if u.get("garrison", false):
 		c.state_icon = "garrison"
-		state = "En garnison : garde la capitale, ne marche pas."
+		state = "En garnison : défend la capitale, ne marche pas."
 	elif u.get("stuck", false):
 		c.state_icon = "warn"
 		c.state_red = true
-		state = "Immobilisée : un de vos héros doit la rejoindre."
+		state = "Immobilisée : un de vos héros doit venir la chercher."
 	elif u.get("hero", -1) < 0:
 		c.state_icon = "man"
-		state = "Sans héros : ne marche pas." if u.fac == main.acting_house else "Compagnie de %s, votre alliée." % g.fname(u.fac)
+		state = "Sans héros : ne marche pas." if u.fac == main.acting_house else "Fournie par %s, votre alliée." % g.the(u.fac)
 	else:
 		state = "Sous %s." % g.hero(u.hero).get("name", "un héros")
 	var left := g.unit_range(u)
 	if left <= 0 or (not g.move_order.is_empty() and g.move_order.ids.has(id)):
 		c.dim = true
 		c.state_icon = "hourglass"
-		state += "\nA déjà marché" + (" autant qu'elle pouvait." if left <= 0 else " dans cet ordre.")
+		state += "\nA déjà marché" + (" : plus de déplacement ce tour." if left <= 0 else " avec cette Action.")
 	elif c.cohesion <= 1:
 		c.state_icon = "warn"
 		c.state_red = true
 	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d, Cohésion %d sur %d.\n%s\n%s" % [maxi(0, GameData.UNITS[u.type].a - g.coh_penalty(u, "a")), maxi(0, GameData.UNITS[u.type].d - g.coh_penalty(u, "d")), g.coh_of(u), GameData.COH_MAX, state,
-		"Clic : la reposer." if c.chosen else "Clic : lever la carte."])
+		"Clic : désélectionner." if c.chosen else "Clic : sélectionner."])
 	c.pressed.connect(func() -> void:
 		if not main.my_turn():
 			main.snack("Ce n'est pas votre tour.", "warn")
@@ -135,8 +135,8 @@ func _fill_recruits() -> void:
 	var g := main.game
 	var me := main.acting_house
 	var p := main.sel_prov
-	_title.text = "%s lève des troupes" % g.provinces[p].name
-	_note.text = "Choisissez une carte. Elle arrive au tour %d." % (g.turn + 1)
+	_title.text = "Recruter à %s" % g.provinces[p].name
+	_note.text = "Choisissez une compagnie. Elle arrivera au tour %d." % (g.turn + 1)
 	_garrison.visible = g.provinces[p].capital
 	for t: String in GameData.RECRUITABLE:
 		var u: Dictionary = GameData.UNITS[t]

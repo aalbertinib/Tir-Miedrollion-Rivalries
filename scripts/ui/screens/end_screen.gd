@@ -29,12 +29,12 @@ func fill() -> void:
 	tiles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tiles.size_flags_vertical = Control.SIZE_SHRINK_END
 	tiles.alignment = FlowContainer.ALIGNMENT_END
-	for t: Array in [["journal", "Chronique", main.windows.open.bind("journal"), "Toute la partie, tour par tour."], ["chart", "Comptes", main.windows.open.bind("stats"), "Courbes de chaque maison, combats, territoire."],
-			["map", "Carte", main.windows.close, "Revoir le royaume. Le sceau rouvre cet écran."]]:
+	for t: Array in [["journal", "Chronique", main.windows.open.bind("journal"), "Toute la partie, tour par tour."], ["chart", "Statistiques", main.windows.open.bind("stats"), "Courbes de chaque maison, combats, territoire."],
+			["map", "Carte", main.windows.close, "Affiche la carte. Le bouton « Fin de partie » rouvre cet écran."]]:
 		tiles.add_child(CommandTile.make(t[0], t[1], t[2], t[3]))
 	if not main.net.is_online():
-		tiles.add_child(CommandTile.make("banner", "Revanche", main.leave_game.bind("again"), "Une nouvelle partie : choisissez votre maison."))
-	tiles.add_child(CommandTile.make("home", "Menu", main.leave_game.bind("main"), "Revient à l'écran titre."))
+		tiles.add_child(CommandTile.make("banner", "Revanche", main.leave_game.bind("again"), "Lance une nouvelle partie."))
+	tiles.add_child(CommandTile.make("home", "Écran titre", main.leave_game.bind("main"), "Revient à l'écran titre."))
 	var foot_col := column(v, 0)
 	var words := line(foot_col, "%s monte sur le trône d'Almyr" % g.fname(g.winner), "ScreenLabel", Widgets.color_if(g.winner == main.acting_house, UITheme.GOLD_HI))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

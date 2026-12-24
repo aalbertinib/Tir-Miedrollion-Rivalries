@@ -15,7 +15,7 @@ func _init(m: Main) -> void:
 func income() -> String:
 	var g := main.game
 	var me := main.acting_house
-	var lines := ["Richesses", "Réserve : %d. Ce qui n'est pas dépensé se garde." % g.players[me].r, "Revenu : +%d au début de votre tour." % g.income(me)]
+	var lines := ["Richesses", "Réserve : %d, conservée d'un tour à l'autre." % g.players[me].r, "Revenu : +%d au début de votre tour." % g.income(me)]
 	var by := {}
 	var blocked: Array[String] = []
 	for p: Dictionary in g.provinces:
@@ -29,7 +29,7 @@ func income() -> String:
 	for key: Array in by:
 		lines.append("%s à %d : %d" % [Game.nb(by[key], "capitale" if key[0] else "province"), key[1], by[key] * int(key[1])])
 	if not blocked.is_empty():
-		lines.append("Sans revenu, un ennemi y campe : " + ", ".join(blocked))
+		lines.append("Sans revenu à cause d'un ennemi : " + ", ".join(blocked))
 	return "\n".join(lines)
 
 
@@ -45,18 +45,18 @@ func house(pid: String) -> String:
 		lines.append("%s : %+d" % [k, src[k]])
 		known += src[k]
 	if P.pr != known:
-		lines.append("Autres (début de partie, maître du jeu) : %+d" % (P.pr - known))
-	lines.append("Clic : sa capitale sur la carte.")
+		lines.append("Autres (départ, maître du jeu) : %+d" % (P.pr - known))
+	lines.append("Clic : voir sa capitale.")
 	return "\n".join(lines)
 
 
 ## Capitals held against the number that wins the war.
 func capitals() -> String:
 	var g := main.game
-	var lines := ["Capitales", "%d capitales donnent la victoire, sur 12." % GameData.CAPITAL_MAJORITY]
+	var lines := ["Capitales", "Tenez-en %d sur 12 à la fin de votre tour pour gagner." % GameData.CAPITAL_MAJORITY]
 	for pid: String in g.order:
 		lines.append("%s : %d" % [g.fname(pid), g.capitals_for_victory(pid)])
-	lines.append("Clic : votre capitale sur la carte.")
+	lines.append("Clic : voir votre capitale.")
 	return "\n".join(lines)
 
 
@@ -68,16 +68,16 @@ func capital_threat() -> bool:
 
 ## What turn t brings, for the track of turns.
 func turn(t: int) -> String:
-	var lines := ["Tour %d%s" % [t, " : maintenant" if t == main.game.turn else ""]]
+	var lines := ["Tour %d%s" % [t, " (en cours)" if t == main.game.turn else ""]]
 	if GameData.EVENTS.has(t):
-		lines.append("Événement" + (" : %s." % GameData.EVENTS[t][0] if t <= main.game.turn else ", annoncé ce tour-là."))
+		lines.append("Événement" + (" : %s." % GameData.EVENTS[t][0] if t <= main.game.turn else " à découvrir."))
 	if t % 3 == 0:
-		lines.append("Une quête est annoncée.")
+		lines.append("Nouvelle quête.")
 	if t == GameData.THIRD_HERO_TURN:
-		lines.append("Un troisième héros rejoint chaque maison.")
+		lines.append("Chaque maison reçoit un troisième héros.")
 	if t == GameData.MAX_TURN:
-		lines.append("Dernier tour : le plus de Prestige l'emporte.")
-	lines.append("Clic : la règle du tour.")
+		lines.append("Dernier tour : la maison la plus prestigieuse gagne.")
+	lines.append("Clic : lire les règles du tour.")
 	return "\n".join(lines)
 
 
@@ -104,12 +104,12 @@ func battle(od: Dictionary) -> String:
 	var lines := [
 		"Attaque %d : %s" % [od.A, side.call(od.get("att", []), od.get("att_hero", ["", "", 0]), "a")],
 		"Défense %d : %s" % [od.Df, side.call(od.get("def", []), od.get("def_hero", ["", "", 0]), "d")],
-		"On lance un dé de 1 à 10 et on ajoute l'écart, ici %+d. Sous 2 compte 2, au-dessus de 10 compte 10." % gap,
-		"Victoire, de 7 à 10 : %s, soit %d %%." % [faces.call(r.get("win", [])), od.win * 10],
-		"Statu quo, 5 ou 6 : %s, soit %d %%." % [faces.call(r.get("draw", [])), od.draw * 10],
-		"Repli ou défaite, de 2 à 4 : %s, soit %d %%." % [faces.call(r.get("lose", [])), od.lose * 10]]
+		"Résultat : un dé à 10 faces, plus l'écart des forces (%+d), ramené entre 2 et 10." % gap,
+		"Victoire (7 à 10) : %s, soit %d %%." % [faces.call(r.get("win", [])), od.win * 10],
+		"Statu quo (5 ou 6) : %s, soit %d %%." % [faces.call(r.get("draw", [])), od.draw * 10],
+		"Défaite (2 à 4) : %s, soit %d %%." % [faces.call(r.get("lose", [])), od.lose * 10]]
 	if od.att_dis > 0:
-		lines.append("%s à 1 de Cohésion : dispersée après le combat, quel que soit le dé." % Game.nb(od.att_dis, "de vos compagnies"))
+		lines.append("Compagnies à 1 de Cohésion, détruites quel que soit le résultat : %d." % od.att_dis)
 	return "\n".join(lines)
 
 
@@ -123,7 +123,7 @@ func duel(hid: int, tid: int) -> String:
 		return "%s : Combativité %d%s" % [h.name, g.comb(h), ", %s +1" % why if g.has_item(h, item) else ""]
 	return "\n".join([
 		who.call(g.hero(hid), "arme", "Arme"), who.call(g.hero(tid), "armure", "Armure"),
-		"Chacun ajoute un dé de 1 à 6 : 36 paires possibles.",
-		"Vous menez de 4 ou plus : %d paires. Il perd 1 point de vie, 2 et recule si l'écart atteint 7." % (od.win1 + od.win2),
-		"Écart de 3 ou moins : %d paires. Chacun perd 1 point de vie." % od.both,
-		"Il mène de 4 ou plus : %d paires. Vous perdez 1 point de vie, 2 et reculez si l'écart atteint 7." % (od.lose1 + od.lose2)])
+		"Chacun ajoute un dé à 6 faces, soit 36 combinaisons.",
+		"Vous gagnez de 4 ou plus : %d sur 36. L'adversaire perd 1 point de vie ; à partir de 7, il en perd 2 et recule." % (od.win1 + od.win2),
+		"Écart de 3 ou moins : %d sur 36. Chacun perd 1 point de vie." % od.both,
+		"Vous perdez de 4 ou plus : %d sur 36. Votre héros perd 1 point de vie ; à partir de 7, il en perd 2 et recule." % (od.lose1 + od.lose2)])

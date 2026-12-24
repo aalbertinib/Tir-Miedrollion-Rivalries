@@ -73,7 +73,7 @@ func fill() -> void:
 	var saves := main.save_store.list_all()
 	if not saves.is_empty():
 		var d: Dictionary = saves[0]
-		var e := TitleEntry.make("play", "Reprendre", _resume, "La dernière partie enregistrée, %s." % SaveStore.save_when(d.at).to_lower())
+		var e := TitleEntry.make("play", "Reprendre", _resume, "Votre dernière partie, %s." % SaveStore.save_when(d.at).to_lower())
 		e.sealed = true
 		e.under = main.save_store.save_title(d)
 		_list.add_child(e)
@@ -81,7 +81,7 @@ func fill() -> void:
 	_list.add_child(TitleEntry.make("link", "Jouer en ligne", main.setup.open.bind("join"), "Ouvrir une table ou rejoindre celle d'un ami."))
 	_list.add_child(TitleEntry.make("tutorial", "Partie d'apprentissage", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine."))
 	if not saves.is_empty():
-		_list.add_child(TitleEntry.make("folder", "Parties sauvegardées", main.windows.open.bind("saves"), "%d en cours : reprendre seul ou en ligne, supprimer." % saves.size()))
+		_list.add_child(TitleEntry.make("folder", "Sauvegardes", main.windows.open.bind("saves"), "%d en cours, à reprendre seul ou en ligne." % saves.size()))
 	fill_notice()
 
 
@@ -110,16 +110,16 @@ func fill_notice() -> void:
 	var u := main.updater
 	var o: Dictionary = u.offer if is_instance_valid(u) else {}
 	if is_instance_valid(u) and u.state in ["downloading", "installing"]:
-		_say("down", "La %s arrive" % o.get("v", "nouvelle version"), u.message, [])
+		_say("down", "Téléchargement : %s" % o.get("v", "nouvelle version"), u.message, [])
 	elif is_instance_valid(u) and u.state == "error" and not _late:
-		_say("warn", "Mise à jour impossible", u.message + " Votre version marche toujours.", [_later(),
-			CommandTile.make("folder", "Dossier", func() -> void: OS.shell_open(OS.get_executable_path().get_base_dir()), "Ouvre le dossier du jeu, pour le remplacer à la main."),
+		_say("warn", "Mise à jour impossible", u.message + " Vous pouvez continuer à jouer avec votre version.", [_later(),
+			CommandTile.make("folder", "Dossier", func() -> void: OS.shell_open(OS.get_executable_path().get_base_dir()), "Ouvre le dossier du jeu pour le mettre à jour à la main."),
 			CommandTile.make("undo", "Réessayer", u.install, "Recommence le téléchargement.")])
 	elif not o.is_empty() and not _late:
-		_say("info", "Version %s disponible" % o.v, "Vous avez la %s. Le jeu se relance après l'installation. %s" % [Version.current(), o.get("why", "")], [_later(),
-			CommandTile.make("down", "Installer", u.install, "Télécharge la nouvelle version et relance le jeu.")])
+		_say("info", "Version %s disponible" % o.v, "Vous avez la version %s. Le jeu redémarre après l'installation. %s" % [Version.current(), o.get("why", "")], [_later(),
+			CommandTile.make("down", "Installer", u.install, "Télécharge la nouvelle version et redémarre le jeu.")])
 	elif _host_alive and main.reconnect.known():
-		_say("link", "Votre table vous attend", "Vous avez quitté une partie en ligne et son hôte est toujours là. Votre maison est gardée.", [
+		_say("link", "Votre partie en ligne vous attend", "L'hôte est toujours connecté et votre maison est gardée.", [
 			CommandTile.make("trash", "Oublier", main.reconnect.drop, "Ne plus proposer cette partie.").red(),
 			CommandTile.make("link", "Revenir", main.reconnect.go_back, "Reprend votre place.")])
 
@@ -127,7 +127,7 @@ func fill_notice() -> void:
 func _later() -> CommandTile:
 	return CommandTile.make("close", "Plus tard", func() -> void:
 		_late = true
-		fill_notice(), "N'en parle plus avant le prochain lancement.")
+		fill_notice(), "Masque ce message jusqu'au prochain lancement.")
 
 
 func _say(icon: String, head: String, body: String, answers: Array) -> void:

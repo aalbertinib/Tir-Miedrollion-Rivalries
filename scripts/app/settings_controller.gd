@@ -13,11 +13,11 @@ const OPT := {
 	# be larger; « Pixels de l'écran »: up to 300 % on a large screen
 	"scale": [[0.5, "50 %"], [0.6, "60 %"], [0.7, "70 %"], [0.8, "80 %"], [0.9, "90 %"], [1.0, "100 %"], [1.1, "110 %"], [1.25, "125 %"],
 		[1.5, "150 %"], [1.75, "175 %"], [2.0, "200 %"], [2.5, "250 %"], [3.0, "300 %"]],
-	"scale_mode": [["fit", "Suit la fenêtre"], ["native", "Pixels de l'écran"]],
+	"scale_mode": [["fit", "Adaptée à la fenêtre"], ["native", "Taille réelle"]],
 	"text": [["net", "Net"], ["lisse", "Doux"], ["lcd", "Écran LCD"], ["msdf", "Vectoriel"]],
 	"tip_delay": [[0.05, "Immédiat"], [0.25, "Rapide"], [0.5, "Normal"], [0.9, "Lent"], [1.5, "Très lent"]],
 	"ai_pause": [[1.4, "Lent"], [0.7, "Normal"], [0.3, "Rapide"], [0.0, "Instantané"]],
-	"dice": [["manual", "Je les lance"], ["auto", "Tout seuls"]],
+	"dice": [["manual", "Manuels"], ["auto", "Automatiques"]],
 	"toast": [[5.0, "5 s"], [9.0, "9 s"], [15.0, "15 s"], [30.0, "30 s"]],
 	"map_mode": [["", "Royaumes"], ["inf", "Influence"], ["threat", "Menaces"]],
 }

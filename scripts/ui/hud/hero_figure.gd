@@ -41,8 +41,8 @@ func show_hero(h: Dictionary, w: float) -> void:
 	if _pv <= 1 and _sign == "":
 		_sign = "heart"
 		_ground = UITheme.DANGER
-	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d.\n%s\nClic : le choisir et voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
-		"Activé : il reste %s." % Game.nb(g.hap, "action") if active else ("Peut agir ce tour." if why == "" else why)])
+	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d.\n%s\nClic : voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
+		"Activé : il lui reste %s." % Game.nb(g.hap, "action") if active else ("Peut agir ce tour." if why == "" else why)])
 	size = Vector2(w, HeroBench.FIGURE + HeroBench.PLATE - 16.0)
 	custom_minimum_size = size
 	queue_redraw()

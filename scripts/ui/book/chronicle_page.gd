@@ -4,8 +4,8 @@ extends BookPage
 ## on the right page, with its place.
 
 const BATCH := 50      # entries listed at first, then added by « Plus ancien »
-const FILTERS := [["all", "journal", "Tout", "Toute la partie."], ["war", "attack", "Combats", "Batailles, duels, conquêtes."], ["move", "move", "Marches", "Marches, recrues, ravitaillement."],
-	["inf", "influence", "Faveurs", "Influence et diplomatie."], ["quest", "quest", "Quêtes", "Quêtes, événements et héros."], ["me", "player", "Les miens", "Ce qui touche votre maison."]]
+const FILTERS := [["all", "journal", "Tout", "Toute la partie."], ["war", "attack", "Combats", "Batailles, duels, conquêtes."], ["move", "move", "Marches", "Marches, recrutements, ravitaillements."],
+	["inf", "influence", "Politique", "Influence et diplomatie."], ["quest", "quest", "Quêtes", "Quêtes, événements et héros."], ["me", "player", "Ma maison", "Ce qui concerne votre maison."]]
 const KINDS := {"war": ["battle", "duel", "conquest", "end"], "move": ["move", "recruit", "supply"], "inf": ["influence"], "quest": ["quest", "event", "ether", "hero"]}
 const ICONS := {"battle": "attack", "duel": "duel", "conquest": "flag_down", "end": "crown", "move": "move", "recruit": "recruit", "supply": "supply", "influence": "influence",
 	"quest": "quest", "event": "warn", "ether": "ether", "hero": "helm", "income": "coin", "mj": "crown"}
@@ -48,7 +48,7 @@ func fill() -> void:
 		if shown.size() >= most:
 			row(list, UITheme.SP_3, BoxContainer.ALIGNMENT_CENTER).add_child(CommandTile.make("journal", "Plus ancien", func() -> void:
 				most += BATCH
-				main.windows.refresh(), "Montre la suite de la chronique."))
+				main.windows.refresh(), "Affiche les événements plus anciens."))
 			break
 		if l.t != turn:
 			turn = l.t
@@ -56,7 +56,7 @@ func fill() -> void:
 		shown.append(l)
 		_entry(list, l)
 	if shown.is_empty():
-		text(list, "Rien à raconter pour l'instant.", "MutedLabel")
+		text(list, "Rien pour l'instant.", "MutedLabel")
 	_tell()
 
 
@@ -92,9 +92,9 @@ func _tell() -> void:
 	var f := row(right, UITheme.SP_4)
 	f.add_child(CommandTile.make("map", "Voir", func() -> void:
 		main.windows.close()
-		main.select_province(l.p, true), "Montre le lieu sur la carte.", "" if l.p >= 0 else "Cela ne s'est passé nulle part en particulier."))
-	f.add_child(CommandTile.make("prev", "Avant", _step.bind(i + 1), "Ce qui s'est passé juste avant.", "" if i >= 0 and i + 1 < shown.size() else "C'est la plus ancienne."))
-	f.add_child(CommandTile.make("next", "Après", _step.bind(i - 1), "Ce qui s'est passé juste après.", "" if i > 0 else "C'est la plus récente."))
+		main.select_province(l.p, true), "Affiche le lieu sur la carte.", "" if l.p >= 0 else "Cet événement n'est lié à aucun lieu."))
+	f.add_child(CommandTile.make("prev", "Précédent", _step.bind(i + 1), "L'événement d'avant.", "" if i >= 0 and i + 1 < shown.size() else "C'est le plus ancien."))
+	f.add_child(CommandTile.make("next", "Suivant", _step.bind(i - 1), "L'événement d'après.", "" if i > 0 else "C'est le plus récent."))
 	if RULES.has(l.k):
 		f.add_child(rule_tile(RULES[l.k]))
 

@@ -68,26 +68,26 @@ func _fill_place(p: Dictionary) -> void:
 	var me := main.acting_house
 	var head := GameScreen.row(col)
 	head.add_child(Mark.of_house(p.owner, 38.0, g.fname(p.owner)))
-	var t := GameScreen.text(head, p.name + (", votre capitale" if p.capital and p.owner == me else (", à vous" if p.owner == me else ", à %s" % g.fname(p.owner))), "HeadingLabel")
+	var t := GameScreen.text(head, p.name + (", votre capitale" if p.capital and p.owner == me else (", à vous" if p.owner == me else ", à %s" % g.the(p.owner))), "HeadingLabel")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GameScreen.widen(t, _wide() - 90.0)
 	var hostile := not g.hostile_in(p.id, p.owner).is_empty()
-	_say("coin", "Disputée : aucun revenu tant que les deux camps y sont." if hostile else "+%d par tour%s" % [p.inc, ", capitale" if p.capital and p.owner != me else ""], false, "%s\nRégion : %s." % [p.name, g.regions[p.region].name])
+	_say("coin", "Disputée : aucun revenu tant que deux camps ennemis s'y trouvent." if hostile else "+%d par tour%s" % [p.inc, ", capitale" if p.capital and p.owner != me else ""], false, "%s\nRégion : %s." % [p.name, g.regions[p.region].name])
 	if p.owner == me:
 		_own_lines(p)
 	else:
 		_other_lines(p)
 	for q: Dictionary in g.quests:
 		if q.kind == "prov" and not q.closed and q.prov == p.id and g.quest_seen(q, me):
-			_say("quest", "Quête%s : il faut %s." % [" « %s »" % q.title if q.get("title", "") != "" else "", g.quest_who(q.req)], false, "Quête\n2 actions de héros. La première maison gagne 3 Prestige, la suivante 2.")
+			_say("quest", "Quête%s, pour %s." % [" « %s »" % q.title if q.get("title", "") != "" else "", g.quest_who(q.req)], false, "Quête\nCoûte 2 actions de héros. La première maison gagne 3 Prestige, la deuxième 2.")
 	if g.ether_prov == p.id and g.ether_open(me):
-		_say("ether", "Émanation d'Éther : un héros sur place peut y puiser.", false, "Éther\nUne fois par partie : 3 Richesses, ou 2 paliers auprès d'une maison neutre.")
+		_say("ether", "Émanation d'Éther : un héros sur place peut y puiser.", false, "Éther\nUne seule fois par maison : 3 Richesses, ou 2 paliers auprès d'une maison neutre.")
 	var away: Array = main.sel_units.keys().filter(func(id: int) -> bool: return not main.sel_here().has(id))
 	if not away.is_empty():
-		var b := Widgets.btn("Reposer %s ailleurs" % Game.nb(away.size(), "carte"), func() -> void:
+		var b := Widgets.btn("Désélectionner %s" % Game.nb(away.size(), "compagnie"), func() -> void:
 			for id: int in away:
 				main.sel_units.erase(id)
-			main.refresh(), "", "Cartes levées ailleurs\nElles marcheraient avec celles d'ici.", "ChipButton")
+			main.refresh(), "", "Autres compagnies sélectionnées\nElles marcheraient avec celles d'ici.", "ChipButton")
 		col.add_child(b)
 	if not main.recap.entries.is_empty() and main.my_turn():
 		col.add_child(Widgets.btn("Pendant leur tour", show_recap, "", "Pendant leur tour\nCe que les autres maisons ont fait depuis votre dernier tour.", "RowButton"))
@@ -110,7 +110,7 @@ func _own_lines(p: Dictionary) -> void:
 			if g.players.has(who) and not g.at_truce(me, who) and not near.has(s):
 				near.append(s)
 	if not near.is_empty():
-		_say("warn", "À une marche : " + " ; ".join(near.slice(0, 2)), true, "Menace\n" + "\n".join(near))
+		_say("warn", "À portée : " + " ; ".join(near.slice(0, 2)), true, "Menace\n" + "\n".join(near))
 	if g.turn <= 1 and main.settings.first_steps and not main.learning and main.my_turn():
 		_first_steps()
 
@@ -123,25 +123,25 @@ func _other_lines(p: Dictionary) -> void:
 		var who: Array = main.seat_who(f)
 		_say(who[1], who[0])
 		if not g.humans.get(f, false):
-			_say("chat", "Sympathie envers vous : %+d" % g.sympathy(f, me), false, "Sympathie\nCe que la maison pense de vous, de -5 à +5. Une attaque la baisse, un échange ou une trêve tenue la monte. À -3, elle ne parle plus.")
+			_say("chat", "Sympathie envers vous : %+d" % g.sympathy(f, me), false, "Sympathie\nCe que cette maison pense de vous, de −5 à +5. Les attaques la font baisser, les échanges et les trêves respectées la font monter. À −3 ou moins, elle refuse toute proposition.")
 		var tr := g.truce_with(me, f)
 		if not tr.is_empty():
 			_say("treaty", "%s jusqu'au tour %d" % ["Trêve" if tr.kind == "truce" else "Alliance", tr.until])
 	elif g.players[me].inf.has(f):
 		var ally: String = g.allies.get(f, "")
-		_say("influence", "Vos faveurs : palier %d sur 10" % g.players[me].inf[f], false, "Influence\nPalier 3 : une compagnie offerte. Palier 5 : alliance. Palier 10 : le fief est à vous.")
+		_say("influence", "Votre Influence : palier %d sur 10" % g.players[me].inf[f], false, "Influence\nPalier 3 : une compagnie offerte. Palier 5 : alliance. Palier 10 : ses provinces sont à vous.")
 		if ally != "":
-			_say("banner", "Alliée de %s" % g.fname(ally))
+			_say("banner", "Alliée de %s" % g.the(ally))
 
 
 func _first_steps() -> void:
 	GameScreen.rule(col)
-	_say("recruit", "« Recruter » lève une compagnie ici.")
-	_say("move", "Levez des cartes, puis « Marcher ».")
-	_say("heroes", "Vos héros sont en bas à gauche.")
+	_say("recruit", "« Recruter » : une compagnie arrive ici au prochain tour.")
+	_say("move", "Cliquez sur vos compagnies en bas, puis sur « Marcher ».")
+	_say("heroes", "Vos héros sont en bas à gauche : cliquez pour voir leurs ordres.")
 	col.add_child(Widgets.btn("Compris", func() -> void:
 		main.prefs.set_value("first_steps", false)
-		main.refresh(), "", "Compris\nNe plus montrer ces conseils.", "ChipButton"))
+		main.refresh(), "", "Compris\nMasque ces conseils.", "ChipButton"))
 
 
 # --- A hero ------------------------------------------------------------------------------------
@@ -162,7 +162,7 @@ func _fill_hero(h: Dictionary) -> void:
 	GameScreen.text(v, "%s, à %s" % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name], "MutedLabel")
 	v.add_child(Mark.hearts(h.pv, g.max_pv(h), 20.0))
 	_say("helm", "Combativité %d" % g.comb(h), false, main.hints.tip("comb"))
-	_say("flag_down", "Mène %s sur %d" % [Game.nb(g.attached_to(h.id).size(), "compagnie"), g.hero_cmd(h)], false, "Commandement\n%s" % GameData.HERO_TYPES[h.type].tal)
+	_say("flag_down", "Commande %s sur %d" % [Game.nb(g.attached_to(h.id).size(), "compagnie"), g.hero_cmd(h)], false, "Commandement\n%s" % GameData.HERO_TYPES[h.type].tal)
 	for i in GameData.ITEM_MAX:
 		var it: String = h.get("items", [])[i] if i < h.get("items", []).size() else ""
 		if it != "":
@@ -190,7 +190,7 @@ func _rename(row: HBoxContainer, nm: Label, h: Dictionary) -> void:
 	pen.theme_type_variation = "BareButton"
 	pen.icon = Icons.tex("feather", 20, Color.WHITE)
 	pen.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
-	pen.tooltip_text = "Renommer\nDonne un autre nom à ce héros. Gratuit."
+	pen.tooltip_text = "Renommer\nChange le nom de ce héros."
 	pen.pressed.connect(func() -> void:
 		nm.visible = false
 		pen.visible = false
@@ -217,13 +217,13 @@ func hero_cost(hid: int) -> Array[String]:
 		other = " Cela termine l'activation de %s." % g.hero(g.active_hero).name
 	match g.hero_cost(main.acting_house, hid):
 		"action":
-			return ["Activé : il lui reste %s" % Game.nb(g.hap, "action"), "Une activation donne 2 actions à la suite. Un ordre d'une autre sorte la termine."]
+			return ["Activé : il lui reste %s" % Game.nb(g.hap, "action"), "Une activation donne 2 actions, à jouer à la suite. Une Action d'Autorité y met fin."]
 		"free":
-			return ["Activation gratuite", "Son premier ordre l'active : il a 2 actions.%s" % other]
+			return ["Activation gratuite", "Son premier ordre l'active : il aura 2 actions.%s" % other]
 	var why := g.activate_reason(main.acting_house, hid)
 	if why != "":
-		return [why, "Une activation gratuite par tour, une seconde contre une Action."]
-	return ["L'activer coûte 1 Action", "L'activation gratuite du tour est prise. Son premier ordre l'active et il a 2 actions.%s" % other]
+		return [why, "Une activation gratuite par tour, puis une seconde contre 1 Action."]
+	return ["L'activer coûte 1 Action", "L'activation gratuite du tour est utilisée. Son premier ordre l'active : il aura 2 actions.%s" % other]
 
 
 # --- During the others' turn --------------------------------------------------------------------
@@ -249,7 +249,7 @@ func _fill_recap() -> void:
 		GameScreen.line(r, main.game.fname(e.house) if e.house != "" else "Événements", "NameLabel").tooltip_text = e.counts
 		for l: Array in e.lines:
 			var entry: Dictionary = l[0]
-			var b := Widgets.btn(str(entry.m) + (" (%d fois)" % l[1] if l[1] > 1 else ""), go.bind(int(entry.p)), "", "%s\nClic : voir l'endroit" % entry.m, "RowButton")
+			var b := Widgets.btn(str(entry.m) + (" (%d fois)" % l[1] if l[1] > 1 else ""), go.bind(int(entry.p)), "", "%s\nClic : voir le lieu" % entry.m, "RowButton")
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			b.custom_minimum_size.x = _wide() - 48.0
@@ -261,9 +261,9 @@ func _fill_recap() -> void:
 	list.minimum_size_changed.connect(fit)
 	fit.call()
 	var foot := GameScreen.row(col, UITheme.SP_3, BoxContainer.ALIGNMENT_END)
-	foot.add_child(CommandTile.make("check", "Vu", func() -> void:
+	foot.add_child(CommandTile.make("check", "Fermer", func() -> void:
 		recap = false
-		main.refresh(), "Range ce bilan. Il se rouvre depuis la fiche d'une province.").sized(46.0))
+		main.refresh(), "Ferme ce résumé. Rouvrez-le depuis la fiche d'une province.").sized(46.0))
 
 
 ## The map shows a line of the recap; the recap stays.

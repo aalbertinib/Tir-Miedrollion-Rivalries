@@ -305,7 +305,7 @@ func _exit_tree() -> void:
 
 ## The last run crashed (engine backtrace in its log): say where its report is.
 func _crash_dialog(zip: String) -> void:
-	ask.confirm("warn", "Le jeu s'est arrêté", "Un rapport est prêt. Il reste sur votre ordinateur tant que vous ne l'envoyez pas.\n%s" % zip.get_file(),
+	ask.confirm("warn", "Le jeu s'est arrêté", "Un rapport a été créé. Il reste sur votre ordinateur tant que vous ne l'envoyez pas.\n%s" % zip.get_file(),
 		"Rapport", CrashReport.open_folder.bind(zip), "Ignorer")
 
 
@@ -339,15 +339,15 @@ func ask_quit(what: String) -> void:
 	if game == null:
 		leave_game(what)
 		return
-	var head: String = {"quit": "Quitter le jeu ?", "load": "Reprendre une autre partie ?"}.get(what, "Quitter la table ?")
-	var yes: String = {"quit": "Quitter", "load": "Reprendre"}.get(what, "Menu")
-	var msg := "Tour %d enregistré. Vous reprendrez depuis l'écran titre." % game.turn
+	var head: String = {"quit": "Quitter le jeu ?", "load": "Reprendre une autre partie ?"}.get(what, "Quitter la partie ?")
+	var yes: String = {"quit": "Quitter", "load": "Reprendre"}.get(what, "Écran titre")
+	var msg := "Tour %d enregistré. Vous pourrez reprendre depuis l'écran titre." % game.turn
 	if net.role == "client":
 		msg = "Vous quittez la partie en ligne. L'hôte peut garder votre place ou confier votre maison à l'ordinateur."
 	elif learning:
-		msg = "La partie d'apprentissage n'est pas enregistrée."
+		msg = "La partie d'apprentissage ne s'enregistre pas."
 	elif net.role == "host":
-		msg = "Vous êtes l'hôte : la partie s'arrête pour tous. Elle est enregistrée et pourra reprendre."
+		msg = "Vous êtes l'hôte : la partie s'arrête pour tous. Elle est enregistrée et vous pourrez la reprendre."
 	elif game.over:
 		msg = "La partie est terminée."
 	ask.confirm({"quit": "quit", "load": "folder"}.get(what, "home"), head, msg, yes, leave_game.bind(what), "Rester")
@@ -732,7 +732,7 @@ func _fill_map() -> void:
 					map.reach_starts.append(game.unit(id).prov)
 			map.reach_fac = acting_house
 			var left: int = game.move_budget_left()
-			orders.banner_base = "Où vont-elles ? %s%s" % [Game.nb(sel_units.size(), "compagnie"), (" (cet ordre peut encore en déplacer %d)" % left) if left > 0 and left < 3 else ""]
+			orders.banner_base = "Choisissez une destination : %s%s" % [Game.nb(sel_units.size(), "compagnie"), (" (encore %d avec le même ordre)" % left) if left > 0 and left < 3 else ""]
 			orders.move_banner()
 		"hero_move":
 			var h: Dictionary = game.hero(mode_hero)
@@ -740,10 +740,10 @@ func _fill_map() -> void:
 			map.reach_col = UITheme.GOLD
 			map.reach_starts = [h.prov]
 			map.reach_fac = ""
-			orders.banner_base = "Où va %s ? %s" % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
+			orders.banner_base = "Destination de %s ? %s" % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
 			orders.move_banner()
 		"mj_place":
-			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler" % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
+			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler." % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
 		_:
 			map.set_banner("")
 	map.queue_redraw()

@@ -16,18 +16,18 @@ const ACTIONS := [
 	["end_turn", "Fin du tour", "Partie", [{"k": KEY_ENTER}]],
 	["undo", "Annuler l'ordre", "Partie", [{"k": KEY_Z, "ctrl": true}]],
 	["next_ready", "Compagnies prêtes", "Partie", [{"k": KEY_N}]],
-	["todo", "Ce qui reste à faire", "Partie", [{"k": KEY_A}]],
+	["todo", "Actions restantes", "Partie", [{"k": KEY_A}]],
 	["next_prov", "Votre province suivante", "Partie", [{"k": KEY_PAGEDOWN}]],
 	["prev_prov", "Votre province précédente", "Partie", [{"k": KEY_PAGEUP}]],
-	["next_prov_all", "Suivante (toutes)", "Partie", [{"k": KEY_PAGEDOWN, "shift": true}]],
-	["prev_prov_all", "Précédente (toutes)", "Partie", [{"k": KEY_PAGEUP, "shift": true}]],
+	["next_prov_all", "Province suivante (toutes)", "Partie", [{"k": KEY_PAGEDOWN, "shift": true}]],
+	["prev_prov_all", "Province précédente (toutes)", "Partie", [{"k": KEY_PAGEUP, "shift": true}]],
 	["p_heroes", "Votre héros suivant", "Partie", [{"k": KEY_2}]],
 	["p_armies", "Armées", "Écrans", [{"k": KEY_B}]],
-	["p_embassy", "Ambassades", "Écrans", [{"k": KEY_E}]],
+	["p_embassy", "Diplomatie", "Écrans", [{"k": KEY_E}]],
 	["p_journal", "Chronique", "Écrans", [{"k": KEY_J}]],
 	["p_inf", "Influence", "Écrans", [{"k": KEY_I}]],
 	["p_info", "Royaume", "Écrans", [{"k": KEY_P}]],
-	["p_stats", "Comptes", "Écrans", [{"k": KEY_G}]],
+	["p_stats", "Statistiques", "Écrans", [{"k": KEY_G}]],
 	["p_rules", "Règles", "Écrans", [{"k": KEY_F1}]],
 	["p_mj", "Maître du jeu", "Écrans", [{"k": KEY_7}]],
 	["p_settings", "Réglages", "Écrans", [{"k": KEY_F10}]],
@@ -37,24 +37,24 @@ const ACTIONS := [
 	["mute_music", "Couper la musique", "Écrans", [{"k": KEY_M, "shift": true}]],
 	["home", "Votre capitale", "Carte", [{"k": KEY_HOME}]],
 	["view_all", "Vue d'ensemble", "Carte", [{"k": KEY_F}]],
-	["map_mode", "Lentille suivante", "Carte", [{"k": KEY_V}]],
+	["map_mode", "Filtre suivant", "Carte", [{"k": KEY_V}]],
 	["recenter", "Recentrer", "Carte", [{"k": KEY_C}]],
-	["next_path", "Autre chemin", "Carte", [{"k": KEY_R}]],
+	["next_path", "Autre trajet", "Carte", [{"k": KEY_R}]],
 	["zoom_in", "Zoom avant", "Carte", [{"k": KEY_EQUAL}]],
 	["zoom_out", "Zoom arrière", "Carte", [{"k": KEY_MINUS}]],
-	["pan_up", "Défiler en haut", "Carte", [{"k": KEY_UP}]],
-	["pan_down", "Défiler en bas", "Carte", [{"k": KEY_DOWN}]],
-	["pan_left", "Défiler à gauche", "Carte", [{"k": KEY_LEFT}]],
-	["pan_right", "Défiler à droite", "Carte", [{"k": KEY_RIGHT}]],
+	["pan_up", "Défiler vers le haut", "Carte", [{"k": KEY_UP}]],
+	["pan_down", "Défiler vers le bas", "Carte", [{"k": KEY_DOWN}]],
+	["pan_left", "Défiler vers la gauche", "Carte", [{"k": KEY_LEFT}]],
+	["pan_right", "Défiler vers la droite", "Carte", [{"k": KEY_RIGHT}]],
 ]
 ## Hover explanation of the name, when the short name is not enough.
-const HINTS := {"undo": "Annuler la dernière action (en solo, sans jet de dé)", "next_ready": "Choisir les compagnies qui peuvent encore marcher",
+const HINTS := {"undo": "Annule la dernière action (en solo, si aucun dé n'a été lancé)", "next_ready": "Sélectionne les compagnies qui peuvent encore marcher",
 	"next_prov": "Vos provinces et celles où se trouvent vos troupes", "prev_prov": "Vos provinces et celles où se trouvent vos troupes",
 	"next_prov_all": "Toutes les provinces, une à une", "prev_prov_all": "Toutes les provinces, une à une",
-	"p_heroes": "Choisit vos héros l'un après l'autre", "recenter": "Recentrer la carte sur la province choisie",
-	"next_path": "Pendant un déplacement : montrer un autre chemin vers la province survolée",
-	"mute": "Bruitages et voix ; la musique a sa propre touche", "mute_music": "Musique de fond ; les bruitages ont leur propre touche", "hide": "Cache ou ramène tout ce qui est posé sur la carte",
-	"todo": "Ce qui reste possible ce tour : un clic le joue ou vous y amène"}
+	"p_heroes": "Sélectionne vos héros l'un après l'autre", "recenter": "Recentre la carte sur la province sélectionnée",
+	"next_path": "Pendant un déplacement, propose un autre trajet vers la province survolée",
+	"mute": "Effets sonores et voix ; la musique a sa propre touche", "mute_music": "Musique de fond ; les effets sonores ont leur propre touche", "hide": "Masque ou réaffiche l'interface",
+	"todo": "Liste les actions encore possibles ce tour ; un clic les joue ou y mène"}
 
 
 static func action(id: String) -> StringName:
@@ -211,7 +211,7 @@ static func text(id: String, sep := ", ") -> String:
 
 
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "Clic gauche", MOUSE_BUTTON_RIGHT: "Clic droit",
-	MOUSE_BUTTON_MIDDLE: "Clic milieu", MOUSE_BUTTON_WHEEL_UP: "Molette haut",
+	MOUSE_BUTTON_MIDDLE: "Clic molette", MOUSE_BUTTON_WHEEL_UP: "Molette haut",
 	MOUSE_BUTTON_WHEEL_DOWN: "Molette bas", MOUSE_BUTTON_WHEEL_LEFT: "Molette gauche",
 	MOUSE_BUTTON_WHEEL_RIGHT: "Molette droite", MOUSE_BUTTON_XBUTTON1: "Souris 4",
 	MOUSE_BUTTON_XBUTTON2: "Souris 5"}

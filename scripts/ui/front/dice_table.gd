@@ -14,7 +14,7 @@ signal roll_requested(pid: String)   # this screen's player rolls their die
 signal skip_requested                # alone: « Passer », all remaining dice drawn at once
 signal rule_requested                # « Règle »
 
-const ESC_NOTE := "En ligne, la table ne se passe pas : elle se ferme quand toutes les maisons ont lancé."
+const ESC_NOTE := "En ligne, on ne peut pas passer : attendez que toutes les maisons aient lancé."
 const RANKS := ["Premier", "Deuxième", "Troisième", "Quatrième", "Cinquième"]
 
 var fx: Fx
@@ -59,9 +59,9 @@ func _ready() -> void:
 	_status = GameScreen.text(_foot, "", "MutedLabel")
 	_status.custom_minimum_size = Vector2(470, 78)
 	var tiles := GameScreen.row(_foot, UITheme.SP_4)
-	_pass = CommandTile.make("next", "Passer", skip, "Montre tout de suite le résultat.\nRaccourci : Échap")
+	_pass = CommandTile.make("next", "Passer", skip, "Affiche aussitôt le résultat.\nRaccourci : Échap")
 	tiles.add_child(_pass)
-	tiles.add_child(CommandTile.make("rules", "Règle", rule_requested.emit, "Comment les dés donnent l'ordre du tour."))
+	tiles.add_child(CommandTile.make("rules", "Règle", rule_requested.emit, "Comment les dés fixent l'ordre du tour."))
 	_seal = WaxSeal.make("Lancer les dés", _press)
 	add_child(_seal)
 	resized.connect(_layout)
@@ -111,7 +111,7 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 		b.notes = ["Vous" if pid == _mine else (str(who.call(pid)[0]) if who.is_valid() else "")]
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_ARROW
-		b.say(b.name_under, "Jouée par : %s." % b.notes[0])
+		b.say(b.name_under, "Joueur : %s." % b.notes[0])
 		add_child(b)
 		_banners[pid] = b
 		var d := Die.new()
@@ -137,7 +137,7 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 func _set_seal() -> void:
 	if _done:
 		_seal.words("Commencer")
-		_seal.say("Commencer", "Ouvre la partie.\nRaccourci : Entrée")
+		_seal.say("Commencer", "Commence la partie.\nRaccourci : Entrée")
 		_seal.refuse("")
 	else:
 		_seal.words("Lancer les dés")
@@ -277,8 +277,8 @@ func _run() -> void:
 			for pid: Variant in _dice:
 				_dice[pid].mark = group.has(pid)
 				if group.has(pid):
-					_tell(pid, "Égalité : relance")
-			_base = "Égalité : %s ont fait %s. Ils relancent." % [_list(group), " puis ".join(_dice[group[0]].faces.map(func(f: Variant) -> String: return str(f)))]
+					_tell(pid, "Égalité : à relancer")
+			_base = "Égalité : %s ont fait %s et relancent." % [_list(group), " puis ".join(_dice[group[0]].faces.map(func(f: Variant) -> String: return str(f)))]
 			_status.text = _base
 			if sfx:
 				sfx.play("notify")
@@ -286,7 +286,7 @@ func _run() -> void:
 			if id != _run_id:
 				return
 		else:
-			_base = "Deux dés chacun. Le plus haut joue en premier, les égalités relancent."
+			_base = "Deux dés par maison. Le plus haut premier dé commence, le second départage."
 		for pid: Variant in _dice:
 			var d: Die = _dice[pid]
 			d.mark = false

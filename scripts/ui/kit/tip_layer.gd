@@ -184,7 +184,7 @@ func pin() -> bool:
 	x.theme_type_variation = "BareButton"
 	x.icon = Icons.tex("close", 18, Color.WHITE)
 	x.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
-	x.tooltip_text = "Fermer\nRetire cette bulle. Échap fait de même."
+	x.tooltip_text = "Fermer\nFerme cette infobulle.\nRaccourci : Échap"
 	x.pressed.connect(func() -> void: _pinned.erase(v); v.queue_free())
 	v.col.get_child(0).add_child(x)
 	_place(v, _anchor(c))

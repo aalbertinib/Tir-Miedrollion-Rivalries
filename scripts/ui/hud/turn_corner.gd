@@ -21,8 +21,8 @@ func _init(m: Main) -> void:
 	var v := GameScreen.column(self, UITheme.SP_4)
 	v.alignment = BoxContainer.ALIGNMENT_END
 	var tiles := GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
-	menu = CommandTile.make("panels", "Fenêtres", main.shortcuts.open_menu, "Toutes les fenêtres du jeu : armées, faveurs, ambassades, livre, réglages.\nRaccourci : Échap").sized(46.0)
-	news = CommandTile.make("bell", "Nouvelles", func() -> void: main.notifs.toggle(), "Ce qui vous concerne depuis le début de la partie, la plus récente en haut.").sized(46.0)
+	menu = CommandTile.make("panels", "Menu", main.shortcuts.open_menu, "Armées, Influence, Diplomatie, règles, réglages, sauvegarde.\nRaccourci : Échap").sized(46.0)
+	news = CommandTile.make("bell", "Nouvelles", func() -> void: main.notifs.toggle(), "Tout ce qui vous concerne depuis le début de la partie.").sized(46.0)
 	undo = CommandTile.make("undo", "Annuler", main.undo.undo_last, "", "", "undo").sized(46.0)
 	for t: CommandTile in [menu, news, undo]:
 		t.halo = true
@@ -45,8 +45,8 @@ func fill() -> void:
 	_fill_coins()
 	_fill_seal()
 	var can := main.undo.can_undo() and main.mode != "move"
-	undo.refuse("" if can else ("En ligne, un ordre donné est donné." if main.net.role != "" else "Rien à annuler : un jet de dé ne se reprend pas."))
-	undo.say("Annuler", "Reprend : %s." % main.undo.stack.back().what if can else "Reprend le dernier ordre joué sans dé.", "undo")
+	undo.refuse("" if can else ("En ligne, on ne peut pas annuler un ordre." if main.net.role != "" else "Rien à annuler. Un ordre avec un jet de dé est définitif."))
+	undo.say("Annuler", "Annule : %s." % main.undo.stack.back().what if can else "Annule le dernier ordre joué sans dé.", "undo")
 	news.count = str(mini(main.notifs.unread(), 99)) if main.notifs.unread() > 0 else ""
 	news.queue_redraw()
 	coins.visible = not g.over and g.players.has(main.acting_house)
@@ -67,8 +67,8 @@ func _fill_coins() -> void:
 	_left = GameScreen.line(coins, Game.nb(P.acts, "action"), "StrongLabel")
 	_left.add_theme_constant_override("outline_size", 6)
 	_left.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.85))
-	coins.tooltip_text = "Il vous reste\n%s d'Autorité.\n%s\nClic : tout ce qui est encore possible." % [Game.nb(P.acts, "Action"),
-		"Une activation de héros gratuite." if free else "Plus d'activation gratuite de héros%s." % ("" if P.traded or P.acts < 1 else " ; une Action peut en acheter une")]
+	coins.tooltip_text = "Il vous reste\n%s d'Autorité.\n%s\nClic : voir les ordres encore possibles." % [Game.nb(P.acts, "Action"),
+		"Une activation de héros gratuite." if free else "Plus d'activation gratuite de héros%s." % ("" if P.traded or P.acts < 1 else " ; vous pouvez en obtenir une contre 1 Action")]
 
 
 func _fill_seal() -> void:
@@ -76,15 +76,15 @@ func _fill_seal() -> void:
 	if g.over:
 		seal.words("Fin de partie")
 		seal.refuse("")
-		seal.say("Fin de partie", "Revoit le couronnement.")
+		seal.say("Fin de partie", "Rouvre l'écran de fin.")
 	elif main.turns.ai_running or not main.my_turn():
 		var cur := g.cur_pid()
 		seal.words("Fin du tour", "" if main.online.halted() else "%s joue" % g.fname(cur))
-		seal.refuse("Partie suspendue." if main.online.halted() else "Pas votre tour : %s joue." % main.player_label(cur))
-		seal.say("Fin du tour", "Le sceau se réchauffe quand c'est à vous.", "end_turn")
+		seal.refuse("Partie suspendue." if main.online.halted() else "Ce n'est pas votre tour : %s joue." % main.player_label(cur))
+		seal.say("Fin du tour", "Disponible quand ce sera à vous.", "end_turn")
 	else:
 		var left := main.turns.left_to_play()
 		seal.words("Fin du tour")
 		seal.refuse("")
-		seal.say("Fin du tour", "Il vous reste : %s." % ", ".join(left) if not left.is_empty() else "Tout est joué. Les autres maisons prennent la suite.", "end_turn")
+		seal.say("Fin du tour", "Il vous reste : %s." % ", ".join(left) if not left.is_empty() else "Vous avez tout joué. Au tour des autres maisons.", "end_turn")
 	main.feedback.turn_glow(not g.over and main.my_turn() and not main.turns.ai_running and main.turns.left_to_play().is_empty())

@@ -786,7 +786,7 @@ func _pause_tiles() -> void:
 	await _click(main.hud.corner.menu)
 	_check("Fenêtres ouvre la pause", main.windows.is_open("pause"))
 	var names := main.windows.stage.find_children("*", "CommandTile", true, false).map(func(t: CommandTile) -> String: return t.caption)
-	names = names.filter(func(n: String) -> bool: return not n in ["Enregistrer", "Leçon", "Sons", "Menu", "Quitter"])
+	names = names.filter(func(n: String) -> bool: return not n in ["Enregistrer", "Leçon", "Sons", "Écran titre", "Quitter"])
 	for n: String in names:
 		main.windows.open("pause")
 		await main.dev.wait_s(0.2)

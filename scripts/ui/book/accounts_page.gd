@@ -5,22 +5,22 @@ extends BookPage
 
 ## [key of Game.STATS, name, explanation]
 const STATS := [
-	["pr", "Prestige", "À la fin du tour 20, le plus haut monte sur le trône."],
-	["r", "Richesses", "En caisse, au début de chaque tour."],
-	["inc", "Revenu", "Encaissé par tour : provinces tenues sans ennemi."],
+	["pr", "Prestige", "À la fin du tour 20, la maison qui en a le plus monte sur le trône."],
+	["r", "Richesses", "Total au début de chaque tour."],
+	["inc", "Revenu", "Richesses gagnées par tour. Une province disputée ne rapporte rien."],
 	["prov", "Provinces", "Provinces possédées."],
-	["cap", "Capitales", "Tenues ou alliées : en tenir assez donne la victoire militaire."],
-	["units", "Compagnies", "Commandées, alliés compris."],
-	["force", "Puissance", "Attaque et Défense de toutes les compagnies commandées."],
-	["allies", "Alliés", "Maisons neutres et Curie alliées."],
+	["cap", "Capitales", "Vos capitales et celles de vos alliés. Sept donnent la victoire militaire."],
+	["units", "Compagnies", "Les vôtres et celles de vos alliés."],
+	["force", "Puissance", "Attaque et Défense de toutes vos compagnies, alliés compris."],
+	["allies", "Alliances", "Maisons neutres et Curie alliées."],
 	["inf", "Influence", "Total des paliers auprès des autres maisons."],
 ]
 ## [keys of Game.TALLY, icon, header, explanation]
 const TALLY := [
 	[["bw", "bd", "bl"], "attack", "Batailles", "Gagnées, nulles, perdues"],
 	[["dw", "dl"], "duel", "Duels", "Gagnés, perdus"],
-	[["conq"], "home", "Prises", "Régions prises, avec leur capitale"],
-	[["rec"], "recruit", "Levées", "Compagnies recrutées"],
+	[["conq"], "home", "Conquêtes", "Régions conquises, avec leur capitale"],
+	[["rec"], "recruit", "Recrutées", "Compagnies recrutées"],
 	[["kill"], "flame", "Détruites", "Compagnies adverses détruites en bataille"],
 	[["lost"], "warn", "Perdues", "Vos compagnies détruites en bataille"],
 ]
@@ -37,8 +37,8 @@ func fill() -> void:
 	main.clear_children(left)
 	main.clear_children(right)
 	var g := main.game
-	line(left, "Comptes", "ScreenLabel")
-	line(left, "Courbe", "SectionLabel")
+	line(left, "Statistiques", "ScreenLabel")
+	line(left, "Évolution", "SectionLabel")
 	var pick := row(left, UITheme.SP_4)
 	var ob := OptionButton.new()
 	ob.custom_minimum_size = Vector2(250, 46)
@@ -68,7 +68,7 @@ func fill() -> void:
 			main.windows.refresh())
 		m.modulate.a = 0.35 if hidden.has(f) else 1.0
 		legend.add_child(m)
-	line(legend, "Un clic sur un emblème cache sa courbe.", "MutedLabel")
+	line(legend, "Cliquez sur un emblème pour cacher sa courbe.", "MutedLabel")
 	_fights()
 	_land()
 
@@ -83,7 +83,7 @@ func _rank_words() -> String:
 		var n := g.stat_now(f, stat)
 		best = maxi(best, n)
 		rank += 1 if n > mine else 0
-	return "Vous êtes en tête" if rank == 1 else "Vous : %dᵉ, à %d du premier" % [rank, best - mine]
+	return "Vous êtes en tête" if rank == 1 else "Vous êtes %dᵉ, à %d du premier" % [rank, best - mine]
 
 
 ## Readings at the start of each turn, then now.
@@ -200,7 +200,7 @@ class LineChart extends Control:
 			Paint.text(self, Vector2(0, y - 11.0), str(val), UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT, PAD.x - 10.0, HORIZONTAL_ALIGNMENT_RIGHT)
 		for i in n:
 			if i % maxi(1, ceili(n / 10.0)) == 0 or i == n - 1:
-				Paint.text(self, Vector2(px.call(i) - 24.0, a.end.y + 6.0), str(i + 1) if i < n - 1 or n == 1 else ("fin" if over else "ici"), UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT, 48.0, HORIZONTAL_ALIGNMENT_CENTER)
+				Paint.text(self, Vector2(px.call(i) - 24.0, a.end.y + 6.0), str(i + 1) if i < n - 1 or n == 1 else ("fin" if over else str(i + 1)), UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT, 48.0, HORIZONTAL_ALIGNMENT_CENTER)
 		if _hover >= 0:
 			draw_line(Vector2(px.call(_hover), a.position.y), Vector2(px.call(_hover), a.end.y), UITheme.INK_SOFT, 1.5)
 		var ends: Array = []   # [y, series]

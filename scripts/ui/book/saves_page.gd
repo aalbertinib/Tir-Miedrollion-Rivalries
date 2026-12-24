@@ -4,7 +4,7 @@ extends BookPage
 ## it on the right page, with what resumes it; boxes (Shift: a range, Ctrl+A: all) choose
 ## what to delete.
 
-const FILTERS := [["all", "folder", "Toutes", "Toutes les parties de cet ordinateur."], ["live", "play", "En cours", "Celles qui peuvent reprendre."], ["over", "crown", "Terminées", "Celles qui ont un vainqueur."]]
+const FILTERS := [["all", "folder", "Toutes", "Toutes les parties enregistrées sur cet ordinateur."], ["live", "play", "En cours", "Parties que vous pouvez reprendre."], ["over", "crown", "Terminées", "Parties déjà gagnées ou perdues."]]
 
 var filter := "all"
 var rows: Array = []       # SaveStore.rows()
@@ -31,21 +31,21 @@ func fill() -> void:
 	var shown := visible_rows()
 	if not shown.any(func(r: Dictionary) -> bool: return r.file == picked):
 		picked = shown[0].file if not shown.is_empty() else ""
-	line(left, "Parties", "ScreenLabel")
+	line(left, "Sauvegardes", "ScreenLabel")
 	var f := tiles(left, FILTERS, filter, func(k: String) -> void:
 		filter = k
 		main.windows.refresh())
 	var n := ticked_files().size()
-	f.add_child(CommandTile.make("check", "Tout cocher", tick_all, "Coche ou décoche toutes les parties montrées.\nRaccourci : Ctrl+A",
+	f.add_child(CommandTile.make("check", "Tout cocher", tick_all, "Coche ou décoche toutes les parties affichées.\nRaccourci : Ctrl+A",
 		"Rien à cocher." if shown.is_empty() else "").sized(44.0).toggled_on(n > 0 and n == shown.size()))
 	var list := scroll(left, 0)
 	for r: Dictionary in shown:
 		_save_row(list, r)
 	if shown.is_empty():
-		text(list, "Aucune partie ici. Elles s'enregistrent d'elles-mêmes à chaque tour ; en ligne, chaque joueur en reçoit une copie.", "MutedLabel")
+		text(list, "Aucune partie. La sauvegarde est automatique à chaque tour ; en ligne, chaque joueur en reçoit une copie.", "MutedLabel")
 	var bar := row(left, UITheme.SP_4)
 	line(bar, "%d partie%s cochée%s" % [n, "s" if n > 1 else "", "s" if n > 1 else ""] if n > 0 else "", "StrongLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(CommandTile.make("trash", "Supprimer", ask_delete, "Efface les parties cochées de cet ordinateur.\nRaccourci : Suppr", "Cochez d'abord les parties à effacer." if n == 0 else "").red())
+	bar.add_child(CommandTile.make("trash", "Supprimer", ask_delete, "Supprime les parties cochées de cet ordinateur.\nRaccourci : Suppr", "Cochez d'abord les parties à supprimer." if n == 0 else "").red())
 	_tell()
 
 
@@ -64,7 +64,7 @@ func _save_row(parent: Node, r: Dictionary) -> void:
 		main.windows.refresh())
 	var cb := CheckBox.new()
 	cb.set_pressed_no_signal(ticked.has(r.file))
-	cb.tooltip_text = "Cocher pour supprimer\nMaj + clic : toute une suite."
+	cb.tooltip_text = "Cocher\nMaj + clic : cocher plusieurs lignes à la suite."
 	cb.pressed.connect(func() -> void: tick(r.file, Input.is_key_pressed(KEY_SHIFT)))
 	h.add_child(cb)
 	h.add_child(Mark.of_house(r.house, 40.0) if r.house != "" else Mark.sign("warn", 30.0, "", UITheme.INK_DANGER))
@@ -126,8 +126,8 @@ func _tell() -> void:
 	if r.over:
 		return
 	var f := row(right, UITheme.SP_4)
-	f.add_child(CommandTile.make("play", "Reprendre", main.save_store.load_from_menu.bind(r.d, "solo"), "Reprendre seul : l'ordinateur joue les autres maisons.", r.solo_reason))
-	f.add_child(CommandTile.make("link", "Héberger", main.save_store.load_from_menu.bind(r.d, "host"), "Reprendre en ligne : chacun retrouve sa maison à la table.", r.host_reason))
+	f.add_child(CommandTile.make("play", "Reprendre", main.save_store.load_from_menu.bind(r.d, "solo"), "Reprend en solo : l'ordinateur joue les autres maisons.", r.solo_reason))
+	f.add_child(CommandTile.make("link", "Héberger", main.save_store.load_from_menu.bind(r.d, "host"), "Reprend en ligne : chaque joueur retrouve sa maison.", r.host_reason))
 
 
 func ask_delete() -> void:
@@ -138,10 +138,10 @@ func ask_delete() -> void:
 	var names := gone.slice(0, 6).map(func(r: Dictionary) -> String: return r.title)
 	if gone.size() > 6:
 		names.append("et %d autres" % (gone.size() - 6))
-	var body := "%s.\nEffacées de cet ordinateur, sans retour. Les copies des autres joueurs restent chez eux." % ", ".join(names)
+	var body := "%s.\nLa suppression est définitive, sur cet ordinateur seulement : les autres joueurs gardent leurs copies." % ", ".join(names)
 	if gone.any(func(r: Dictionary) -> bool: return r.current):
-		body += "\nLa partie en cours sera de nouveau enregistrée au prochain tour."
-	main.ask.confirm("trash", "Supprimer %s ?" % ("cette partie" if files.size() == 1 else "%d parties" % files.size()), body, "Supprimer", main.save_store.delete_files.bind(files), "Garder")
+		body += "\nLa partie en cours sera réenregistrée au prochain tour."
+	main.ask.confirm("trash", "Supprimer %s ?" % ("cette partie" if files.size() == 1 else "%d parties" % files.size()), body, "Supprimer", main.save_store.delete_files.bind(files), "Annuler")
 
 
 ## Del and Ctrl+A while the page is open.

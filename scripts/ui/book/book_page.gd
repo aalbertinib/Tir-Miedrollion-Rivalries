@@ -4,8 +4,8 @@ extends GameScreen
 ## its two pages (left, right) under the cloth tabs that turn to the other chapters.
 
 const CHAPTERS := [["journal", "journal", "Chronique", "Tout ce qui s'est passé, tour par tour.", "p_journal"], ["info", "crown", "Royaume", "Classement, quêtes, événements.", "p_info"],
-	["stats", "chart", "Comptes", "Courbes, combats, territoire.", "p_stats"], ["rules", "rules", "Règles", "Toutes les règles, avec recherche.", "p_rules"],
-	["saves", "folder", "Parties", "Reprendre ou supprimer une partie.", ""], ["settings", "settings", "Réglages", "Affichage, sons, aide, version, touches.", "p_settings"]]
+	["stats", "chart", "Statistiques", "Courbes, combats, territoire.", "p_stats"], ["rules", "rules", "Règles", "Toutes les règles, avec recherche.", "p_rules"],
+	["saves", "folder", "Sauvegardes", "Reprendre ou supprimer une partie.", ""], ["settings", "settings", "Réglages", "Affichage, sons, aide, version, touches.", "p_settings"]]
 const OF_A_GAME := ["journal", "info", "stats"]
 
 var chapter := ""          # tab under which this page lies
@@ -50,7 +50,7 @@ func build() -> void:
 	right = column(right, UITheme.SP_3)
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var end := row(right.get_parent(), UITheme.SP_4, BoxContainer.ALIGNMENT_END)
-	end.add_child(CommandTile.make("close", "Fermer", main.windows.close, "Referme le livre.\nRaccourci : Échap"))
+	end.add_child(CommandTile.make("close", "Fermer", main.windows.close, "Ferme le livre.\nRaccourci : Échap"))
 	_tabs(book)
 
 
@@ -70,7 +70,7 @@ func _tabs(book: Control) -> void:
 	for c: Array in CHAPTERS:
 		var t := BookTab.make(c[0], c[1], c[2], c[0] == chapter)
 		t.say(c[2], c[3], c[4])
-		t.refuse("Ce chapitre s'écrit pendant une partie." if main.game == null and c[0] in OF_A_GAME else "")
+		t.refuse("Disponible pendant une partie." if main.game == null and c[0] in OF_A_GAME else "")
 		t.pressed.connect(main.windows.turn_to.bind(c[0]))
 		h.add_child(t)
 	h.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)

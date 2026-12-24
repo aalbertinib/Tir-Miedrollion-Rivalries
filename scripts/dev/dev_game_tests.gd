@@ -951,7 +951,7 @@ func tutotest() -> void:
 				if main.tutorial._card.visible:
 					bad.append("%s : la fiche reste visible sous l'écran « %s »" % [tag, k])
 			main.windows.close()
-			if main.tutorial.done.has(i) != early and s.t != "Les faveurs":
+			if main.tutorial.done.has(i) != early and s.t != "L'Influence":
 				bad.append("%s : ouvrir les écrans coche l'étape" % tag)
 			main.shortcuts.run_action("hide")
 			await main.dev.frames(2)
@@ -984,7 +984,7 @@ func tutotest() -> void:
 							main.show_hero(hs[0].id)
 					"Choisir un lieu":
 						main.orders.on_province(cap)
-					"Les faveurs":
+					"L'Influence":
 						main.windows.open("inf")
 						await main.dev.frames(3)
 						main.windows.close()

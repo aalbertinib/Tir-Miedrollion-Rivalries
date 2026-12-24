@@ -9,7 +9,7 @@ const PHRASES := {
 		"Les bannières se relèvent dans la fumée.",
 		"Le fracas des armes résonne encore dans la vallée.",
 		"On comptera les morts à la tombée du jour.",
-		"Les chroniqueurs de la Curie en noircissent déjà leurs registres.",
+		"Les chroniqueurs de la Curie noircissent déjà leurs registres.",
 	],
 	"conquest": [
 		"Les cloches de la ville sonnent pour un nouveau maître.",
@@ -19,7 +19,7 @@ const PHRASES := {
 	],
 	"duel": [
 		"Le cercle des témoins se referme en silence.",
-		"Les soathairs chanteront ce combat.",
+		"Les Soathairs chanteront ce combat.",
 		"Le sang du Champion coule-t-il dans ces veines ?",
 	],
 	"influence": [

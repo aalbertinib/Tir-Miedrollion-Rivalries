@@ -202,7 +202,7 @@ func on_started(cfg: Dictionary) -> void:
 	Look.load_state(cfg)
 	var st: Variant = cfg.get("state", {})
 	if not (st is Dictionary and st.get("order") is Array and not st.order.is_empty()):
-		main.net.fail("État de partie reçu invalide.")
+		main.net.fail("Connexion interrompue : les données reçues de l'hôte sont invalides.")
 		return
 	main.game = Game.new()
 	main.game.load_state(st)
@@ -277,19 +277,19 @@ func on_state(s: Dictionary) -> void:
 func on_peer_lost(peer: int, e: Dictionary) -> void:
 	if main.game == null:
 		return
-	var who: String = e.get("name", "") if e.get("name", "") != "" else ("Le maître du jeu" if e.get("mj", false) else "Le joueur")
-	var t := "%s s'est déconnecté." % who
+	var who: String = e.get("name", "") if e.get("name", "") != "" else ("Le maître du jeu" if e.get("mj", false) else "Un joueur")
+	var t := "%s : connexion perdue." % who
 	if peer == main.lead_peer:
 		main.lead_peer = 1
 		main.paused = false
 		main.last_cur = ""
 		if main.house_control.values().has("mj"):
-			t += " L'hôte joue désormais les maisons du maître du jeu."
+			t += " L'hôte prend ses maisons."
 	var pid: String = e.get("house", "")
 	if pid != "" and main.house_control.get(pid, "") == "player":
 		main.away[pid] = true
 		main.waiting[pid] = who
-		t += " Partie suspendue : %s attend son retour ou confie la maison %s." % ["le maître du jeu" if main.net.mj_peer() != 0 else "l'hôte", main.game.fname(pid)]
+		t += " La partie est suspendue : %s peut attendre son retour ou confier la maison %s." % ["le maître du jeu" if main.net.mj_peer() != 0 else "l'hôte", main.game.fname(pid)]
 	main.game.log_msg(t, "", -1, "mj")
 	main.game.popup("Joueur déconnecté", t, "info")
 	if not main.turns.ai_running and not main.online.halted():

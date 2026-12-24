@@ -28,7 +28,7 @@ func fill() -> void:
 	var zoom := 0.6 if main.hud.small or by.size() > 1 else 0.86
 	for f: String in by:
 		var foe: bool = g.players.has(f) or f == "routiers"
-		_word(("Chez l'ennemi : " if foe and not g.at_truce(main.acting_house, f) else "") + g.fname(f), "NameLabel")
+		_word(("Ennemis : " if foe and not g.at_truce(main.acting_house, f) else "") + g.fname(f), "NameLabel")
 		var row := GameScreen.row(self, 8, BoxContainer.ALIGNMENT_END)
 		var units: Array = by[f]
 		if units.size() > 4:

@@ -11,7 +11,7 @@ var _back_row: Control
 func build() -> void:
 	var st := main.setup
 	var v := page(56.0, 34.0, UITheme.SP_3 if compact() else UITheme.SP_5)
-	title(v, "Jouer en ligne", "Votre nom, puis une table : la vôtre ou celle d'un ami.")
+	title(v, "Jouer en ligne", "Indiquez votre nom, puis ouvrez une table ou rejoignez celle d'un ami.")
 	var name := _edit(main.player_name, "Obligatoire", func(t: String) -> void:
 		main.player_name = t.strip_edges()
 		fill())
@@ -20,36 +20,36 @@ func build() -> void:
 	name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	field(v, "Votre nom", name)
 	var h := row(v, UITheme.SP_5)
-	var mine := _sheet(h, "table", "Ouvrir une table", "Vous êtes l'hôte : votre PC garde la partie, vous envoyez la lettre d'invitation à vos amis.")
+	var mine := _sheet(h, "table", "Ouvrir une table", "Vous êtes l'hôte : la partie tourne sur votre PC. Envoyez le lien d'invitation à vos amis.")
 	var pr := row(mine.col)
 	var port := _edit(st.port, "", func(t: String) -> void: st.port = t)
 	port.custom_minimum_size.x = 130.0
-	port.tooltip_text = "Port UDP\nLe jeu tente de l'ouvrir seul sur votre box."
+	port.tooltip_text = "Port UDP\nLe jeu essaie de l'ouvrir automatiquement sur votre box."
 	field(pr, "Port UDP", port)
-	var tell := text(pr, "Le jeu tente d'ouvrir la box tout seul.", "SmallLabel")
+	var tell := text(pr, "Ouvert automatiquement si votre box le permet.", "SmallLabel")
 	tell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tell.size_flags_vertical = Control.SIZE_SHRINK_END
 	spring(mine.col)
 	_open_tile = CommandTile.make("table", "Ouvrir", main.online.host, "Ouvre une table sur ce PC.")
 	row(mine.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END).add_child(_open_tile)
-	var theirs := _sheet(h, "letter", "Rejoindre une table", "Collez la lettre reçue. Un clic sur le lien dans une messagerie fait pareil.")
+	var theirs := _sheet(h, "letter", "Rejoindre une table", "Collez le lien reçu, ou cliquez dessus dans votre messagerie.")
 	var link := _edit(st.address, "tir-miedrollion://join/…", func(t: String) -> void:
 		st.address = t
 		fill())
 	link.text_submitted.connect(func(_t: String) -> void: main.online.join())
-	field(theirs.col, "Lien reçu", link)
+	field(theirs.col, "Lien d'invitation", link)
 	spring(theirs.col)
 	var jr := row(theirs.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
 	jr.add_child(CommandTile.make("copy", "Coller", func() -> void:
 		link.text = DisplayServer.clipboard_get().strip_edges()
 		st.address = link.text
-		fill(), "Colle le lien copié."))
-	_join_tile = CommandTile.make("next", "Rejoindre", main.online.join, "S'assoit à la table de l'hôte.")
+		fill(), "Colle le lien depuis le presse-papiers."))
+	_join_tile = CommandTile.make("next", "Rejoindre", main.online.join, "Rejoint la table de l'hôte.")
 	jr.add_child(_join_tile)
 	_back_row = _return_row(v)
 	_trouble = column(v)
 	spring(v)
-	row(v).add_child(CommandTile.make("prev", "Menu", st.go_back, "Revient à l'écran titre.\nRaccourci : Échap"))
+	row(v).add_child(CommandTile.make("prev", "Retour", st.go_back, "Revient à l'écran titre.\nRaccourci : Échap"))
 
 
 static func _edit(t: String, hint: String, cb: Callable) -> LineEdit:
@@ -79,9 +79,9 @@ func _return_row(parent: Node) -> Control:
 	h.visible = false
 	var say := column(h, 0)
 	line(say, "Votre partie en cours", "NameLabel")
-	line(say, "Votre place est gardée tant que l'hôte est là.", "MutedLabel")
+	line(say, "Votre place est gardée tant que l'hôte est connecté.", "MutedLabel")
 	h.add_child(CommandTile.make("link", "Revenir", main.reconnect.go_back, "Reprend votre place."))
-	h.add_child(CommandTile.make("trash", "Oublier", main.reconnect.drop, "Ne plus proposer cette partie, et ne plus chercher à y revenir.").red())
+	h.add_child(CommandTile.make("trash", "Oublier", main.reconnect.drop, "Abandonne cette partie et arrête la reconnexion.").red())
 	return h
 
 

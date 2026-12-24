@@ -34,8 +34,8 @@ var travel_k := 1.0    # march figure duration factor (pace of the other houses)
 var mode := ""
 const MODES := ["", "inf", "threat"]
 const MODE_HELP := {
-	"inf": "Influence · or : vos paliers auprès des maisons neutres, plein : votre alliée · rouge : une rivale vous devance ou s'en est alliée",
-	"threat": "Menaces · de l'ambre au rouge : chances qu'un voisin prenne votre province en attaquant avec tout ce qu'il a autour (héros non comptés)"}
+	"inf": "Influence · Or : vos paliers auprès des maisons neutres. Rouge : une maison rivale vous devance ou est déjà alliée.",
+	"threat": "Menaces · De l'ambre au rouge : risque qu'un voisin prenne votre province en attaquant avec toutes ses troupes proches, sans héros."}
 const THREAT_LOW := UITheme.THREAT_LOW
 const THREAT_HIGH := UITheme.THREAT_HIGH
 var legend: PanelContainer
@@ -75,13 +75,13 @@ var board_mat: ShaderMaterial   # look of the map image (set_look)
 const LOOK := {"map_tint": "tint", "map_glow": "glow", "map_glow_sat": "glow_sat", "map_lines": "lines", "map_dim": "dim"}
 ## « Carte » presets (Paramètres › Carte): [name, tip, values]. The first is the default.
 const LOOK_PRESETS := {
-	"equilibre": ["Équilibré", "Couleurs des maisons nettes, lueur des frontières modérée (par défaut)",
+	"equilibre": ["Équilibré", "Couleurs nettes, frontières légèrement lumineuses (par défaut)",
 		{"map_tint": 0.55, "map_glow": 0.75, "map_glow_sat": 0.7, "map_lines": 1.0, "map_dim": 0.9}],
-	"franc": ["Couleurs franches", "Provinces pleinement teintées, lueur discrète : qui tient quoi d'un coup d'œil",
+	"franc": ["Couleurs vives", "Provinces très colorées, lueur discrète : chaque maison se repère d'un coup d'œil",
 		{"map_tint": 0.7, "map_glow": 0.55, "map_glow_sat": 0.6, "map_lines": 1.0, "map_dim": 1.0}],
-	"relief": ["Relief", "La carte peinte d'abord : teinte légère, frontières vives",
+	"relief": ["Relief", "La carte peinte avant tout : couleurs légères, frontières vives",
 		{"map_tint": 0.25, "map_glow": 1.0, "map_glow_sat": 1.0, "map_lines": 0.8, "map_dim": 0.5}],
-	"lueurs": ["Lueurs", "Halo lumineux et fort le long des frontières (ancien réglage par défaut)",
+	"lueurs": ["Lueurs", "Halo lumineux le long des frontières",
 		{"map_tint": 0.45, "map_glow": 1.0, "map_glow_sat": 0.75, "map_lines": 1.0, "map_dim": 1.0}],
 }
 const LOOK_DEFAULT: Dictionary = LOOK_PRESETS.equilibre[2]
@@ -823,7 +823,7 @@ func hint() -> String:
 			var via: String = " puis ".join(path.slice(1, path.size() - 1).map(func(q: Variant) -> Variant: return game.provinces[q].name))
 			if not vias.has(via):
 				vias.append(via)
-	return "%d chemins vers %s : par %s · %s : chemin suivant (%d/%d)" % [n, game.provinces[hover].name, " ou par ".join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
+	return "%d trajets vers %s : par %s · %s : trajet suivant (%d/%d)" % [n, game.provinces[hover].name, " ou par ".join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
 
 
 ## The marches drawn to p become those the figurines walk (travel) when the move is played.

@@ -36,7 +36,7 @@ func rows() -> Array:
 		out.append(r)
 		if r.bad:
 			r.title = "Fichier illisible"
-			r.sub = "%s. %s" % [save_when(d.at), "Partie d'une version précédente : les règles ont changé, elle ne reprend plus. On ne peut que la supprimer." if d.get("old", false) else "Abîmé ou inconnu : on ne peut que le supprimer."]
+			r.sub = "%s. %s" % [save_when(d.at), "Sauvegarde d'une ancienne version, incompatible avec les règles actuelles. Vous pouvez seulement la supprimer." if d.get("old", false) else "Fichier abîmé ou inconnu : vous pouvez seulement le supprimer."]
 			continue
 		r.title = save_title(d)
 		r.details = save_details(d)
@@ -44,12 +44,12 @@ func rows() -> Array:
 		r.current = main.game != null and d.id == main.game_id
 		var houses := main.online.save_houses(d)
 		r.house = houses[0] if not houses.is_empty() else str(d.state.order[0])
-		r.sub = save_when(d.at) + (", terminée" if r.over else "") + (", celle que vous jouez" if r.current else "")
+		r.sub = save_when(d.at) + (", terminée" if r.over else "") + (", en cours" if r.current else "")
 		if r.current:
-			r.solo_reason = "C'est la partie en cours."
+			r.solo_reason = "Vous jouez déjà cette partie."
 			r.host_reason = r.solo_reason
 		elif main.game == null and main.net.is_online():
-			r.host_reason = "Quittez d'abord la table en ligne."
+			r.host_reason = "Quittez d'abord la partie en ligne."
 			if main.net.role == "client":
 				r.solo_reason = r.host_reason
 	return out
@@ -70,7 +70,7 @@ func save_details(d: Dictionary) -> Dictionary:
 	var st: Dictionary = d.state
 	var facts := [["Enregistrée", save_when(d.at)]]
 	if d.has("online"):
-		facts.append(["Partie", "en ligne (copie de l'hôte)" if d.online else "seul contre l'ordinateur"])
+		facts.append(["Partie", "en ligne (copie reçue de l'hôte)" if d.online else "seul contre l'ordinateur"])
 	if str(d.get("mj", "")) != "":
 		facts.append(["Maître du jeu", str(d.mj)])
 	if st.get("over", false):

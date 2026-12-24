@@ -47,7 +47,7 @@ func enter_end_turn() -> void:
 		on_turn_button()
 		return
 	enter_at = Time.get_ticks_msec()
-	main.snack("Entrée à nouveau pour finir le tour")
+	main.snack("Entrée à nouveau pour terminer le tour")
 
 
 ## Ends the player's turn (sent to the host online), then lets the computer play.
@@ -82,7 +82,7 @@ func say_waiting() -> void:
 			after.append(pid)
 	if after.is_empty():
 		return
-	main.snack("Tour fini. Encore %d joueur%s avant le tour %d : %s." % [after.size(), "s" if after.size() > 1 else "", main.game.turn + 1, ", ".join(after.map(main.player_label))], "info")
+	main.snack("Tour terminé. Encore %d joueur%s avant le tour %d : %s." % [after.size(), "s" if after.size() > 1 else "", main.game.turn + 1, ", ".join(after.map(main.player_label))], "info")
 
 
 ## The computer's houses play one after the other, with a short pause:

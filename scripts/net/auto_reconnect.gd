@@ -61,7 +61,7 @@ func _step(gen: int, delay: float) -> void:
 		tries_left = 0
 		return
 	var n := AUTO_TRIES - tries_left + 1
-	main.net_msg = "Connexion perdue. Reconnexion automatique dans %d s (essai %d)… « Oublier » l'arrête." % [int(delay), n]
+	main.net_msg = "Connexion perdue. Nouvel essai dans %d s (essai %d)… « Oublier » pour arrêter." % [int(delay), n]
 	if main.game == null:
 		main.setup.check()
 	await main.get_tree().create_timer(delay).timeout

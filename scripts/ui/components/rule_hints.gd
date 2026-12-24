@@ -37,10 +37,10 @@ const TERM_WORDS := {
 }
 
 ## Tooltip-only notes that are not rule terms: key of a [url=tip:key] -> text.
-const TIP_NOTES := {"moves": "Déplacements faits ce tour, sur 2"}
+const TIP_NOTES := {"moves": "Déplacements effectués ce tour, sur 2"}
 
 ## Readings of the prototype, where the aid does not decide (keep in line with the code).
-const PROTO := {"t": "Dans ce prototype", "sub": "lectures retenues", "body": "• [b]Victoire militaire[/b] : 7 capitales sur 12 (data.gd, CAPITAL_MAJORITY) ; l'aide ne chiffre pas ce seuil.\n• [b]Jet de bataille hors table[/b] : un résultat inférieur à 2 compte comme 2 ; supérieur à 10, comme 10.\n• [b]Héros à 0 PV[/b] : il rentre à sa capitale avec ses PV remis au maximum.\n• [b]Activation de héros[/b] : 1 par tour, +1 contre une Action d'Autorité. Pas d'étape « Activer » : la première action d'un héros l'active automatiquement.\n• [b]Actions de héros[/b] : chaque héros fait chaque action (Influence, duel, quête, Éther) au plus 1 fois par tour, jamais 2 fois dans la même activation ; seuls les déplacements se répètent. L'Influence « 1 fois par tour » se compte par héros : deux héros peuvent chacun gagner un palier. Le Défi du Champion compte comme son duel du tour.\n• Les maisons sans joueur humain sont jouées par l'ordinateur (en solo, les quatre autres ; en ligne, celles que personne n'a prises)."}
+const PROTO := {"t": "Dans ce prototype", "sub": "précisions", "body": "• [b]Jet de bataille[/b] : un total inférieur à 2 compte comme 2 ; supérieur à 10, comme 10.\n• [b]Retraite[/b] : le camp vaincu recule automatiquement vers une province voisine.\n• [b]Héros à 0 PV[/b] : il rentre à sa capitale et retrouve tous ses PV.\n• [b]Activation de héros[/b] : 1 gratuite par tour, puis 1 seconde contre 1 Action d'Autorité. La première action d'un héros l'active automatiquement.\n• [b]Actions de héros[/b] : un héros fait chaque action (Influence, duel, quête, Éther) 1 fois par tour au plus ; seuls les déplacements se répètent. Deux héros peuvent chacun gagner de l'Influence le même tour. Le Défi du Champion compte comme son duel du tour.\n• [b]Maisons sans joueur[/b] : l'ordinateur les joue."}
 
 ## Rules menu themes, in display order; a section not listed here goes to the last one.
 const RULE_GROUPS := [
@@ -160,7 +160,7 @@ func tip(key: String) -> String:
 	var title: String = term_name.replace("R = ", "")
 	var txt: String = e[0]
 	if key == "cap":
-		txt += " Ce prototype : %d capitales sur 12." % GameData.CAPITAL_MAJORITY
+		txt += " Seuil : %d capitales sur 12." % GameData.CAPITAL_MAJORITY
 	if GameData.UNITS.has(key):
 		var ut: Dictionary = GameData.UNITS[key]
 		title = "%s · Attaque %d · Défense %d%s" % [ut.n, ut.a, ut.d, (" · %d R" % ut.c) if ut.c > 0 else ""]
