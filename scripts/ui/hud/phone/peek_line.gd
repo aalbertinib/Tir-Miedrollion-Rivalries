@@ -1,13 +1,13 @@
 class_name PeekLine
 extends KitButton
-## Phone, bottom left: what is chosen, on one line; a touch opens its sheet. While a march
-## is aimed: where it goes and what it costs.
+## Phone: what is chosen, on one line under it, on the map; a touch or a slide up opens its sheet, a
+## slide aside goes to the next hero or place. While a march is aimed: where it goes and what it costs.
 
-const TALL := 48.0
+const TALL := 48.0         # under a sheet or at the bottom
+const SLIM := 38.0         # under the hero
 const MINI := Vector2(24, 30)
 
 var main: Main
-var most := 500.0          # width it may take
 var _bits: Array[Array] = []   # [kind, what, colour]…, left to right
 
 
@@ -17,11 +17,48 @@ func _init(m: Main) -> void:
 	touch = 4.0
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pressed.connect(_press)
+	Swipe.over(self, [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN], _slide)
 
 
 func _press() -> void:
 	if main.mode == "":
 		main.hud.open_sheet(not main.hud.sheet_open)
+
+
+func _slide(way: Vector2) -> void:
+	if main.mode != "":
+		return
+	if way.y != 0.0:
+		if main.hud.sheet_open != (way == Vector2.UP):
+			main.hud.open_sheet(way == Vector2.UP)
+	elif main.sel_kind == "hero":
+		main.orders.next_hero(int(-way.x))
+	else:
+		main.orders.step_province(int(-way.x), false)
+
+
+## Under the hero or the place, with their orders; with the sheet open, under it; aiming, at the bottom.
+func follow() -> void:
+	var hud := main.hud
+	var room := hud.layer.size
+	var on_map := main.mode == "" and not hud.sheet_open
+	fit(minf(340.0, room.x - 200.0) if on_map else room.x - 260.0, SLIM if on_map else TALL)
+	modulate.a = 1.0
+	if main.mode != "":
+		position = Vector2((room.x - size.x) / 2.0, room.y - TALL - 8.0).round()
+	elif hud.sheet_open:
+		position = Vector2(hud.sheet.position.x, room.y - TALL - 8.0)
+	else:
+		var at := hud.focus_point()
+		if at == Vector2.INF:
+			return
+		modulate.a = hud.commands_alpha()
+		position = (at + Vector2(-size.x / 2.0, HeroStage.PLATE_Y * hud.reach() - SLIM / 2.0)).round()
+
+
+func _process(_delta: float) -> void:
+	if visible and main.game != null and main.map != null and main.mode == "" and not main.hud.sheet_open:
+		follow()
 
 
 func fill() -> void:
@@ -41,14 +78,15 @@ func fill() -> void:
 			_bits.resize(1 if _bits[0][0] == "name" else 2)
 			_bits.append(["word", "Fermer", UITheme.MUTED])
 		_bits.append(["icon", "down" if main.hud.sheet_open else "next", UITheme.MUTED])
-	fit(most)
+	follow()
 
 
 ## Within `w`: the companies go first, then the hearts.
-func fit(w: float) -> void:
-	most = w
-	custom_minimum_size = Vector2(minf(_width(), w), TALL)
-	size = custom_minimum_size
+func fit(w: float, tall: float) -> void:
+	var now := Vector2(minf(_width(), w), tall)
+	if now != size:
+		custom_minimum_size = now
+		size = now
 	queue_redraw()
 
 
@@ -58,8 +96,12 @@ func _hero(h: Dictionary) -> void:
 	var g := main.game
 	_bits.append(["name", HeroFigure.short_name(g, h) if h.fac == main.acting_house else h.name, UITheme.TEXT])
 	_bits.append(["hearts", [h.pv, g.max_pv(h)], UITheme.TEXT])
-	var led := g.attached_to(h.id).map(func(u: Dictionary) -> Texture2D: return Look.unit_tex(u.fac, u.type))
-	_bits.append(["led", [led, g.hero_cmd(h)], UITheme.TEXT])
+	if h.fac == main.acting_house and not main.hud.sheet_open:   # their companies lie under this line
+		_bits.append(["icon", "helm", UITheme.TEXT])
+		_bits.append(["word", str(g.comb(h)), UITheme.TEXT])
+	else:
+		var led := g.attached_to(h.id).map(func(u: Dictionary) -> Texture2D: return Look.unit_tex(u.fac, u.type))
+		_bits.append(["led", [led, g.hero_cmd(h)], UITheme.TEXT])
 	say(h.name, "%s, à %s.\nClic : sa fiche." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name])
 
 

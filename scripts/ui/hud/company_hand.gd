@@ -87,6 +87,8 @@ func fill() -> void:
 		_hire.visible = recruiting
 	if recruiting:
 		_fill_recruits()
+	elif main.hud.phone and main.hud.away():
+		pass
 	else:
 		_title.text = ""
 		_note.text = ""
@@ -97,9 +99,12 @@ func fill() -> void:
 		else:
 			for u: Dictionary in own():
 				_add_company(u)
+	if main.hud.phone and not recruiting:
+		_title.text = ""
+		_note.text = ""
 	_title.visible = _title.text != ""
 	_note.visible = _note.text != ""
-	if main.hud.phone and not recruiting:
+	if main.hud.phone and not recruiting and main.hud.sheet.visible:
 		_to_sheet()
 		return
 	for c in cards:
@@ -109,7 +114,7 @@ func fill() -> void:
 	_lay()
 
 
-## Phone: the cards lie in the sheet of what is chosen, none on the map.
+## Phone: with the sheet open, the cards lie in it.
 func _to_sheet() -> void:
 	var deck := main.hud.sheet.deck
 	if deck == null:
@@ -241,7 +246,7 @@ func _process(_delta: float) -> void:
 	var a := main.hud.commands_alpha() if main.game != null else 1.0
 	visible = a > 0.02
 	modulate.a = a
-	if not main.hud.phone and not recruiting and not (cards.is_empty() and slots.is_empty()) and main.game != null and main.map != null:
+	if not recruiting and not (main.hud.phone and main.hud.sheet.visible) and not (cards.is_empty() and slots.is_empty()) and main.game != null and main.map != null:
 		_lay_around()
 
 
@@ -257,6 +262,8 @@ func _lay() -> void:
 	if main.hud.phone:
 		if recruiting and not cards.is_empty():
 			_lay_band()
+		elif not main.hud.sheet.visible:
+			_lay_around()
 		queue_redraw()
 		return
 	if recruiting and not cards.is_empty():
@@ -278,7 +285,7 @@ func _lay_around() -> void:
 	var one := UnitCard.FULL * zoom(main.hud.small)
 	var step := one.x + GAP
 	if all.size() > 1 and not staged:
-		step = minf(step, (WIDEST * main.hud.reach() - one.x) / (all.size() - 1))
+		step = minf(step, (_widest() - one.x) / (all.size() - 1))
 	var top := at + Vector2(0, HeroStage.CARDS_Y * main.hud.reach()) - position
 	for i in all.size():
 		var from := i - (all.size() - 1) / 2.0
@@ -289,10 +296,14 @@ func _lay_around() -> void:
 		all[i].position = (top + Vector2(from * step - one.x / 2.0, LIFT - up)).round()
 
 
+func _widest() -> float:
+	return 440.0 if main.hud.phone else WIDEST * main.hud.reach()
+
+
 ## Width of the cards lying on the map.
 func wide() -> float:
 	var one := UnitCard.FULL.x * zoom(main.hud.small)
-	return minf((cards.size() + slots.size()) * (one + GAP), maxf(one, WIDEST * main.hud.reach()))
+	return minf((cards.size() + slots.size()) * (one + GAP), maxf(one, _widest()))
 
 
 ## Height of the recruiting hand, its title included.

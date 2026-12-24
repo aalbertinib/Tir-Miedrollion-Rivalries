@@ -15,6 +15,7 @@ var figure: HeroPiece
 var _row: HBoxContainer
 var _place: Label         # the province, on the front of the base
 var _naming: Array[Control] = []   # name, pencil, field
+var ghost := Vector2.INF  # phone: under the finger that carries the hero
 var _at := Vector2.INF
 var _k := 0.0             # scale the figure was laid out at
 var _veil := GradientTexture2D.new()   # the map darkens away from the hero
@@ -45,6 +46,8 @@ func _init(m: Main) -> void:
 ## True while the hero is staged: yours, chosen, and no journey being aimed.
 func shows() -> bool:
 	var h := main.game.hero(main.sel_hero) if main.game else {}
+	if main.hud.phone and main.hud.away():
+		return false
 	return main.sel_kind == "hero" and main.mode == "" and h.get("fac", "") == main.acting_house
 
 
@@ -52,6 +55,7 @@ func fill() -> void:
 	var before := hero
 	hero = main.sel_hero if shows() else -1
 	visible = hero >= 0
+	ghost = Vector2.INF
 	if main.map:
 		main.map.staged = hero if not main.hud.alone else -1
 		main.map.lay_names()
@@ -61,6 +65,9 @@ func fill() -> void:
 	var g := main.game
 	var h := g.hero(hero)
 	figure.show_hero(h)
+	if main.hud.phone:   # said on the line under them (PeekLine)
+		plate.visible = false
+		_place.visible = false
 	var pad := 10 if main.hud.small else 18   # small window: clear of the orders' names
 	plate.add_theme_stylebox_override("panel", UITheme.box(UITheme.BG, 20, Vector4(pad, 4, pad, 4), UITheme.GOLD, 1))
 	_row.add_theme_constant_override("separation", 5 if main.hud.small else UITheme.SP_3)
@@ -85,18 +92,26 @@ func fill() -> void:
 
 
 func _draw() -> void:
-	var r := maxf(size.x, size.y) * 1.1
+	var r := maxf(size.x, size.y) * (0.75 if main.hud.phone else 1.1)
 	var out := _off_screen()
 	var f := clampf(1.0 - out / 300.0, 0.0, 1.0)   # the veil goes with the hero when the map carries it away
 	if f <= 0.0:
 		return
 	var box := Rect2(_at - Vector2(r, r), Vector2(r, r) * 2.0)
+	if ghost != Vector2.INF:   # the lit provinces must show
+		return
 	draw_texture_rect(_veil, box, false, Color(1, 1, 1, f))
 	var dim := Color(UITheme.BG, 0.5 * f)   # the same dimming beyond the texture: no hard edge on screen
 	draw_rect(Rect2(0, 0, size.x, maxf(box.position.y, 0.0)), dim)
 	draw_rect(Rect2(0, box.end.y, size.x, maxf(size.y - box.end.y, 0.0)), dim)
 	draw_rect(Rect2(0, box.position.y, maxf(box.position.x, 0.0), box.size.y), dim)
 	draw_rect(Rect2(box.end.x, box.position.y, maxf(size.x - box.end.x, 0.0), box.size.y), dim)
+
+
+func carry(at: Vector2) -> void:
+	ghost = at
+	queue_redraw()
+	figure.lift(at - figure.global_position if at != Vector2.INF else Vector2.INF)
 
 
 ## How far the hero's spot lies outside the window, px.

@@ -69,6 +69,8 @@ const ZOOM_MAX := 4.5
 const ZOOM_MIN := 0.8   # a bit farther than « the whole map »: some air around
 const PAN_PAD := 0.45   # margin around the map, as a share of the half-view: an edge province can be centred (even next to the right column)
 ## Margin in use per axis (main.sync_view_offset): only what panels and bars cover, so pinned columns leave no empty band.
+var held := -1          # phone: place chosen, which can always come into `held_in`, even near an edge of the map
+var held_in := Rect2()
 var pan_pad := Vector2(PAN_PAD, PAN_PAD)
 const PAN_EDGE := 0.2   # past a map edge at the free area's centre, as a share of the half-view
 const DRAG_PX := 6.0   # beyond this, a press becomes a drag
@@ -76,7 +78,7 @@ const KEY_PAN := 900.0 # screen pixels per second
 const SEL_ZOOM := 1.7  # minimum zoom when choosing a province or a hero
 const FOLLOW_FILL := 0.75  # share of the view the followed action may take
 
-const FRAME := 23.0     # wooden frame painted round the map: out of sight on a phone
+const FRAME := 23.0     # frame painted round the map: a phone shows none (carte.gdshader, bare)
 var board: Control      # frame of the source map (MapData.SIZE), scaled
 var marks: Control      # tokens drawn under the names
 var signs: Control      # signs of the march aimed, over the names
@@ -115,6 +117,9 @@ var center := MapData.SIZE / 2.0   # point of the map at the centre of the view
 var _press_pos := Vector2.ZERO
 var _press_btn := 0
 var _dragging := false
+var _glide_v := Vector2.ZERO   # phone: speed the map keeps when the finger leaves it, px/s
+var _slid_ms := 0
+var _was := MapData.SIZE / 2.0   # centre at the last layout
 var _fingers := {}           # touch index -> position
 var _pinch := Vector3.ZERO   # last middle (x, y) and spread (z) of two fingers
 var _dist := {}        # reachable province -> fewest steps from a start
@@ -152,6 +157,7 @@ func _ready() -> void:
 	pal_img = Image.create(64, 4, false, Image.FORMAT_RGBA8)
 	pal_tex = ImageTexture.create_from_image(pal_img)
 	board_mat = look_material(idx_tex, pal_tex)
+	board_mat.set_shader_parameter("bare", 1.0 if Platform.mobile() else 0.0)
 	board_rect.material = board_mat
 	board.add_child(board_rect)
 	marks = Control.new()
@@ -407,7 +413,15 @@ func _clamp_center() -> void:
 		for ax in 2:
 			var lo_m: float = FRAME + half[ax] - maxf(0.0, off_m[ax])
 			var hi_m: float = MapData.SIZE[ax] - FRAME - half[ax] + maxf(0.0, -off_m[ax])
+			if held >= 0:
+				var at_m: float = game.provinces[held].pos[ax]
+				lo_m = minf(lo_m, at_m - (held_in.position[ax] - size[ax] / 2.0) / s)
+				hi_m = maxf(hi_m, at_m - (held_in.end[ax] - size[ax] / 2.0) / s)
+			else:   # let go: stays where it is, never farther out
+				lo_m = minf(lo_m, _was[ax])
+				hi_m = maxf(hi_m, _was[ax])
 			center[ax] = clampf(center[ax], minf(lo_m, MapData.SIZE[ax] / 2.0), maxf(hi_m, MapData.SIZE[ax] / 2.0))
+		_was = center
 		return
 	var off := view_offset / s
 	for ax in 2:
@@ -703,7 +717,16 @@ func _draw_fx() -> void:
 					marks.draw_texture_rect(e.tex, Rect2(pos - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, 0.95))
 
 
+## Phone, a hero carried by the finger: the march to p, or none (the next refresh restores the rest).
+func show_way(p: int) -> void:
+	soft = false
+	hover = p if reach.has(p) else -1
+	alt_i = 0
+	queue_redraw()
+
+
 func _stop_tween() -> void:
+	_glide_v = Vector2.ZERO
 	if _tween and _tween.is_valid():
 		_tween.kill()
 
@@ -737,6 +760,10 @@ func _process(delta: float) -> void:
 		d.y -= 1
 	if Keybinds.held("pan_down"):
 		d.y += 1
+	if _glide_v != Vector2.ZERO and not _dragging:
+		center -= _glide_v * delta / _scale()
+		_glide_v = _glide_v * exp(-delta * 5.0) if _glide_v.length() > 40.0 else Vector2.ZERO
+		relayout()
 	if d != Vector2.ZERO:
 		_stop_tween()
 		center += d.normalized() * KEY_PAN * delta / _scale()
@@ -834,6 +861,7 @@ func _gui_input(ev: InputEvent) -> void:
 			if ev.double_click and ev.button_index == MOUSE_BUTTON_LEFT and _pick(ev.position) < 0:
 				reset_view()
 				return
+			_glide_v = Vector2.ZERO
 			_press_pos = ev.position
 			_press_btn = ev.button_index
 			_dragging = false
@@ -841,6 +869,8 @@ func _gui_input(ev: InputEvent) -> void:
 			_press_btn = 0
 			if _dragging:
 				_dragging = false
+				if not anim or Time.get_ticks_msec() - _slid_ms > 60:
+					_glide_v = Vector2.ZERO   # the finger had stopped
 				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hover >= 0 else Control.CURSOR_ARROW
 				return
 			if ev.button_index == MOUSE_BUTTON_LEFT:
@@ -851,6 +881,8 @@ func _gui_input(ev: InputEvent) -> void:
 				elif id >= 0:
 					ripple(_to_map(ev.position), UITheme.GOLD_HI)
 					province_clicked.emit(id)
+				elif Platform.mobile():   # the sea: lets go of what is chosen
+					cancel_requested.emit()
 			elif ev.button_index == MOUSE_BUTTON_RIGHT:
 				cancel_requested.emit()
 	elif ev is InputEventMouseMotion:
@@ -861,6 +893,11 @@ func _gui_input(ev: InputEvent) -> void:
 				mouse_default_cursor_shape = Control.CURSOR_DRAG
 			center -= ev.relative / _scale()
 			relayout()
+			if Platform.mobile():
+				var ms := maxi(1, Time.get_ticks_msec() - _slid_ms)
+				_slid_ms += ms
+				_glide_v = _glide_v.lerp(ev.relative * 1000.0 / ms, 0.4) if ms < 100 else Vector2.ZERO
+				_glide_v = _glide_v.limit_length(2600.0)
 		var id := _pick(ev.position)
 		if id != hover and aimed < 0:
 			hover = id
