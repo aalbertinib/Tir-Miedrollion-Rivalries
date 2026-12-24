@@ -348,6 +348,7 @@ func _foe_here() -> void:
 		main.game._spawn(t, _rival(), p)
 	for t: String in ["dhuir", "levee"]:
 		main.game._spawn(t, main.acting_house, p)
+	main.game._spawn("rout", "routiers", p)   # two foes to attack: two long order names side by side
 	main.select_province(p, false)
 
 
