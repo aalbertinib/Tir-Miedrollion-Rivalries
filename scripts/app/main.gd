@@ -667,7 +667,7 @@ func _process(_delta: float) -> void:
 	var hid := windows.covers() or dice_table.covers() or fights.playing()
 	if map.visible == hid:
 		map.visible = not hid
-		board_layer.visible = not hid
+		board_layer.modulate.a = 0.0 if hid else 1.0   # not drawn, its layout left alone
 
 
 # --- Selection: province, hero, capital ------------------------------------------------------
