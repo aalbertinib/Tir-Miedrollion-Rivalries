@@ -72,11 +72,15 @@ func _mount(s: GameScreen) -> void:
 	stage.add_child(s.root)
 	s.build()
 	s.fill()
+	if main.map:
+		main.map.covered = not s.beside
 
 
 func _shut() -> void:
 	var s := current()
 	open_key = ""
+	if main.map:
+		main.map.covered = false
 	if s == null:
 		return
 	if s.is_open():

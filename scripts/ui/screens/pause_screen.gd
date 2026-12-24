@@ -44,8 +44,7 @@ func fill() -> void:
 ## Left of the seal: the game itself.
 func _keep() -> Array[CommandTile]:
 	var out: Array[CommandTile] = []
-	var why := "La partie d'apprentissage ne s'enregistre pas." if main.learning else ("L'hôte enregistre la partie ; vous en recevez une copie à chaque tour." if main.net.role == "client" else ("La partie est finie." if main.game.over else ""))
-	out.append(CommandTile.make("save", "Enregistrer", _save, "La partie s'enregistre aussi automatiquement à chaque tour.", why))
+	out.append(main.save_store.save_tile("La partie d'apprentissage ne s'enregistre pas." if main.learning else ("La partie est finie." if main.game.over else "")))
 	out.append(CommandTile.make("folder", "Sauvegardes", main.save_store.open_window, "Reprendre ou supprimer une partie."))
 	if main.is_mj:
 		out.append(CommandTile.make("crown", "Maître du jeu", main.windows.open.bind("mj"), "Les outils du maître du jeu.", "", "p_mj"))
@@ -63,9 +62,3 @@ func _leave() -> Array[CommandTile]:
 			main.windows.refresh(), "Rétablit les sons." if off else "Coupe les sons. La musique a sa propre touche.", "", "mute"),
 		CommandTile.make("home", "Écran titre", main.ask_quit.bind("main"), "Quitte la partie et revient à l'écran titre."),
 		CommandTile.make("quit", "Quitter", main.ask_quit.bind("quit"), "Enregistre la partie et ferme le jeu.").red()]
-
-
-func _save() -> void:
-	var err := main.save_store.save_game()
-	main.snack(err if err != "" else "Partie enregistrée, tour %d." % main.game.turn, "error" if err != "" else "ok")
-	main.windows.refresh()

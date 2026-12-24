@@ -87,7 +87,7 @@ var snackbar: Snackbar
 var tips: TipLayer              # hover bubbles, above everything else
 var sheets: Control             # layer of the vellum sheets (AskSheet, news, « Ordres encore possibles »)
 var tutorial: Tutorial
-var dice_table: DiceTable                # game-start dice table (scripts/ui/windows/dice_table.gd). Build/open/close/fill/save_state/load_state.
+var dice_table: DiceTable                # game-start dice table (scripts/ui/dice/dice_table.gd). Build/open/close/fill/save_state/load_state.
 var updater: Updater               # Node (scripts/app/updater.gd): versions published on GitHub
 
 
@@ -144,28 +144,46 @@ var dev := DevModes.new(self)
 ## then the title screen, or the test / capture mode named on the command line.
 func _ready() -> void:
 	UserMigration.run()
-	var targs := OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
 	get_window().theme = UITheme.build()
-	settings_io = not DevModes.is_dev_run(targs)
+	settings_io = not DevModes.is_dev_run(args)
 	if not settings_io:
 		SaveStore.save_dir = "user://test_saves/"   # tests never fill the player's saves list
+	_idle_timer = Timer.new()
+	_idle_timer.wait_time = 5.0
+	_idle_timer.autostart = true
+	_idle_timer.timeout.connect(_idle_check)
+	add_child(_idle_timer)
+	_place_window()
+	get_window().size_changed.connect(prefs.fit_scale)
+	_build_overlay()
+	prefs.load_file()
+	_build_net()
+	updater = Updater.new()
+	updater.name = "Updater"
+	updater.beta = settings.beta
+	add_child(updater)
+	updater.changed.connect(title.fill_notice)
+	if settings_io:
+		updater.check_latest()   # not during the tests (--autotest, --nettest-*, --shot)
+	_open_first_screen(args)
+
+
+## Places the window: never smaller than the interface can take, out of sight for a quiet test.
+func _place_window() -> void:
 	var w := get_window()
 	if not settings_io and ProjectSettings.get_setting("display/window/size/no_focus", false):
 		# tools/godot_quiet.sh opens it on another monitor; with only one, out of sight
 		# (moving it to another screen from here would take the focus)
 		if DisplayServer.get_screen_count() == 1:
 			w.position = Vector2i(-20000, -20000)
-	_idle_timer = Timer.new()
-	_idle_timer.wait_time = 5.0
-	_idle_timer.autostart = true
-	_idle_timer.timeout.connect(_idle_check)
-	add_child(_idle_timer)
 	if DisplayServer.get_name() != "headless":
 		var scr := DisplayServer.screen_get_usable_rect(w.current_screen).size
 		w.min_size = Vector2i(mini(MIN_WINDOW.x, scr.x), mini(MIN_WINDOW.y, scr.y))
-	w.size_changed.connect(prefs.fit_scale)
-	_build_overlay()
-	prefs.load_file()
+
+
+## The online link, and who listens to it.
+func _build_net() -> void:
 	net = Net.new()
 	net.name = "Net"
 	add_child(net)
@@ -181,16 +199,12 @@ func _ready() -> void:
 	net.key_received.connect(reconnect.on_key_received)
 	net.chat_changed.connect(setup.on_chat)
 	net.version_refused.connect(online.on_version_refused)
-	updater = Updater.new()
-	updater.name = "Updater"
-	updater.beta = settings.beta
-	add_child(updater)
-	updater.changed.connect(title.fill_notice)
-	if settings_io:
-		updater.check_latest()   # not during the tests (--autotest, --nettest-*, --shot)
-	var args := OS.get_cmdline_user_args()
-	## Launched by a tir-miedrollion:// link: its text arrives in the arguments; a booby-trapped link
-	## must not be able to slip other options in there (open a game, tests…).
+
+
+## What the command line asks for: an invitation, a test, a capture; otherwise the title.
+func _open_first_screen(args: PackedStringArray) -> void:
+	# Launched by a tir-miedrollion:// link: its text arrives in the arguments; a booby-trapped link
+	# must not be able to slip other options in there (open a game, tests…).
 	var link: Array = Array(args).filter(func(a: String) -> bool: return a.begins_with("--join="))
 	if not link.is_empty():
 		setup.open()
@@ -228,7 +242,7 @@ func _ready() -> void:
 		elif arg.begins_with("--nettest-join=") or arg.begins_with("--nettest-mj=") or arg.begins_with("--nettest-rejoin="):
 			test = true
 			dev.net_tests.nettest(arg.get_slice("=", 0).trim_prefix("--nettest-"), arg.get_slice("=", 1))
-	# no capture mode (--shot, --shot-sizes, --shot-panels…): neither a registered link nor an
+	# no capture mode (--shot, --shot-sizes…): neither a registered link nor an
 	# automatic return to an online game left by another test
 	if not test and not DevModes.is_ui_run(args):
 		online.register_link()
@@ -467,7 +481,7 @@ func start_game() -> void:
 	is_mj = picks[1].get("mj", false)
 	paused = false
 	# player names, for the saves; a resume keeps those of the houses not taken over
-	seat_names = Dictionary(resume_data.get("names", {})).duplicate() if not resume_data.is_empty() else {}
+	seat_names = Dictionary(resume_data.get("names", {})).duplicate()
 	mj_name = ""
 	for id: Variant in picks:
 		var nm := str(picks[id].get("name", "")).strip_edges()
@@ -475,54 +489,11 @@ func start_game() -> void:
 			mj_name = nm if nm != "" else "sans nom"
 		if picks[id].get("house", "") != "":
 			seat_names[picks[id].house] = nm
-	if resume_data.is_empty():
-		var hh := {}
-		var sets := {}
-		for pid: Variant in claimed:
-			var p: Dictionary = picks[claimed[pid]]
-			hh[pid] = p.heroes
-			if p.set != "":
-				sets[pid] = p.set
-		Look.reset()
-		for pid: Variant in sets:
-			Look.assign(pid, sets[pid])
-		game = Game.new()
-		learning = learn.next_game and net.role == "" and claimed.size() == 1
-		learn.seen = {}
-		learn_camp = -1
-		if learning:
-			learn_camp = game.setup_learning(hh, claimed.keys()[0])
-		else:
-			game.setup(hh, 0, true)   # turn order: die by die, at the dice table (_show_dice)
-		AI.assign(game, net.ai_styles if net.role == "host" else setup.ai_styles)
-		for h: Dictionary in game.heroes:
-			if claimed.has(h.fac):
-				Look.genders[h.id] = picks[claimed[h.fac]].genders.get(h.type, "m")
-		game_id = "" if learning else new_game_id()
-		save_store.saved_turn = -1
+	if fresh:
+		_new_game(picks, claimed)
 	else:
-		learning = false
-		var d: Dictionary = resume_data
-		game = Game.new()
-		game.load_saved(d.state)
-		game.popups = []
-		game.rng.seed = d.seed
-		game.rng.state = d.rng
-		Look.load_state(d)
-		game_id = d.id
-		save_store.saved_turn = game.turn
-		game.log_msg("Partie reprise au tour %d." % game.turn, "", -1, "turn")
-	house_control = {}
-	for pid: String in game.order:
-		var c := "ai"
-		if claimed.has(pid):
-			c = "player"
-		elif learning:
-			c = "idle"
-		elif net.role == "host":
-			c = net.seat(pid)
-		house_control[pid] = c
-		game.humans[pid] = c in ["player", "mj"]
+		_load_game(resume_data)
+	_seat_houses(claimed)
 	player_house = picks[1].get("house", "")
 	acting_house = player_house if player_house != "" else game.order[0]
 	lead_peer = net.lead_peer() if net.role == "host" else 1
@@ -542,14 +513,75 @@ func start_game() -> void:
 		map.follow.call_deferred(map.scope.keys(), 1.6, 0.6)
 	elif map:
 		map.focus.call_deferred(sel_prov, 1.4)
-	var guided := learning
-	learn.next_game = false
-	if guided:
+	if learning:
 		tutorial.reset()
+	await _open_first_turn(fresh)
+
+
+## A new game from what each player chose. picks: peer -> choices; claimed: house -> peer.
+func _new_game(picks: Dictionary, claimed: Dictionary) -> void:
+	var hh := {}
+	var sets := {}
+	for pid: Variant in claimed:
+		var p: Dictionary = picks[claimed[pid]]
+		hh[pid] = p.heroes
+		if p.set != "":
+			sets[pid] = p.set
+	Look.reset()
+	for pid: Variant in sets:
+		Look.assign(pid, sets[pid])
+	game = Game.new()
+	learning = learn.next_game and net.role == "" and claimed.size() == 1
+	learn.seen = {}
+	learn_camp = -1
+	if learning:
+		learn_camp = game.setup_learning(hh, claimed.keys()[0])
+	else:
+		game.setup(hh, 0, true)   # turn order: die by die, at the dice table (_show_dice)
+	AI.assign(game, net.ai_styles if net.role == "host" else setup.ai_styles)
+	for h: Dictionary in game.heroes:
+		if claimed.has(h.fac):
+			Look.genders[h.id] = picks[claimed[h.fac]].genders.get(h.type, "m")
+	game_id = "" if learning else new_game_id()
+	save_store.saved_turn = -1
+
+
+## A saved game, as its file holds it (SaveStore.pack).
+func _load_game(d: Dictionary) -> void:
+	learning = false
+	game = Game.new()
+	game.load_saved(d.state)
+	game.popups = []
+	game.rng.seed = d.seed
+	game.rng.state = d.rng
+	Look.load_state(d)
+	game_id = d.id
+	save_store.saved_turn = game.turn
+	game.log_msg("Partie reprise au tour %d." % game.turn, "", -1, "turn")
+
+
+## Who plays each house: a player, the computer, the game master, or nobody (lesson).
+func _seat_houses(claimed: Dictionary) -> void:
+	house_control = {}
+	for pid: String in game.order:
+		var c := "ai"
+		if claimed.has(pid):
+			c = "player"
+		elif learning:
+			c = "idle"
+		elif net.role == "host":
+			c = net.seat(pid)
+		house_control[pid] = c
+		game.humans[pid] = c in ["player", "mj"]
+
+
+## Dice for the turn order, computer houses that play first, then the lesson or its offer.
+func _open_first_turn(fresh: bool) -> void:
 	dice.done_peers = {}
 	var shown: bool = fresh and not game.start_rolls.is_empty() and (settings_io or dice.test)   # as _show_dice
 	if not fresh:
 		dice.finish()   # game resumed mid-draw: the remaining dice drawn from here
+	var guided := learning
 	var started := game   # every await below can outlive this game (left, or another one started)
 	if fresh and (not await dice.show() or game != started):
 		return

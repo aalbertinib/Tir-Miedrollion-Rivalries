@@ -20,10 +20,7 @@ func fill() -> void:
 	text(ways, "Deux façons de gagner : avoir le plus de Prestige à la fin du tour %d, ou tenir %d capitales à la fin de votre tour. Il vous en manque %d." % [GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, need]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var f := row(left, UITheme.SP_4)
 	f.add_child(CommandTile.make("chart", "Statistiques", main.windows.turn_to.bind("stats"), "Courbes de chaque maison, combats, territoire."))
-	f.add_child(CommandTile.make("save", "Enregistrer", func() -> void:
-		var err := main.save_store.save_game()
-		main.snack(err if err != "" else "Partie enregistrée, tour %d." % main.game.turn, "error" if err != "" else "ok"), "La partie s'enregistre aussi automatiquement à chaque tour.",
-		"L'hôte enregistre la partie ; vous en recevez une copie à chaque tour." if main.net.role == "client" else ""))
+	f.add_child(main.save_store.save_tile())
 	f.add_child(rule_tile("Prestige"))
 	var r := scroll(right)
 	line(r, "Quêtes", "HeadingLabel")
@@ -43,8 +40,7 @@ func _ranking(parent: Node) -> void:
 	spring(head)
 	for c: Array in COLS:
 		line(head, c[0], "SectionLabel").custom_minimum_size.x = c[1] * k_w
-	var ranked: Array = g.order.duplicate()
-	ranked.sort_custom(func(a: String, b: String) -> bool: return g.players[a].pr > g.players[b].pr)
+	var ranked := g.ranked()
 	for i in ranked.size():
 		var f: String = ranked[i]
 		var P: Dictionary = g.players[f]
@@ -80,7 +76,7 @@ func _quests(parent: Node) -> void:
 				main.select_province(q.prov, true)) if q.kind == "prov" else Callable())
 		r.add_child(Mark.sign("check" if q.closed else ("quest" if q.kind == "prov" else "duel"), 24.0))
 		words(r, name, under)
-		line(r, "terminée" if q.closed else "jusqu'au tour %d" % (q.ann + 4), "SmallLabel")
+		line(r, "terminée" if q.closed else "jusqu'au tour %d" % Game.quest_end(q), "SmallLabel")
 	if not any:
 		text(parent, "Aucune quête en cours. Une nouvelle arrive tous les 3 tours.", "MutedLabel")
 

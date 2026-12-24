@@ -121,6 +121,7 @@ var _pulse_t := 0.0
 ## province (almost always) makes every frame draw and cancels low_processor_mode.
 const PULSE_HZ := 30.0
 var _pulse_wait := 0.0
+var covered := false    # a screen lies over the map: its pulses rest
 var _fx: Array = []    # effects in progress: {k, t, dur, …} (see _draw_fx)
 var _shake := 0.0      # shake of the view (pixels), damped
 var _shake_off := Vector2.ZERO
@@ -614,7 +615,7 @@ func _fade_hover(delta: float) -> void:
 
 func _animate(delta: float) -> void:
 	# pulse of the chosen province and of the reachable provinces
-	if anim and not _hi.is_empty() and (selected >= 0 or not reach.is_empty()):
+	if anim and not covered and not _hi.is_empty() and (selected >= 0 or not reach.is_empty()):
 		_pulse_t += delta
 		_pulse_wait -= delta
 		if _pulse_wait <= 0.0:
@@ -635,7 +636,7 @@ func _animate(delta: float) -> void:
 		_shake_off = Vector2.ZERO
 		relayout()
 	# objectives (quests, Ether): they rotate and float, redrawn at ~30 frames/s
-	if anim and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Dictionary) -> bool: return q.kind == "prov" and not q.closed and game.quest_seen(q, viewer))):
+	if anim and not covered and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Dictionary) -> bool: return q.kind == "prov" and not q.closed and game.quest_seen(q, viewer))):
 		_mark_t += delta
 		_mark_wait -= delta
 		if _mark_wait <= 0.0:
@@ -924,6 +925,8 @@ func route(path: Array, off := Vector2.ZERO) -> Dictionary:
 
 
 const GRID := 4   # map pixels per cell of the route grid
+const COLS := int(MapData.SIZE.x / GRID)
+const ROWS := int(MapData.SIZE.y / GRID)
 var _cells := PackedByteArray()   # cell -> R of provinces.png (province index + 1, 255 mountain)
 var _edge := PackedByteArray()    # cell -> B (distance to the province edge, 1/8 px)
 var _relief := PackedByteArray()  # cell -> 255 on a mountain range drawn inside a province
@@ -932,17 +935,17 @@ var _routes := {}                 # str(path) -> {"line", "stops"}
 
 
 func _find_route(path: Array) -> Dictionary:
-	var w := int(MapData.SIZE.x) / GRID
+	var w := COLS
 	if _cells.is_empty():
 		var img: Image = idx_img.duplicate()
 		img.convert(Image.FORMAT_RGB8)
-		img.resize(w, int(MapData.SIZE.y) / GRID, Image.INTERPOLATE_NEAREST)
+		img.resize(w, ROWS, Image.INTERPOLATE_NEAREST)
 		var data := img.get_data()
 		_cells.resize(data.size() / 3)
 		_edge.resize(data.size() / 3)
 		var rel: Image = (load("res://assets/map/relief.png") as Texture2D).get_image()
 		rel.convert(Image.FORMAT_L8)
-		rel.resize(w, int(MapData.SIZE.y) / GRID, Image.INTERPOLATE_NEAREST)
+		rel.resize(w, ROWS, Image.INTERPOLATE_NEAREST)
 		_relief = rel.get_data()
 		for c in _cells.size():
 			_cells[c] = data[c * 3]
@@ -978,7 +981,7 @@ func _find_route(path: Array) -> Dictionary:
 		ks[ks.size() - 1] = k
 	if not climb.is_empty():
 		climbs[str(path)] = true
-	var w2 := int(MapData.SIZE.x) / GRID
+	var w2 := COLS
 	for pt in raw:   # the grid path's border crossings stay open to the straightened line
 		var c0 := _cell(pt)
 		for d: Variant in [0, 1, -1, w2, -w2, w2 + 1, w2 - 1, -w2 + 1, -w2 - 1]:
@@ -1005,7 +1008,7 @@ const MARGIN := 12 * 8   # straight stretches keep 12 px off province edges (edg
 
 
 func _cell(pt: Vector2) -> int:
-	return clampi(int(pt.y) / GRID, 0, _cells.size() / (int(MapData.SIZE.x) / GRID) - 1) * (int(MapData.SIZE.x) / GRID) + clampi(int(pt.x) / GRID, 0, int(MapData.SIZE.x) / GRID - 1)
+	return clampi(int(pt.y / GRID), 0, ROWS - 1) * COLS + clampi(int(pt.x / GRID), 0, COLS - 1)
 
 
 ## Province step reached going straight from a (at step k) to b, -1 if it leaves the march's land,
@@ -1080,7 +1083,7 @@ func _any(order: Dictionary) -> Dictionary:   # every province of the march at s
 ## Grid path from pa to pb through the provinces of R values ra and rb, off the mountains; over one
 ## (cheapest crossing) only when there is no way round. Straight line if none.
 func _leg(pa: Vector2, pb: Vector2, ra: int, rb: int) -> PackedVector2Array:
-	var w := int(MapData.SIZE.x) / GRID
+	var w := COLS
 	var box: Rect2i = _boxes.get(ra, Rect2i(Vector2i(pa / GRID), Vector2i.ONE)).merge(_boxes.get(rb, Rect2i(Vector2i(pb / GRID), Vector2i.ONE)))
 	box = box.grow(2).intersection(Rect2i(0, 0, w, _cells.size() / w))
 	var from := Vector2i(pa / GRID)

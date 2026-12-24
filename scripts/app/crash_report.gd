@@ -110,7 +110,7 @@ static func _pack(kind: String, log_path: String, mark: ConfigFile) -> String:
 	var z := ZIPPacker.new()
 	if z.open(zip) != OK:
 		return ""
-	_add(z, "rapport.txt", _summary(kind, log_text, mark).to_utf8_buffer())
+	_add(z, "rapport.txt", _summary(kind, mark).to_utf8_buffer())
 	if log_text != "":
 		_add(z, log_path.get_file(), log_text.to_utf8_buffer())
 	if watch and watch.count() > 0:
@@ -133,7 +133,7 @@ static func _add(z: ZIPPacker, name: String, data: PackedByteArray) -> void:
 	z.close_file()
 
 
-static func _summary(kind: String, log_text: String, mark: ConfigFile) -> String:
+static func _summary(kind: String, mark: ConfigFile) -> String:
 	var gpu := RenderingServer.get_video_adapter_name()
 	var drv := OS.get_video_adapter_driver_info()
 	var lines := PackedStringArray([

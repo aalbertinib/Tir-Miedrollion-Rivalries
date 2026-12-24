@@ -184,6 +184,16 @@ func save_game() -> String:
 	return ""
 
 
+## The « Enregistrer » tile, same on every screen. off: why it cannot be used.
+func save_tile(off := "") -> CommandTile:
+	if off == "" and main.net.role == "client":
+		off = "L'hôte enregistre la partie ; vous en recevez une copie à chaque tour."
+	return CommandTile.make("save", "Enregistrer", func() -> void:
+		var err := save_game()
+		main.snack(err if err != "" else "Partie enregistrée, tour %d." % main.game.turn, "error" if err != "" else "ok")
+		main.windows.refresh(), "La partie s'enregistre aussi automatiquement à chaque tour.", off)
+
+
 ## What a save file holds (also tools/make_save_fixture.gd).
 static func pack(g: Game, id: String, ctrl: Dictionary, names: Dictionary, mj: String, online: bool) -> Dictionary:
 	var st: Dictionary = g.to_state()
