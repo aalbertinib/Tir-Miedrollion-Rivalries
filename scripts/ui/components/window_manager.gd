@@ -203,5 +203,6 @@ func _on_resized() -> void:
 		_was_compact = c
 		var s := current()
 		if s and s.is_open():
+			stage.remove_child(s.root)
 			s.root.queue_free()
 			_mount(s)
