@@ -22,7 +22,7 @@ var foes: FoeCards
 var bench: HeroBench
 var hand: CompanyHand
 var ring: OrderRing
-const PUSH_PX := 6.0   # orders this far from the hero count as pushed off their place
+const SLACK_PX := 160.0   # « Cachés » mode: the orders follow the hero this far past their place before they fade
 var _cmd_frame := -1
 var _cmd_alpha := 1.0
 var _cmd_last := Vector3.ZERO
@@ -194,7 +194,7 @@ func commands_alpha() -> float:
 	var target := 1.0
 	if main.settings.cmd_follow == "fade" and main.mode == "" and not hand.recruiting and place_chosen() >= 0 and not _cmd_fresh:
 		var at := spot()
-		if not Rect2(Vector2.ZERO, layer.size).has_point(at) or at.distance_to(focus_point()) > PUSH_PX:
+		if not Rect2(Vector2.ZERO, layer.size).has_point(at) or at.distance_to(_held_point(place_chosen())) > SLACK_PX:
 			target = 0.0
 	_cmd_alpha = target if not main.settings.anim else move_toward(_cmd_alpha, target, dt / 0.18)
 	return _cmd_alpha
@@ -216,6 +216,14 @@ func focus_point() -> Vector2:
 		return Vector2.INF
 	if main.settings.cmd_follow == "stuck":
 		return spot()   # orders and cards leave the screen with the hero
+	var held := _held_point(p)
+	if main.settings.cmd_follow == "fade" and spot().distance_to(held) <= SLACK_PX:
+		return spot()   # a little past their place: still on the hero, unshifted
+	return held
+
+
+## The place chosen kept far enough from the edges for the orders and cards.
+func _held_point(p: int) -> Vector2:
 	var k := reach()
 	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + ring.radius() + 55.0
 	var right := minf(corner.position.x - 190.0 * k, layer.size.x - EDGE - Notifications.WIDE - hand.wide() / 2.0 - 8.0)   # cards clear of the notices
