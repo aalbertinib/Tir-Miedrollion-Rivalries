@@ -179,7 +179,7 @@ The only base classes are `GameScreen` (full screens), `BookPage`, `FrontPage` a
 | `feedback` | `TurnFeedback` | what changed, shown: marches, bursts, floating numbers, camera follow, voices, banners |
 | `prefs` | `SettingsController` | `settings.cfg`: load, save, `set_value`, apply; mute and music |
 | `turns` | `TurnFlow` | end-of-turn button and Enter, `end_turn`, the computer's houses (`run_ai`, `ai_running`, one loop per game) |
-| `orders` | `MapOrders` | province clicks, march and hero-move modes, the attack dialog, hover odds, cancel |
+| `orders` | `MapOrders` | province clicks, march and hero-move modes, the attack dialog, hover odds, cancel; what bars or limits the march aimed comes from `Game.move_limits` / `hero_limits` and is drawn by `MapView._draw_limits` |
 | `shortcuts` | `InputRouter` | `Keybinds` actions, Escape and right click closing the topmost thing, pinned tooltips, Escape menu |
 | `undo` | `UndoStack` | solo Ctrl+Z: states kept before dice-free orders |
 | `dice` | `DiceFlow` | game-start turn-order dice on the dice table |
