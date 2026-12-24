@@ -42,9 +42,17 @@ func fill() -> void:
 	var foot_col := column(v, 0)
 	var words := line(foot_col, "%s monte sur le trône d'Almyr" % g.fname(g.winner), "ScreenLabel", Widgets.color_if(g.winner == main.acting_house, UITheme.GOLD_HI))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var why := "Fin du tour %d. %s" % [g.turn, reason] if reason != "" else "Fin du tour %d. %d Prestige, %s." % [g.turn, g.players[g.winner].pr, Game.nb(g.capitals_for_victory(g.winner), "capitale")]
-	line(foot_col, why, "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line(foot_col, _why(), "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column(v).custom_minimum_size.y = 12.0
+
+
+## One sentence: the ranking that Game adds below it is what the banners show.
+func _why() -> String:
+	var g := main.game
+	if reason == "":
+		return "Fin du tour %d. %d Prestige, %s." % [g.turn, g.players[g.winner].pr, Game.nb(g.capitals_for_victory(g.winner), "capitale")]
+	var why := reason.get_slice("\n", 0)
+	return "Fin du tour %d. %s" % [g.turn, "Le plus de Prestige l'emporte." if why.begins_with("Fin du tour") else why]
 
 
 func _banners(parent: Node, ranked: Array) -> void:
@@ -116,10 +124,7 @@ func hugs() -> bool:
 func _fill_phone(ranked: Array) -> void:
 	var g := main.game
 	var v := phone_page("%s monte sur le trône d'Almyr" % g.fname(g.winner))
-	var why := reason.get_slice("\n", 0)   # the ranking below it is what the banners show
-	if why.begins_with("Fin du tour"):
-		why = "Le plus de Prestige l'emporte."
-	line(v, "Fin du tour %d. %s" % [g.turn, why], "MutedLabel")
+	line(v, _why(), "MutedLabel")
 	var r := row(v, UITheme.SP_6)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var hang := row(r, UITheme.SP_3)

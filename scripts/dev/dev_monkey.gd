@@ -41,6 +41,10 @@ func monkeytest() -> void:
 	RenderingServer.render_loop_enabled = false   # nobody watches; layout, input and _draw still run
 	if _arg("--monkey-seed", 1) % 4 == 0:
 		main.title.open()
+		var first: String = ["", "house", "rivals", "join"][rng.randi_range(0, 3)]   # chance alone seldom gets to the later pages
+		if first != "":
+			main.setup.open("house")
+			main.setup.go(first)
 	else:
 		_start()
 	await main.dev.frames(3)   # first layout done, or a tap falls on what was not there yet
