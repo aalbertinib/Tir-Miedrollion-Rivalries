@@ -25,7 +25,8 @@ func build() -> void:
 
 ## Row of the sections, also on top of KeysPage.
 func section_tiles(on: BookPage, now: String) -> void:
-	on.tiles(on.left, SECTIONS, now, func(k: String) -> void:
+	var shown := SECTIONS.filter(func(x: Array) -> bool: return x[0] != "keys" or not Platform.mobile())   # no keyboard on a phone
+	on.tiles(on.left, shown, now, func(k: String) -> void:
 		if k == "keys":
 			main.windows.turn_to("keys")
 			return
@@ -61,9 +62,12 @@ func show_scale(wanted: int, applied: int) -> void:
 
 
 func _view(v: Node) -> void:
-	_rows.check(v, "fullscreen", "Plein écran", "Bascule entre plein écran et fenêtre.")
+	var touch := Platform.mobile()   # no window there, and the screen sets the size
+	if not touch:
+		_rows.check(v, "fullscreen", "Plein écran", "Bascule entre plein écran et fenêtre.")
 	_rows.stepper(v, "scale", "Taille de l'interface", "Agrandit ou réduit les textes, les boutons et les cartes.", _applied if _applied != "" else "De 50 à 300 %")
-	_rows.option(v, "scale_mode", "Mise à l'échelle", "Adaptée à la fenêtre : l'interface grandit avec elle. Taille réelle : le texte le plus net.")
+	if not touch:
+		_rows.option(v, "scale_mode", "Mise à l'échelle", "Adaptée à la fenêtre : l'interface grandit avec elle. Taille réelle : le texte le plus net.")
 	_rows.option(v, "text", "Rendu du texte", "Net : le plus lisible. Doux : contours plus ronds. Écran LCD : pour les écrans classiques. Vectoriel : net à toutes les tailles.")
 	_rows.check(v, "map_cb", "Couleurs pour daltoniens", "Des couleurs faciles à distinguer en cas de daltonisme (palette Okabe-Ito).")
 	_rows.check(v, "emblems", "Symboles des maisons sur la carte", "Rond, carré, triangle… : les maisons se reconnaissent sans la couleur.")
@@ -97,8 +101,11 @@ func _game(v: Node) -> void:
 
 
 func _help(v: Node) -> void:
-	_rows.option(v, "tip_delay", "Délai des infobulles", "Temps de survol avant qu'une infobulle s'ouvre.")
-	_rows.check(v, "names", "Toujours afficher les noms", "Affiche le nom de chaque élément à côté de lui.", "Ou maintenez Alt pour les voir un instant.")
+	if Platform.mobile():
+		text(v, "Gardez le doigt sur un élément pour lire son infobulle.", "SmallLabel")
+	else:
+		_rows.option(v, "tip_delay", "Délai des infobulles", "Temps de survol avant qu'une infobulle s'ouvre.")
+		_rows.check(v, "names", "Toujours afficher les noms", "Affiche le nom de chaque élément à côté de lui.", "Ou maintenez Alt pour les voir un instant.")
 	_rows.check(v, "tutorial_ask", "Proposer la leçon à la première partie", "Jusqu'à ce que vous l'ayez terminée.")
 	var f := foot_tiles(v)
 	f.add_child(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine.",

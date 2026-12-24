@@ -13,6 +13,7 @@ var main: Main
 var layer: Control         # what H hides
 var alone := false         # H: the map and nothing else
 var small := false         # small window: fewer banners, smaller cards
+var phone := false         # phone in landscape: smaller still
 var purse: Purse
 var track: TurnTrack
 var banners: RankBanners
@@ -81,6 +82,8 @@ func fill() -> void:
 	track.fill()
 	banners.fill()
 	sheet.fill()
+	if phone and hand.recruiting:
+		sheet.visible = false   # the hand takes the whole width there is
 	foes.fill()
 	stage.fill()
 	hand.fill()
@@ -112,6 +115,8 @@ func place() -> void:
 		return
 	var v := layer.size
 	small = GameScreen.is_compact(v)
+	phone = GameScreen.is_phone(v)
+	CompanyHand.small_k = 0.58 if phone else 0.7
 	_hidden.reset_size()
 	_hidden.position = v - _hidden.size - Vector2(EDGE, EDGE)
 	purse.reset_size()
@@ -155,7 +160,7 @@ func free_rect() -> Rect2:
 
 ## Scale of what lies around the place chosen.
 func reach() -> float:
-	return 0.72 if small else 1.0
+	return 0.6 if phone else 0.72 if small else 1.0
 
 
 ## Scale of the hero's figure and base: follows the map's zoom (1 at the zoom a choice brings the map to), within readable limits.

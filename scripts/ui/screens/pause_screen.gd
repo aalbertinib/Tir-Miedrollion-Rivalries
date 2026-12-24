@@ -29,6 +29,8 @@ func fill() -> void:
 			["journal", "Chronique", "journal", "Tout ce qui s'est passé, tour par tour.", "p_journal"], ["chart", "Statistiques", "stats", "Courbes, combats, territoire.", "p_stats"],
 			["rules", "Règles", "rules", "Toutes les règles, avec recherche.", "p_rules"], ["map", "Carte", "lens", "Filtres, vues et vitesse des autres maisons.", ""],
 			["keys", "Touches", "keys", "Raccourcis clavier et souris.", "p_keys"], ["settings", "Réglages", "settings", "Affichage, sons, aide, version.", "p_settings"]]:
+		if s[2] == "keys" and Platform.mobile():
+			continue   # no keyboard on a phone
 		var t := CommandTile.make(s[0], s[1], main.windows.open.bind(s[2]), s[3], "", s[4])
 		grid.add_child(t.sized(64.0 if compact() else 78.0))
 	var low := row(v, UITheme.SP_6, BoxContainer.ALIGNMENT_CENTER)
@@ -36,7 +38,7 @@ func fill() -> void:
 		low.add_child(t)
 	var seal := WaxSeal.make("Reprendre", main.windows.close, "Revient à la carte.\nRaccourci : Échap")
 	seal.house = main.acting_house
-	low.add_child(seal.sized(120.0 if compact() else 150.0))
+	low.add_child(seal.sized(90.0 if phone() else 120.0 if compact() else 150.0))
 	for t in _leave():
 		low.add_child(t)
 

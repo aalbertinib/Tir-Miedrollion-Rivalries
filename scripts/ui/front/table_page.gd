@@ -37,7 +37,7 @@ func build() -> void:
 	_letter = Vellum.make(370.0, 24.0, true)
 	_letter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_mid.add_child(_letter)
-	_seal = WaxSeal.make("", main.start_game).sized(100.0 if compact() else 124.0)
+	_seal = WaxSeal.make("", main.start_game).sized(76.0 if phone() else 100.0 if compact() else 124.0)
 	root.add_child(_seal)
 	_left = HBoxContainer.new()
 	_right = HBoxContainer.new()
@@ -58,9 +58,11 @@ func _place() -> void:
 		return
 	var vp := root.size
 	var small := compact()
-	var top := 30.0 if small else 44.0
-	var area := Rect2(24.0, top, vp.x - 48.0, vp.y - top - (118.0 if small else 130.0))
-	var t := Rect2(area.position + Vector2(area.size.x * 0.17, 96.0), Vector2(area.size.x * 0.66, area.size.y - 96.0))
+	var tall := phone()   # phone: the chairs start under the tiles, the table lies lower
+	var top := 104.0 if tall else 30.0 if small else 44.0
+	var area := Rect2(24.0, top, vp.x - 48.0, vp.y - top - (84.0 if tall else 118.0 if small else 130.0))
+	var lift := 20.0 if tall else 96.0
+	var t := Rect2(area.position + Vector2(area.size.x * 0.17, lift), Vector2(area.size.x * 0.66, area.size.y - lift))
 	_table.position = t.position
 	_table.size = t.size
 	var i := 0
@@ -74,6 +76,8 @@ func _place() -> void:
 	_mid.position = (t.get_center() - _mid.size / 2.0 + Vector2(0, 14)).round()
 	_seal.size = _seal.get_combined_minimum_size()
 	_seal.position = Vector2(vp.x / 2.0 - _seal.size.x / 2.0, vp.y - _seal.size.y - 10.0).round()
+	if tall:   # under the right chairs, clear of the letter's tiles
+		_seal.position.x = vp.x - _seal.size.x - 60.0
 	_right.reset_size()
 	_right.position.x = vp.x - _right.size.x - 28.0
 

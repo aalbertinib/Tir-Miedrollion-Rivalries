@@ -169,8 +169,11 @@ func _fill_recruits() -> void:
 
 
 ## Size of a card lying on the map.
+static var small_k := 0.7   # Hud.place: smaller on a phone
+
+
 static func zoom(small: bool) -> float:
-	return 0.7 if small else 0.84
+	return small_k if small else 0.84
 
 
 func _process(_delta: float) -> void:

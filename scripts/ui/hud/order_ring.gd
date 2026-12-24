@@ -4,6 +4,7 @@ extends Control
 
 const FAR := 225.0                   # counters' centres
 const FAR_SMALL := 194.0             # the same in a small window: names keep clear of the next counter
+const FAR_PHONE := 165.0             # phone: the arc keeps inside the little height there is
 const LONG := 88.0                   # a name this wide would touch the next one
 const STEP := deg_to_rad(33.2)       # between two counters
 const SPREAD := deg_to_rad(222.0)    # widest arc
@@ -35,7 +36,7 @@ static func far(small: bool) -> float:
 ## Distance of the counters: farther when there are more than the arc holds, or long or two-line names in a small window.
 func radius() -> float:
 	var wide := main.hud.small and tokens.any(func(t: CommandTile) -> bool: return t.get_combined_minimum_size().x > LONG or t.caption.contains("\n"))
-	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
+	return (FAR_PHONE if main.hud.phone else far(main.hud.small)) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
 
 
 static func side(small: bool) -> float:

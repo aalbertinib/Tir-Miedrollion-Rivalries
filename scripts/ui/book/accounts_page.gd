@@ -68,9 +68,11 @@ func fill() -> void:
 			main.windows.refresh())
 		m.modulate.a = 0.35 if hidden.has(f) else 1.0
 		legend.add_child(m)
-	line(legend, "Cliquez sur un emblème pour cacher sa courbe.", "MutedLabel")
-	_fights()
-	_land()
+	if not phone():
+		line(legend, "Cliquez sur un emblème pour cacher sa courbe.", "MutedLabel")
+	var r := scroll(right, UITheme.SP_3) if phone() else right
+	_fights(r)
+	_land(r)
 
 
 ## Your rank on the curve shown, and how far from the first.
@@ -94,14 +96,14 @@ func _values(f: String) -> Array:
 	return v
 
 
-func _fights() -> void:
+func _fights(into: VBoxContainer) -> void:
 	var g := main.game
-	line(right, "Combats", "HeadingLabel")
+	line(into, "Combats", "HeadingLabel")
 	var grid := GridContainer.new()
 	grid.columns = TALLY.size() + 1
 	grid.add_theme_constant_override("h_separation", 8 if compact() else 18)
 	grid.add_theme_constant_override("v_separation", UITheme.SP_2)
-	right.add_child(grid)
+	into.add_child(grid)
 	grid.add_child(Control.new())
 	for c: Array in TALLY:
 		var head := column(grid, 0)
@@ -114,7 +116,8 @@ func _fights() -> void:
 		var who := row(grid, UITheme.SP_2)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.add_child(Mark.of_house(f, 32.0))
-		line(who, g.fname(f), "StrongLabel", Widgets.color_if(f == main.acting_house, UITheme.INK_GOLD))
+		if not phone():   # the crest alone names the house
+			line(who, g.fname(f), "StrongLabel", Widgets.color_if(f == main.acting_house, UITheme.INK_GOLD))
 		for c: Array in TALLY:
 			var l := line(grid, "/".join(c[0].map(func(k: String) -> String: return str(int(t.get(k, 0))))), "BodyLabel")
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -122,9 +125,9 @@ func _fights() -> void:
 			l.mouse_filter = Control.MOUSE_FILTER_PASS
 
 
-func _land() -> void:
+func _land(into: VBoxContainer) -> void:
 	var g := main.game
-	line(right, "Territoire", "HeadingLabel")
+	line(into, "Territoire", "HeadingLabel")
 	var bar := ShareBar.new()
 	var rest: int = g.provinces.size()
 	for f: String in g.order:
@@ -134,8 +137,8 @@ func _land() -> void:
 	bar.parts.append({"n": rest, "col": UITheme.VELLUM_HI, "ink": UITheme.INK, "name": "neutres"})
 	bar.custom_minimum_size.y = 46.0
 	bar.tooltip_text = "Provinces\n" + "\n".join(bar.parts.map(func(q: Dictionary) -> String: return "%s : %d" % [q.name, q.n]))
-	right.add_child(bar)
-	spring(right)
+	into.add_child(bar)
+	spring(into)
 
 
 ## Curves, one per house, its name at the end; yours thicker, dotted at each turn. The
