@@ -86,7 +86,23 @@ func fill() -> void:
 
 func _draw() -> void:
 	var r := maxf(size.x, size.y) * 1.1
-	draw_texture_rect(_veil, Rect2(_at - Vector2(r, r), Vector2(r, r) * 2.0), false)
+	var out := _off_screen()
+	var f := clampf(1.0 - out / 300.0, 0.0, 1.0)   # the veil goes with the hero when the map carries it away
+	if f <= 0.0:
+		return
+	var box := Rect2(_at - Vector2(r, r), Vector2(r, r) * 2.0)
+	draw_texture_rect(_veil, box, false, Color(1, 1, 1, f))
+	var dim := Color(UITheme.BG, 0.5 * f)   # the same dimming beyond the texture: no hard edge on screen
+	draw_rect(Rect2(0, 0, size.x, maxf(box.position.y, 0.0)), dim)
+	draw_rect(Rect2(0, box.end.y, size.x, maxf(size.y - box.end.y, 0.0)), dim)
+	draw_rect(Rect2(0, box.position.y, maxf(box.position.x, 0.0), box.size.y), dim)
+	draw_rect(Rect2(box.end.x, box.position.y, maxf(size.x - box.end.x, 0.0), box.size.y), dim)
+
+
+## How far the hero's spot lies outside the window, px.
+func _off_screen() -> float:
+	var d := Vector2(maxf(maxf(-_at.x, _at.x - size.x), 0.0), maxf(maxf(-_at.y, _at.y - size.y), 0.0))
+	return d.length()
 
 
 func _process(_delta: float) -> void:
