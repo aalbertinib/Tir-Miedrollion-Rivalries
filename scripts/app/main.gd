@@ -84,7 +84,7 @@ var sfx: Sfx
 var fx: Fx
 var snackbar: Snackbar
 var tips: TipLayer              # hover bubbles, above everything else
-var sheets: Control             # layer of the vellum sheets (AskSheet, news, « Il vous reste à faire »)
+var sheets: Control             # layer of the vellum sheets (AskSheet, news, « Ordres encore possibles »)
 var tutorial: Tutorial
 var dice_table: DiceTable                # game-start dice table (scripts/ui/windows/dice_table.gd). Build/open/close/fill/save_state/load_state.
 var updater: Updater               # Node (scripts/app/updater.gd): versions published on GitHub
@@ -110,7 +110,7 @@ var err_win := ErrorWindow.new(self)            # error details, copy, report (C
 # --- Components: on the map ------------------------------------------------------------------
 
 var hud := Hud.new(self)                        # everything that lies on the map
-var todo_menu := TodoMenu.new(self)             # « Il vous reste à faire »
+var todo_menu := TodoMenu.new(self)             # « Ordres encore possibles »
 var notifs := Notifications.new(self)           # events, toasts, the news
 var hints := RuleHints.new(self)                # rule terms on hover, rich-text builders
 var feedback := TurnFeedback.new(self)          # marches, bursts, voices, ribbons

@@ -1,6 +1,6 @@
 class_name TodoMenu
 extends RefCounted
-## « Il vous reste à faire »: everything still playable this turn, read from the engine's
+## « Ordres encore possibles »: everything still playable this turn, read from the engine's
 ## *_reason(). A row plays the order or leads to the place, hero or screen where it is given.
 ## Opens before the turn ends, or with its key.
 

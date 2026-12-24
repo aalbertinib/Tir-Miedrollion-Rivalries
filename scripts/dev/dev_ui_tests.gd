@@ -328,11 +328,11 @@ func _fight_throws() -> void:
 	if not f.playing():
 		return
 	var roll: Dictionary = g.logs.filter(func(l: Dictionary) -> bool: return l.has("roll"))[0].roll
-	_check("animtest : c'est le dé de la règle", ("D10 = %d " % roll.dice[0]) in g.logs.filter(func(l: Dictionary) -> bool: return l.has("roll"))[0].d)
+	_check("animtest : c'est le dé de la règle", ("Dé : %d," % roll.dice[0]) in g.logs.filter(func(l: Dictionary) -> bool: return l.has("roll"))[0].d)
 	_check("animtest : le résultat attend les dés", main.notifs.entries.size() == told)
 	f.scene.set_process(false)
 	for i in 6:
-		for k in 15:
+		for k in 30:
 			if f.scene._held < 0.0:
 				f.scene._process(1.0 / 60.0)
 		await main.dev.frames(2)

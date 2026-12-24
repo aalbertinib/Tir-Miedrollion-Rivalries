@@ -12,7 +12,7 @@ _Last verified: 2026-12-23._ The layout and script list are in `CLAUDE.md` (Stru
 - **On the map** each part is a `Control` of `scripts/ui/hud/`, placed by `Hud.place()` and refilled by `Hud.fill()`.
 - **Drawn pieces** go in `scripts/ui/kit/`; they know neither `main` nor the game. A minimum size that depends on a variable calls `update_minimum_size()` when it changes.
 - **Every command** has an icon, a name under it and a bubble (`say(title, text)`); out of reach it carries the engine's reason. One wax seal per screen, for what cannot be taken back.
-- **An order of the player** is an `Order` in `scripts/app/order_list.gd`, so the ring and « Il vous reste à faire » show the same one.
+- **An order of the player** is an `Order` in `scripts/app/order_list.gd`, so the ring and « Ordres encore possibles » show the same one.
 - **Data** (`scripts/data/`) is `const` only: `GameData` from the game aid, generated `map_data.gd` / `rules_data.gd`, `Flavour` (mood lines under popups, no rule).
 - **Not only windows:** game flow, input and services are components too (`main.turns`, `main.orders`, `main.shortcuts`, `main.windows`, `main.notifs`, `main.prefs`…: `docs/architecture.md` §4). A new concern gets its own component in the matching folder, a typed member in `main.gd` (`var x := X.new(self)`), and is called as `main.x.method()`. Members of `main` or of a component that other scripts call are public (no leading `_`).
 - **No reference cycles.** A component keeps `main` (a node), never another RefCounted that keeps it back (a cycle leaks at exit): reach siblings through `main.<field>`.

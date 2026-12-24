@@ -93,7 +93,7 @@ func _words(l: Dictionary) -> Dictionary:
 		f.col = UITheme.DANGER if lost else UITheme.SUCCESS
 	var where: String = g.provinces[l.p].name
 	if f.duel:
-		return f.merged({"title": "Duel à %s" % where, "na": r.na, "nb": r.nb, "fa": "Force %d" % r.fa, "fb": "Force %d" % r.fb,
+		return f.merged({"title": "Duel à %s" % where, "na": r.na, "nb": r.nb, "fa": "Combativité %d" % r.fa, "fb": "Combativité %d" % r.fb,
 			"sum": "%s : %d + %d = %d.  %s : %d + %d = %d." % [r.na, r.dice[0], r.fa, r.dice[0] + r.fa, r.nb, r.dice[1], r.fb, r.dice[1] + r.fb]})
 	return f.merged({"title": "Bataille à %s" % where, "na": g.fname(r.a), "nb": g.fname(r.b), "fa": "Attaque %d" % r.fa, "fb": "Défense %d" % r.fb,
 		"sum": "Dé %d, plus attaque %d, moins défense %d : %d." % [r.dice[0], r.fa, r.fb, r.dice[0] + r.fa - r.fb]})
