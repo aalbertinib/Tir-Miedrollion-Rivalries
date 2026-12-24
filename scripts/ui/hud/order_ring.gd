@@ -53,11 +53,12 @@ static func far(small: bool) -> float:
 	return FAR_SMALL if small else FAR
 
 
-## Distance of the counters: farther when there are more than the arc holds, or long or two-line names in a small window.
+## Distance of the counters: farther when there are more than the arc holds, long names in a small window, two-line names in a small window or among many.
 func radius() -> float:
 	if main.hud.phone:
 		return FAR_PHONE
-	var wide := main.hud.small and tokens.any(func(t: CommandTile) -> bool: return t.get_combined_minimum_size().x > LONG or t.caption.contains("\n"))
+	var small := main.hud.small
+	var wide := tokens.any(func(t: CommandTile) -> bool: return small and t.get_combined_minimum_size().x > LONG or (small or tokens.size() > 6) and t.caption.contains("\n"))
 	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
 
 

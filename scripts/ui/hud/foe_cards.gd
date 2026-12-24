@@ -26,9 +26,9 @@ func fill() -> void:
 			by[u.fac].append(u)
 	visible = not by.is_empty()
 	var zoom := 0.6 if main.hud.small or by.size() > 1 else 0.86
-	var crowd := main.hud.small and by.size() > (1 if main.hud.phone else 2)   # kept clear of the seal: the orders tell the odds
+	var crowd := by.size() > (1 if main.hud.phone else 2)   # kept clear of the seal: the orders tell the odds
 	if crowd:
-		zoom = 0.36 if main.hud.phone else 0.42
+		zoom = 0.36 if main.hud.phone else 0.42 if main.hud.small else 0.5
 	elif main.hud.phone:
 		zoom = 0.5
 	for f: String in by:
