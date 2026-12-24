@@ -139,7 +139,7 @@ func ask_delete() -> void:
 	var names := gone.slice(0, 6).map(func(r: Dictionary) -> String: return r.title)
 	if gone.size() > 6:
 		names.append("et %d autres" % (gone.size() - 6))
-	var body := "%s.\nLa suppression est définitive, sur cet ordinateur seulement : les autres joueurs gardent leurs copies." % ", ".join(names)
+	var body := "%s.\nLa suppression est définitive, sur cet %s seulement : les autres joueurs gardent leurs copies." % [", ".join(names), "appareil" if Platform.mobile() else "ordinateur"]
 	if gone.any(func(r: Dictionary) -> bool: return r.current):
 		body += "\nLa partie en cours sera réenregistrée au prochain tour."
 	main.ask.confirm("trash", "Supprimer %s ?" % ("cette partie" if files.size() == 1 else "%d parties" % files.size()), body, "Supprimer", main.save_store.delete_files.bind(files), "Annuler")

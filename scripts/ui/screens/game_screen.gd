@@ -99,11 +99,11 @@ func clear_x() -> float:
 
 ## Way back and title at the top, buttons (phone_tile) and seal at the bottom, both to the
 ## edges; gives the room between them, which shrinks its content before it cuts any.
-func phone_page(words: String, low := LOW, gap := UITheme.SP_3) -> VBoxContainer:
-	var way := CommandTile.make("prev", "", main.windows.close, "", "", "").sized(46.0)
+func phone_page(words: String, low := LOW, gap := UITheme.SP_3, back_to := Callable()) -> VBoxContainer:
+	var way := CommandTile.make("prev", "", back_to if back_to.is_valid() else main.windows.close, "", "", "").sized(46.0)
 	way.bare = true
 	way.touch = 6.0
-	way.say("Retour", "Revient à la carte.")
+	way.say("Retour", "Revient à la carte." if not back_to.is_valid() else "Revient à l'écran précédent.")
 	root.add_child(way)
 	way.position = Vector2(EDGE, 10)
 	way.size = way.get_combined_minimum_size()

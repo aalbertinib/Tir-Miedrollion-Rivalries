@@ -72,11 +72,15 @@ static func _order_of(u: Dictionary) -> int:
 func _stacks(list: Array) -> Array:
 	if not main.hud.phone or list.size() <= MANY:
 		return list.map(func(u: Dictionary) -> Array: return [u])
-	var g := main.game
+	return alike(main.game, list, main.sel_units)
+
+
+## The companies of list in groups that look and act the same; chosen: ids to keep apart.
+static func alike(g: Game, list: Array, chosen: Dictionary) -> Array:
 	var by := {}
 	for u: Dictionary in list:
 		by.get_or_add([u.fac, u.type, g.coh_of(u), g.stat_of(u, "a"), g.stat_of(u, "d"), g.unit_range(u) > 0, u.get("hero", -1),
-			u.get("garrison", false), u.get("stuck", false), main.sel_units.has(u.id), g.move_order.get("ids", []).has(u.id)], []).append(u)
+			u.get("garrison", false), u.get("stuck", false), chosen.has(u.id), g.move_order.get("ids", []).has(u.id)], []).append(u)
 	return by.values()
 
 
@@ -111,9 +115,9 @@ func fill() -> void:
 		elif main.sel_kind == "hero":
 			_fill_escort()
 		else:
-			for alike: Array in _stacks(own()):
-				_add_company(alike[0])
-				cards[-1].times = alike.size()
+			for same: Array in _stacks(own()):
+				_add_company(same[0])
+				cards[-1].times = same.size()
 	if main.hud.phone and not recruiting:
 		_title.text = ""
 		_note.text = ""

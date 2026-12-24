@@ -43,7 +43,7 @@ static func color_if(condition: bool, col: Color) -> Variant:
 ## Label with theme variation (BodyLabel, MutedLabel, HeadingLabel…), optional colour.
 static func label(t: String, variation := "BodyLabel", col: Variant = null) -> Label:
 	var l := Label.new()
-	l.text = t
+	l.text = Platform.words(t)
 	l.theme_type_variation = variation
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if col != null:

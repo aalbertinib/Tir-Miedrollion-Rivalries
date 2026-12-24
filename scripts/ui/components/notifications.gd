@@ -91,7 +91,7 @@ func snack_spot() -> void:
 	var scr := main.windows.current()   # over a screen: at the top, never on its seal
 	main.snackbar.top = scr.note_at.y if scr != null and not main.ask.is_open() else -1.0
 	if over_hand and main.hud.phone and not main.hud.hand.recruiting:   # between the purse and the rank, clear of the hero
-		main.snackbar.top = main.hud.layer.global_position.y + Hud.PHONE_TOP
+		main.snackbar.top = main.hud.layer.global_position.y + Hud.PHONE_TOP + (0.0 if main.my_turn() else 52.0)   # under whose turn it is
 	main.snackbar.middle = scr.note_at.x if scr != null else 0.5
 	main.snackbar.clear_left = main.hud.sheet.get_global_rect().end.x if over_hand and main.hud.sheet.visible else 0.0
 	main.snackbar.clear_right = WIDE + Hud.EDGE + under.x if over_hand and not main.hud.phone and is_instance_valid(toasts) and toasts.get_child_count() > 0 else 0.0

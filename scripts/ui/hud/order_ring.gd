@@ -126,6 +126,10 @@ func _process(_delta: float) -> void:
 func _at_hand(all: Array[Order]) -> Array[Order]:
 	var near: Array[Order] = []
 	var rest: Array[Order] = []
+	var foes: Array[Order] = all.filter(func(o: Order) -> bool: return o.icon == "attack" and o.allowed())
+	if foes.size() > 1:   # one counter, then whom
+		all = all.filter(func(o: Order) -> bool: return o not in foes)
+		all.append(Order.make("attack", "Attaquer", "%d camps ennemis ici : choisissez lequel." % foes.size(), main.ask.choose.bind("Attaquer qui ?", "Vos chances, avant de préparer la bataille.", foes)))
 	for o in all:
 		if o.allowed() and o.icon in FIRST and not (o.icon == "move" and o.name == "Voyager"):
 			near.append(o)

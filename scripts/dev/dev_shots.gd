@@ -350,7 +350,12 @@ func _game_steps() -> Array:
 			var h := _hero()
 			main.game.quests.append({"ann": main.game.turn, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": h.type})
 			main.windows.open("quest", h.id)],
-		["camp", _open("armies")], ["influence", _open("inf")], ["embassy", _open("embassy")],
+		["camp", _open("armies")], ["camp_free", func() -> void:
+			var h: Dictionary = main.hud.bench.mine()[1]
+			for u: Dictionary in main.game.attached_to(h.id):
+				u.erase("hero")
+			main.show_hero(h.id)
+			main.windows.open("armies")], ["influence", _open("inf")], ["embassy", _open("embassy")],
 		["exchange", func() -> void: main.windows.open("exch", _rival())],
 		["lens", _open("lens")],
 		["pause", _open("pause")],

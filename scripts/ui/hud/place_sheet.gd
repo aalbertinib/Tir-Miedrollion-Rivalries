@@ -310,10 +310,11 @@ func _phone_foes() -> void:
 	for f: String in by:
 		var head := GameScreen.row(col, UITheme.SP_2)
 		head.add_child(Mark.of_house(f, 32.0, g.fname(f)))
-		GameScreen.line(head, "%s à %s" % [g.fname(f), g.provinces[p].name], "NameLabel")
+		GameScreen.line(head, "%s, %s" % [g.fname(f), Game.nb(by[f].size(), "compagnie")] if by.size() > 1 else "%s à %s" % [g.fname(f), g.provinces[p].name], "NameLabel")
+		var units: Array = by[f] if by.size() == 1 else []   # several camps: their numbers and your chances only
 		var line := GameScreen.row(col, UITheme.SP_2)
-		var units: Array = by[f]
-		var k := 0.4 if by.size() > 1 else 0.6
+		line.visible = not units.is_empty()
+		var k := 0.6
 		var wide := UnitCard.FULL.x * k
 		if units.size() > 1:
 			line.add_theme_constant_override("separation", int(minf(8.0, (INNER - wide) / (units.size() - 1) - wide)))
@@ -330,7 +331,7 @@ func _phone_foes() -> void:
 			col.add_child(bar)
 	for h: Dictionary in g.heroes_in(p):
 		if h.fac != main.acting_house:
-			_say("helm", "%s, Combativité %d, %s" % [h.name, g.comb(h), Game.nb(h.pv, "point") + " de vie"])
+			_say("helm", "%s, Combativité %d" % [h.name, g.comb(h)])
 	if main.sel_kind == "hero" or not main.hud.hand.own().is_empty():
 		var b := Widgets.btn("Votre côté", func() -> void:
 			foe_side = false

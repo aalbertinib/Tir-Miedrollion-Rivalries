@@ -4,6 +4,7 @@ extends KitButton
 
 var dye := ""
 var chosen := false
+var tall := 64.0
 
 
 static func make(s: String, on: bool, cb: Callable, why := "") -> DyeSwatch:
@@ -17,12 +18,12 @@ static func make(s: String, on: bool, cb: Callable, why := "") -> DyeSwatch:
 
 
 func _get_minimum_size() -> Vector2:
-	return Vector2(36, 64)
+	return Vector2(36, tall)
 
 
 func _paint(_off: Vector2) -> void:
 	var col := Color(Look.SETS[dye])
-	var r := Rect2(1, 0, size.x - 2.0, 58.0 if chosen else 44.0 + 5.0 * maxf(_lift, 0.0))
+	var r := Rect2(1, 0, size.x - 2.0, tall - 6.0 if chosen else tall * 0.69 + 5.0 * maxf(_lift, 0.0))
 	Paint.cloth(self, r, col.lerp(UITheme.CARD, 0.7) if disabled else col, 8.0)
 	if chosen or has_focus(true):
 		draw_line(r.position, Vector2(r.end.x, 0), UITheme.GOLD_HI, 5.0)

@@ -6,6 +6,9 @@ extends FrontPage
 func fill() -> void:
 	wipe()
 	var st := main.setup
+	if phone():
+		_fill_phone()
+		return
 	var small := compact()
 	var v := page(56.0, 0.0, UITheme.SP_3)
 	page_margin().add_theme_constant_override("margin_bottom", 0)
@@ -100,12 +103,20 @@ func _dyes(parent: Node) -> void:
 	var now := st.set_of(st.pick_house)
 	var gave := GameData.PLAYERS.filter(func(f: String) -> bool: return f != st.pick_house and Look.DEFAULT[f] == now)
 	line(v, "Couleur : %s%s" % [Look.SET_NAMES[now].to_lower(), ", %s prend la vôtre" % GameData.FACTIONS[gave[0]].n if not gave.is_empty() else ""], "SmallLabel")
-	var h := row(v, 3)
+	_swatches(v, 64.0)
+
+
+func _swatches(parent: Node, high: float) -> void:
+	var st := main.setup
+	var now := st.set_of(st.pick_house)
+	var h := row(parent, 3)
 	var taken: Array = main.net.taken("set") if main.net.is_online() else []
 	for s: String in Look.SETS:
-		h.add_child(DyeSwatch.make(s, s == now, func() -> void:
+		var d := DyeSwatch.make(s, s == now, func() -> void:
 			st.pick_set = s
-			st.check(), "Déjà prise par un autre joueur." if s in taken and s != st.pick_set else ""))
+			st.check(), "Déjà prise par un autre joueur." if s in taken and s != st.pick_set else "")
+		d.tall = high
+		h.add_child(d)
 
 
 func _hero(parent: Node, k: String, px: float) -> void:
@@ -122,3 +133,58 @@ func _hero(parent: Node, k: String, px: float) -> void:
 	g.position = Vector2(px + 14.0, px - 134.0)
 	for s: Array in [["m", "man", "Homme"], ["f", "woman", "Femme"]]:
 		g.add_child(CommandTile.make(s[1], s[2], st.choose_gender.bind(k, s[0]), "Apparence de la figurine.").sized(34.0).toggled_on(st.pick_gender[k] == s[0]))
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+func _fill_phone() -> void:
+	var st := main.setup
+	var v := phone_page("Reprendre au tour %d" % _resume_turn() if st.resuming() else "Votre maison et deux héros", LOW_SEAL, UITheme.SP_4, st.go_back)
+	var hang := row(v, UITheme.SP_4)
+	hang.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for f: String in GameData.PLAYERS:
+		var on := f == st.pick_house
+		var b := HouseBanner.make(f, 150.0, 146.0 if on else 124.0)
+		b.crest_px = 50.0
+		b.top_pad = 4.0
+		b.dye = Color(Look.SETS[st.set_of(f)])
+		b.name_under = GameData.FACTIONS[f].n
+		b.name_px = UITheme.FS_H2
+		b.mine = on
+		var home := lands(f)
+		b.say(b.name_under, "Capitale : %s. Provinces : %s." % [home[0], ", ".join(home.slice(1))])
+		b.refuse(st.house_reason(f))
+		b.pressed.connect(st.choose_house.bind(f))
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hang.add_child(b)
+	if st.resuming():
+		text(v, "Les héros et les couleurs sont ceux de la sauvegarde.", "MutedLabel")
+	else:
+		var h := row(v, UITheme.SP_3)
+		for k: String in ["dip", "str", "cha"]:
+			_phone_hero(h, k)
+	phone_tile("rules", "Règles", main.rules_win.open.bind("Maisons neutres", ""), "Ouvre le livre des règles.")
+	if main.net.is_online():
+		phone_tile("player", "Nom", st.ask_name, "Votre nom à la table.")
+	if st.pick_house != "" and not st.resuming():
+		_swatches(_foot, 46.0)
+	var seal := WaxSeal.make("Continuer" if not st.resuming() or main.net.is_online() else "Reprendre", _next, "Revient à la table." if main.net.is_online() else ("La partie reprend." if st.resuming() else "Ensuite : vos adversaires."), st.choice_reason())
+	phone_seal(seal)
+	seal.house = st.pick_house
+
+
+func _phone_hero(parent: Node, k: String) -> void:
+	var st := main.setup
+	var man: bool = st.pick_gender[k] == "m"
+	var b := HeroPick.make(k, st.pick_heroes.has(k), Look.set_tex(st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]), 136.0)
+	b.card = true
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(st.toggle_hero.bind(k))
+	parent.add_child(b)
+	var swap := CommandTile.make("man" if man else "woman", "", st.choose_gender.bind(k, "f" if man else "m"), "").sized(40.0)
+	swap.bare = true
+	swap.touch = 6.0
+	swap.say("Homme" if man else "Femme", "Touchez pour changer l'apparence de la figurine.")
+	b.add_child(swap)
+	swap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)

@@ -184,7 +184,7 @@ func misfits() -> Array[String]:
 		if c is BaseButton and seen.encloses(r):
 			for o in hits:
 				var both := r.intersection(o.get_global_rect())
-				if both.get_area() > 60.0 and not (c is UnitCard and o is UnitCard) and not c.is_ancestor_of(o) and not o.is_ancestor_of(c) and _front(c) == _front(o):
+				if both.get_area() > 60.0 and not (c is UnitCard and o is UnitCard) and not c is HeroPiece and not o is HeroPiece and not c.is_ancestor_of(o) and not o.is_ancestor_of(c) and _front(c) == _front(o):
 					out.append("l'un sur l'autre : « %s » et « %s »" % [words.left(24), words_of(o).left(24)])
 			hits.append(c)
 	if Platform.mobile():

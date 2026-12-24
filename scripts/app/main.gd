@@ -329,7 +329,7 @@ func _exit_tree() -> void:
 
 ## The last run crashed (engine backtrace in its log): say where its report is.
 func _crash_dialog(zip: String) -> void:
-	ask.confirm("warn", "Le jeu s'est arrêté", "Un rapport a été créé. Il reste sur votre ordinateur tant que vous ne l'envoyez pas.\n%s" % zip.get_file(),
+	ask.confirm("warn", "Le jeu s'est arrêté", "Un rapport a été créé. Il reste sur votre %s tant que vous ne l'envoyez pas.\n%s" % ["appareil" if Platform.mobile() else "ordinateur", zip.get_file()],
 		"Rapport", CrashReport.open_folder.bind(zip), "Ignorer")
 
 

@@ -298,13 +298,16 @@ func _phone_group(parent: Node, e: Dictionary) -> void:
 	var body := row(col, UITheme.SP_5)
 	var cards := row(body, UITheme.SP_3)
 	var room: int = e.get("room", 0)
-	var n := maxi(e.list.size(), room)
-	var k := clampf((420.0 / maxf(n, 1.0) - 12.0) / UnitCard.FULL.x, 0.45, 0.9)
 	if not e.list.any(func(u: Dictionary) -> bool: return u.id == _uid):
 		_uid = -1
-	for u: Dictionary in e.list:
+	var stacks: Array = CompanyHand.alike(g, e.list, {_uid: true}) if e.list.size() > CompanyHand.MANY else e.list.map(func(u: Dictionary) -> Array: return [u])
+	var n := maxi(stacks.size(), room)
+	var k := clampf((420.0 / maxf(n, 1.0) - 12.0) / UnitCard.FULL.x, 0.45, 0.9)
+	for same: Array in stacks:
+		var u: Dictionary = same[0]
 		var id: int = u.id
 		var c := UnitCard.of(g, u, k)
+		c.times = same.size()
 		c.chosen = id == _uid
 		if u.get("stuck", false) or c.cohesion <= 1:
 			c.state_icon = "warn"
@@ -320,6 +323,8 @@ func _phone_group(parent: Node, e: Dictionary) -> void:
 	var side := column(body, UITheme.SP_2)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	if _uid < 0 and main.my_turn() and e.has("hero") and _phone_near(col, e.hero):
+		return
 	if _uid < 0 or not main.my_turn():
 		text(side, ("Touchez une compagnie pour choisir où l'envoyer." if not e.list.is_empty() else "Aucune compagnie. Touchez-en une dans un autre groupe, puis envoyez-la ici.") if main.my_turn() else "Ce n'est pas votre tour.", "MutedLabel")
 		return
@@ -332,6 +337,24 @@ func _phone_group(parent: Node, e: Dictionary) -> void:
 		b.tall = 70.0 if o.reason != "" else 50.0
 		b.refuse(o.reason)
 		side.add_child(b)
+
+
+## Companies on the spot that the hero can take: one touch and they follow. False: none.
+func _phone_near(col: VBoxContainer, h: Dictionary) -> bool:
+	var g := main.game
+	var near := g.units_in(h.prov).filter(func(u: Dictionary) -> bool: return not u.has("hero") and _to_hero(u.id, h.id).allowed())
+	if near.is_empty():
+		return false
+	line(col, "Sur place : touchez pour prendre", "StrongLabel")
+	var r := row(col, UITheme.SP_3)
+	var stacks := CompanyHand.alike(g, near, {})
+	var k := clampf((760.0 / stacks.size() - 12.0) / UnitCard.FULL.x, 0.3, 0.6)
+	for same: Array in stacks:
+		var c := UnitCard.of(g, same[0], k)
+		c.times = same.size()
+		c.pressed.connect(func() -> void: _to_hero(same[0].id, h.id).play.call())
+		r.add_child(c)
+	return true
 
 
 func _phone_thing(h: Dictionary, it: String) -> Button:

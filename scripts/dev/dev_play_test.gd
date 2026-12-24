@@ -134,7 +134,11 @@ func _read(what: String) -> void:
 		if main.hud.sheet.recap:
 			await _see("recap")
 			var play: Array = main.hud.sheet.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Jouer")
-			await _tap(play[0])
+			if play.is_empty():   # tablet: the sheet gives way to the next choice
+				main.hud.sheet.recap = false
+				main.refresh()
+			else:
+				await _tap(play[0])
 			continue
 		return
 	_bad.append("« %s » ne se referme pas" % what)
@@ -178,8 +182,9 @@ func _recruit() -> void:
 		await _tap(main.hud.hand._leave)
 		return
 	await _tap(can[-1])
-	await _see("recruter")
-	await _tap(main.hud.hand._hire)
+	if main.hud.hand._hire:   # else the first touch hires (tablet)
+		await _see("recruter")
+		await _tap(main.hud.hand._hire)
 	await _read("recrute")
 
 

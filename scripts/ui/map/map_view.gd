@@ -361,6 +361,7 @@ func threat(p: int) -> float:
 
 ## low: an order prompt, above the bottom bar's hero hub; else under the top bar.
 func set_banner(t: String, low := false) -> void:
+	t = Platform.words(t)
 	banner_label.text = t
 	var widest := 0.0
 	for line in t.split("\n"):

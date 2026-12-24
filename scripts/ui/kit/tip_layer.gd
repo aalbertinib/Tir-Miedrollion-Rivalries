@@ -171,7 +171,7 @@ func _source() -> Control:
 static func _tip_of(c: Control) -> String:
 	if c is RichTextLabel:   # its [hint] words
 		return c.get_tooltip(c.get_local_mouse_position())
-	return c.tooltip_text
+	return Platform.words(c.tooltip_text)
 
 
 func _anchor(c: Control) -> Rect2:

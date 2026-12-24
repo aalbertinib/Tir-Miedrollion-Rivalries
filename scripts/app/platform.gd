@@ -118,3 +118,12 @@ static func keep_safe(c: Control, hug := false) -> void:
 	var root := c.get_tree().root
 	root.size_changed.connect(fit)
 	c.tree_exiting.connect(func() -> void: root.size_changed.disconnect(fit), CONNECT_ONE_SHOT)
+
+
+## A sentence in the words of a finger: nothing is clicked on a touch screen.
+static func words(t: String) -> String:
+	if not mobile() or not (t.contains("lic") or t.contains("liquez")):
+		return t
+	for w: Array in [["liquez dessus", "Touchez-le"], ["liquez ensuite sur ", "Touchez ensuite "], ["liquez sur ", "Touchez "], ["liquez", "Touchez"]]:
+		t = t.replace("C" + w[0], w[1]).replace("c" + w[0], str(w[1]).to_lower())
+	return t.replace(" Clic droit : fermer.", "").replace("Clic ou Entrée : ", "Toucher : ").replace("Clic : ", "Toucher : ")

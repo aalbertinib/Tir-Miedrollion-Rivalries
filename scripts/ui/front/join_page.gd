@@ -20,7 +20,7 @@ func build() -> void:
 	name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	field(v, "Votre nom", name)
 	var h := row(v, UITheme.SP_5)
-	var mine := _sheet(h, "table", "Ouvrir une table", "Vous êtes l'hôte : la partie tourne sur votre PC. Envoyez le lien d'invitation à vos amis.")
+	var mine := _sheet(h, "table", "Ouvrir une table", "Vous êtes l'hôte : la partie tourne sur votre %s. Envoyez le lien d'invitation à vos amis." % ("téléphone" if Platform.mobile() else "PC"))
 	var pr := row(mine.col)
 	var port := _edit(st.port, "", func(t: String) -> void: st.port = t)
 	port.custom_minimum_size.x = 130.0

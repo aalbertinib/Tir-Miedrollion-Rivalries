@@ -42,6 +42,7 @@ var _base := ""                # first line of the text at the foot
 var _rail: RailBar
 var _foot: VBoxContainer
 var _status: Label
+var _tiles: HBoxContainer
 var _seal: WaxSeal
 var _pass: CommandTile
 
@@ -57,7 +58,8 @@ func _ready() -> void:
 	GameScreen.line(_foot, "Qui commence ?", "TitleLabel")
 	_status = GameScreen.text(_foot, "", "MutedLabel")
 	_status.custom_minimum_size = Vector2(470, 78)
-	var tiles := GameScreen.row(_foot, UITheme.SP_4)
+	_tiles = GameScreen.row(_foot, UITheme.SP_4)
+	var tiles := _tiles
 	_pass = CommandTile.make("next", "Passer", skip, "Affiche aussitôt le résultat.\nRaccourci : Échap")
 	tiles.add_child(_pass)
 	tiles.add_child(CommandTile.make("rules", "Règle", rule_requested.emit, "Comment les dés fixent l'ordre du tour."))
@@ -205,10 +207,11 @@ func _input(ev: InputEvent) -> void:
 func _layout() -> void:
 	if not is_inside_tree():
 		return
+	var phone := GameScreen.is_phone(size)
 	var n := maxi(_houses.size(), 1)
 	var gap := 32.0
 	var w := minf(240.0, (size.x - 160.0) / n - gap)
-	var long := size.y * 0.34
+	var long := size.y * (0.27 if phone else 0.34)
 	var x0 := (size.x - (w + gap) * n + gap) / 2.0
 	_rail.position = Vector2(56, 0)
 	_rail.size = Vector2(size.x - 112.0, RailBar.TALL)
@@ -224,16 +227,33 @@ func _layout() -> void:
 		b.queue_redraw()
 		var c := b.position.x + w / 2.0
 		var d: Die = _dice[pid]
-		_home[pid] = Vector2(c - d.size.x / 2.0, long * 1.12 + 34.0)
+		d.scale = Vector2.ONE * minf(1.0, (w + gap) / (d.size.x + 40.0))
+		_home[pid] = Vector2(c - d.size.x / 2.0, long * 1.12 + (26.0 if phone else 34.0))
 		d.position = _home[pid]
 		var l: Label = _words[pid]
 		l.size = Vector2(w + gap, 30)
-		l.position = Vector2(c - l.size.x / 2.0, _home[pid].y + d.size.y + 24.0)
+		l.position = Vector2(c - l.size.x / 2.0, _home[pid].y + d.size.y + (8.0 if phone else 24.0))
+	if phone:
+		_lay_low()
+		return
 	_seal.sized(112.0 if GameScreen.is_compact(size) else 140.0)
 	_seal.size = _seal.get_combined_minimum_size()
 	_seal.position = Vector2((size.x - _seal.size.x) / 2.0, size.y - _seal.size.y - 26.0).round()
 	_foot.reset_size()
 	_foot.position = Vector2(56, size.y - _foot.size.y - 26.0).round()
+	queue_redraw()
+
+
+## Phone: what happens on one line under the dice, the buttons left and the seal right.
+func _lay_low() -> void:
+	(_foot.get_child(0) as Control).visible = false
+	_status.custom_minimum_size = Vector2(minf(720.0, size.x - 320.0), 0)
+	_status.size.y = 0.0
+	_seal.sized(84.0)
+	_seal.size = _seal.get_combined_minimum_size()
+	_seal.position = Vector2(size.x - _seal.size.x - 76.0, size.y - _seal.size.y - 14.0).round()
+	_foot.reset_size()
+	_foot.position = Vector2(76, size.y - _foot.size.y - 14.0).round()
 	queue_redraw()
 
 
