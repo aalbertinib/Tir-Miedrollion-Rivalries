@@ -701,6 +701,12 @@ func focustest() -> void:
 		if not ok:
 			bad.append(key)
 			print("focustest : « %s » (section %s) : passage « %s »" % [key, sec, got.left(70)])
+	for q: String in ["res", "icones", "png", "55", "0a", "(", "[b"]:   # nothing marked inside the path of a picture
+		main.rules_win.search.text = q
+		main.rules_win.go(-1)
+		await main.dev.frames(1)
+		if main.rules_win.view.text.contains("__icones/[") or main.rules_win.view.text.contains("[/bgcolor]://"):
+			bad.append("recherche " + q)
 	print("focustest : %d termes, %d sans passage ciblé" % [n, bad.size()])
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 

@@ -21,7 +21,7 @@ var _found: Label
 var _nav: HBoxContainer
 var _from := []                # [section, term] shown before a link was followed
 var _focus_gen := 0            # number of the last highlighted passage (a stale timer does nothing)
-var _tag := RegEx.create_from_string("\\[[^\\]]*\\]")
+var _tag := RegEx.create_from_string("\\[img[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")   # a tag, or a whole picture with its path
 
 
 func _init(m: Main) -> void:
