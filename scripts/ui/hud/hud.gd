@@ -137,7 +137,10 @@ func place() -> void:
 	sheet.position = Vector2(12.0 if small else EDGE, herald.position.y + 40.0)
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
 	foes.reset_size()
-	foes.position = Vector2(v.x - foes.size.x - EDGE, banners.bottom() + 16.0)
+	var top := banners.bottom() + 16.0
+	var k := clampf((corner.position.y - 6.0 - top) / maxf(foes.size.y, 1.0), 0.5, 1.0) if phone else 1.0
+	foes.scale = Vector2.ONE * k
+	foes.position = Vector2(v.x - foes.size.x * k - EDGE, top)
 	ring.refit()
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 110.0)
