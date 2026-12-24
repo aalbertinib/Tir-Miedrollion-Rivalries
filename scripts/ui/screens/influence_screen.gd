@@ -5,8 +5,6 @@ extends GameScreen
 
 const STEPS := [[10, "Intégration", "Ses provinces à vous"], [5, "Alliance", "+3 Prestige, troupes"], [3, "Compagnie", "Offerte, à vous"]]
 
-var _marks: Control
-
 
 func fill() -> void:
 	wipe()
@@ -22,11 +20,11 @@ func fill() -> void:
 	var body := row(sheet.col, UITheme.SP_5)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var ladders: Array[FavourLadder] = []
-	_marks = _legend(body)
+	var marks := _legend(body)
 	for f: String in g.alive:
 		ladders.append(_ladder(body, f))
-	_marks.draw.connect(_draw_marks.bind(ladders))
-	ladders[0].resized.connect(_marks.queue_redraw)
+	marks.draw.connect(_draw_marks.bind(marks, ladders))   # a screen laid out again may still draw the old one
+	ladders[0].resized.connect(marks.queue_redraw)
 	rule(sheet.col)
 	_offers(sheet.col)
 	var f_row := row(v, UITheme.SP_4)
@@ -48,18 +46,18 @@ func _legend(parent: Node) -> Control:
 	return c
 
 
-func _draw_marks(ladders: Array[FavourLadder]) -> void:
+func _draw_marks(marks: Control, ladders: Array[FavourLadder]) -> void:
 	if ladders.is_empty() or not is_instance_valid(ladders[0]):
 		return
 	var l := ladders[0]
-	var top := l.global_position.y - _marks.global_position.y
+	var top := l.global_position.y - marks.global_position.y
 	var step := l.size.y / FavourLadder.TIERS
-	var wide := ladders[-1].global_position.x + ladders[-1].size.x - _marks.global_position.x
+	var wide := ladders[-1].global_position.x + ladders[-1].size.x - marks.global_position.x
 	for s: Array in STEPS:
 		var y: float = top + l.size.y - step * (s[0] - 1)
-		_marks.draw_line(Vector2(0, y), Vector2(wide, y), Color(UITheme.INK, 0.55), 2.0)
-		Paint.text(_marks, Vector2(0, y - 46.0), s[1], UITheme.title_font, UITheme.FS_VALUE if not compact() else UITheme.FS_NOTE, UITheme.INK)
-		Paint.text(_marks, Vector2(0, y - 22.0), s[2], UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT)
+		marks.draw_line(Vector2(0, y), Vector2(wide, y), Color(UITheme.INK, 0.55), 2.0)
+		Paint.text(marks, Vector2(0, y - 46.0), s[1], UITheme.title_font, UITheme.FS_VALUE if not compact() else UITheme.FS_NOTE, UITheme.INK)
+		Paint.text(marks, Vector2(0, y - 22.0), s[2], UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT)
 
 
 func _ladder(parent: Node, f: String) -> FavourLadder:

@@ -84,6 +84,7 @@ var _relay_wish := ""
 ## Client: link addresses still to try; each try has its number (old ones are cancelled).
 var _tries: Array = []
 var _try_total := 0
+var _my_id := 1
 var _try_gen := 0
 var _tried_relay := false
 var _relay_why := ""
@@ -105,8 +106,13 @@ func is_online() -> bool:
 	return role != ""
 
 
+## The last known one while a lost link waits for fail().
 func my_id() -> int:
-	return multiplayer.get_unique_id() if role != "" else 1
+	if role == "":
+		return 1
+	if multiplayer.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
+		_my_id = multiplayer.get_unique_id()
+	return _my_id
 
 
 # --- Open, join, leave ----------------------------------------------

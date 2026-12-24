@@ -56,6 +56,8 @@ run_one() {
 	esac >"$OUT/$m.log" 2>&1
 	rc=$?
 	if [ $rc -eq 0 ] && grep -qE "SCRIPT ERROR|Parse Error" "$OUT/$m.log"; then rc=1; fi
+	# any engine error opens the error window at a player's
+	if [ $rc -eq 0 ] && grep -E "^ERROR:" "$OUT/$m.log" | grep -qvE 'status < 0|All audio drivers|still in use at exit'; then rc=1; fi
 	if [ $rc -eq 0 ] && grep -q "ÉCRASÉ:" "$OUT/$m.log"; then rc=1; fi
 	e=$(date +%s.%N)
 	printf "%-12s %s %6.1fs\n" "$m" "$([ $rc -eq 0 ] && echo ok || echo FAIL)" "$(echo "$e - $s" | bc)"

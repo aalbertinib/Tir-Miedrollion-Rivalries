@@ -17,6 +17,7 @@ var bad: Array[String] = []
 var playing := ""   # house and turn at the last gesture
 var same_at := ""   # screen of the last gesture, and for how many gestures
 var same := 0
+var errors := 0        # engine and script errors seen so far
 var quiet_since := 0   # ms: last time the player could do something
 
 
@@ -48,6 +49,19 @@ func monkeytest() -> void:
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 
 
+## Online: this seat plays at random once the game is started (--nettest-host/-join with
+## --monkey-steps); the others' gestures arrive meanwhile.
+func online() -> void:
+	rng.seed = _arg("--monkey-seed", 1)
+	main.fights.test = true
+	await walk(_arg("--monkey-steps", 400))
+	for b in bad:
+		print("monkeytest ÉCHEC : ", b)
+	print("monkeytest : en ligne, graine %d, %d échec(s)" % [rng.seed, bad.size()])
+	main.net.leave()
+	main.get_tree().quit(1 if not bad.is_empty() else 0)
+
+
 ## Straight into a game, played for real by one house.
 func _start() -> void:
 	main.setup.pick_house = GameData.PLAYERS[rng.randi_range(0, GameData.PLAYERS.size() - 1)]
@@ -57,6 +71,10 @@ func _start() -> void:
 
 func walk(steps: int) -> void:
 	quiet_since = Time.get_ticks_msec()
+	if CrashReport.watch == null:
+		CrashReport.watch = CrashReport.ErrorWatch.new()
+		OS.add_logger(CrashReport.watch)
+	errors = CrashReport.watch.count()
 	for i in steps:
 		var at: String = main.windows.open_key + main.setup.step
 		same = same + 1 if at == same_at and at != "" else 0
@@ -70,7 +88,7 @@ func walk(steps: int) -> void:
 			main.windows.close()
 			await _key(KEY_ENTER)
 			await _key(KEY_ENTER)
-		elif i % 25 == 12 and main.game != null and main.my_turn() and not main.windows.is_open() and not main.ask.is_open():
+		elif i % 25 == 12 and main.game != null and main.net.role == "" and main.my_turn() and not main.windows.is_open() and not main.ask.is_open():
 			await _enemy(i)
 		else:
 			await _gesture(i)
@@ -136,7 +154,7 @@ func _gesture(i: int) -> void:
 	elif x < 0.97:
 		await _drag(i)
 	elif x < 0.985:
-		var to: Vector2i = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1450, 1000)][rng.randi_range(0, 3)]
+		var to: Vector2i = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1450, 1000), Vector2i(900, 900), Vector2i(2500, 700)][rng.randi_range(0, 5)]
 		_say(i, "fenêtre %s" % to)
 		main.get_window().size = to
 		await main.dev.frames(3)
@@ -260,6 +278,10 @@ func _key(k: Key, ctrl := false, shift := false, unicode := 0) -> void:
 
 ## What must hold after any gesture.
 func _look(i: int) -> void:
+	var n := CrashReport.watch.count()
+	if n > errors:   # the player would see the error window
+		errors = n
+		_fail(i, "erreur du moteur : %s" % CrashReport.watch.recent()[-1])
 	var g := main.game
 	var now := Time.get_ticks_msec()
 	if g == null:
