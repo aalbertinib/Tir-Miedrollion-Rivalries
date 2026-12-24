@@ -30,6 +30,10 @@ func touchtest() -> void:
 	await _back()
 	await _thumbs()
 	await _room()
+	await _keyboard()
+	await _closed_away()
+	main.err_win.export_report()
+	_check("touchtest rapport copié", DisplayServer.clipboard_get().length() > 100)
 	print("touchtest : %s" % ("ok" if _bad.is_empty() else "%d échec(s) : %s" % [_bad.size(), ", ".join(_bad)]))
 	main.get_tree().quit(1 if not _bad.is_empty() else 0)
 
@@ -276,3 +280,47 @@ func _room() -> void:
 	_check("touchtest place libre jamais négative", odd.is_empty(), ", ".join(odd))
 	_check("touchtest aucune erreur du moteur", watch.count() == 0, "\n".join(watch.recent()).left(900))
 	OS.remove_logger(watch)
+
+
+## A field low on the screen comes above the keyboard, stays under the finger, and all goes
+## back down with the keyboard.
+func _keyboard() -> void:
+	var ed := LineEdit.new()
+	main.overlay_root.add_child(ed)
+	ed.size = Vector2(300, 44)
+	var v := main.get_viewport_rect().size
+	ed.position = Vector2(300, v.y - 60.0)
+	KeyboardLift.fake = main.get_window().size.y / 2
+	ed.grab_focus()
+	await main.dev.frames(3)
+	var low: float = (main.get_viewport().get_final_transform() * ed.get_global_rect()).end.y
+	_check("touchtest champ au-dessus du clavier", low <= main.get_window().size.y / 2.0 and low > 0.0, str(low))
+	ed.release_focus()
+	await main.dev.frames(1)
+	ed.grab_focus()
+	await main.dev.frames(3)
+	await _tap(ed)
+	_check("touchtest champ touché là où on le voit", ed.has_focus())
+	KeyboardLift.fake = -1
+	await main.dev.frames(3)
+	_check("touchtest écran revenu en place", main.get_tree().root.global_canvas_transform.origin.y == 0.0)
+	ed.queue_free()
+
+
+## The system closes the app while it is away: saved while the computer plays, resumed, that
+## game reaches the player's turn again.
+func _closed_away() -> void:
+	main.windows.close()
+	for wait: int in [1, 6, 20]:
+		main.turns.end_turn(false)
+		await main.dev.frames(wait)
+		var turn: int = main.game.turn
+		var away: bool = main.turns.ai_running
+		main.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+		main.leave_game("main")
+		await main.dev.frames(10)
+		main.save_store.resume(main.save_store.list_all()[0], "solo")
+		await main.dev.frames(3)
+		var ok: bool = main.game != null and main.game.turn >= turn
+		ok = await main.dev.my_turn(60.0) and ok and main.my_turn()
+		_check("touchtest partie reprise après fermeture", ok and away, "tour %s, ordinateur en jeu %s" % [turn, away])

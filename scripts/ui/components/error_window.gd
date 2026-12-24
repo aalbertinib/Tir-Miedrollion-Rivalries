@@ -31,7 +31,7 @@ func lay() -> void:
 	main.ask.show("warn", "Une erreur est survenue", "Vous pouvez continuer, mais la partie risque de mal fonctionner. Envoyez un rapport pour nous aider à corriger l'erreur.", [
 		Order.make("mute", "Masquer", "N'affiche plus les erreurs jusqu'au prochain lancement.", func() -> void: _muted = true),
 		Order.make("copy", "Copier", "Copie les détails de l'erreur.", func() -> void: main.copy_text(details(), "Erreur copiée.")),
-		Order.make("save", "Rapport", "Crée un fichier à envoyer au développeur.", export_report),
+		Order.make("save", "Rapport", "Copie un rapport à coller dans un message au développeur." if Platform.mobile() else "Crée un fichier à envoyer au développeur.", export_report),
 		Order.make("close", "Fermer", "Revient à la partie.\nRaccourci : Échap", Callable())], Callable(), t, "error", 680.0)
 
 
@@ -42,6 +42,9 @@ func details() -> String:
 
 
 func export_report() -> void:
+	if Platform.mobile():
+		main.copy_text(CrashReport.as_text(), "Rapport copié. Collez-le dans un message.")
+		return
 	var zip := CrashReport.export_now()
 	if zip == "":
 		main.snack("Impossible de créer le rapport.", "warn")

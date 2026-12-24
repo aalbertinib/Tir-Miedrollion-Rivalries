@@ -9,6 +9,7 @@ extends RefCounted
 const FORBIDDEN := ["Dossier", "Rapport", "Installer", "Télécharger", "Ouvrir", "Rejoindre", "Revenir", "Plein écran", "Vérifier"]
 const KEYS := [KEY_ESCAPE, KEY_TAB, KEY_ENTER, KEY_SPACE, KEY_ALT, KEY_DELETE, KEY_UP, KEY_DOWN]
 const STUCK_MS := 45000
+const ORPHANS := 5
 
 ## The main screen being driven.
 var main: Main
@@ -17,6 +18,7 @@ var bad: Array[String] = []
 var playing := ""   # house and turn at the last gesture
 var same_at := ""   # screen of the last gesture, and for how many gestures
 var same := 0
+var errors := 0        # engine and script errors seen so far
 var quiet_since := 0   # ms: last time the player could do something
 
 
@@ -42,9 +44,27 @@ func monkeytest() -> void:
 	else:
 		_start()
 	await walk(steps)
+	await main.dev.frames(5)
+	var lost := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if lost > ORPHANS:   # controls made, never shown nor freed: memory that only grows
+		bad.append("%d nœuds orphelins" % lost)
+		Node.print_orphan_nodes()
 	for b in bad:
 		print("monkeytest ÉCHEC : ", b)
 	print("monkeytest : graine %d, %d gestes, %d échec(s)" % [rng.seed, steps, bad.size()])
+	main.get_tree().quit(1 if not bad.is_empty() else 0)
+
+
+## Online: this seat plays at random once the game is started (--nettest-host/-join with
+## --monkey-steps); the others' gestures arrive meanwhile.
+func online() -> void:
+	rng.seed = _arg("--monkey-seed", 1)
+	main.fights.test = true
+	await walk(_arg("--monkey-steps", 400))
+	for b in bad:
+		print("monkeytest ÉCHEC : ", b)
+	print("monkeytest : en ligne, graine %d, %d échec(s)" % [rng.seed, bad.size()])
+	main.net.leave()
 	main.get_tree().quit(1 if not bad.is_empty() else 0)
 
 
@@ -57,6 +77,8 @@ func _start() -> void:
 
 func walk(steps: int) -> void:
 	quiet_since = Time.get_ticks_msec()
+	CrashReport.listen()
+	errors = CrashReport.watch.count()
 	for i in steps:
 		var at: String = main.windows.open_key + main.setup.step
 		same = same + 1 if at == same_at and at != "" else 0
@@ -70,7 +92,7 @@ func walk(steps: int) -> void:
 			main.windows.close()
 			await _key(KEY_ENTER)
 			await _key(KEY_ENTER)
-		elif i % 25 == 12 and main.game != null and main.my_turn() and not main.windows.is_open() and not main.ask.is_open():
+		elif i % 25 == 12 and main.game != null and main.net.role == "" and main.my_turn() and not main.windows.is_open() and not main.ask.is_open():
 			await _enemy(i)
 		else:
 			await _gesture(i)
@@ -103,6 +125,9 @@ func _enemy(i: int) -> void:
 
 
 func _gesture(i: int) -> void:
+	if Platform.mobile() and rng.randf() < 0.12:
+		await _phone_gesture(i)
+		return
 	for p: PopupMenu in main.get_tree().root.find_children("*", "PopupMenu", true, false):
 		if p.visible and p.item_count > 0:
 			_say(i, "liste, choix")
@@ -135,14 +160,91 @@ func _gesture(i: int) -> void:
 		await _click_at(_anywhere(), b)
 	elif x < 0.97:
 		await _drag(i)
-	elif x < 0.985:
-		var to: Vector2i = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1450, 1000)][rng.randi_range(0, 3)]
+	elif x < 0.985 and not Platform.mobile():
+		var to: Vector2i = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(1450, 1000), Vector2i(900, 900), Vector2i(2500, 700)][rng.randi_range(0, 5)]
 		_say(i, "fenêtre %s" % to)
 		main.get_window().size = to
 		await main.dev.frames(3)
 	else:
 		_say(i, "attente")
 		await main.dev.wait_s(0.4)
+
+
+## What only a phone does: two fingers, a finger held or slid, the back gesture, another app in
+## front and back (a finger may be left down), the screen folded or turned.
+func _phone_gesture(i: int) -> void:
+	var a := _anywhere()
+	var b := _anywhere()
+	match rng.randi_range(0, 9):
+		7, 8, 9:
+			var on := _targets()
+			if rng.randf() < 0.6 and not on.is_empty():
+				a = on[rng.randi() % on.size()].get_global_rect().get_center()
+			if rng.randf() < 0.3:   # a flick, a sideways turn of the page
+				b = a + Vector2(rng.randf_range(-400, 400), rng.randf_range(-60, 60))
+			_say(i, "doigt glissé %s → %s" % [a.round(), b.round()])
+			_finger(0, a, true)
+			await main.dev.frames(rng.randi_range(1, 12))
+			for k in 5:
+				_slide(0, a.lerp(b, (k + 1) / 5.0), (b - a) / 5.0)
+				await main.dev.frames(1)
+			if rng.randf() < 0.15:   # the app leaves mid-drag
+				main.get_tree().root.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+			_finger(0, b, false)
+		0, 1:
+			_say(i, "deux doigts")
+			_finger(0, a, true)
+			_finger(1, b, true)
+			for k in 6:
+				_slide(0, a.lerp(b, k / 14.0))
+				_slide(1, b.lerp(a, k / 14.0))
+				await main.dev.frames(1)
+			_finger(rng.randi_range(0, 1), b, false)
+			await main.dev.frames(1)
+			_finger(0, a, false)
+			_finger(1, b, false)
+		2:
+			_say(i, "doigt gardé %s" % a.round())
+			_finger(0, a, true)
+			await main.dev.wait_s(TipLayer.HOLD + 0.2)
+			_finger(0, a, false)
+		3:
+			_say(i, "geste retour")
+			if main.game != null or main.windows.is_open():
+				main.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+		4, 5:
+			_say(i, "autre application, puis retour")
+			var held := rng.randf() < 0.5
+			if held:
+				_finger(0, a, true)
+				await main.dev.frames(1)
+			for n: int in [Node.NOTIFICATION_APPLICATION_FOCUS_OUT, Node.NOTIFICATION_APPLICATION_PAUSED, Node.NOTIFICATION_APPLICATION_RESUMED, Node.NOTIFICATION_APPLICATION_FOCUS_IN]:
+				main.get_tree().root.propagate_notification(n)
+				await main.dev.frames(1)
+			if main.map and not main.map._fingers.is_empty():
+				_fail(i, "un doigt reste posé sur la carte après le retour")
+			_finger(0, a, false)
+		6:
+			var to: Vector2i = [Vector2i(2400, 1080), Vector2i(1600, 720), Vector2i(2208, 1840), Vector2i(2316, 904), Vector2i(1080, 1080)][rng.randi_range(0, 4)]
+			_say(i, "écran %s" % to)
+			main.get_window().size = to
+	await main.dev.frames(3)
+
+
+func _finger(n: int, at: Vector2, down: bool) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = n
+	t.position = main.get_viewport().get_final_transform() * at
+	t.pressed = down
+	Input.parse_input_event(t)
+
+
+func _slide(n: int, at: Vector2, by := Vector2.ZERO) -> void:
+	var d := InputEventScreenDrag.new()
+	d.index = n
+	d.position = main.get_viewport().get_final_transform() * at
+	d.relative = main.get_viewport().get_final_transform().basis_xform(by)
+	Input.parse_input_event(d)
 
 
 func _say(i: int, what: String) -> void:
@@ -222,6 +324,12 @@ func _anywhere() -> Vector2:
 
 
 func _click_at(at: Vector2, button: MouseButton) -> void:
+	if Platform.mobile() and button == MOUSE_BUTTON_LEFT:
+		_finger(0, at, true)
+		await main.dev.frames(2)
+		_finger(0, at, false)
+		await main.dev.frames(2)
+		return
 	var mv := InputEventMouseMotion.new()
 	mv.position = at
 	mv.global_position = at
@@ -260,6 +368,10 @@ func _key(k: Key, ctrl := false, shift := false, unicode := 0) -> void:
 
 ## What must hold after any gesture.
 func _look(i: int) -> void:
+	var n := CrashReport.watch.count()
+	if n > errors:   # the player would see the error window
+		errors = n
+		_fail(i, "erreur du moteur : %s" % CrashReport.watch.recent()[-1])
 	var g := main.game
 	var now := Time.get_ticks_msec()
 	if g == null:

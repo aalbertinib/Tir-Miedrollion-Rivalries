@@ -56,6 +56,8 @@ run_one() {
 	esac >"$OUT/$m.log" 2>&1
 	rc=$?
 	if [ $rc -eq 0 ] && grep -qE "SCRIPT ERROR|Parse Error" "$OUT/$m.log"; then rc=1; fi
+	# an engine error would open the error window at a player's (Main._exit_tree tells)
+	if [ $rc -eq 0 ] && grep -q "^ERREUR DU MOTEUR" "$OUT/$m.log"; then rc=1; fi
 	if [ $rc -eq 0 ] && grep -q "ÉCRASÉ:" "$OUT/$m.log"; then rc=1; fi
 	e=$(date +%s.%N)
 	printf "%-12s %s %6.1fs\n" "$m" "$([ $rc -eq 0 ] && echo ok || echo FAIL)" "$(echo "$e - $s" | bc)"

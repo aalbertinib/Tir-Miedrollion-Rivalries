@@ -17,6 +17,7 @@ const KEEP := 10   # zips kept
 const ACTS := 40   # last orders kept in the marker
 
 static var watch: ErrorWatch
+static var tolerant := false   # tolerate() running
 static var _acts: PackedStringArray = []
 static var _started := ""
 
@@ -33,9 +34,28 @@ static func begin() -> String:
 	_started = Time.get_datetime_string_from_system(false, true)
 	_acts.clear()
 	_write_mark()
-	watch = ErrorWatch.new()
-	OS.add_logger(watch)
+	listen()
 	return zip
+
+
+static func listen() -> void:
+	if watch == null:
+		watch = ErrorWatch.new()
+		OS.add_logger(watch)
+
+
+## Runs a call whose failure the game handles itself (damaged file, port in use, unknown address):
+## what the engine logs about it opens no error window.
+static func tolerate(work: Callable) -> Variant:
+	tolerant = true
+	var out: Variant = work.call()
+	tolerant = false
+	return out
+
+
+## Text received or read, as JSON; null if it is not.
+static func json(text: String) -> Variant:
+	return tolerate(func() -> Variant: return JSON.parse_string(text))
 
 
 ## Clean exit (main._exit_tree).
@@ -65,13 +85,23 @@ static func export_now() -> String:
 	return _pack("rapport", LOG, cf)
 
 
+## The report as text, for a phone: its files cannot be reached from another app.
+static func as_text() -> String:
+	if _started != "":
+		_write_mark()
+	var cf := ConfigFile.new()
+	cf.load(MARK)
+	var errs := watch.recent() if watch else PackedStringArray()
+	return "%s\n\n%s" % [_summary("rapport", cf), "\n\n".join(errs)]
+
+
 static func open_folder(zip: String) -> void:
 	OS.shell_show_in_file_manager(zip if zip != "" else out_dir())
 
 
 ## Where zips go: next to the executable (.app bundle on macOS) if writable, else the user folder.
 static func out_dir() -> String:
-	if OS.has_feature("template"):
+	if OS.has_feature("template") and not Platform.mobile():
 		var root := Updater.install_root()
 		if root != "":
 			var d := root.path_join(NEAR_EXE)
@@ -186,7 +216,7 @@ class ErrorWatch extends Logger:
 	var _recent: PackedStringArray = []
 
 	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, script_backtraces: Array[ScriptBacktrace]) -> void:
-		if error_type == ERROR_TYPE_WARNING:
+		if error_type == ERROR_TYPE_WARNING or (CrashReport.tolerant and OS.get_thread_caller_id() == OS.get_main_thread_id()):
 			return
 		var t := "[%s] %s\n   at: %s (%s:%d)" % [Time.get_time_string_from_system(), rationale if rationale != "" else code, function, file, line]
 		for b in script_backtraces:

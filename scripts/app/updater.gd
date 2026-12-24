@@ -235,7 +235,7 @@ func _get_json(url: String) -> Variant:
 	h.queue_free()
 	if res[0] != HTTPRequest.RESULT_SUCCESS or res[1] != 200:
 		return null
-	return JSON.parse_string((res[3] as PackedByteArray).get_string_from_utf8())
+	return CrashReport.json((res[3] as PackedByteArray).get_string_from_utf8())
 
 
 ## Downloads and installs offer, then relaunches the game. On failure: message, and the

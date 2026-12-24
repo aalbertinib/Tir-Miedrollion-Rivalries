@@ -73,6 +73,9 @@ func nettest(kind: String, addr: String) -> void:
 	if kind != "resume":
 		print("nettest %s : style de l'ordinateur reçu pour Pertuisane : %s%s" % [kind, main.net.ai_style("pertuisane"),
 			(", appliqué : Pertuisane %s, Framée %s" % [main.game.players.pertuisane.ai, main.game.players.framee.ai]) if kind == "host" else ""])
+	if Array(OS.get_cmdline_user_args()).any(func(a: String) -> bool: return a.begins_with("--monkey-steps=")):
+		await main.dev.monkey.online()
+		return
 	var mine := 0
 	var mj_done := false
 	var left_once := false

@@ -61,12 +61,16 @@ func _keep() -> Array[CommandTile]:
 
 ## Right of the seal: sounds, and the ways out.
 func _leave() -> Array[CommandTile]:
-	var off := main.prefs.sounds_muted()
-	return [CommandTile.make("mute" if off else "sound", "Sons", func() -> void:
-			main.prefs.toggle_mute()
-			main.windows.refresh(), "Rétablit les sons." if off else "Coupe les sons. La musique a sa propre touche.", "", "mute"),
+	return [_sounds(),
 		CommandTile.make("home", "Écran titre", main.ask_quit.bind("main"), "Quitte la partie et revient à l'écran titre."),
 		CommandTile.make("quit", "Quitter", main.ask_quit.bind("quit"), "Enregistre la partie et ferme le jeu.").red()]
+
+
+func _sounds() -> CommandTile:
+	var off := main.prefs.sounds_muted()
+	return CommandTile.make("mute" if off else "sound", "Sons", func() -> void:
+		main.prefs.toggle_mute()
+		main.windows.refresh(), "Rétablit les sons." if off else "Coupe les sons. La musique a sa propre touche.", "", "mute")
 
 
 # --- Phone -----------------------------------------------------------------------------------
@@ -124,7 +128,7 @@ func _fill_phone() -> void:
 			["crown", "Royaume", "info"], ["map", "Carte", "lens"], ["rules", "Règles", "rules"], ["settings", "Réglages", "settings"]]:
 		tiles.append(news if t.is_empty() else CommandTile.make(t[0], t[1], main.windows.open.bind(t[2])))
 	tiles.append_array(_keep())
-	tiles.append(_leave()[0])
+	tiles.append(_sounds())
 	for t in tiles:
 		t.sized(54.0)
 		t.custom_minimum_size.x = 102.0

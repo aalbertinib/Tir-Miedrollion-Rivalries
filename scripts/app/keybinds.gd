@@ -225,8 +225,8 @@ const KEY_NAMES := {"Enter": "Entrée", "Kp Enter": "Pavé Entrée", "Equal": "=
 
 ## Key as read at this position on the player's keyboard (Z on AZERTY for W).
 static func local_key(physical: Key) -> Key:
-	if DisplayServer.get_name() == "headless":
-		return physical   # no keyboard: the position as is
+	if DisplayServer.get_name() == "headless" or Platform.mobile():
+		return physical   # no keyboard: the position as is (Android logs an error when asked)
 	return DisplayServer.keyboard_get_keycode_from_physical(physical)
 
 

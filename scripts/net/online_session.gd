@@ -78,7 +78,7 @@ func join() -> void:
 	main.prefs.keep_name()
 	main.reconnect.stop()
 	var rc := ConfigFile.new()
-	if rc.load(main.reconnect.file) == OK and rc.get_value("last", "key", "") != "" and NetLink.parse_link(main.setup.address) == rc.get_value("last", "addr", ""):
+	if CrashReport.tolerate(rc.load.bind(main.reconnect.file)) == OK and rc.get_value("last", "key", "") != "" and NetLink.parse_link(main.setup.address) == rc.get_value("last", "addr", ""):
 		main.reconnect.reconnect()   # same game: we take our place back instead of joining as a newcomer
 		return
 	main.net_msg = main.net.join(main.setup.address)

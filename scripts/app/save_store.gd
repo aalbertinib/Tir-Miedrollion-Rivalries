@@ -260,10 +260,10 @@ func _read(file: String) -> Dictionary:
 static func read_path(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
 		return {}
-	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var f: FileAccess = CrashReport.tolerate(func() -> FileAccess: return FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD))
 	if f == null:
 		return {}
-	var d: Variant = f.get_var()
+	var d: Variant = CrashReport.tolerate(f.get_var)
 	if not (d is Dictionary and readable(d) and SaveMigrate.upgrade(d)):
 		return {}
 	return d if valid(d) else {}
@@ -273,10 +273,10 @@ static func read_path(path: String) -> Dictionary:
 static func raw_format(path: String) -> int:
 	if not FileAccess.file_exists(path):
 		return 0
-	var f := FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD)
+	var f: FileAccess = CrashReport.tolerate(func() -> FileAccess: return FileAccess.open_compressed(path, FileAccess.READ, FileAccess.COMPRESSION_ZSTD))
 	if f == null:
 		return 0
-	var d: Variant = f.get_var()
+	var d: Variant = CrashReport.tolerate(f.get_var)
 	return int(d.get("v", 0)) if d is Dictionary and d.get("v") is int else 0
 
 
