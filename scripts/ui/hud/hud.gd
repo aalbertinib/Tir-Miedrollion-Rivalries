@@ -151,6 +151,13 @@ func reach() -> float:
 	return 0.72 if small else 1.0
 
 
+## Scale of the hero's figure and base: follows the map's zoom (1 at the zoom a choice brings the map to), within readable limits.
+func stage_k() -> float:
+	if main.map == null:
+		return reach()
+	return reach() * clampf(main.map.zoom / MapView.SEL_ZOOM, 0.6, 1.3)
+
+
 ## Province chosen, or the chosen hero's (-1: none).
 func place_chosen() -> int:
 	if main.sel_kind == "hero":

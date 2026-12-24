@@ -25,7 +25,7 @@ func show_hero(h: Dictionary) -> void:
 
 
 func _paint(_off: Vector2) -> void:
-	var k := main.hud.reach()
+	var k := main.hud.stage_k()
 	var feet := Vector2(size.x / 2.0, size.y - HeroStage.BASE * 0.5 * k)
 	draw_set_transform(feet, 0.0, Vector2(1.0, 0.4))
 	draw_circle(Vector2.ZERO, HeroStage.BASE * 1.42 * k, Color(UITheme.GOLD, 0.2), true, -1.0, true)

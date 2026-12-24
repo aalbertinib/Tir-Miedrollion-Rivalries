@@ -16,6 +16,7 @@ var _row: HBoxContainer
 var _place: Label         # the province, on the front of the base
 var _naming: Array[Control] = []   # name, pencil, field
 var _at := Vector2.INF
+var _k := 0.0             # scale the figure was laid out at
 var _veil := GradientTexture2D.new()   # the map darkens away from the hero
 
 
@@ -79,6 +80,7 @@ func fill() -> void:
 		modulate.a = 0.0
 		create_tween().tween_property(self, "modulate:a", 1.0, UITheme.T_SHEET)
 	_at = Vector2.INF
+	_k = 0.0
 	follow()
 
 
@@ -95,15 +97,17 @@ func _process(_delta: float) -> void:
 ## Stays on the hero's spot of the map: leaves the screen with it.
 func follow() -> void:
 	var c := main.hud.spot()
-	if c == _at:
+	var k := main.hud.stage_k()
+	if c == _at and k == _k:
 		return
 	_at = c
+	_k = k
 	queue_redraw()
-	var k := main.hud.reach()
+	figure.queue_redraw()
 	figure.size = Vector2(FIGURE * 0.8, FIGURE + 10.0) * k
 	figure.position = (c + Vector2(-FIGURE * 0.4, -BASE - 32.0 - 4.0) * k).round()
 	plate.size = plate.get_combined_minimum_size()
-	plate.position = (c + Vector2(-plate.size.x / 2.0, PLATE_Y * k - plate.size.y / 2.0)).round()
+	plate.position = (c + Vector2(-plate.size.x / 2.0, PLATE_Y * main.hud.reach() - plate.size.y / 2.0)).round()
 	_place.size = _place.get_combined_minimum_size()
 	_place.position = (Vector2(c.x - _place.size.x / 2.0, plate.position.y - _place.size.y - 6.0)).round()
 
