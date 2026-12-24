@@ -105,34 +105,38 @@ func hugs() -> bool:
 func _fill_phone(h: Dictionary, o: Dictionary, foes: Array, ids: Array) -> void:
 	var g := main.game
 	var me := main.acting_house
+	root.add_child(Arena.make(h.fac, o.fac))
 	var v := phone_page("Duel à %s" % g.provinces[h.prov].name, LOW_SEAL)
-	var r := row(v, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
+	var r := row(v, UITheme.SP_4)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_phone_fighter(r, h, "arme", false)
-	var mid := column(r, 0)
+	var mid := column(r, UITheme.SP_4)
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mid.tooltip_text = "Le calcul\n" + main.explain.duel(h.id, _foe)
 	mid.mouse_filter = Control.MOUSE_FILTER_PASS
-	for t: Array in [["%d + dé" % _force(h, "arme"), "TitleLabel"], ["contre", "MutedLabel"], ["%d + dé" % _force(o, "armure"), "TitleLabel"]]:
-		line(mid, t[0], t[1]).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_phone_fighter(r, o, "armure", true)
+	var force := row(mid, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
+	line(force, "%d + dé" % _force(h, "arme"), "GameLabel")
+	force.add_child(Mark.sign("duel", 30.0, "", UITheme.GOLD))
+	line(force, "%d + dé" % _force(o, "armure"), "GameLabel")
 	var od := g.duel_odds(h.id, _foe)
-	var outs := column(r, UITheme.SP_4)
-	outs.alignment = BoxContainer.ALIGNMENT_CENTER
+	var outs := row(mid, UITheme.SP_1, BoxContainer.ALIGNMENT_CENTER)
 	for t: Array in [["check", od.win1 + od.win2, UITheme.SUCCESS, "Victoire", "il perd 1 ou 2 vies"], ["duel", od.both, UITheme.TEXT, "Égalité", "chacun perd 1 vie"], ["close", od.lose1 + od.lose2, UITheme.DANGER, "Défaite", "vous perdez 1 ou 2 vies"]]:
-		var l := row(outs, UITheme.SP_3)
-		l.add_child(Mark.sign(t[0], 24.0, "", t[2]))
-		line(l, "%d %%" % roundi(t[1] * 100.0 / 36.0), "TitleLabel", t[2]).custom_minimum_size.x = 82.0
-		var words := column(l, -4)
-		line(words, t[3], "StrongLabel")
-		line(words, t[4], "MutedLabel")
+		var c := column(outs, -2)
+		c.custom_minimum_size.x = 158.0
+		var top := row(c, UITheme.SP_2, BoxContainer.ALIGNMENT_CENTER)
+		top.add_child(Mark.sign(t[0], 22.0, "", t[2]))
+		line(top, "%d %%" % roundi(t[1] * 100.0 / 36.0), "TitleLabel", t[2])
+		line(c, t[3], "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text(c, t[4], "SmallLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_phone_fighter(r, o, "armure", true)
 	var free := g.duel_reason(me, h.id, _foe, true) == ""
 	if foes.size() > 1:
 		phone_tile("swap", "Changer d'adversaire", func() -> void:
 			_foe = ids[(ids.find(_foe) + 1) % ids.size()]
 			main.windows.refresh(), "%d adversaires présents ici." % foes.size())
 	phone_rule("Duel")
-	line(_foot, "Défi du Champion : gratuit, une fois par tour." if free else "Coûte 1 action de héros.", "MutedLabel")
+	line(_foot, "Défi du Champion : gratuit, une fois par tour." if free else "Coûte 1 action de héros.", "StrongLabel")
 	phone_seal(WaxSeal.make("Lancer le défi", _throw.bind(h.id, free), "Lance les dés. Un duel lancé ne s'annule pas.", "" if free else g.duel_reason(me, h.id, _foe, false)))
 
 
@@ -140,12 +144,11 @@ func _phone_fighter(parent: Node, h: Dictionary, item: String, theirs: bool) -> 
 	var g := main.game
 	var col := column(parent, UITheme.SP_1)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.custom_minimum_size.x = 220.0
-	var m := Mark.figure(Look.hero_tex(h), 170.0, "%s\n%s" % [h.name, GameData.HERO_TYPES[h.type].tal], theirs)
-	m.dye = Look.col(h.fac)
+	col.custom_minimum_size.x = 280.0
+	var m := Mark.figure(Look.hero_tex(h), 250.0, "%s\n%s" % [h.name, GameData.HERO_TYPES[h.type].tal], theirs)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(m)
-	line(col, h.name if theirs else HeroFigure.short_name(g, h), "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line(col, h.name if theirs else HeroFigure.short_name(g, h), "HeadingLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var low := row(col, UITheme.SP_3, BoxContainer.ALIGNMENT_CENTER)
-	low.add_child(Mark.hearts(h.pv, g.max_pv(h), 20.0))
-	line(low, "Combativité %d%s" % [g.comb(h), " +1" if g.has_item(h, item) else ""], "MutedLabel")
+	low.add_child(Mark.hearts(h.pv, g.max_pv(h), 22.0))
+	line(low, "Combativité %d%s" % [g.comb(h), " +1" if g.has_item(h, item) else ""], "StrongLabel")

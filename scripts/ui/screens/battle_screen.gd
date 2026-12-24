@@ -229,6 +229,8 @@ func _forces(parent: Node, od: Dictionary) -> void:
 	line(h, str(od.Df), "GameLabel")
 	h.add_child(Mark.sign("defense", 40.0, "", UITheme.PRESTIGE))
 	var out := OutcomeDice.new()
+	out.face = 34.0
+	out.gap = 3.0
 	out.show_odds(od if not _in.is_empty() else {})
 	out.tooltip_text = "Un dé de 1 à 10\nIl s'ajoute à l'écart entre l'Attaque et la Défense. Rouge : vous reculez. Doré : statu quo. Vert : vous gagnez."
 	out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -258,6 +260,7 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	var g := main.game
 	var me := main.acting_house
 	var foe: String = arg.foe
+	root.add_child(Arena.make(me, foe))
 	var v := phone_page("Bataille à %s" % g.provinces[arg.prov].name, LOW_SEAL)
 	var field := row(v, UITheme.SP_4)
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -266,7 +269,6 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	var right := column(field, UITheme.SP_3)
 	for c: VBoxContainer in [left, mid, right]:
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
-	mid.custom_minimum_size.x = 210.0
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_phone_boss(left)
 	var ours := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
@@ -284,10 +286,15 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	line(force, str(od.Df), "HeadingLabel")
 	force.add_child(Mark.sign("defense", 22.0, "", UITheme.PRESTIGE))
 	var out := OutcomeDice.new()
+	out.face = 34.0
+	out.gap = 3.0
 	out.show_odds(od if not _in.is_empty() else {})
 	out.tooltip_text = "Un dé de 1 à 10\nIl s'ajoute à l'écart entre l'Attaque et la Défense. Rouge : vous reculez. Doré : statu quo. Vert : vous gagnez."
 	out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(out)
+	var air := Control.new()
+	air.custom_minimum_size.y = 14.0
+	mid.add_child(air)
+	mid.add_child(out)
 	var why := g.battle_reason(me, arg.prov, foe)
 	if why == "" and _in.is_empty():
 		why = "Engagez au moins une carte."
@@ -309,7 +316,7 @@ func _phone_boss(parent: Node) -> void:
 	r.add_child(Mark.of_house(me, 46.0, g.fname(me)))
 	var h := g.hero(_hero)
 	if not h.is_empty():
-		r.add_child(Mark.figure(Look.hero_tex(h), 60.0, h.name))
+		r.add_child(Mark.figure(Look.hero_tex(h), 78.0, h.name))
 	var words := "%s +%d" % [HeroFigure.short_name(g, h), g.hero_bonus(me, arg.prov, _hero, "a").b] if not h.is_empty() else "Sans héros"
 	if ids.size() < 2:
 		line(r, words, "NameLabel")
@@ -320,6 +327,7 @@ func _phone_boss(parent: Node) -> void:
 		main.windows.refresh(), "", "Qui commande\nTouchez pour changer. Le héros qui commande perd 1 point de vie si vous reculez.", "ChipButton")
 	b.icon = Icons.tex("swap", 20, Color.WHITE)
 	b.custom_minimum_size.y = 46.0
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.add_child(b)
 
 
@@ -332,11 +340,11 @@ func _phone_foe(parent: Node, od: Dictionary) -> void:
 	line(who, g.fname(arg.foe), "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	line(who, "%s +%d" % [HeroFigure.short_name(g, boss), od.def_hero[2]] if not boss.is_empty() else "Sans héros", "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if not boss.is_empty():
-		r.add_child(Mark.figure(Look.hero_tex(boss), 60.0, boss.name, true))
+		r.add_child(Mark.figure(Look.hero_tex(boss), 78.0, boss.name, true))
 	r.add_child(Mark.of_house(arg.foe, 46.0, g.fname(arg.foe)))
 
 
-const PHONE_SIDE := 400.0   # width of a side
+const PHONE_SIDE := 0.3   # width of a side, of the screen
 
 
 ## Cards of a side, one per kind of company in the same state; a touch moves one company in or out.
@@ -347,14 +355,17 @@ func _phone_cards(parent: Node, units: Array, able: Array, theirs: bool) -> void
 		var key := "%s/%s/%d/%d/%d/%s/%s" % [u.fac, u.type, g.coh_of(u), g.stat_of(u, "a"), g.stat_of(u, "d"), _in.has(u.id), able.has(u.id)]
 		groups.get_or_add(key, []).append(u)
 	var n := groups.size()
-	var per := n if n <= 5 else ceili(n / 2.0)
-	var k := clampf((PHONE_SIDE / per - 8.0) / UnitCard.FULL.x, 0.36, 0.72 if per == n else 0.46)
+	var per := n if n <= 4 else ceili(n / 2.0)
+	var k := clampf((root.get_viewport_rect().size.x * PHONE_SIDE / per - 8.0) / UnitCard.FULL.x, 0.36, 0.92 if per == n else 0.6)
 	var grid := GridContainer.new()
 	grid.columns = per
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 18)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_END if theirs else Control.SIZE_SHRINK_BEGIN
 	parent.add_child(grid)
+	var under := Control.new()   # the count hangs below the card
+	under.custom_minimum_size.y = 6.0
+	parent.add_child(under)
 	for list: Array in groups.values():
 		var u: Dictionary = list[0]
 		var id: int = u.id

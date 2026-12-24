@@ -124,7 +124,7 @@ func apply() -> void:
 	if main.fx:
 		main.fx.anim = main.settings.anim
 		main.snackbar.anim = main.settings.anim
-		main.snackbar.hold = main.settings.toast
+		main.snackbar.hold = minf(main.settings.toast, 5.0) if Platform.mobile() else float(main.settings.toast)   # phone: over the map
 	if main.map:
 		main.map.anim = main.settings.anim
 		MapView.set_look(main.map.board_mat, main.settings)

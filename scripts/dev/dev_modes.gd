@@ -18,7 +18,7 @@ const MODES := {
 	"--cfgtest": "game_tests.cfgtest", "--routetest": "ui_tests.routetest", "--followtest": "ui_tests.followtest", "--edgetest": "ui_tests.edgetest",
 	"--stilltest": "ui_tests.stilltest", "--toasttest": "ui_tests.toasttest", "--animtest": "ui_tests.animtest", "--tiptest": "ui_tests.tiptest",
 	"--focustest": "ui_tests.focustest", "--clicktest": "ui_tests.clicktest", "--turnlocktest": "ui_tests.turnlocktest",
-	"--monkeytest": "monkey.monkeytest", "--touchtest": "touch_tests.touchtest",
+	"--monkeytest": "monkey.monkeytest", "--touchtest": "touch_tests.touchtest", "--playtest": "play_test.playtest",
 }
 
 ## The main screen being driven.
@@ -31,6 +31,7 @@ var rule_tests: DevRuleTests
 var net_tests: DevNetTests
 var monkey: DevMonkey
 var touch_tests: DevTouchTests
+var play_test: DevPlayTest
 
 
 func _init(m: Main) -> void:
@@ -42,6 +43,7 @@ func _init(m: Main) -> void:
 	net_tests = DevNetTests.new(m)
 	monkey = DevMonkey.new(m)
 	touch_tests = DevTouchTests.new(m)
+	play_test = DevPlayTest.new(m)
 
 
 ## A test, capture or video run: settings, layout and saves of the player are left alone.

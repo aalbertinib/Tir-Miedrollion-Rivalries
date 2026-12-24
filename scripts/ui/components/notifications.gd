@@ -6,6 +6,7 @@ extends RefCounted
 const MODAL_KINDS := ["event", "end"]
 const WIDE := 380.0
 const MOST := 3            # notices on screen at once
+const PHONE_WIDE := 300.0  # phone: two short lines under the purse, two notices at most
 const KEPT := 200
 const ICONS := {"battle": "attack", "conquest": "flag_down", "duel": "duel", "quest": "quest", "influence": "influence", "event": "warn", "end": "crown"}
 
@@ -56,6 +57,16 @@ func reset() -> void:
 ## Notices end above the seal; short messages stay clear of the hand of cards.
 func place() -> void:
 	if is_instance_valid(toasts):
+		if main.hud.phone:
+			var under := main.hud.layer.global_position + Vector2(Hud.PHONE_EDGE, main.hud.purse.get_rect().end.y + 8.0)
+			var at := main.hud.spot()
+			if at != Vector2.INF and at.x < main.hud.layer.size.x / 2.0:   # on the side the hero leaves free
+				under.x += main.hud.layer.size.x - 2.0 * Hud.PHONE_EDGE - PHONE_WIDE
+			toasts.size = toasts.get_combined_minimum_size()
+			toasts.position = under - (toasts.get_parent() as Control).global_position
+			toasts.visible = not main.windows.is_open() and not main.hud.sheet.visible and not main.hud.hand.recruiting
+			snack_spot()
+			return
 		var view := (toasts.get_parent() as Control).size
 		var low := main.hud.corner_top() - 12.0
 		var strips := toasts.get_children()
@@ -83,7 +94,7 @@ func snack_spot() -> void:
 		main.snackbar.top = main.hud.layer.global_position.y + Hud.PHONE_TOP
 	main.snackbar.middle = scr.note_at.x if scr != null else 0.5
 	main.snackbar.clear_left = main.hud.sheet.get_global_rect().end.x if over_hand and main.hud.sheet.visible else 0.0
-	main.snackbar.clear_right = WIDE + Hud.EDGE + under.x if over_hand and is_instance_valid(toasts) and toasts.get_child_count() > 0 else 0.0
+	main.snackbar.clear_right = WIDE + Hud.EDGE + under.x if over_hand and not main.hud.phone and is_instance_valid(toasts) and toasts.get_child_count() > 0 else 0.0
 	if over_hand:   # beside the tiles above the seal
 		main.snackbar.clear_right = maxf(main.snackbar.clear_right, main.get_viewport_rect().size.x - main.hud.corner.get_global_rect().position.x)
 	main.snackbar.place()
@@ -148,11 +159,11 @@ func toast(p: Dictionary) -> void:
 		_fill()
 	if not is_instance_valid(toasts):
 		return
-	while toasts.get_child_count() >= MOST:
+	while toasts.get_child_count() >= (2 if main.hud.phone else MOST):
 		var old := toasts.get_child(0)
 		toasts.remove_child(old)
 		old.queue_free()
-	var strip := _strip(p)
+	var strip: Control = _pill(p) if main.hud.phone else _strip(p)
 	toasts.add_child(strip)
 	place()
 	main.fx.fade_in(strip, UITheme.T_SHEET)
@@ -160,6 +171,27 @@ func toast(p: Dictionary) -> void:
 		main.sfx.play("notify")
 	if main.turns.ai_running and p.prov >= 0:
 		main.map.focus(p.prov)
+
+
+## Phone: what happened, in two short lines; a finger held on it reads the rest, a slide to the left
+## drops it, a touch shows the place.
+func _pill(p: Dictionary) -> KitButton:
+	var b := NoticePill.make(ICONS.get(p.kind, "info"), kind_color(p.kind), str(p.title), str(p.text))
+	var gone := func() -> void:
+		if is_instance_valid(b) and not b.is_queued_for_deletion():
+			main.fx.fade_free(b, 0.2)
+	b.pressed.connect(func() -> void:
+		if p.prov >= 0:
+			main.select_province(p.prov, true)
+		gone.call())
+	Swipe.over(b, [Vector2.LEFT], func(_way: Vector2) -> void: gone.call())
+	var tm := Timer.new()
+	tm.one_shot = true
+	tm.autostart = true
+	tm.wait_time = minf(main.settings.toast, 6.0)
+	tm.timeout.connect(gone)
+	b.add_child(tm)
+	return b
 
 
 func _strip(p: Dictionary) -> Vellum:
