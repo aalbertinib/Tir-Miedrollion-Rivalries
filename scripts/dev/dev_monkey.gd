@@ -43,6 +43,7 @@ func monkeytest() -> void:
 		main.title.open()
 	else:
 		_start()
+	await main.dev.frames(3)   # first layout done, or a tap falls on what was not there yet
 	await walk(steps)
 	await main.dev.frames(5)
 	var lost := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
