@@ -104,14 +104,14 @@ static func dashed_box(ci: CanvasItem, r: Rect2, radius: float, col: Color, w :=
 	var on := true
 	for i in pts.size() - 1:
 		var a := pts[i]
-		var len := a.distance_to(pts[i + 1])
-		while len > 0.01:
-			var step := minf(left, len)
+		var rest := a.distance_to(pts[i + 1])
+		while rest > 0.01:
+			var step := minf(left, rest)
 			var b := a.move_toward(pts[i + 1], step)
 			if on:
 				ci.draw_line(a, b, col, w, true)
 			a = b
-			len -= step
+			rest -= step
 			left -= step
 			if left <= 0.01:
 				on = not on

@@ -89,10 +89,12 @@ func _own_side(parent: Node, able: Array) -> void:
 	col.size_flags_stretch_ratio = _share.x
 	var line_up := row(col, UITheme.SP_4)
 	line_up.size_flags_horizontal = Control.SIZE_FILL
-	var beside := column(line_up, UITheme.SP_2) if _lines > 1 else null
+	var tray: VBoxContainer = null   # two lines of cards: hero and tiles in a column beside them
+	if _lines > 1:
+		tray = column(line_up, UITheme.SP_2)
 	var mine := g.heroes_in(arg.prov).filter(func(h: Dictionary) -> bool: return h.fac == me)
 	if _lines == 1 or mine.size() < 2 or root.get_viewport_rect().size.y >= 950.0:   # else the tiles need the room
-		_figure(beside if beside else line_up, g.hero(_hero), false)
+		_figure(tray if tray else line_up, g.hero(_hero), false)
 	var cards := CardRow.make(line_up, false, _lines)
 	var ours := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
 	for u: Dictionary in ours:
@@ -117,11 +119,11 @@ func _own_side(parent: Node, able: Array) -> void:
 			text(col, "Cliquez sur une compagnie pour l'engager ou la retirer.", "MutedLabel")
 		return
 	var who: Container
-	if beside:
+	if tray:
 		who = GridContainer.new()
 		(who as GridContainer).columns = 2
 		who.add_theme_constant_override("h_separation", UITheme.SP_2)
-		beside.add_child(who)
+		tray.add_child(who)
 	else:
 		who = row(col, UITheme.SP_4)
 	_commander(who, {})

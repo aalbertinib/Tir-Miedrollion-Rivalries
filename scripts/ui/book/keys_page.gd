@@ -46,7 +46,7 @@ func _group(parent: Node, group: String) -> void:
 
 func _action(parent: Node, id: String, name: String) -> void:
 	var h := entry(parent, "%s\n%s" % [name, Keybinds.HINTS.get(id, "")] if Keybinds.HINTS.has(id) else name)
-	words(h, name, "", UITheme.INK_GOLD if capturing == id else null)
+	words(h, name, "", Widgets.color_if(capturing == id, UITheme.INK_GOLD))
 	if not Keybinds.is_default(id):
 		var by_default := ", ".join(Keybinds.defaults(id).map(Keybinds.label))
 		var b := Widgets.btn("", _reset.bind(id), "", "Par défaut\nRétablit %s." % by_default, "RowButton")

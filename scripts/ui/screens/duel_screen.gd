@@ -18,7 +18,7 @@ func fill() -> void:
 	if foes.is_empty():
 		main.windows.close.call_deferred()
 		return
-	var ids := foes.map(func(o: Dictionary) -> int: return o.id)
+	var ids := foes.map(func(f: Dictionary) -> int: return f.id)
 	if not ids.has(_foe):
 		_foe = ids[0]
 	var o := g.hero(_foe)

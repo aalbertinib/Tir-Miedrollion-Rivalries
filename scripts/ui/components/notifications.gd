@@ -13,10 +13,9 @@ const ICONS := {"battle": "attack", "conquest": "flag_down", "duel": "duel", "qu
 var main: Main
 
 var entries: Array = []    # most recent first: {t, title, text, kind, prov}
-var seen := 0              # how many had been seen when the news were last closed
+var fresh := 0             # how many came since the news were last read
 var toasts: VBoxContainer
-var _list: VBoxContainer   # rows of the open news
-var _scroll: ScrollContainer
+var _list: ShortList       # rows of the open news
 
 
 func _init(m: Main) -> void:
@@ -46,7 +45,7 @@ func build(parent: Control) -> void:
 ## The game is left: nothing of it stays.
 func reset() -> void:
 	entries = []
-	seen = 0
+	fresh = 0
 	main.ask.close("news")
 	if is_instance_valid(toasts):
 		main.clear_children(toasts)
@@ -113,8 +112,8 @@ func show_popups() -> void:
 			main.select_province(at, true)
 			after.call()))
 	answers.append(Order.make("check", "Fermer", "Ferme ce message. Il reste dans les nouvelles.", after))
-	entries.push_front({"t": main.game.turn, "title": str(p.title), "text": str(p.text), "kind": p.kind, "prov": p.prov})
-	seen += 1
+	_keep(p)
+	fresh -= 1   # read on its sheet
 	main.ask.show(ICONS.get(p.kind, "letter"), str(p.title), str(p.text), answers, after, null, "event", 540.0)
 	main.sfx.play("notify")
 
@@ -130,13 +129,19 @@ func _crown(why: String) -> void:
 			main.windows.open("end"))
 
 
-## One notice at the bottom right, also kept in the news. A click shows the place.
-func toast(p: Dictionary) -> void:
+## Adds a message to the news; the oldest leave beyond KEPT.
+func _keep(p: Dictionary) -> void:
 	entries.push_front({"t": main.game.turn, "title": str(p.title), "text": str(p.text), "kind": p.kind, "prov": p.prov})
+	fresh += 1
 	if entries.size() > KEPT:
 		entries.resize(KEPT)
+
+
+## One notice at the bottom right, also kept in the news. A click shows the place.
+func toast(p: Dictionary) -> void:
+	_keep(p)
 	if is_open():
-		seen = entries.size()
+		fresh = 0
 		_fill()
 	if not is_instance_valid(toasts):
 		return
@@ -219,10 +224,6 @@ func _strip(p: Dictionary) -> Vellum:
 
 # --- The news --------------------------------------------------------------------------------
 
-func unread() -> int:
-	return entries.size() - seen
-
-
 func is_open() -> bool:
 	return main.ask.is_open("news")
 
@@ -245,16 +246,12 @@ func open() -> void:
 	var wide := minf(720.0, view.x - 80.0)
 	var sheet := Vellum.make(wide, 28.0)
 	GameScreen.text(sheet.col, "Nouvelles", "TitleLabel")
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sheet.col.add_child(_scroll)
-	_list = GameScreen.column(_scroll, 0.0)
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.minimum_size_changed.connect(_fit)
+	_list = ShortList.make(0.6, 0, 60.0)
+	sheet.col.add_child(_list)
 	var foot := GameScreen.row(sheet.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
 	foot.add_child(CommandTile.make("check", "Vider", func() -> void:
 		entries.clear()
-		seen = 0
+		fresh = 0
 		_fill()
 		main.hud.corner.fill(), "Efface cette liste. La chronique, elle, garde tout."))
 	foot.add_child(CommandTile.make("journal", "Chronique", func() -> void:
@@ -263,43 +260,38 @@ func open() -> void:
 	foot.add_child(CommandTile.make("close", "Fermer", main.ask.cancel, "Revient à la carte.\nRaccourci : Échap"))
 	main.ask.lay(sheet, Callable(), "news")
 	_fill()
-	seen = entries.size()
+	fresh = 0
 	main.hud.corner.fill()
-
-
-func _fit() -> void:
-	if is_instance_valid(_scroll) and is_instance_valid(_list):
-		_scroll.custom_minimum_size.y = clampf(_list.get_combined_minimum_size().y, 60.0, main.get_viewport_rect().size.y * 0.6)
 
 
 func _fill() -> void:
 	if not is_instance_valid(_list):
 		return
-	main.clear_children(_list)
+	main.clear_children(_list.col)
 	if entries.is_empty():
-		GameScreen.text(_list, "Aucune nouvelle pour l'instant.", "MutedLabel")
+		GameScreen.text(_list.col, "Aucune nouvelle pour l'instant.", "MutedLabel")
 	for i in entries.size():
-		_row(entries[i], i < unread())
-	_fit()
+		_row(entries[i], i < fresh)
+	_list.fit()
 
 
-func _row(n: Dictionary, fresh: bool) -> void:
-	if _list.get_child_count() > 0:
-		GameScreen.rule(_list)
+func _row(n: Dictionary, is_new: bool) -> void:
+	if _list.col.get_child_count() > 0:
+		GameScreen.rule(_list.col)
 	var b := PanelContainer.new()
 	b.mouse_filter = Control.MOUSE_FILTER_PASS
-	_list.add_child(b)
+	_list.col.add_child(b)
 	var h := GameScreen.row(b)
 	h.add_child(Mark.sign(ICONS.get(n.kind, "info"), 24.0))
-	var v := GameScreen.column(h, 0.0)
+	var v := GameScreen.column(h, 0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GameScreen.text(v, n.title, "StrongLabel")
 	var txt := main.hints.rich(main.hints.link_terms(Icons.rich(Widgets.lore(str(n.text).replace("[", "[lb]").replace("\n", " ")), 17, true)))
 	txt.theme_type_variation = "NoteRich"
 	v.add_child(txt)
-	var side := GameScreen.column(h, 0.0)
+	var side := GameScreen.column(h, 0)
 	GameScreen.line(side, "Tour %d" % n.t, "SmallLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	if fresh:
+	if is_new:
 		GameScreen.line(side, "nouveau", "SectionLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if n.prov >= 0:
 		var at: int = n.prov

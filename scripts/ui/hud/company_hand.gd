@@ -248,11 +248,11 @@ func _lay_hand() -> void:
 func _draw() -> void:
 	if not recruiting:
 		return
-	var wide := get_viewport_rect().size.x
+	var across := get_viewport_rect().size.x
 	var from := size.y - tall() - 90.0
 	var full := from + 90.0
 	var clear := Color(UITheme.BG, 0.0)
 	var dark := Color(UITheme.BG, 0.94)
 	var x := -_room.position.x
-	draw_polygon(PackedVector2Array([Vector2(x, from), Vector2(x + wide, from), Vector2(x + wide, full), Vector2(x, full)]), PackedColorArray([clear, clear, dark, dark]))
-	draw_rect(Rect2(x, full, wide, get_viewport_rect().size.y - full), dark)
+	draw_polygon(PackedVector2Array([Vector2(x, from), Vector2(x + across, from), Vector2(x + across, full), Vector2(x, full)]), PackedColorArray([clear, clear, dark, dark]))
+	draw_rect(Rect2(x, full, across, get_viewport_rect().size.y - full), dark)

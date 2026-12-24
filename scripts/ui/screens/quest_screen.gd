@@ -40,7 +40,7 @@ func fill() -> void:
 	seal.words(seal.caption, "2 actions de héros")
 	end.add_child(seal.sized(120.0 if compact() else 150.0))
 	var tiles := row(end, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
-	tiles.add_child(CommandTile.make("hourglass", "Plus tard", main.windows.close, "La quête reste ouverte jusqu'au tour %d.\nRaccourci : Échap" % (q.ann + 4)))
+	tiles.add_child(CommandTile.make("hourglass", "Plus tard", main.windows.close, "La quête reste ouverte jusqu'au tour %d.\nRaccourci : Échap" % Game.quest_end(q)))
 	tiles.add_child(CommandTile.make("target", "Voir", func() -> void:
 		main.windows.close()
 		main.select_province(q.prov, true), "Affiche le lieu sur la carte."))

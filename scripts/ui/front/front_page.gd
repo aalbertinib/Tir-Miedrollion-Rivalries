@@ -22,9 +22,9 @@ func tall() -> float:
 
 ## Iron rail across the top, its banners hanging from it.
 func rail(parent: Node) -> HBoxContainer:
-	var v := column(parent, RAIL_H - RailBar.TALL)
+	var v := column(parent, int(RAIL_H - RailBar.TALL))
 	v.add_child(RailBar.new())
-	return row(v, 28.0, BoxContainer.ALIGNMENT_CENTER)
+	return row(v, 28, BoxContainer.ALIGNMENT_CENTER)
 
 
 ## A line of advice or trouble; icon: "info", "warn", "lock"…

@@ -69,7 +69,7 @@ func _save_row(parent: Node, r: Dictionary) -> void:
 	cb.pressed.connect(func() -> void: tick(r.file, Input.is_key_pressed(KEY_SHIFT)))
 	h.add_child(cb)
 	h.add_child(Mark.of_house(r.house, 40.0) if r.house != "" else Mark.sign("warn", 30.0, "", UITheme.INK_DANGER))
-	words(h, r.title, r.sub, UITheme.INK_DANGER if r.bad else null)
+	words(h, r.title, r.sub, Widgets.color_if(r.bad, UITheme.INK_DANGER))
 	if r.over:
 		h.add_child(Mark.sign("crown", 22.0, "Terminée"))
 
@@ -105,7 +105,7 @@ func _set_tick(file: String, on: bool) -> void:
 
 ## The save chosen: its houses, its facts, how to resume it.
 func _tell() -> void:
-	var i := rows.find_custom(func(r: Dictionary) -> bool: return r.file == picked)
+	var i := rows.find_custom(func(s: Dictionary) -> bool: return s.file == picked)
 	if i < 0:
 		return
 	var r: Dictionary = rows[i]
@@ -118,7 +118,7 @@ func _tell() -> void:
 	for h: Dictionary in r.details.houses:
 		var e := entry(body, "%s, %s\nPrestige : %s\nCapitales : %s\nRichesses : %s" % [h.name, h.who, h.pr, h.caps, h.r], false)
 		e.add_child(Mark.of_house(h.house, 32.0))
-		words(e, h.name, "", UITheme.INK_GOLD if h.human else null)
+		words(e, h.name, "", Widgets.color_if(h.human, UITheme.INK_GOLD))
 		words(e, h.who).size_flags_stretch_ratio = 1.4
 		e.add_child(Mark.sign("prestige", 20.0))
 		line(e, h.pr, "StrongLabel").custom_minimum_size.x = 34.0

@@ -16,7 +16,6 @@ var _left: HBoxContainer
 var _right: HBoxContainer
 var _chat: RichTextLabel      # in the discussion sheet, while it is open
 var _read := 0                # chat lines already seen
-var _notice: PanelContainer
 
 
 func build() -> void:
@@ -234,7 +233,6 @@ func _ask_chair(f: String) -> void:
 	main.ask.show("chair", head, body, opts, Callable(), manner, "", 560.0)
 
 
-
 func _ask_computers() -> void:
 	var net := main.net
 	var v := column(null, UITheme.SP_3)
@@ -269,13 +267,13 @@ func _ask_link() -> void:
 	field(v, "Autre adresse", addr)
 	var relay := LineEdit.new()
 	relay.placeholder_text = "Aucun"
-	relay.text = net.saved_relay()
+	relay.text = Net.saved_relay()
 	relay.tooltip_text = "Serveur relais\nSeulement si vous ou un ami en avez un (port %d par défaut). Gardé pour les prochaines parties. Laissez vide pour ne pas en utiliser." % Relay.DEFAULT_PORT
 	field(v, "Serveur relais", relay)
 	main.ask.show("link", "Options du lien", "À remplir seulement si le lien ne fonctionne pas chez vos amis.", [Order.make("close", "Fermer", "", Callable()),
 		Order.make("check", "Appliquer", "Crée un nouveau lien avec ces réglages.", func() -> void:
 			var err := net.set_public_addr(addr.text) if addr.text.strip_edges() != "" else ""
-			if err == "" and relay.text.strip_edges() != net.saved_relay():
+			if err == "" and relay.text.strip_edges() != Net.saved_relay():
 				err = net.set_relay(relay.text)
 			main.snack(err if err != "" else "Nouveau lien prêt : copiez-le à nouveau.", "warn" if err != "" else "ok"))], Callable(), v)
 

@@ -50,7 +50,7 @@ func fill() -> void:
 	var can := main.undo.can_undo() and main.mode != "move"
 	undo.refuse("" if can else ("En ligne, on ne peut pas annuler un ordre." if main.net.role != "" else "Rien à annuler. Un ordre avec un jet de dé est définitif."))
 	undo.say("Annuler", "Annule : %s." % main.undo.stack.back().what if can else "Annule le dernier ordre joué sans dé.", "undo")
-	news.count = str(mini(main.notifs.unread(), 99)) if main.notifs.unread() > 0 else ""
+	news.count = str(mini(main.notifs.fresh, 99)) if main.notifs.fresh > 0 else ""
 	news.queue_redraw()
 	coins.visible = not g.over and g.players.has(main.acting_house)
 

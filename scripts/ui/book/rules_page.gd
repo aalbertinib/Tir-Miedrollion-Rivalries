@@ -29,7 +29,7 @@ func _init(m: Main) -> void:
 
 
 ## Opens the rules on a section (its title), or on the line that defines focus.
-func open(title := "", focus := "") -> void:
+func open(section := "", focus := "") -> void:
 	var was := [selected, focus_term] if is_open() else []
 	focus_term = focus
 	focus_line = ""
@@ -39,8 +39,8 @@ func open(title := "", focus := "") -> void:
 		_cool.call_deferred(_focus_gen)
 		var where: String = main.hints.term_index().get(focus, ["", ""])[1]
 		if where != "":   # the term has its « [b]term[/b] : … » line: go to that section
-			title = where
-	selected = main.hints.rule_sections().find_custom(func(s: Dictionary) -> bool: return s.t == title)
+			section = where
+	selected = main.hints.rule_sections().find_custom(func(s: Dictionary) -> bool: return s.t == section)
 	_from = was
 	if is_open():
 		search.text = ""
@@ -242,7 +242,7 @@ func _focus_rule(body: String) -> Array:
 	var want := focus_term.to_lower()
 	var at := -1
 	if FOCUS_LINES.has(focus_term):
-		at = bare.find_custom(func(l: String) -> bool: return l.contains(FOCUS_LINES[focus_term]))
+		at = bare.find_custom(func(b: String) -> bool: return b.contains(FOCUS_LINES[focus_term]))
 	if at < 0:
 		for i in lines.size():
 			if lines[i].to_lower().contains("[b]" + want):
@@ -259,7 +259,7 @@ func _focus_rule(body: String) -> Array:
 	for w in tries:
 		if at >= 0:
 			break
-		at = bare.find_custom(func(l: String) -> bool: return l.contains(w))
+		at = bare.find_custom(func(b: String) -> bool: return b.contains(w))
 	if at < 0:
 		return [body, -1, ""]
 	var l: String = lines[at]

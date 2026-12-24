@@ -19,8 +19,7 @@ func _init(m: Main) -> void:
 
 func fill() -> void:
 	var g := main.game
-	_ranked = g.order.duplicate()
-	_ranked.sort_custom(func(a: String, b: String) -> bool: return g.players[a].pr > g.players[b].pr or g.players[a].pr == g.players[b].pr and g.order.find(a) < g.order.find(b))
+	_ranked = g.ranked()
 	if by_house.keys().size() != g.order.size() or not by_house.has(g.order[0]):
 		for c in get_children():
 			c.queue_free()

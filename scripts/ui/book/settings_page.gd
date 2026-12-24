@@ -24,8 +24,8 @@ func build() -> void:
 
 
 ## Row of the sections, also on top of KeysPage.
-func section_tiles(page: BookPage, now: String) -> void:
-	page.tiles(page.left, SECTIONS, now, func(k: String) -> void:
+func section_tiles(on: BookPage, now: String) -> void:
+	on.tiles(on.left, SECTIONS, now, func(k: String) -> void:
 		if k == "keys":
 			main.windows.turn_to("keys")
 			return

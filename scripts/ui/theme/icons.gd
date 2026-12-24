@@ -200,8 +200,3 @@ static func crest(f: String, px := 20, col := UITheme.TEXT) -> Texture2D:
 	t.set_size_override(Vector2i(px, px))
 	_cache[key] = t
 	return t
-
-
-## Clears the cache (after an oversampling change).
-static func clear() -> void:
-	_cache.clear()

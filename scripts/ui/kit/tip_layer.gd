@@ -175,7 +175,7 @@ func pin() -> bool:
 	var c := _source()
 	if c == null:
 		return false
-	_pinned = _pinned.filter(func(v: Vellum) -> bool: return is_instance_valid(v))
+	_pinned = _pinned.filter(func(p: Vellum) -> bool: return is_instance_valid(p))
 	if _pinned.size() >= PIN_MAX:
 		(_pinned.pop_front() as Vellum).queue_free()
 	var v := _build(c, _tip_of(c))

@@ -1,7 +1,7 @@
 class_name Widgets
 extends RefCounted
 ## Small stateless interface bricks, shared by all windows: labels
-## with theme variation, cards, buttons with a refusal reason, wrapped tooltip text.
+## with theme variation, buttons with a refusal reason, lore in italics.
 ## The styles themselves come from UITheme (type variations).
 
 
@@ -58,34 +58,13 @@ static func nowrap(l: Label) -> Label:
 	return l
 
 
-## Section title (sentence case).
-static func section(parent: Node, t: String) -> void:
-	parent.add_child(label(t, "SectionLabel"))
-
-
-## A card (rounded frame) and its vertical content.
-static func card(parent: Node, accent: Variant = null) -> VBoxContainer:
-	var pc := PanelContainer.new()
-	pc.theme_type_variation = "Slot"
-	if accent != null:
-		# same box as the « Card » variation, left border in the given colour
-		var sb := UITheme.box(UITheme.CARD, UITheme.R_CARD, Vector4(14, 12, 14, 12), UITheme.BORDER, 1)
-		sb.border_width_left = 4
-		sb.border_color = accent
-		pc.add_theme_stylebox_override("panel", sb)
-	parent.add_child(pc)
-	var v := VBoxContainer.new()
-	pc.add_child(v)
-	return v
-
-
 static func btn(t: String, cb: Callable, reason := "", tip := "", variation := "") -> Button:
 	var b := Button.new()
 	b.text = t
 	b.disabled = reason != ""
 	b.tooltip_text = reason if reason != "" else tip
 	if reason != "":
-		b.set_meta("reason", reason)   # also shown under the row by _why
+		b.set_meta("reason", reason)
 	if variation != "":
 		b.theme_type_variation = variation
 	b.pressed.connect(cb)
@@ -93,22 +72,7 @@ static func btn(t: String, cb: Callable, reason := "", tip := "", variation := "
 
 
 ## Any button out of reach, with its reason shown in its bubble ("": nothing changes).
-static func refuse(b: BaseButton, why: String) -> void:
-	if why != "":
+static func refuse(b: BaseButton, reason: String) -> void:
+	if reason != "":
 		b.disabled = true
-		b.set_meta("reason", why)
-
-
-## Under a row of buttons: why the greyed-out buttons are so (one line per
-## reason; the button name first when the reasons differ).
-static func why(box: Node, buttons: Array) -> void:
-	var by := {}   # reason -> short labels
-	for b: Variant in buttons:
-		if b is Button and b.disabled and b.has_meta("reason"):
-			var r: String = b.get_meta("reason")
-			if not by.has(r):
-				by[r] = []
-			by[r].append(b.text.split("  ·  ")[0].split(" · ")[0])
-	for r: Variant in by:
-		var who := "" if by.size() == 1 else ", ".join(by[r]) + " : "
-		box.add_child(label("✕ " + who + r, "MutedLabel"))
+		b.set_meta("reason", reason)

@@ -17,8 +17,10 @@ func _init(m: Main) -> void:
 func fill() -> void:
 	wipe()
 	var g := main.game
-	var ranked: Array = g.order.duplicate()
-	ranked.sort_custom(func(a: String, b: String) -> bool: return a == g.winner or (b != g.winner and g.players[a].pr > g.players[b].pr))
+	var ranked := g.ranked()   # the winner first, even without the most Prestige (capitals)
+	if g.winner in ranked:
+		ranked.erase(g.winner)
+		ranked.push_front(g.winner)
 	var v := page(70.0, 0.0, UITheme.SP_2)
 	_banners(v, ranked)
 	spring(v)

@@ -131,9 +131,9 @@ func _other_lines(p: Dictionary) -> void:
 		_say(who[1], who[0])
 		if not g.humans.get(f, false):
 			_say("chat", "Sympathie envers vous : %+d" % g.sympathy(f, me), false, "Sympathie\nCe que cette maison pense de vous, de −5 à +5. Les attaques la font baisser, les échanges et les trêves respectées la font monter. À −3 ou moins, elle refuse toute proposition.")
-		var tr := g.truce_with(me, f)
-		if not tr.is_empty():
-			_say("treaty", "%s jusqu'au tour %d" % ["Trêve" if tr.kind == "truce" else "Alliance", tr.until])
+		var pact := g.truce_with(me, f)
+		if not pact.is_empty():
+			_say("treaty", "%s jusqu'au tour %d" % ["Trêve" if pact.kind == "truce" else "Alliance", pact.until])
 	elif g.players[me].inf.has(f):
 		var ally: String = g.allies.get(f, "")
 		_say("influence", "Votre Influence : palier %d sur 10" % g.players[me].inf[f], false, "Influence\nPalier 3 : une compagnie offerte. Palier 5 : alliance. Palier 10 : ses provinces sont à vous.")
@@ -175,7 +175,6 @@ func _fill_hero(h: Dictionary) -> void:
 ## What the hero's next action costs: [short line, whole sentence].
 func hero_cost(hid: int) -> Array[String]:
 	var g := main.game
-	var P: Dictionary = g.players[main.acting_house]
 	var other := ""
 	if g.active_hero >= 0 and g.active_hero != hid and g.hap > 0:
 		other = " Cela termine l'activation de %s." % g.hero(g.active_hero).name
@@ -201,11 +200,9 @@ func _fill_recap() -> void:
 	var head := GameScreen.row(col)
 	head.add_child(Mark.sign("hourglass", 24.0))
 	GameScreen.line(head, "Pendant leur tour", "HeadingLabel")
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	col.add_child(sc)
-	var list := GameScreen.column(sc, 4)
-	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var short := ShortList.make(0.4, 4)
+	col.add_child(short)
+	var list := short.col
 	for e in main.recap.houses():
 		var r := GameScreen.row(list, UITheme.SP_2)
 		if e.house != "":
@@ -221,9 +218,7 @@ func _fill_recap() -> void:
 			if main.recap.about_me(entry):
 				b.add_theme_color_override("font_color", UITheme.INK_DANGER)
 			list.add_child(b)
-	var fit := func() -> void: sc.custom_minimum_size.y = minf(list.get_combined_minimum_size().y, main.get_viewport_rect().size.y * 0.4)
-	list.minimum_size_changed.connect(fit)
-	fit.call()
+	short.fit()
 	var foot := GameScreen.row(col, UITheme.SP_3, BoxContainer.ALIGNMENT_END)
 	foot.add_child(CommandTile.make("check", "Fermer", func() -> void:
 		recap = false

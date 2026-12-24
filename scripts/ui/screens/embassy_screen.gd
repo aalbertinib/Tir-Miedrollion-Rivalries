@@ -51,8 +51,8 @@ func _house(parent: Node, o: String) -> void:
 		mind.add_child(RegardScale.make(s, "Sympathie : %+d\nLes trêves et les échanges l'augmentent, vos attaques la diminuent." % s))
 	var t := g.truce_with(me, o)
 	if not t.is_empty():
-		var tr := row(mind, UITheme.SP_2)
-		tr.add_child(Mark.sign("banner" if t.kind == "pact" else "treaty", 22.0, "", UITheme.INK_SUCCESS))
-		line(tr, "%s jusqu'au tour %d" % ["Alliance" if t.kind == "pact" else "En trêve", t.until], "StrongLabel", UITheme.INK_SUCCESS)
+		var pact := row(mind, UITheme.SP_2)
+		pact.add_child(Mark.sign("banner" if t.kind == "pact" else "treaty", 22.0, "", UITheme.INK_SUCCESS))
+		line(pact, "%s jusqu'au tour %d" % ["Alliance" if t.kind == "pact" else "En trêve", t.until], "StrongLabel", UITheme.INK_SUCCESS)
 	for order in main.order_list.diplomacy(o):
 		r.add_child(tile_of(order))
