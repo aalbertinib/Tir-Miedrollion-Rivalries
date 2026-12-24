@@ -720,7 +720,7 @@ func _turn_changed() -> void:
 	feedback.maybe_voice()
 
 
-## Raised cards of companies gone, and anything of ours selected while someone else plays.
+## Raised cards of companies gone, the place of the hero chosen, and anything of ours selected while someone else plays.
 func _drop_stale_selection() -> void:
 	for id: Variant in sel_units.keys():
 		if game.unit(id).is_empty() or game.ctrl(game.unit(id).fac) != acting_house:
@@ -731,6 +731,12 @@ func _drop_stale_selection() -> void:
 			mode = ""
 		if sel_kind == "hero" and game.hero(sel_hero).get("fac", "") == acting_house:
 			sel_kind = "prov"
+	if sel_kind == "hero":   # moved by a march, a duel or an undo: the place follows
+		var h := game.hero(sel_hero)
+		if h.is_empty():
+			sel_kind = "prov"
+		else:
+			sel_prov = h.prov
 
 
 ## What the map lights up: the selection, where the march being aimed can go, its banner.

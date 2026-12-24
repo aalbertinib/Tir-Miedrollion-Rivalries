@@ -137,7 +137,11 @@ func pop_in(c: Control, from := 0.94, dur := 0.18, pivot: Variant = null) -> voi
 		return
 	c.pivot_offset = c.size / 2.0 if pivot == null else pivot
 	if pivot == null and c.size == Vector2.ZERO:   # not laid out yet: centre at the next frame
-		(func() -> void: if is_instance_valid(c): c.pivot_offset = c.size / 2.0).call_deferred()
+		var kept: WeakRef = weakref(c)
+		(func() -> void:
+			var late := kept.get_ref() as Control
+			if late:
+				late.pivot_offset = late.size / 2.0).call_deferred()
 	c.modulate.a = 0.0
 	c.scale = Vector2(from, from)
 	var tw := _tw(c, "vis").set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

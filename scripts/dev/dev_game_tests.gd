@@ -299,6 +299,17 @@ func paneltest() -> void:
 	main.show_hero(mine[0].id)
 	check.call("tour : héros choisi", main.sel_kind == "hero")
 	var g := main.game
+	main.hud.show_all(false)
+	check.call("carte seule : le héros choisi reste sur la carte", main.map.staged == -1)
+	main.hud.show_all(true)
+	check.call("tout réaffiché : le héros choisi en grand", main.map.staged == mine[0].id)
+	var from: int = mine[0].prov
+	var near: Array = g.provinces.filter(func(p: Dictionary) -> bool: return g.hero_move_reason(main.acting_house, mine[0].id, p.id) == "")
+	main.mode_hero = mine[0].id
+	main.orders._do_hero_move(near[0].id)
+	check.call("voyage : le lieu choisi suit le héros", main.sel_prov == near[0].id)
+	main.undo.undo_last()
+	check.call("voyage annulé : le lieu revient avec le héros", main.sel_kind == "hero" and main.sel_prov == from and g.hero(mine[0].id).prov == from)
 	var at := g.cur
 	main.mode = "hero_move"
 	g.cur = (at + 1) % g.order.size()   # another house plays

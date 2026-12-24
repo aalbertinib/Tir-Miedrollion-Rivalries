@@ -13,6 +13,7 @@ var hero := -1            # hero shown, -1 none
 var plate: PanelContainer
 var figure: HeroPiece
 var _row: HBoxContainer
+var _naming: Array[Control] = []   # name, pencil, field
 var _at := Vector2.INF
 var _veil := GradientTexture2D.new()   # the map darkens away from the hero
 
@@ -50,7 +51,7 @@ func fill() -> void:
 	hero = main.sel_hero if shows() else -1
 	visible = hero >= 0
 	if main.map:
-		main.map.staged = hero
+		main.map.staged = hero if not main.hud.alone else -1
 	main.clear_children(_row)
 	if not visible:
 		return
@@ -113,18 +114,20 @@ func _rename(nm: Label, h: Dictionary) -> void:
 	pen.icon = Icons.tex("feather", 18, Color.WHITE)
 	pen.custom_minimum_size = Vector2(28, UITheme.HIT)
 	pen.tooltip_text = "Renommer\nChange le nom de ce héros."
-	pen.pressed.connect(func() -> void:
-		nm.visible = false
-		pen.visible = false
-		ed.visible = true
-		ed.grab_focus())
 	_row.add_child(pen)
+	_naming.assign([nm, pen, ed])
+	pen.pressed.connect(func() -> void:
+		_show_field(true)
+		ed.grab_focus())
 	ed.text_submitted.connect(func(t: String) -> void:
 		if t.strip_edges() != h.name:
 			main.act("rename_hero", [h.id, t])
 		main.refresh.call_deferred())
-	ed.focus_exited.connect(func() -> void:
-		if is_instance_valid(nm) and is_instance_valid(ed):
-			nm.visible = true
-			pen.visible = true
-			ed.visible = false)
+	ed.focus_exited.connect(_show_field.bind(false))
+
+
+func _show_field(on: bool) -> void:
+	if _naming.all(func(c: Variant) -> bool: return is_instance_valid(c)):
+		_naming[0].visible = not on
+		_naming[1].visible = not on
+		_naming[2].visible = on

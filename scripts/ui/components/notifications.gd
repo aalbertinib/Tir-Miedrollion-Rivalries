@@ -58,8 +58,16 @@ func reset() -> void:
 func place() -> void:
 	if is_instance_valid(toasts):
 		var view := main.get_viewport_rect().size
+		var low := main.hud.corner_top() - 12.0
+		var strips := toasts.get_children()
+		for s: Control in strips:
+			s.visible = true
+		for s: Control in strips.slice(0, -1):   # the older ones wait while they would cover the enemy cards
+			if low - toasts.get_combined_minimum_size().y >= main.hud.foes_low():
+				break
+			s.visible = false
 		toasts.size = toasts.get_combined_minimum_size()
-		toasts.position = Vector2(view.x - WIDE - Hud.EDGE, main.hud.corner_top() - 12.0 - toasts.size.y).round()
+		toasts.position = Vector2(view.x - WIDE - Hud.EDGE, low - toasts.size.y).round()
 		toasts.visible = not main.windows.is_open()
 	snack_spot()
 
