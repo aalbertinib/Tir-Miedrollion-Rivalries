@@ -6,6 +6,7 @@ extends HBoxContainer
 var main: Main
 var figures: Array[HeroFigure] = []
 var alone: Button         # companies without a hero
+var _count := 0
 
 
 func _init(m: Main) -> void:
@@ -23,12 +24,21 @@ func _init(m: Main) -> void:
 	add_child(alone)
 
 
+## The most told that holds in `room`: everything, then the tile down to its number, then the
+## companies of each hero down to their number.
+func fit(room: float) -> void:
+	for step in 3:
+		alone.text = "%d sans héros" % _count if step == 0 else str(_count)
+		for f in figures:
+			f.set_tight(step == 2)
+		reset_size()
+		if size.x <= room:
+			return
+
+
 ## Left edge that centres the line across a window `wide`, short of `limit`.
 func seat(wide: float, limit: float, edge: float) -> float:
-	var full := size.x
-	for f in figures:
-		full += f.slack()
-	return roundf(maxf(edge, minf((wide - full) / 2.0, limit - full)))
+	return roundf(maxf(edge, minf((wide - size.x) / 2.0, limit - size.x)))
 
 
 func mine() -> Array:
@@ -66,16 +76,9 @@ func fill() -> void:
 		add_child(f)
 		figures.append(f)
 	move_child(alone, -1)
-	var room := main.get_viewport_rect().size.x - main.hud.corner.get_combined_minimum_size().x - 200.0
-	for tight: bool in [false, true]:
-		var wide := 0.0
-		for i in heroes.size():
-			figures[i].tight = tight
-			figures[i].show_hero(heroes[i])
-			wide += figures[i].size.x + 8.0
-		if wide <= room:
-			break
+	for i in heroes.size():
+		figures[i].show_hero(heroes[i])
 	var n := _alone().size()
 	alone.visible = n > 0
-	alone.text = str(n) if main.hud.small else "%d sans héros" % n
+	_count = n
 	alone.tooltip_text = "Compagnies sans héros\nElles ne marchent pas : %s.\nClic : les voir l'une après l'autre." % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))

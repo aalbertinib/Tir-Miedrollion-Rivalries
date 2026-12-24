@@ -119,8 +119,9 @@ func place() -> void:
 	corner.small = small
 	corner.reset_size()
 	corner.position = v - corner.size - Vector2(EDGE * (0.4 if small else 1.0), 10)
-	bench.reset_size()
-	bench.position = Vector2(bench.seat(v.x, corner.position.x - 24.0, 12.0 if small else EDGE), v.y - bench.size.y - (8.0 if small else 14.0))
+	var left := 12.0 if small else EDGE
+	bench.fit(corner.position.x - 24.0 - left)
+	bench.position = Vector2(bench.seat(v.x, corner.position.x - 24.0, left), v.y - bench.size.y - (8.0 if small else 14.0))
 	sheet.reset_size()
 	sheet.position = Vector2(12.0 if small else EDGE, herald.position.y + 40.0)
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))

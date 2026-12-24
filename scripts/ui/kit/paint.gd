@@ -4,6 +4,8 @@ extends RefCounted
 ## CanvasItem given, inside its _draw(). No state, no layout.
 
 const CLOTH := preload("res://assets/ui/drap.png")
+const DASH := 6.0        # dashed outline: a dash and the space after it
+const DASH_GAP := 4.5
 
 
 ## Text on one line; at: left end of the baseline box top. align: horizontal alignment in w (-1: free).
@@ -91,28 +93,31 @@ static func badge(ci: CanvasItem, c: Vector2, icon_name: String, ground: Color, 
 	icon(ci, c, icon_name, int(r * 1.15), ink)
 
 
-## Dashed outline of a rounded rectangle: something that cannot be used now.
+## Dashed outline of a rounded rectangle: something free, or that cannot be used now. Same
+## drawing on opposite sides: whole corners, then even dashes between them.
 static func dashed_box(ci: CanvasItem, r: Rect2, radius: float, col: Color, w := 2.0) -> void:
-	var pts := PackedVector2Array()
+	r = snapped_box(ci, r)
 	for k in 4:
 		var c := Vector2(r.position.x + radius if k in [2, 3] else r.end.x - radius, r.position.y + radius if k in [0, 3] else r.end.y - radius)
+		var arc := PackedVector2Array()
 		for i in 7:
-			var a := -PI / 2.0 + k * PI / 2.0 + i * PI / 12.0
-			pts.append(c + Vector2(cos(a), sin(a)) * radius)
-	pts.append(pts[0])
-	var left := 6.0
-	var on := true
-	for i in pts.size() - 1:
-		var a := pts[i]
-		var rest := a.distance_to(pts[i + 1])
-		while rest > 0.01:
-			var step := minf(left, rest)
-			var b := a.move_toward(pts[i + 1], step)
-			if on:
-				ci.draw_line(a, b, col, w, true)
-			a = b
-			rest -= step
-			left -= step
-			if left <= 0.01:
-				on = not on
-				left = 6.0 if on else 4.5
+			arc.append(c + Vector2.from_angle(-PI / 2.0 + k * PI / 2.0 + i * PI / 12.0) * radius)
+		ci.draw_polyline(arc, col, w, true)
+		# the side that follows this corner, clockwise
+		var along := Vector2.from_angle(k * PI / 2.0 + PI / 2.0)
+		var side := (r.size.y if k in [0, 2] else r.size.x) - radius * 2.0
+		var n := maxi(1, roundi((side - DASH_GAP) / (DASH + DASH_GAP)))
+		var unit := side / (n * DASH + (n + 1) * DASH_GAP)
+		for i in n:
+			var a := arc[6] + along * unit * (DASH_GAP + i * (DASH + DASH_GAP))
+			ci.draw_line(a, a + along * unit * DASH, col, w, true)
+
+
+## r moved and sized to whole pixels of the screen: boxes in a row all look the same at any
+## window size. Left as it is when tilted.
+static func snapped_box(ci: CanvasItem, r: Rect2) -> Rect2:
+	var t := ci.get_viewport().get_final_transform() * ci.get_global_transform_with_canvas()
+	var k := t.get_scale()
+	if absf(t.get_rotation()) > 0.001 or k.x < 0.01 or k.y < 0.01:
+		return r
+	return Rect2(t.affine_inverse() * (t * r.position).round(), (r.size * k).round() / k)

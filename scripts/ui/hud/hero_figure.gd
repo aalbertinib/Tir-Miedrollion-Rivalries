@@ -1,11 +1,12 @@
 class_name HeroFigure
 extends KitButton
 ## One hero of the line: portrait on their cloth, name, hearts, the companies they lead and
-## what they can still do. The chosen one keeps only name and state: the map shows the rest.
+## what they can still do. The chosen one is lit, and says as much as the others.
 
 const PORTRAIT := 62.0
 const TALL := 66.0
 const MINI := Vector2(28, 34)
+const MINI_GAP := 6.0
 
 var main: Main
 var id := -1
@@ -19,7 +20,7 @@ var _led: Array[Texture2D] = []
 var _state: Array[String] = ["", ""]   # icon, words
 var _lit := false
 var _chosen := false
-var tight := false   # no room for the companies: name, hearts and state only
+var tight := false   # little room: the companies are a number
 
 
 func named() -> bool:
@@ -57,7 +58,12 @@ func show_hero(h: Dictionary) -> void:
 	_state = _what_next(h, why)
 	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d. Commande %s sur %d.\n%s\nClic : voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
 		Game.nb(_led.size(), "compagnie"), _cmd, main.hud.sheet.hero_cost(id)[1] if why == "" else why])
-	custom_minimum_size = Vector2(_width(_chosen), TALL)
+	set_tight(tight)
+
+
+func set_tight(on: bool) -> void:
+	tight = on
+	custom_minimum_size = Vector2(_width(), TALL)
 	size = custom_minimum_size
 	queue_redraw()
 
@@ -74,20 +80,18 @@ func _what_next(h: Dictionary, why: String) -> Array[String]:
 	return ["crown", "1 Action"]
 
 
-## Width lost while chosen: the line stays put when a hero is picked.
-func slack() -> float:
-	return _width(false) - _width(_chosen)
+## Companies led, out of those they can lead.
+func _led_text() -> String:
+	return "%d/%d" % [_led.size(), _cmd]
 
 
-func _width(chosen: bool) -> float:
+func _width() -> float:
 	var words := Paint.width(_state[1], UITheme.sans, UITheme.FS_SMALL) + 22.0
 	var top := Paint.width(_name, UITheme.title_font, UITheme.FS_NOTE)
-	if chosen:
-		return PORTRAIT + 12.0 + maxf(top, words) + 14.0
 	var hearts := _most * 18.0
 	if tight:
-		return PORTRAIT + 10.0 + maxf(top, words) + 8.0 + _most * 14.0 + 6.0
-	return PORTRAIT + 12.0 + maxf(top, hearts + 6.0 + words) + 10.0 + _cmd * (MINI.x + 4.0) + 8.0
+		return PORTRAIT + 10.0 + maxf(top + _most * 14.0, words + 20.0 + Paint.width(_led_text(), UITheme.sans_bold, UITheme.FS_SMALL)) + 14.0
+	return PORTRAIT + 12.0 + maxf(top, hearts + 6.0 + words) + 10.0 + _cmd * (MINI.x + MINI_GAP) + 8.0
 
 
 func _paint(off: Vector2) -> void:
@@ -108,22 +112,26 @@ func _paint(off: Vector2) -> void:
 	var y := box.position.y + 7.0
 	Paint.text(self, Vector2(x, y), _name, UITheme.title_font, UITheme.FS_NOTE, UITheme.GOLD_HI if _chosen else (UITheme.TEXT if _lit else UITheme.MUTED))
 	y = box.position.y + 36.0
-	if tight and not _chosen:
+	if tight:
 		Paint.hearts(self, Vector2(box.end.x - _most * 14.0 - 6.0, box.position.y + 11.0), _pv, _most, 10)
-	elif not _chosen:
+	else:
 		Paint.hearts(self, Vector2(x, y + 3.0), _pv, _most, 14)
 		x += _most * 18.0 + 6.0
 	Paint.icon(self, Vector2(x + 8.0, y + 11.0), _state[0], 16, UITheme.ETHER if _state[0] == "ether" else UITheme.MUTED)
 	Paint.text(self, Vector2(x + 20.0, y), _state[1], UITheme.sans, UITheme.FS_SMALL, UITheme.TEXT if _lit else UITheme.MUTED)
-	if _chosen or tight:
+	if tight:
+		var wide := Paint.width(_led_text(), UITheme.sans_bold, UITheme.FS_SMALL)
+		Paint.text(self, Vector2(box.end.x - 8.0 - wide, y), _led_text(), UITheme.sans_bold, UITheme.FS_SMALL, UITheme.TEXT if _lit else UITheme.MUTED)
+		Paint.icon(self, Vector2(box.end.x - 18.0 - wide, y + 11.0), "flag_down", 15, UITheme.MUTED)
 		return
-	x = box.end.x - 8.0 - _cmd * (MINI.x + 4.0) + 4.0
+	x = box.end.x - 8.0 - _cmd * (MINI.x + MINI_GAP) + MINI_GAP
 	for i in _cmd:
-		var r := Rect2(Vector2(x + i * (MINI.x + 4.0), box.position.y + (TALL - MINI.y) / 2.0), MINI)
+		var r := Paint.snapped_box(self, Rect2(Vector2(x + i * (MINI.x + MINI_GAP), box.position.y + (TALL - MINI.y) / 2.0), MINI))
 		if i < _led.size():
 			draw_style_box(UITheme.box(UITheme.VELLUM, 4, Vector4.ZERO, UITheme.INK, 2), r)
 			if _led[i]:
 				var s := _led[i].get_size()
 				draw_texture_rect_region(_led[i], r.grow(-2.0), Rect2(s * Vector2(0.08, 0.16), s * Vector2(0.62, 0.78)), tint)
 		else:
-			Paint.dashed_box(self, r, 4.0, UITheme.OFF_LINE)
+			CardSlot.outline(self, r, 4.0, UITheme.MUTED)
+			Paint.icon(self, r.get_center(), "plus", 14, UITheme.MUTED)
