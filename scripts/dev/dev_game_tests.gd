@@ -95,6 +95,13 @@ func cfgtest() -> void:
 	check.call("mauvais choix : garde le réglage", main.settings.dice == was.dice)
 	check.call("autre type : garde le réglage", main.settings.toast == was.toast and main.settings.anim == was.anim)
 	check.call("réglage disparu ignoré", not main.settings.has("layout"))
+	main.prefs.read({"player_name": 12})
+	check.call("nom d'un autre type refusé", main.player_name == "")
+	main.prefs.read({"player_name": " Zoé "})
+	check.call("nom du joueur retrouvé", main.player_name == "Zoé")
+	main.prefs.reset()
+	check.call("nom gardé par la remise à zéro", main.settings.player_name == "Zoé")
+	main.prefs.read({"tip_delay": 1, "map_mode": "threat"})
 	check.call("bons réglages lus", main.settings.tip_delay == 1.0 and main.settings.map_mode == "threat")
 	for f: Variant in fails:
 		print("cfgtest ÉCHEC : ", f)

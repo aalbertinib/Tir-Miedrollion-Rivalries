@@ -49,6 +49,7 @@ func read(from: Dictionary) -> void:
 		var number := (v is float or v is int) and (own is float or own is int)
 		if (number or typeof(v) == typeof(own)) and allowed(k, v):
 			main.settings[k] = type_convert(v, typeof(own))
+	main.player_name = str(main.settings.player_name).strip_edges().left(20)
 
 
 ## Reads settings.cfg (and its shortcuts) into main.settings, then applies them.
@@ -82,6 +83,13 @@ func save_file() -> void:
 	for id: Variant in keys:
 		cf.set_value("keys", id, keys[id])
 	cf.save(SETTINGS_FILE)
+
+
+## The name used at the online table is proposed again at the next launch.
+func keep_name() -> void:
+	if main.settings.player_name != main.player_name:
+		main.settings.player_name = main.player_name
+		save_file()
 
 
 ## Applies every setting (window, text, sounds, map, bubbles).
@@ -161,10 +169,11 @@ func set_value(k: String, v: Variant) -> void:
 	main.windows.refresh.call_deferred()   # an open settings page follows
 
 
-## Every setting as at the first launch; the lesson stays learnt.
+## Every setting as at the first launch; the lesson stays learnt, the name known.
 func reset() -> void:
 	var learnt: bool = main.settings.tutorial_done
 	main.settings.assign(_origin)
+	main.settings.player_name = main.player_name
 	main.settings.tutorial_done = learnt
 	main.end_ask = main.settings.confirm_end
 	if main.updater:

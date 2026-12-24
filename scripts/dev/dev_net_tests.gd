@@ -121,6 +121,8 @@ func nettest(kind: String, addr: String) -> void:
 			continue
 		if main.my_turn() and not main.turns.ai_running and not main.net_sync.waiting_host:
 			mine += 1
+			if kind == "join" and mine == 1:
+				await _exchange()
 			main.act("recruit", [main.my_capital(), "dhuir"])
 			main.refresh()
 			await main.get_tree().create_timer(0.1).timeout
@@ -146,3 +148,19 @@ func nettest(kind: String, addr: String) -> void:
 	await main.get_tree().create_timer(1.0).timeout  # the host may leave first: g becomes null again
 	main.net.leave()
 	main.get_tree().quit(0 if done else 1)
+
+
+## A guest gives 1 Richesse to a computer house: the host plays it and the state comes back.
+func _exchange() -> void:
+	var ai := main.game.order.filter(func(f: String) -> bool: return main.house_control.get(f, "") == "ai")
+	if ai.is_empty():
+		return
+	var to: String = ai[0]
+	var had: int = main.game.players[main.acting_house].r
+	main.act("exchange", [to, [["r", 1]], []])
+	for i in 60:
+		if main.game == null or main.game.players[main.acting_house].r == had - 1:
+			break
+		await main.get_tree().create_timer(0.05).timeout
+	var done: bool = main.game != null and main.game.players[main.acting_house].r == had - 1 and main.game.logs.any(func(l: Dictionary) -> bool: return str(l.m).contains("échangent"))
+	print("nettest join : échange avec %s joué par l'hôte : %s" % [to, "ok" if done else "ÉCHEC"])

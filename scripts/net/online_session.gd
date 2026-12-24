@@ -66,6 +66,7 @@ func on_version_refused(upgrade: String, v: String) -> void:
 
 ## « Héberger »: opens the lobby on the chosen port.
 func host() -> void:
+	main.prefs.keep_name()
 	main.net_msg = main.net.host(main.setup.port.to_int())
 	main.net_sync.pick_sent = {}
 	main.setup.pick_ready = false
@@ -74,6 +75,7 @@ func host() -> void:
 
 ## « Rejoindre »: joins the address typed (or takes our seat back in the same game).
 func join() -> void:
+	main.prefs.keep_name()
 	main.reconnect.stop()
 	var rc := ConfigFile.new()
 	if rc.load(main.reconnect.file) == OK and rc.get_value("last", "key", "") != "" and NetLink.parse_link(main.setup.address) == rc.get_value("last", "addr", ""):
