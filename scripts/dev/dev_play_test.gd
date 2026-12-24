@@ -84,7 +84,7 @@ func _order(i: int) -> bool:
 	if h.is_empty() or goals.is_empty() or main.map.staged < 0:
 		return false
 	goals.sort_custom(func(a: int, b: int) -> bool: return _worth(a) > _worth(b))
-	await _see("part%d" % i)
+	await main.dev.wait_s(0.6)   # the camera has stopped
 	await _pull(main.hud.stage.figure.get_global_rect().get_center(), _at(goals[0]))
 	if main.orders.aim != goals[0]:
 		_bad.append("héros tiré vers %s sans effet (visé %d, mode « %s », choisi %s %d)" % [main.game.provinces[goals[0]].name, main.orders.aim, main.mode, main.sel_kind, main.sel_hero])

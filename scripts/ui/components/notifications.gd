@@ -59,7 +59,7 @@ func place() -> void:
 	if is_instance_valid(toasts):
 		if main.hud.phone:
 			var under := main.hud.layer.global_position + Vector2(Hud.PHONE_EDGE, main.hud.purse.get_rect().end.y + 8.0)
-			var at := main.hud.spot()
+			var at := main.hud.spot() if main.orders.aim < 0 else main.map.to_screen(main.game.provinces[main.orders.aim].pos)
 			if at != Vector2.INF and at.x < main.hud.layer.size.x / 2.0:   # on the side the hero leaves free
 				under.x += main.hud.layer.size.x - 2.0 * Hud.PHONE_EDGE - PHONE_WIDE
 			toasts.size = toasts.get_combined_minimum_size()

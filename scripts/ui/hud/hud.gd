@@ -42,6 +42,8 @@ var sheet_open := false    # phone: the sheet of what is chosen is open
 var _sheet_of := []        # phone: what it was opened on
 var _cams: Array[Rect2] = []   # phone: cameras, in the layer
 var _hidden: Button        # the only thing left when H hides the rest
+var _was_hero := -1   # phone: the hero shown last and where
+var _was_at := -1
 
 
 func _init(m: Main) -> void:
@@ -226,6 +228,7 @@ func _place_phone(v: Vector2) -> void:
 func fill() -> void:
 	if phone:
 		_fill_phone()
+		_follow()
 		return
 	purse.fill()
 	herald.fill()
@@ -239,6 +242,15 @@ func fill() -> void:
 	corner.fill()
 	bench.fill()
 	place()
+
+
+## Phone: a hero sent elsewhere (journey, lost duel) stays in view, with their orders.
+func _follow() -> void:
+	var at := place_chosen() if main.sel_kind == "hero" else -1
+	if at >= 0 and main.sel_hero == _was_hero and at != _was_at and main.map != null and not main.turns.ai_running:
+		main.map.focus(at)
+	_was_hero = main.sel_hero if at >= 0 else -1
+	_was_at = at
 
 
 ## H: the map alone, or everything back.

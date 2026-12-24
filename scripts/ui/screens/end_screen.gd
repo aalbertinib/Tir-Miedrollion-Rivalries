@@ -88,7 +88,7 @@ func _moments(parent: Node) -> void:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_SHRINK_END
 	line(col, "Moments clés", "NameLabel")
-	var keys: Array = g.logs.filter(func(l: Dictionary) -> bool: return l.k in ["conquest", "end"] or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
+	var keys: Array = g.logs.filter(func(l: Dictionary) -> bool: return l.k == "conquest" or l.k == "end" and not phone() or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
 	keys = keys.slice(0, KEY_MOMENTS)
 	keys.reverse()
 	if keys.is_empty():
@@ -116,13 +116,16 @@ func hugs() -> bool:
 func _fill_phone(ranked: Array) -> void:
 	var g := main.game
 	var v := phone_page("%s monte sur le trône d'Almyr" % g.fname(g.winner))
-	line(v, "Fin du tour %d. %s" % [g.turn, reason] if reason != "" else "Fin du tour %d." % g.turn, "MutedLabel")
+	var why := reason.get_slice("\n", 0)   # the ranking below it is what the banners show
+	if why.begins_with("Fin du tour"):
+		why = "Le plus de Prestige l'emporte."
+	line(v, "Fin du tour %d. %s" % [g.turn, why], "MutedLabel")
 	var r := row(v, UITheme.SP_6)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var hang := row(r, UITheme.SP_3)
 	for i in ranked.size():
 		var f: String = ranked[i]
-		var b := HouseBanner.make(f, 104.0 if i == 0 else 84.0, 280.0 - i * 34.0)
+		var b := HouseBanner.make(f, 116.0 if i == 0 else 92.0, 350.0 - i * 38.0)
 		b.crest_px = b.breadth * 0.42
 		b.top_pad = 14.0
 		b.name_under = g.fname(f)

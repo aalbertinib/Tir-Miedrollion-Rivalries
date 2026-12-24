@@ -6,6 +6,7 @@ extends Control
 ## can raise, with its price.
 
 const GAP := 10.0
+const MANY := 4
 const TILT := 4.0         # degrees between two cards of a hero
 const LIFT := 14.0        # room above for a raised card
 const WIDEST := 560.0     # cards under a place, before they overlap
@@ -66,6 +67,19 @@ static func _order_of(u: Dictionary) -> int:
 	return 1 << 40 if u.get("garrison", false) else (1 << 39 if u.get("hero", -1) < 0 else int(u.hero) * 10000) + int(u.id)
 
 
+## Companies shown on one card each; on a phone, past MANY, those in the same state share one: a
+## touch takes one of them in or out.
+func _stacks(list: Array) -> Array:
+	if not main.hud.phone or list.size() <= MANY:
+		return list.map(func(u: Dictionary) -> Array: return [u])
+	var g := main.game
+	var by := {}
+	for u: Dictionary in list:
+		by.get_or_add([u.fac, u.type, g.coh_of(u), g.stat_of(u, "a"), g.stat_of(u, "d"), g.unit_range(u) > 0, u.get("hero", -1),
+			u.get("garrison", false), u.get("stuck", false), main.sel_units.has(u.id), g.move_order.get("ids", []).has(u.id)], []).append(u)
+	return by.values()
+
+
 func stop_recruiting() -> void:
 	recruiting = false
 	_pick = ""
@@ -97,8 +111,9 @@ func fill() -> void:
 		elif main.sel_kind == "hero":
 			_fill_escort()
 		else:
-			for u: Dictionary in own():
-				_add_company(u)
+			for alike: Array in _stacks(own()):
+				_add_company(alike[0])
+				cards[-1].times = alike.size()
 	if main.hud.phone and not recruiting:
 		_title.text = ""
 		_note.text = ""
