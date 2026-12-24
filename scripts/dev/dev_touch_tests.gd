@@ -311,7 +311,7 @@ func _keyboard() -> void:
 ## game reaches the player's turn again.
 func _closed_away() -> void:
 	main.windows.close()
-	for wait: int in [1, 25, 70]:
+	for wait: int in [1, 6, 20]:
 		main.turns.end_turn(false)
 		await main.dev.frames(wait)
 		var turn: int = main.game.turn
