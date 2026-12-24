@@ -44,6 +44,8 @@ func monkeytest() -> void:
 		var first: String = ["", "house", "rivals", "join"][rng.randi_range(0, 3)]   # chance alone seldom gets to the later pages
 		if first != "":
 			main.setup.open("house")
+			main.setup.pick_house = GameData.PLAYERS[0]
+			main.setup.pick_heroes = {"str": true, "cha": true}
 			main.setup.go(first)
 	else:
 		_start()
