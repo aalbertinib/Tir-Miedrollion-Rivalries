@@ -31,7 +31,7 @@ func _draw() -> void:
 		var at: Vector2 = p.at * size
 		var n: int = p.heroes.size()
 		for i in n:
-			var x := at.x + (i - (n - 1) / 2.0) * FIGURE * 0.62 + (24.0 if p.ready else 0.0)
+			var x := at.x + (i - (n - 1) / 2.0) * FIGURE * 0.62 + (36.0 if p.ready else 0.0)
 			draw_texture_rect(p.heroes[i], Rect2(x - FIGURE / 2.0, at.y - FIGURE / 2.0, FIGURE, FIGURE), false)
 		if p.ready:
-			draw_texture_rect(SEAL, Rect2(at + Vector2(-FIGURE * 0.95, -32), Vector2(64, 64)), false)
+			draw_texture_rect(SEAL, Rect2(at + Vector2(-FIGURE * 1.2, -32), Vector2(64, 64)), false)

@@ -70,11 +70,14 @@ func _fill_place(p: Dictionary) -> void:
 	var me := main.acting_house
 	var head := GameScreen.row(col)
 	head.add_child(Mark.of_house(p.owner, 38.0, g.fname(p.owner)))
-	var t := GameScreen.text(head, p.name + (", votre capitale" if p.capital and p.owner == me else (", à vous" if p.owner == me else ", à %s" % g.the(p.owner))), "HeadingLabel")
-	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	GameScreen.widen(t, _wide() - 90.0)
+	var who := GameScreen.column(head, 0)
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	GameScreen.widen(GameScreen.text(who, p.name, "HeadingLabel"), _wide() - 90.0)
+	var what := "capitale" if p.capital else "province"
+	GameScreen.widen(GameScreen.text(who, "Votre %s" % what if p.owner == me else ("%s de %s" % [what.capitalize(), g.the(p.owner)]).replace("de les ", "des "), "MutedLabel"), _wide() - 90.0)
+	GameScreen.rule(col)
 	var hostile := not g.hostile_in(p.id, p.owner).is_empty()
-	_say("coin", "Disputée : aucun revenu tant que deux camps ennemis s'y trouvent." if hostile else "+%d par tour%s" % [p.inc, ", capitale" if p.capital and p.owner != me else ""], false, "%s\nRégion : %s." % [p.name, g.regions[p.region].name])
+	_say("coin", "Disputée : aucun revenu tant que deux camps ennemis s'y trouvent." if hostile else "+%d par tour" % p.inc, false, "%s\nRégion : %s." % [p.name, g.regions[p.region].name])
 	if p.owner == me:
 		_own_lines(p)
 	else:
@@ -92,7 +95,9 @@ func _fill_place(p: Dictionary) -> void:
 			main.refresh(), "", "Autres compagnies sélectionnées\nElles marcheraient avec celles d'ici.", "ChipButton")
 		col.add_child(b)
 	if not main.recap.entries.is_empty() and main.my_turn():
-		col.add_child(Widgets.btn("Pendant leur tour", show_recap, "", "Pendant leur tour\nCe que les autres maisons ont fait depuis votre dernier tour.", "RowButton"))
+		var b := Widgets.btn("Pendant leur tour", show_recap, "", "Pendant leur tour\nCe que les autres maisons ont fait depuis votre dernier tour.", "ChipButton")
+		b.icon = Icons.tex("hourglass", 20, Color.WHITE)
+		col.add_child(b)
 
 
 func _own_lines(p: Dictionary) -> void:

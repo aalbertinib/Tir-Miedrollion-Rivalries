@@ -3,7 +3,7 @@ extends GameScreen
 ## A screen shown before the game, straight on the slate: no map behind, no veil.
 ## SetupScreen and TitleMenu mount one at a time in the main node.
 
-const RAIL_H := 14.0
+const RAIL_H := 16.0        # where the banners start under the rail, which they hide a little
 
 
 func mount(host: Control) -> void:
@@ -22,12 +22,9 @@ func tall() -> float:
 
 ## Iron rail across the top, its banners hanging from it.
 func rail(parent: Node) -> HBoxContainer:
-	var bar := Panel.new()
-	bar.custom_minimum_size.y = RAIL_H
-	bar.add_theme_stylebox_override("panel", UITheme.box(UITheme.RAISED, 7, Vector4.ZERO, UITheme.OUTLINE, 1))
-	parent.add_child(bar)
-	var h := row(parent, 28.0, BoxContainer.ALIGNMENT_CENTER)
-	return h
+	var v := column(parent, RAIL_H - RailBar.TALL)
+	v.add_child(RailBar.new())
+	return row(v, 28.0, BoxContainer.ALIGNMENT_CENTER)
 
 
 ## A line of advice or trouble; icon: "info", "warn", "lock"…

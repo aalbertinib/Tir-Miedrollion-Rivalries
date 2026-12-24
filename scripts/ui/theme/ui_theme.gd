@@ -57,7 +57,8 @@ const TOKEN_HI := Color("#4a3b2a")
 const TOKEN_RIM := Color("#a59a86")
 const THREAT_LOW := Color("#e0a030")    # map « Menaces » lens: weak to strong threat
 const THREAT_HIGH := Color("#e03a2a")
-const VEIL := Color("#10151bd9")        # over the map behind a full screen
+const VEIL := Color("#10151bd9")        # what a lesson leaves in the dark
+const PLATE := Color("#1b2129d9")       # under words that lie on the map
 const SHADOW := Color(0, 0, 0, 0.5)
 # game resources, on slate and on vellum (Icons.res_col)
 const RICHES := Color("#f5c84c")
@@ -117,9 +118,12 @@ static var _vellum: Theme
 
 # --- Fonts ---------------------------------------------------------------------------------
 
-## A font file of the game with its own rendering settings.
+## A font file of the game with its own rendering settings. Lining figures: digits stand as
+## tall as capitals, all on the same line (the files default to old-style ones).
 static func _font_file(file: String) -> FontFile:
-	return (load(FONT_DIR + file) as FontFile).duplicate() as FontFile
+	var f := (load(FONT_DIR + file) as FontFile).duplicate() as FontFile
+	f.opentype_feature_overrides = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}
+	return f
 
 
 ## Weight of a variable font (axis « wght »), on the same file.
@@ -336,9 +340,10 @@ static func _labels(th: Theme, c: Dictionary) -> void:
 	th.set_stylebox("focus", "RichTextLabel", StyleBoxEmpty.new())
 	th.set_font("bold_font", "RichTextLabel", sans_bold)
 	th.set_font("italics_font", "RichTextLabel", serif_italic)
+	th.set_font("bold_italics_font", "RichTextLabel", title_font)   # [b][i]: a title inside a long text
 	for s: String in ["normal", "bold", "italics", "bold_italics", "mono"]:
 		th.set_font_size(s + "_font_size", "RichTextLabel", FS_BODY)
-	th.set_constant("line_separation", "RichTextLabel", 0)
+	th.set_constant("line_separation", "RichTextLabel", 3)
 	# rich text of notes: small, secondary
 	th.set_type_variation("NoteRich", "RichTextLabel")
 	th.set_color("default_color", "NoteRich", c.muted)

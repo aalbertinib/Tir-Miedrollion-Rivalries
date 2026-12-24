@@ -53,7 +53,7 @@ func at(uv: Vector2) -> Vector2:
 	var w := size.y * 1.2
 	var p := ((uv - Vector2(0.5, 0.5)) * Vector2(1.0, MapData.SIZE.y / MapData.SIZE.x)).rotated(TURN)
 	var far := 1.0 / (1.0 - p.y * DEPTH * 2.0)
-	return Vector2(size.x * 0.69, size.y * 0.55) + Vector2(p.x * far, p.y * far * (1.0 - TILT + 0.42)) * w
+	return Vector2(size.x * 0.71, size.y * 0.55) + Vector2(p.x * far, p.y * far * (1.0 - TILT + 0.42)) * w
 
 
 func _lay() -> void:
@@ -99,6 +99,8 @@ func _draw() -> void:
 		draw_set_transform(Vector2.ZERO)
 		draw_texture_rect(f.tex, Rect2(c - Vector2(px / 2.0, px * 0.92), Vector2(px, px)), false)
 	# the words on the left stay readable
-	var g := size.x * 0.46
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(g, 0), Vector2(g, size.y), Vector2(0, size.y)]),
+	var from := size.x * 0.43
+	var to := size.x * 0.64
+	draw_rect(Rect2(0, 0, from, size.y), UITheme.BG)
+	draw_polygon(PackedVector2Array([Vector2(from, 0), Vector2(to, 0), Vector2(to, size.y), Vector2(from, size.y)]),
 		PackedColorArray([UITheme.BG, Color(UITheme.BG, 0), Color(UITheme.BG, 0), UITheme.BG]))

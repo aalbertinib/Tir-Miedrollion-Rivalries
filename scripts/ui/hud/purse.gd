@@ -28,13 +28,20 @@ func _init(m: Main) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			main.next_capital())
 	add_child(_caps)
+	sort_children.connect(queue_redraw)
+
+
+## Dark plate under the words: they lie on the map.
+func _draw() -> void:
+	var r := Rect2(coin.position.x + coin.size.x / 2.0, 0, 0, 36.0)
+	r.end.x = _caps.get_rect().end.x + 14.0
+	r.position.y = (size.y - 36.0) / 2.0
+	draw_style_box(UITheme.box(UITheme.PLATE, 18, Vector4.ZERO), r)
 
 
 func _word() -> Label:
 	var l := Widgets.nowrap(Widgets.label("", "StrongLabel"))
 	l.mouse_filter = Control.MOUSE_FILTER_STOP
-	l.add_theme_constant_override("outline_size", 6)
-	l.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.85))
 	return l
 
 

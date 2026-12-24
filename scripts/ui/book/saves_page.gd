@@ -28,6 +28,7 @@ func fill() -> void:
 	rows = main.save_store.rows()
 	main.clear_children(left)
 	main.clear_children(right)
+	main.clear_children(acts)
 	var shown := visible_rows()
 	if not shown.any(func(r: Dictionary) -> bool: return r.file == picked):
 		picked = shown[0].file if not shown.is_empty() else ""
@@ -125,7 +126,7 @@ func _tell() -> void:
 		text(body, ("%s : %s" % fact) if fact[0] != "" else fact[1], "SmallLabel")
 	if r.over:
 		return
-	var f := row(right, UITheme.SP_4)
+	var f := acts
 	f.add_child(CommandTile.make("play", "Reprendre", main.save_store.load_from_menu.bind(r.d, "solo"), "Reprend en solo : l'ordinateur joue les autres maisons.", r.solo_reason))
 	f.add_child(CommandTile.make("link", "Héberger", main.save_store.load_from_menu.bind(r.d, "host"), "Reprend en ligne : chaque joueur retrouve sa maison.", r.host_reason))
 

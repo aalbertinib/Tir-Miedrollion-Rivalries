@@ -48,6 +48,7 @@ func pick(parent: Node, names: Array, now: int, cb: Callable, tip: String, why :
 	if names.size() > CHIPS:
 		var ob := OptionButton.new()
 		ob.custom_minimum_size = Vector2(170, UITheme.HIT)
+		ob.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		for n: String in names:
 			ob.add_item(n)
 		ob.select(now)
@@ -56,7 +57,7 @@ func pick(parent: Node, names: Array, now: int, cb: Callable, tip: String, why :
 		ob.item_selected.connect(cb)
 		parent.add_child(ob)
 		return
-	var h := GameScreen.row(parent, 0)
+	var h := GameScreen.row(parent, UITheme.SP_1)
 	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for i in names.size():
 		var b := Widgets.btn(names[i], cb.bind(i), why, "%s\n%s" % [names[i], tip.get_slice("\n", 1)], "ChipButton")
@@ -124,6 +125,7 @@ func map_look(parent: Node, looks: Array[ShaderMaterial]) -> void:
 			for k: String in presets[i][2]:
 				main.settings[k] = presets[i][2][k]
 			_change("map_dim", presets[i][2].map_dim), "Aspect\n" + "\n".join(presets.map(func(p: Array) -> String: return "%s : %s." % [p[0], p[1]])))
+	GameScreen.column(parent).custom_minimum_size.y = UITheme.SP_3
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", UITheme.SP_5)

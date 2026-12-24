@@ -11,12 +11,13 @@ const OF_A_GAME := ["journal", "info", "stats"]
 var chapter := ""          # tab under which this page lies
 var left: VBoxContainer
 var right: VBoxContainer
+var acts: HBoxContainer    # tiles of the right page, on the line of « Fermer »
 
 
 func _init(m: Main, tab: String) -> void:
 	super(m)
 	chapter = tab
-	veil = 0.9
+	note_at = Vector2(0.28, 2.0)   # over the edge of the left page, clear of the tabs
 
 
 func build() -> void:
@@ -49,7 +50,9 @@ func build() -> void:
 	right.add_child(gap)
 	right = column(right, UITheme.SP_3)
 	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var end := row(right.get_parent(), UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	var end := row(right.get_parent(), UITheme.SP_4)
+	acts = row(end, UITheme.SP_4)
+	acts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	end.add_child(CommandTile.make("close", "Fermer", main.windows.close, "Ferme le livre.\nRaccourci : Échap"))
 	_tabs(book)
 
@@ -89,6 +92,15 @@ func tiles(parent: Node, specs: Array, now: String, pick: Callable) -> HFlowCont
 	for s: Array in specs:
 		f.add_child(CommandTile.make(s[1], s[2], pick.bind(s[0]), s[3]).sized(44.0).toggled_on(s[0] == now))
 	return f
+
+
+## Tiles that follow the last line of a list, set apart from it.
+static func foot_tiles(parent: Node) -> HBoxContainer:
+	var gap := Control.new()
+	gap.custom_minimum_size.y = UITheme.SP_4
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(gap)
+	return row(parent, UITheme.SP_4)
 
 
 ## A row between two thin lines, tinted when chosen; cb: what a click does.

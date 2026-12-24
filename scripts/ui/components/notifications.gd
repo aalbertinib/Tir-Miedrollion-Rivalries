@@ -68,7 +68,10 @@ func snack_spot() -> void:
 	if main.snackbar == null:
 		return
 	var over_hand := main.game != null and is_instance_valid(main.hud.layer) and not main.windows.is_open() and not main.ask.is_open()
-	main.snackbar.low = main.hud.message_low() if over_hand else (150.0 if main.windows.is_open() else 28.0)
+	main.snackbar.low = main.hud.message_low() if over_hand else 28.0
+	var scr := main.windows.current()   # over a screen: at the top, never on its seal
+	main.snackbar.top = scr.note_at.y if scr != null and not main.ask.is_open() else -1.0
+	main.snackbar.middle = scr.note_at.x if scr != null else 0.5
 	main.snackbar.clear_left = main.hud.sheet.get_rect().end.x if over_hand and main.hud.sheet.visible else 0.0
 	main.snackbar.clear_right = WIDE + Hud.EDGE if over_hand and is_instance_valid(toasts) and toasts.get_child_count() > 0 else 0.0
 	if over_hand:   # beside the tiles above the seal

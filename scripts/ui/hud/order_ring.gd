@@ -133,5 +133,18 @@ func _draw() -> void:
 		draw_circle(_there, 6.0, _tint, true, -1.0, true)
 	if main.sel_kind == "hero":
 		return
-	draw_arc(_at, NEAR * main.hud.reach(), 0, TAU, 96, Color(0, 0, 0, 0.45), 7.0, true)
-	draw_arc(_at, NEAR * main.hud.reach(), 0, TAU, 96, _tint, 3.5, true)
+	var r := NEAR * main.hud.reach()
+	var gap := _name_gap(r)
+	draw_arc(_at, r, gap.y, gap.x + TAU, 96, Color(0, 0, 0, 0.45), 7.0, true)
+	draw_arc(_at, r, gap.y, gap.x + TAU, 96, _tint, 3.5, true)
+
+
+## Angles between which the circle opens to leave the name of the place readable (0, 0: closed).
+func _name_gap(r: float) -> Vector2:
+	var box := main.map.name_rect(place()).grow(5.0)
+	var out := Vector2.ZERO
+	for i in 180:
+		var a := TAU * i / 180.0
+		if box.has_point(_at + Vector2(cos(a), sin(a)) * r):
+			out = Vector2(a, a) if out == Vector2.ZERO else Vector2(minf(out.x, a), maxf(out.y, a))
+	return out if out.y - out.x < PI else Vector2.ZERO   # name across the right side: the circle stays whole

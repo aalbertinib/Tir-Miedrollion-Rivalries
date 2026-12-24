@@ -33,6 +33,7 @@ func keeps(l: Dictionary) -> bool:
 func fill() -> void:
 	main.clear_children(left)
 	main.clear_children(right)
+	main.clear_children(acts)
 	shown.clear()
 	var logs: Array = main.game.logs
 	if not logs.any(func(l: Dictionary) -> bool: return is_same(l, picked)):   # undo, state received, other game
@@ -93,7 +94,7 @@ func _tell() -> void:
 	var told: String = l.d if l.d != "" else l.m
 	body.add_child(main.hints.rich(main.hints.link_terms(Icons.rich(Widgets.lore(told.replace("[", "[lb]")), 18, true))))
 	var i := shown.find_custom(func(e: Dictionary) -> bool: return is_same(e, l))
-	var f := row(right, UITheme.SP_4)
+	var f := acts
 	f.add_child(CommandTile.make("map", "Voir", func() -> void:
 		main.windows.close()
 		main.select_province(l.p, true), "Affiche le lieu sur la carte.", "" if l.p >= 0 else "Cet événement n'est lié à aucun lieu."))

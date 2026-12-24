@@ -409,6 +409,7 @@ func relayout() -> void:
 	var grow := clampf(13.0 / (20.0 * s), 1.0, 1.6)
 	for pid: Variant in name_labels:
 		name_labels[pid][0].scale = Vector2(grow, grow)
+	lay_names()
 	if marks:
 		marks.queue_redraw()   # the box size follows the zoom
 	if signs:
@@ -485,6 +486,37 @@ func ensure_visible(p: int, safe: Rect2) -> void:
 ## Map point -> view point.
 func to_screen(m: Vector2) -> Vector2:
 	return board.position + m * board.scale.x
+
+
+## Name of province p as it stands on the screen (its words, not the label's whole width).
+func name_rect(p: int) -> Rect2:
+	if not name_labels.has(p):
+		return Rect2()
+	var l: Label = name_labels[p][0]
+	var k := l.scale.x * board.scale.x
+	var half := Vector2(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 22.0) * k / 2.0
+	return Rect2(to_screen(l.position + l.size / 2.0) - half, half * 2.0)
+
+
+## Names sit under the heroes of their province, not across the places these lead.
+func lay_names() -> void:
+	if game == null or name_labels.is_empty():
+		return
+	for p: Dictionary in game.provinces:
+		var l: Label = name_labels[p.id][0]
+		var home: Vector2 = MapData.PROV[p.name].label
+		var shown := not tokens.staged_here(p.id)   # else named under the large hero
+		l.visible = shown
+		if name_labels[p.id][1]:
+			name_labels[p.id][1].visible = shown
+		var low := tokens.feet_low(p)
+		var half := 11.0 * l.scale.y
+		if low > 0.0 and home.y > p.pos.y - 6.0 and home.y - half < low:
+			home.y = low + half
+		if l.position != home - l.size / 2.0:
+			l.position = home - l.size / 2.0
+			if name_labels[p.id][1]:
+				name_labels[p.id][1].position = home + Vector2(-30, 12)
 
 
 ## Rectangle around a province in global (viewport) coordinates, as the tutorial frames it.
@@ -1086,6 +1118,7 @@ func _draw() -> void:
 		return
 	_compute_paths()
 	_update_label_colors()
+	lay_names()
 	var sides := {}   # province -> {controlling house: true} of the troops there
 	for u: Dictionary in game.units:
 		sides.get_or_add(u.prov, {})[game.ctrl(u.fac)] = true

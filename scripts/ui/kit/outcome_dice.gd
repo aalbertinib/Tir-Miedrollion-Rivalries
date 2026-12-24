@@ -22,6 +22,7 @@ func show_odds(od: Dictionary) -> void:
 
 func _draw() -> void:
 	var x := 0.0
+	var words: Array[Dictionary] = []   # {t, col, w, x}
 	for k: String in KINDS:
 		var spec: Dictionary = KINDS[k]
 		var col: Color = spec.col
@@ -36,7 +37,11 @@ func _draw() -> void:
 		if n > 0:
 			var t := "%d %% %s" % [n * 10, spec.word]
 			var w := Paint.width(t, UITheme.sans_bold, UITheme.FS_NOTE)
-			var at := clampf((from + x - GAP - w) / 2.0, 0.0 if k == "lose" else from, size.x - w)
-			if n * (FACE + GAP) < w and k == "draw":
-				t = "%d %%" % (n * 10)
-			Paint.text(self, Vector2(at, FACE + 6.0), t, UITheme.sans_bold, UITheme.FS_NOTE, col)
+			words.append({"t": t, "col": col, "w": w, "x": clampf((from + x - GAP - w) / 2.0, 0.0, size.x - w)})
+	for i in range(1, words.size()):   # each under its faces, pushed aside rather than one on the other
+		words[i].x = maxf(words[i].x, words[i - 1].x + words[i - 1].w + 16.0)
+	var most := size.x
+	for i in range(words.size() - 1, -1, -1):
+		words[i].x = minf(words[i].x, most - words[i].w)
+		most = words[i].x - 16.0
+		Paint.text(self, Vector2(words[i].x, FACE + 6.0), words[i].t, UITheme.sans_bold, UITheme.FS_NOTE, words[i].col)

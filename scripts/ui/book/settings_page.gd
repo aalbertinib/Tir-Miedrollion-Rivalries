@@ -72,7 +72,7 @@ func _view(v: Node) -> void:
 func _map(v: Node) -> void:
 	_rows.option(v, "map_mode", "Filtre", "Royaumes : les couleurs des maisons. Influence : vos paliers. Menaces : les provinces qu'un voisin peut prendre. Raccourci : %s" % Keybinds.first_label("map_mode"))
 	_rows.map_look(v, [])
-	var f := row(v, UITheme.SP_4)
+	var f := foot_tiles(v)
 	f.add_child(CommandTile.make("map", "Voir la carte", main.windows.open_over.bind("look"), "Règle l'aspect en voyant toute la carte."))
 
 
@@ -99,7 +99,7 @@ func _help(v: Node) -> void:
 	_rows.option(v, "tip_delay", "Délai des infobulles", "Temps de survol avant qu'une infobulle s'ouvre.")
 	_rows.check(v, "names", "Toujours afficher les noms", "Affiche le nom de chaque élément à côté de lui.", "Ou maintenez Alt pour les voir un instant.")
 	_rows.check(v, "tutorial_ask", "Proposer la leçon à la première partie", "Jusqu'à ce que vous l'ayez terminée.")
-	var f := row(v, UITheme.SP_4)
+	var f := foot_tiles(v)
 	f.add_child(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine.",
 		"La leçon se joue dans une partie d'apprentissage, depuis l'écran titre." if main.game != null and not main.learning else ""))
 	f.add_child(CommandTile.make("save", "Rapport", main.err_win.export_report, "Crée un fichier à envoyer au développeur : journaux, dernière partie, configuration."))
@@ -114,7 +114,7 @@ func _version(v: Node) -> void:
 	var h := _rows.line(v, "Version installée", "En ligne, tous les joueurs doivent avoir la même.", u.status() if on else "")
 	line(h, Version.current(), "ValueLabel")
 	_rows.check(v, "beta", "Recevoir les versions d'essai", "Propose aussi les versions de test, qui peuvent contenir des erreurs.")
-	var f := row(v, UITheme.SP_4)
+	var f := foot_tiles(v)
 	f.add_child(CommandTile.make("undo", "Rechercher", func() -> void: u.check_latest(), "Cherche une nouvelle version.", "" if on else "Seulement dans la version installée du jeu."))
 	f.add_child(CommandTile.make("feather", "Licences", main.windows.turn_to.bind("licences"), "Auteurs du jeu et licences."))
 	if on and u.failed:

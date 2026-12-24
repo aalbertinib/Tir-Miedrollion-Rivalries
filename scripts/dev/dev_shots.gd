@@ -177,6 +177,8 @@ func _staged_game() -> void:
 	h.pv = 2
 	h["items"] = ["potion", "banniere_a"]
 	main.refresh()
+	main.feedback.reset()
+	main.snackbar.dismiss()
 
 
 func _hero() -> Dictionary:

@@ -23,13 +23,13 @@ func _heroes(p: int) -> Array:
 	return map.game.heroes_in(p).filter(func(h: Dictionary) -> bool: return h.id != map.staged)
 
 
-func _staged_here(p: int) -> bool:
+func staged_here(p: int) -> bool:
 	return map.staged >= 0 and map.game.hero(map.staged).get("prov", -1) == p
 
 
 ## Feet of hero i among n in province p.
 func _feet(p: Dictionary, i: int, n: int) -> Vector2:
-	if _staged_here(p.id):
+	if staged_here(p.id):
 		return p.pos + Vector2(ASIDE / map.view_scale() + i * STEP, 14.0)
 	return p.pos + Vector2((i - (n - 1) / 2.0) * STEP, 14.0)
 
@@ -46,6 +46,16 @@ func hero_at(m: Vector2, p: int, fac: String) -> int:
 	return -1
 
 
+## Bottom of what lies under the heroes of province p, map pixels (0: none there).
+func feet_low(p: Dictionary) -> float:
+	var hs := _heroes(p.id)
+	return _feet(p, 0, hs.size()).y + HERO * 0.17 + (SLOT.y + 3.0) * _slot_k() if not hs.is_empty() else 0.0
+
+
+func _slot_k() -> float:
+	return maxf(1.0, 11.0 / (SLOT.y * map.view_scale()))
+
+
 func draw(ci: CanvasItem, p: Dictionary, font: Font) -> void:
 	var hs := _heroes(p.id)
 	for i in hs.size():
@@ -60,14 +70,14 @@ func _draw_hero(ci: CanvasItem, h: Dictionary, feet: Vector2, dir: float) -> voi
 	figure(ci, Look.hero_tex(h), feet, HERO, dir, Color(0.62, 0.64, 0.7) if waits else Color.WHITE)
 	var n: int = g.hero_cmd(h)
 	var led := g.attached_to(h.id).size()
-	var k := maxf(1.0, 11.0 / (SLOT.y * map.view_scale()))
+	var k := _slot_k()
 	for i in n:
 		var r := Rect2(feet + Vector2((i - n / 2.0) * (SLOT.x + 3.0) * k + 1.5 * k, HERO * 0.17), SLOT * k)
 		if i < led:
 			ci.draw_rect(r, UITheme.VELLUM)
 			ci.draw_rect(r, UITheme.INK, false, 1.5 * k)
 		else:
-			ci.draw_rect(r, Color(UITheme.BG, 0.55))
+			ci.draw_rect(r, Color(UITheme.BG, 0.8))
 			ci.draw_rect(r, Color(UITheme.TEXT, 0.75), false, k)
 	if waits:
 		Paint.badge(ci, feet + Vector2(HERO * 0.36, -HERO * 0.7), "hourglass", UITheme.VELLUM_MARK, UITheme.INK, 9.0 * k)
@@ -113,7 +123,7 @@ func _draw_tags(ci: CanvasItem, p: Dictionary, heroes: int, font: Font) -> void:
 	var at: Vector2 = p.pos
 	if heroes > 0:
 		at = _feet(p, heroes - 1, heroes) + Vector2(HERO * 0.42 + TAG.x * k / 2.0, 0)
-	elif _staged_here(p.id):
+	elif staged_here(p.id):
 		at += Vector2((ASIDE + 30.0) / map.view_scale(), 0)
 	at.y -= (rows - 1) * (TAG.y + 4.0) * k / 2.0
 	for f: String in groups:

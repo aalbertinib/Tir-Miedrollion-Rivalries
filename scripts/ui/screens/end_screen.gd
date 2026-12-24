@@ -98,7 +98,6 @@ func _moments(parent: Node) -> void:
 			if l.p >= 0:
 				main.select_province(l.p, true), "", "Tour %d\n%s" % [l.t, l.m], "BareButton")
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.clip_text = true
-		b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(b)

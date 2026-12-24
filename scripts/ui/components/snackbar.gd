@@ -13,6 +13,8 @@ const KINDS := {"info": ["info", UITheme.OUTLINE], "ok": ["check", UITheme.SUCCE
 var low := 36.0          # room kept free under them
 var clear_left := 0.0    # width taken beside them: the sheet of the place, the notices
 var clear_right := 0.0
+var top := -1.0          # an open screen: they hang from there instead (-1: at the bottom)
+var middle := 0.5        # their centre then, share of the width
 var hold := 9.0
 var anim := true
 var _box: VBoxContainer
@@ -88,6 +90,9 @@ func place() -> void:
 		l.custom_minimum_size.x = minf(Paint.width(l.text, UITheme.sans, UITheme.FS_BODY) + 4.0, minf(WIDTH, room - 80.0))
 	_box.size = _box.get_combined_minimum_size()
 	var x := minf((size.x - _box.size.x) / 2.0, size.x - clear_right - _box.size.x - UITheme.SP_4)
+	if top >= 0.0:
+		_box.position = Vector2(clampf(size.x * middle - _box.size.x / 2.0, 8.0, maxf(8.0, size.x - _box.size.x - 8.0)), top).round()
+		return
 	_box.position = Vector2(maxf(x, clear_left + UITheme.SP_4), size.y - low - _box.size.y).round()
 
 

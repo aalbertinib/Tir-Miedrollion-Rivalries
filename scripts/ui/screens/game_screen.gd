@@ -8,7 +8,8 @@ extends RefCounted
 var main: Main
 var root: Control          # full-window host; null while closed
 var arg: Variant = null    # what open() was given (a hero, a house…)
-var veil := 0.86           # how dark the map gets behind
+var veil := 0.94           # how dark the map gets behind: its names must not mix with the words above
+var note_at := Vector2(0.5, 8.0)   # short messages: middle (share of the width), top
 var beside := false        # lies beside the map, which stays bright and clickable
 
 
@@ -161,6 +162,7 @@ func title(parent: Node, t: String, under := "") -> void:
 ## Title in the middle of the screen, one sentence under it.
 func title_centred(parent: Node, t: String, under := "") -> void:
 	line(parent, t, "ScreenLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note_at = Vector2(0.5, 88.0 if compact() else 104.0)
 	if under != "":
 		line(parent, under, "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
@@ -191,7 +193,7 @@ static func rule(parent: Node) -> void:
 
 
 ## Tile that goes back to the map (Escape does the same).
-func back(words := "Carte", icon := "map") -> CommandTile:
+func back(words := "Retour", icon := "prev") -> CommandTile:
 	return CommandTile.make(icon, words, main.windows.close, "Revient à la carte.\nRaccourci : Échap")
 
 

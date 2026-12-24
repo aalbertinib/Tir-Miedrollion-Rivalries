@@ -52,7 +52,8 @@ func show(icon: String, title: String, body: String, answers: Array[Order], back
 		sheet.col.add_child(txt)
 	if extra:
 		sheet.col.add_child(extra)
-	var foot := GameScreen.row(sheet.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	var foot := BookPage.foot_tiles(sheet.col)
+	foot.alignment = BoxContainer.ALIGNMENT_END
 	for o in answers:
 		var tile := CommandTile.make(o.icon, o.name, _answer.bind(sheet, o.play), o.body, o.reason, o.key)
 		if o.icon in ["trash", "quit"]:

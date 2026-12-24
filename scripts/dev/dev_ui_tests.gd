@@ -609,7 +609,7 @@ func _tips_of(name: String) -> void:
 			mute.append(main.dev._words(c) if main.dev._words(c) != "" else str(c.get_path()).right(60))
 		elif c.disabled and c is KitButton and (c as KitButton).reason == "":
 			why.append(main.dev._words(c))
-		if main.get_viewport_rect().encloses(c.get_global_rect()):
+		if main.get_viewport_rect().encloses(c.get_global_rect()) and _in_view(c):
 			live.append(c)
 	var off: Array[String] = []
 	for i in range(0, live.size(), maxi(1, live.size() / 6)):
@@ -641,6 +641,16 @@ func _tips_of(name: String) -> void:
 	_check("tiptest %s : bulle sous la souris" % name, off.is_empty(), ", ".join(off))
 	_check("tiptest %s : bulle au clavier" % name, fo == null or main.tips.shown() != null, main.dev._words(fo) if fo else "")
 	_check("tiptest %s : mots soulignés cliquables" % name, dead.is_empty(), ", ".join(dead))
+
+
+## False when a list has scrolled the middle of c out of sight.
+func _in_view(c: Control) -> bool:
+	var up := c.get_parent()
+	while up is Control:
+		if up is ScrollContainer and not (up as Control).get_global_rect().has_point(c.get_global_rect().get_center()):
+			return false
+		up = up.get_parent()
+	return true
 
 
 ## Rule links focus their passage: every rule term (stat, unit, term of the aid) opens the rules

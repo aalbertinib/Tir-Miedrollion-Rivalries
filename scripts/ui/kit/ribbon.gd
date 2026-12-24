@@ -9,6 +9,7 @@ var house := ""
 var title := ""
 var sub := ""
 var dye := Color(0, 0, 0, 0)   # no house: this colour
+var brief := false             # an announce: the first click or key sends it away
 
 
 static func make(f: String, words: String, under := "", col := Color(0, 0, 0, 0)) -> Ribbon:
@@ -19,6 +20,13 @@ static func make(f: String, words: String, under := "", col := Color(0, 0, 0, 0)
 	r.dye = col
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
+
+
+## You act: what lies under it shows at once.
+func _input(ev: InputEvent) -> void:
+	if brief and ev.is_pressed() and not ev.is_echo() and (ev is InputEventMouseButton or ev is InputEventKey):
+		brief = false
+		create_tween().tween_property(self, "self_modulate:a", 0.0, UITheme.T_SHEET)
 
 
 func _get_minimum_size() -> Vector2:

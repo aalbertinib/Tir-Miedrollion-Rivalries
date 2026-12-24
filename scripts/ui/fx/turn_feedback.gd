@@ -26,6 +26,8 @@ var voice_n := -1        # last house turn already handled
 var glow: Tween          # the seal breathing (turn_glow)
 var _short: Ribbon       # announces something, then leaves
 var _playing: Ribbon     # « X joue », as long as X plays
+var _float_at := 0       # ms of the last floating number
+var _floats := 0         # numbers floating one under the other
 
 
 func _init(m: Main) -> void:
@@ -144,6 +146,12 @@ func stat_delta(key: String, d: int, suffix: String) -> void:
 	var col := UITheme.SUCCESS if d > 0 else UITheme.DANGER
 	var r := c.get_global_rect()
 	var at := Vector2(r.get_center().x, r.end.y + 14.0)
+	if key == "r":   # beside the last news, not on it
+		at = Vector2(main.hud.herald.get_global_rect().end.x + 44.0, r.end.y + 10.0)
+	var now := Time.get_ticks_msec()
+	_floats = _floats + 1 if now - _float_at < 900 else 0   # income and upkeep together: one under the other
+	_float_at = now
+	at.y += 28.0 * _floats
 	main.fx.pulse(c, 1.12)
 	var res := "R" if key == "r" else "Prestige"
 	main.fx.float_text(at, "%+d%s" % [d, suffix], col, UITheme.FS_H3, Icons.tex(Icons.RES[res][0], 20, Icons.res_col(res)), 26.0)
@@ -201,6 +209,7 @@ func ribbon(f: String, words: String, under := "", sound := "turn") -> void:
 	if is_instance_valid(_short):
 		_short.queue_free()
 	_short = Ribbon.make(f, words, under)
+	_short.brief = true
 	_hang(_short)
 	main.sfx.play(sound)
 	var r := _short

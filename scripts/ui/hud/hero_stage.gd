@@ -13,6 +13,7 @@ var hero := -1            # hero shown, -1 none
 var plate: PanelContainer
 var figure: HeroPiece
 var _row: HBoxContainer
+var _place: Label         # the province, on the front of the base
 var _at := Vector2.INF
 var _veil := GradientTexture2D.new()   # the map darkens away from the hero
 
@@ -33,10 +34,10 @@ func _init(m: Main) -> void:
 	figure = HeroPiece.new(main)
 	add_child(figure)
 	plate = PanelContainer.new()
-	var sb := UITheme.box(Color(UITheme.BG, 0.92), 20, Vector4(18, 4, 18, 4), UITheme.GOLD, 1)
-	plate.add_theme_stylebox_override("panel", sb)
 	_row = GameScreen.row(plate, UITheme.SP_3)
 	add_child(plate)
+	_place = GameScreen.line(self, "", "StrongLabel")
+	_place.add_theme_stylebox_override("normal", UITheme.box(UITheme.PLATE, 6, Vector4(10, 0, 10, 0)))
 
 
 ## True while the hero is staged: yours, chosen, and no journey being aimed.
@@ -51,17 +52,22 @@ func fill() -> void:
 	visible = hero >= 0
 	if main.map:
 		main.map.staged = hero
+		main.map.lay_names()
 	main.clear_children(_row)
 	if not visible:
 		return
 	var g := main.game
 	var h := g.hero(hero)
 	figure.show_hero(h)
+	var pad := 10 if main.hud.small else 18   # small window: clear of the orders' names
+	plate.add_theme_stylebox_override("panel", UITheme.box(Color(UITheme.BG, 0.92), 20, Vector4(pad, 4, pad, 4), UITheme.GOLD, 1))
+	_row.add_theme_constant_override("separation", 5 if main.hud.small else UITheme.SP_3)
 	var nm := GameScreen.line(_row, HeroFigure.short_name(g, h), "HeadingLabel")
 	nm.tooltip_text = "%s\n%s, à %s.\n%s." % [h.name, GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, GameData.HERO_TYPES[h.type].tal]
 	nm.mouse_filter = Control.MOUSE_FILTER_PASS
 	if main.my_turn():
 		_rename(nm, h)
+	_place.text = g.provinces[h.prov].name
 	_row.add_child(Mark.hearts(h.pv, g.max_pv(h), 18.0))
 	var force := GameScreen.row(_row, 4)
 	force.add_child(Mark.sign("helm", 20.0, main.hints.tip("comb")))
@@ -97,6 +103,8 @@ func follow() -> void:
 	figure.position = (c + Vector2(-FIGURE * 0.4, -BASE - 32.0 - 4.0) * k).round()
 	plate.size = plate.get_combined_minimum_size()
 	plate.position = (c + Vector2(-plate.size.x / 2.0, PLATE_Y * k - plate.size.y / 2.0)).round()
+	_place.size = _place.get_combined_minimum_size()
+	_place.position = (Vector2(c.x - _place.size.x / 2.0, plate.position.y - _place.size.y - 6.0)).round()
 
 
 ## Pencil that turns the name into a field.

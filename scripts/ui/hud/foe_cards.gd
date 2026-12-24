@@ -48,7 +48,7 @@ func fill() -> void:
 	for h: Dictionary in g.heroes_in(main.sel_prov):
 		if h.fac != main.acting_house:
 			visible = true
-			var l := _word("%s, %s" % [h.name, g.fname(h.fac)], "BodyLabel")
+			var l := _word(h.name if g.fname(h.fac) in h.name else "%s, %s" % [h.name, g.fname(h.fac)], "BodyLabel")
 			l.tooltip_text = "%s\n%s de %s. Combativité %d, %d points de vie sur %d." % [h.name, GameData.HERO_TYPES[h.type].n, g.fname(h.fac), g.comb(h), h.pv, g.max_pv(h)]
 			l.mouse_filter = Control.MOUSE_FILTER_STOP
 
@@ -56,6 +56,6 @@ func fill() -> void:
 func _word(t: String, variation: String) -> Label:
 	var l := GameScreen.line(self, t, variation)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	l.add_theme_constant_override("outline_size", 6)
-	l.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.85))
+	l.size_flags_horizontal = Control.SIZE_SHRINK_END
+	l.add_theme_stylebox_override("normal", UITheme.box(UITheme.PLATE, 6, Vector4(10, 2, 10, 2)))
 	return l

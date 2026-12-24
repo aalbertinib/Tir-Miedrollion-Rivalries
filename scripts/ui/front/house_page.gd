@@ -43,7 +43,7 @@ func fill() -> void:
 	seal.say(seal.caption, "Revient à la table." if main.net.is_online() else ("La partie reprend." if st.resuming() else "Ensuite : vos adversaires."))
 	seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(seal.sized(112.0 if small else 140.0))
-	var side := column(h, UITheme.SP_3)
+	var side := row(h, UITheme.SP_3)   # within the band: their names clear of its edge
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
 	side.add_child(CommandTile.make("prev", "Table" if main.net.is_online() else "Retour", st.go_back, "Revient à l'écran précédent.\nRaccourci : Échap"))
 	if main.net.is_online():
@@ -113,10 +113,12 @@ func _hero(parent: Node, k: String, px: float) -> void:
 	var on := st.pick_heroes.has(k)
 	var h := row(parent, UITheme.SP_1)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var b := HeroPick.make(k, on, Look.set_tex(st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]), px)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(st.toggle_hero.bind(k))
 	h.add_child(b)
-	var g := column(h, UITheme.SP_1)
+	var g := column(b, UITheme.SP_1)   # beside the figure they change
+	g.position = Vector2(px + 14.0, px - 134.0)
 	for s: Array in [["m", "man", "Homme"], ["f", "woman", "Femme"]]:
 		g.add_child(CommandTile.make(s[1], s[2], st.choose_gender.bind(k, s[0]), "Apparence de la figurine.").sized(34.0).toggled_on(st.pick_gender[k] == s[0]))

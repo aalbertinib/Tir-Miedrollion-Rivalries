@@ -11,7 +11,7 @@ func fill() -> void:
 	var hang := rail(v)
 	hang.alignment = BoxContainer.ALIGNMENT_BEGIN
 	hang.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	var h := tall() * (0.36 if small else 0.40)
+	var h := tall() * (0.36 if small else 0.52)
 	for f: String in GameData.PLAYERS.filter(func(p: String) -> bool: return p != st.pick_house):
 		var c := column(hang, UITheme.SP_2)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL

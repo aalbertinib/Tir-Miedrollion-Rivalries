@@ -39,7 +39,7 @@ var _esc_note := false         # online: Escape was pressed before the end, its 
 var _round := -1               # current roll (index in start_rolls)
 var _thrown := {}              # house -> true: dice of the current roll already thrown
 var _base := ""                # first line of the text at the foot
-var _rail: Panel
+var _rail: RailBar
 var _foot: VBoxContainer
 var _status: Label
 var _seal: WaxSeal
@@ -51,8 +51,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = false
 	_rng.randomize()
-	_rail = Panel.new()
-	_rail.add_theme_stylebox_override("panel", UITheme.box(UITheme.RAISED, 7, Vector4.ZERO, UITheme.OUTLINE, 1))
+	_rail = RailBar.new()
 	add_child(_rail)
 	_foot = GameScreen.column(self, UITheme.SP_2)
 	GameScreen.line(_foot, "Qui commence ?", "TitleLabel")
@@ -212,7 +211,7 @@ func _layout() -> void:
 	var long := size.y * 0.34
 	var x0 := (size.x - (w + gap) * n + gap) / 2.0
 	_rail.position = Vector2(56, 0)
-	_rail.size = Vector2(size.x - 112.0, FrontPage.RAIL_H)
+	_rail.size = Vector2(size.x - 112.0, RailBar.TALL)
 	for i in _houses.size():
 		var pid: String = _houses[i]
 		var b: HouseBanner = _banners[pid]

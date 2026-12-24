@@ -12,7 +12,7 @@ var sub := ""            # second line, secondary
 var danger := false
 var side := 54.0         # icon box
 var count := ""          # red counter on the corner (unread news)
-var halo := false        # over the map: outlined words
+var halo := false        # over the map: words on a dark plate
 
 
 ## Tile: icon, name under it, action; body: sentence of its bubble; key: Keybinds action.
@@ -72,7 +72,7 @@ func _get_minimum_size() -> Vector2:
 	for line: String in caption.split("\n") + sub.split("\n"):
 		w = maxf(w, Paint.width(line, f, UITheme.FS_SMALL))
 	var n := caption.split("\n").size() + (sub.split("\n").size() if sub != "" else 0)
-	return Vector2(maxf(w + 4.0, UITheme.HIT), side + 5.0 + n * f.get_height(UITheme.FS_SMALL))
+	return Vector2(maxf(w + (12.0 if halo else 4.0), UITheme.HIT), side + 5.0 + n * f.get_height(UITheme.FS_SMALL))
 
 
 func _paint(off: Vector2) -> void:
@@ -116,14 +116,26 @@ func _paint_words(word: Color) -> void:
 	if caption == "":
 		return
 	var y := side + 5.0
+	if halo:
+		_paint_plate(y)
 	var lh := UITheme.sans_bold.get_height(UITheme.FS_SMALL)
 	for line in caption.split("\n"):
-		Paint.text(self, Vector2(0, y), line, UITheme.sans_bold, UITheme.FS_SMALL, word, size.x, HORIZONTAL_ALIGNMENT_CENTER, halo)
+		Paint.text(self, Vector2(0, y), line, UITheme.sans_bold, UITheme.FS_SMALL, word, size.x, HORIZONTAL_ALIGNMENT_CENTER)
 		y += lh
 	if sub != "":
 		for line in sub.split("\n"):
-			Paint.text(self, Vector2(0, y), line, UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED if halo else UITheme.kit(self, "muted"), size.x, HORIZONTAL_ALIGNMENT_CENTER, halo)
+			Paint.text(self, Vector2(0, y), line, UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED if halo else UITheme.kit(self, "muted"), size.x, HORIZONTAL_ALIGNMENT_CENTER)
 			y += lh
+
+
+## Dark ground under the name: no province name shows through it.
+func _paint_plate(y: float) -> void:
+	var w := 0.0
+	var lines := caption.split("\n") + (sub.split("\n") if sub != "" else PackedStringArray())
+	for t in lines:
+		w = maxf(w, Paint.width(t, UITheme.sans_bold, UITheme.FS_SMALL))
+	var r := Rect2((size.x - w) / 2.0 - 6.0, y, w + 12.0, lines.size() * UITheme.sans_bold.get_height(UITheme.FS_SMALL) + 1.0)
+	draw_style_box(UITheme.box(UITheme.PLATE, 6, Vector4.ZERO), r)
 
 
 func _paint_tile(box: Rect2, on: bool, hot: bool) -> void:

@@ -16,7 +16,7 @@ var cards: Array[UnitCard] = []
 var slots: Array[CardSlot] = []   # free places of the hero
 var _title: Label
 var _note: Label
-var _tools: HBoxContainer
+var _tools: VBoxContainer      # right of the hand: garrison or not, the way back
 var _garrison: CheckBox
 var _room := Rect2()
 
@@ -30,13 +30,13 @@ func _init(m: Main) -> void:
 		l.add_theme_constant_override("outline_size", 6)
 		l.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.85))
 		add_child(l)
-	_tools = GameScreen.row(self, UITheme.SP_4)
-	_tools.add_child(CommandTile.make("close", "Renoncer", stop_recruiting, "Revient à la carte sans recruter.\nRaccourci : Échap").sized(46.0))
+	_tools = GameScreen.column(self, UITheme.SP_3)
 	_garrison = CheckBox.new()
 	_garrison.text = "En garnison"
 	_garrison.tooltip_text = "En garnison\nLa compagnie défendra la capitale sans héros, mais ne marchera pas."
 	_garrison.focus_mode = Control.FOCUS_NONE
 	_tools.add_child(_garrison)
+	_tools.add_child(CommandTile.make("close", "Renoncer", stop_recruiting, "Revient à la carte sans recruter.\nRaccourci : Échap").sized(46.0))
 
 
 func own() -> Array:
@@ -229,25 +229,30 @@ func tall() -> float:
 
 
 func _lay_hand() -> void:
+	_tools.reset_size()
 	var one := cards[0].get_combined_minimum_size()
 	var step := one.x + GAP
 	if cards.size() > 1:
-		step = minf(step, (size.x - one.x) / (cards.size() - 1))
-	var x := (size.x - step * (cards.size() - 1) - one.x) / 2.0
+		step = minf(step, (size.x - _tools.size.x - UITheme.SP_5 - one.x) / (cards.size() - 1))
+	var x := (size.x - step * (cards.size() - 1) - one.x - UITheme.SP_5 - _tools.size.x) / 2.0
 	var y := size.y - one.y - 14.0
 	for i in cards.size():
 		cards[i].size = one
 		cards[i].position = Vector2(x + i * step, y).round()
 	_title.position = Vector2(maxf(x, 0.0), y - 74.0)
 	_note.position = Vector2(maxf(x, 0.0), y - 40.0)
-	_tools.reset_size()
-	_tools.position = Vector2(minf(x + step * (cards.size() - 1) + one.x, size.x) - _tools.size.x, y - 92.0)
+	_tools.position = Vector2(x + step * (cards.size() - 1) + one.x + UITheme.SP_5, y + (one.y - _tools.size.y) / 2.0).round()
 
 
 ## Dark ground under the recruiting hand.
 func _draw() -> void:
 	if not recruiting:
 		return
-	var from := size.y - 300.0
-	for i in 15:
-		draw_rect(Rect2(-_room.position.x, from + i * 27.5, get_viewport_rect().size.x, 27.5), Color(UITheme.BG, 0.88 * minf(1.0, i / 6.0)))
+	var wide := get_viewport_rect().size.x
+	var from := size.y - tall() - 90.0
+	var full := from + 90.0
+	var clear := Color(UITheme.BG, 0.0)
+	var dark := Color(UITheme.BG, 0.94)
+	var x := -_room.position.x
+	draw_polygon(PackedVector2Array([Vector2(x, from), Vector2(x + wide, from), Vector2(x + wide, full), Vector2(x, full)]), PackedColorArray([clear, clear, dark, dark]))
+	draw_rect(Rect2(x, full, wide, get_viewport_rect().size.y - full), dark)

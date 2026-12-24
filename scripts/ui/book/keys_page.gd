@@ -31,7 +31,7 @@ func fill() -> void:
 	var r := scroll(right, 0)
 	_group(r, "Carte")
 	text(r, "Cliquez sur une touche, puis appuyez sur la nouvelle. Clic droit pour la retirer. Échap (menu) et Alt (noms) ne changent pas.", "SmallLabel")
-	var f := row(r, UITheme.SP_4)
+	var f := foot_tiles(r)
 	f.add_child(CommandTile.make("undo", "Par défaut", func() -> void:
 		main.ask.confirm("undo", "Rétablir les touches par défaut ?", "Toutes vos modifications seront perdues.", "Rétablir", _reset_all, "Annuler"),
 		"Rétablit toutes les touches par défaut.", "Vous n'avez changé aucune touche." if Keybinds.changed().is_empty() else "").red())
@@ -57,6 +57,7 @@ func _action(parent: Node, id: String, name: String) -> void:
 		var free := slot >= sp.size()
 		var busy := capturing == id and (_slot == slot or (free and _slot >= sp.size()))
 		var b := KeySlot.new()
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b.words = "Appuyez…" if busy else ("libre" if free else Keybinds.label(sp[slot]))
 		b.free = free or busy
 		b.say(name, "Ajouter une touche." if free else "Clic : changer. Clic droit : retirer.")

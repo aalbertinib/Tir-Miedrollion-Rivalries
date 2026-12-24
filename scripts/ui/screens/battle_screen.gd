@@ -6,6 +6,8 @@ extends GameScreen
 var _in := {}          # company id -> true: engaged
 var _hero := -1        # hero who declares, -1: none
 var _detail := false   # the calculation is unfolded
+var _zoom := 1.0       # scale of the cards, the same on both sides
+var _share := Vector2.ONE   # width of each side, by its number of cards
 
 
 func build() -> void:
@@ -44,6 +46,11 @@ func fill() -> void:
 	_hang(foe, Control.PRESET_TOP_RIGHT)
 	var v := page(56.0, 24.0, UITheme.SP_2 if compact() else UITheme.SP_3)
 	title_centred(v, "Bataille à %s" % g.provinces[p].name)
+	if not compact():
+		var under := Control.new()   # clear of the banners
+		under.custom_minimum_size.y = 26.0
+		v.add_child(under)
+	_scale_cards(p, foe)
 	var field := row(v, UITheme.SP_5)
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_own_side(field, able)
@@ -78,8 +85,7 @@ func _own_side(parent: Node, able: Array) -> void:
 	var me := main.acting_house
 	var col := column(parent, UITheme.SP_3)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_stretch_ratio = 1.0
-	col.alignment = BoxContainer.ALIGNMENT_END
+	col.size_flags_stretch_ratio = _share.x
 	var line_up := row(col, UITheme.SP_4)
 	line_up.size_flags_horizontal = Control.SIZE_FILL
 	_figure(line_up, g.hero(_hero), false)
@@ -87,7 +93,7 @@ func _own_side(parent: Node, able: Array) -> void:
 	var ours := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
 	for u: Dictionary in ours:
 		var id: int = u.id
-		var c := UnitCard.of(g, u, minf(_zoom(ours.size()), maxf(0.7, _own_tall() / UnitCard.FULL.y)))
+		var c := UnitCard.of(g, u, _zoom)
 		c.chosen = _in.has(id)
 		c.dim = not c.chosen
 		var ok := able.has(id)
@@ -106,8 +112,6 @@ func _own_side(parent: Node, able: Array) -> void:
 	if mine.is_empty():
 		text(col, "Cliquez sur une compagnie pour l'engager ou la retirer.", "MutedLabel")
 		return
-	if not compact():
-		text(col, "Un héros qui commande ajoute sa force, mais perd 1 point de vie si vous reculez.", "MutedLabel")
 	var who := row(col, UITheme.SP_4)
 	_commander(who, {})
 	for h: Dictionary in mine:
@@ -130,13 +134,12 @@ func _foe_side(parent: Node, od: Dictionary) -> void:
 	var g := main.game
 	var col := column(parent, UITheme.SP_3)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.size_flags_stretch_ratio = 1.0
-	col.alignment = BoxContainer.ALIGNMENT_END
+	col.size_flags_stretch_ratio = _share.y
 	var line_up := row(col, UITheme.SP_4)
 	var cards := CardRow.make(line_up, true)
 	var theirs := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == arg.foe)
 	for u: Dictionary in theirs:
-		var c := UnitCard.of(g, u, _zoom(theirs.size()))
+		var c := UnitCard.of(g, u, _zoom)
 		c.mirrored = true
 		c.focus_mode = Control.FOCUS_NONE
 		c.mouse_default_cursor_shape = Control.CURSOR_ARROW
@@ -151,7 +154,7 @@ func _foe_side(parent: Node, od: Dictionary) -> void:
 func _figure(parent: Node, h: Dictionary, theirs: bool) -> void:
 	if h.is_empty():
 		return
-	var px := 106.0 if compact() else (220.0 if theirs else clampf(_own_tall() - 26.0, 120.0, 220.0))
+	var px := 106.0 if compact() else clampf(_tall() - 26.0, 130.0, 200.0)
 	var col := column(parent, 0)
 	col.size_flags_vertical = Control.SIZE_SHRINK_END
 	col.custom_minimum_size.x = px * 0.8
@@ -161,15 +164,23 @@ func _figure(parent: Node, h: Dictionary, theirs: bool) -> void:
 	line(col, h.name, "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
-## Height left for your cards between the banner and the lines under them (150 px in a 900 px window).
-func _own_tall() -> float:
-	return root.get_viewport_rect().size.y - 750.0
+## Height left for the cards of both sides, between the banners and what lies under yours.
+func _tall() -> float:
+	return root.get_viewport_rect().size.y - 724.0
 
 
-## Cards shrink so that n of them stay side by side.
-func _zoom(n: int) -> float:
-	var room := root.get_viewport_rect().size.x / 2.0 - (190.0 if compact() else 300.0)
-	return clampf(room / n / (UnitCard.FULL.x + CardRow.GAP), 0.7 if compact() else 0.8, 0.7 if compact() else 1.0)
+## Shares the width between the two sides, and shrinks the cards so that all lie side by side.
+func _scale_cards(p: int, foe: String) -> void:
+	var g := main.game
+	var me := main.acting_house
+	var n := Vector2.ZERO
+	for u: Dictionary in g.units_in(p):
+		n += Vector2(float(g.ctrl(u.fac) == me), float(g.ctrl(u.fac) == foe))
+	var stand := Vector2(float(_hero >= 0), float(not g.hero_bonus(foe, p, -2, "d").h.is_empty())) * 190.0
+	var room := root.get_viewport_rect().size.x - 112.0 - UITheme.SP_5 - stand.x - stand.y
+	var least := 0.7 if compact() else 0.8
+	_zoom = clampf(minf(room / (n.x + n.y) / (UnitCard.FULL.x + CardRow.GAP), _tall() / UnitCard.FULL.y), least, 0.7 if compact() else 1.15)
+	_share = (n * (UnitCard.FULL.x * _zoom + CardRow.GAP) + stand).max(Vector2(420, 420))
 
 
 # --- Forces and outcomes ---------------------------------------------------------------------

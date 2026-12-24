@@ -103,7 +103,7 @@ func build() -> void:
 	view.add_theme_constant_override("paragraph_separation", 6)
 	view.meta_clicked.connect(_on_link)
 	right.add_child(view)
-	_nav = row(right, UITheme.SP_4)
+	_nav = acts
 	_nav.add_child(CommandTile.make("prev", "Précédent", func() -> void: go(selected - 1), "Section précédente."))
 	_nav.add_child(CommandTile.make("next", "Suivant", func() -> void: go(selected + 1), "Section suivante."))
 	_nav.add_child(CommandTile.make("undo", "Retour", _back, "Revient à la page d'avant."))
@@ -158,7 +158,7 @@ func fill() -> void:
 			focus_par = fl[1] + 2 if fl[1] >= 0 else -1   # + title and subtitle lines
 			focus_line = fl[2]
 		var name: String = s.t if selected >= 0 else "[url=sec:%d]%s[/url]" % [i, s.t]
-		parts.append("%s [font_size=%d][b]%s[/b][/font_size]\n[i][color=%s]%s[/color][/i]\n%s" % [
+		parts.append("%s [font_size=%d][b][i]%s[/i][/b][/font_size]\n[i][color=%s]%s[/color][/i]\n%s" % [
 			Icons.img(main.hints.RULE_ICONS.get(s.t, "rules"), 28, UITheme.INK), UITheme.FS_H2, name, main.hex(UITheme.INK_SOFT), s.sub, body])
 	section_btns[0].set_pressed_no_signal(selected < 0)
 	_found.text = "" if q == "" else ("%d résultat%s" % [total, "s" if total > 1 else ""] if total > 0 else "Aucun résultat")
