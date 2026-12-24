@@ -83,6 +83,11 @@ func is_open() -> bool:
 	return visible
 
 
+## Hides all that is under it (faded in).
+func covers() -> bool:
+	return visible and modulate.a >= 0.99
+
+
 ## houses: left to right; src: the source of the rolls (see _src), re-read every frame;
 ## mine: this screen's house; manual: its dice wait for the click; who(house) -> [name, …]
 ## of its player.

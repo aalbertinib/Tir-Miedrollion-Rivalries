@@ -42,6 +42,7 @@ var learn_camp := -1         # province of the Routiers to chase
 # --- Selection and map mode ------------------------------------------------------------------
 
 var map: MapView
+var board_layer: Control   # what lies on the map: the Hud, the notices
 var sel_prov := -1
 var sel_kind := "prov"    # what the sheet and the ring show: "prov" or "hero"
 var sel_hero := -1
@@ -645,6 +646,7 @@ func build_game_ui() -> void:
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layer)
+	board_layer = layer
 	Platform.keep_safe(layer, true)
 	hud.build(layer)
 	notifs.build(layer)
@@ -653,6 +655,17 @@ func build_game_ui() -> void:
 	fights.reset()
 	map.anim = settings.anim
 	sync_view_offset.call_deferred()
+
+
+## An opaque screen, the dice table or a fight covers the whole map: the map and what lies on
+## it are not drawn (half of a frame or more, the heavier part on a phone).
+func _process(_delta: float) -> void:
+	if not is_instance_valid(map) or not is_instance_valid(board_layer):
+		return
+	var hid := windows.covers() or dice_table.covers() or fights.playing()
+	if map.visible == hid:
+		map.visible = not hid
+		board_layer.visible = not hid
 
 
 # --- Selection: province, hero, capital ------------------------------------------------------

@@ -91,11 +91,21 @@ void fragment() {
 	ivec2 i0 = ivec2(floor(p));
 	vec2 f = fract(p);
 	ivec2 hi = size - 1;
-	vec3 a = shade(c.rgb, l, texelFetch(idx_tex, clamp(i0, ivec2(0), hi), 0), px);
-	vec3 b = shade(c.rgb, l, texelFetch(idx_tex, clamp(i0 + ivec2(1, 0), ivec2(0), hi), 0), px);
-	vec3 e = shade(c.rgb, l, texelFetch(idx_tex, clamp(i0 + ivec2(0, 1), ivec2(0), hi), 0), px);
-	vec3 g = shade(c.rgb, l, texelFetch(idx_tex, clamp(i0 + ivec2(1, 1), ivec2(0), hi), 0), px);
-	c.rgb = mix(mix(a, b, f.x), mix(e, g, f.x), f.y);
+	vec4 ta = texelFetch(idx_tex, clamp(i0, ivec2(0), hi), 0);
+	vec4 tb = texelFetch(idx_tex, clamp(i0 + ivec2(1, 0), ivec2(0), hi), 0);
+	vec4 te = texelFetch(idx_tex, clamp(i0 + ivec2(0, 1), ivec2(0), hi), 0);
+	vec4 tg = texelFetch(idx_tex, clamp(i0 + ivec2(1, 1), ivec2(0), hi), 0);
+	if (ta.rg == tb.rg && ta.rg == te.rg && ta.rg == tg.rg) {
+		// one province and one neighbour around: shaded once, at the blended distance
+		ta.b = mix(mix(ta.b, tb.b, f.x), mix(te.b, tg.b, f.x), f.y);
+		c.rgb = shade(c.rgb, l, ta, px);
+	} else {
+		vec3 a = shade(c.rgb, l, ta, px);
+		vec3 b = shade(c.rgb, l, tb, px);
+		vec3 e = shade(c.rgb, l, te, px);
+		vec3 g = shade(c.rgb, l, tg, px);
+		c.rgb = mix(mix(a, b, f.x), mix(e, g, f.x), f.y);
+	}
 	// frame around the whole map, as on the old painted map: dark wood, then a thin gold line
 	vec2 tp = UV * vec2(textureSize(TEXTURE, 0));
 	vec2 ts = vec2(textureSize(TEXTURE, 0));
