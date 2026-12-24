@@ -398,9 +398,12 @@ func _clamp_center() -> void:
 	zoom = maxf(zoom, zoom_min())
 	var s := _scale()
 	var half := size / (2.0 * s)
-	if Platform.mobile():
+	if Platform.mobile():   # past an edge only as far as the free area is off centre: what shows beyond lies under the interface
+		var off_m := view_offset / s
 		for ax in 2:
-			center[ax] = clampf(center[ax], half[ax], maxf(half[ax], MapData.SIZE[ax] - half[ax]))
+			var lo_m: float = half[ax] - maxf(0.0, off_m[ax])
+			var hi_m: float = MapData.SIZE[ax] - half[ax] + maxf(0.0, -off_m[ax])
+			center[ax] = clampf(center[ax], minf(lo_m, MapData.SIZE[ax] / 2.0), maxf(hi_m, MapData.SIZE[ax] / 2.0))
 		return
 	var off := view_offset / s
 	for ax in 2:

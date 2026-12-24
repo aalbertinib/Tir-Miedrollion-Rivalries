@@ -85,6 +85,8 @@ func _mount(s: GameScreen) -> void:
 	s.root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(s.root)
 	Platform.keep_safe(s.root)
+	if Platform.mobile() and main.snackbar:
+		main.snackbar.dismiss_plain()
 	s.build()
 	s.fill()
 	if main.map:
@@ -118,6 +120,7 @@ func close() -> void:
 	main.fx.ghost_out(_veil)
 	main.sfx.play("close")
 	main.refresh()
+	main.flush_snacks()
 
 
 ## Closes without a sound nor a refresh: the game screen is being replaced.

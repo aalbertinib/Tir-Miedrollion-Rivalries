@@ -43,6 +43,7 @@ func show_msg(text: String, kind := "info") -> void:
 	var k: Array = KINDS.get(kind, KINDS.info)
 	var pill := PanelContainer.new()
 	pill.set_meta("text", text)
+	pill.set_meta("kind", kind)
 	pill.set_meta("own_right_click", true)
 	pill.add_theme_stylebox_override("panel", UITheme.box(UITheme.BG, 22, Vector4(18, 8, 22, 8), k[1], 2))
 	pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -74,6 +75,13 @@ func show_msg(text: String, kind := "info") -> void:
 func dismiss() -> void:
 	for c in _live():
 		_close(c, false)
+
+
+## Closes the plain news and confirmations, keeps the warnings.
+func dismiss_plain() -> void:
+	for c in _live():
+		if c.get_meta("kind", "info") in ["ok", "info"]:
+			_close(c, false)
 
 
 ## Where they are (empty if none shows).

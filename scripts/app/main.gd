@@ -103,6 +103,7 @@ var settings_win := SettingsPage.new(self)      # … settings…
 var keys_win := KeysPage.new(self)              # … keys…
 var saves_win := SavesPage.new(self)            # … saved games
 var exchange_win := ExchangeScreen.new(self)    # offers made to a computer house
+var _held_snacks: Array[Array] = []
 var mj_panel := GameMasterScreen.new(self)
 var end_screen := EndScreen.new(self)
 var err_win := ErrorWindow.new(self)            # error details, copy, report (CrashReport.watch)
@@ -980,8 +981,19 @@ func seat_who(pid: String) -> Array:
 # --- Screen helpers: banners, map area, small UI bricks (the rest: Widgets) ------------------
 
 ## Short message as a closable notification card (see scripts/ui/components/snackbar.gd).
+## Phone: the short messages held while a screen was open.
+func flush_snacks() -> void:
+	var held := _held_snacks
+	_held_snacks = []
+	for m: Array in held:
+		snack(m[0], m[1])
+
+
 func snack(text: String, kind := "info") -> void:
 	if snackbar == null:
+		return
+	if Platform.mobile() and windows.is_open() and kind in ["ok", "info"]:   # phone: a full screen has no room; it waits for the map
+		_held_snacks.append([text, kind])
 		return
 	notifs.snack_spot()
 	snackbar.show_msg(text, kind)

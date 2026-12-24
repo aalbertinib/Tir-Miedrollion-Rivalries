@@ -9,11 +9,14 @@ const LOW := 170.0
 func _init() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(queue_redraw)
 
 
 func _draw() -> void:
-	_fade(Rect2(0, 0, size.x, TOP), 0.85, 0.0)
-	_fade(Rect2(0, size.y - LOW, size.x, LOW), 0.0, 0.7)
+	var o := -get_global_position()   # to the edges of the screen, also past a phone's safe area
+	var w := get_viewport_rect().size
+	_fade(Rect2(o.x, o.y, w.x, TOP - o.y), 0.85, 0.0)
+	_fade(Rect2(o.x, o.y + w.y - LOW, w.x, LOW), 0.0, 0.7)
 
 
 func _fade(r: Rect2, from: float, to: float) -> void:

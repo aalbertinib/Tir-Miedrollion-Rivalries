@@ -116,7 +116,7 @@ func place() -> void:
 	var v := layer.size
 	small = GameScreen.is_compact(v)
 	phone = GameScreen.is_phone(v)
-	CompanyHand.small_k = 0.58 if phone else 0.7
+	CompanyHand.small_k = 0.5 if phone else 0.7
 	_hidden.reset_size()
 	_hidden.position = v - _hidden.size - Vector2(EDGE, EDGE)
 	purse.reset_size()
