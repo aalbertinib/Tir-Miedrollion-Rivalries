@@ -175,7 +175,22 @@ func _gesture(i: int) -> void:
 func _phone_gesture(i: int) -> void:
 	var a := _anywhere()
 	var b := _anywhere()
-	match rng.randi_range(0, 6):
+	match rng.randi_range(0, 9):
+		7, 8, 9:
+			var on := _targets()
+			if rng.randf() < 0.6 and not on.is_empty():
+				a = on[rng.randi() % on.size()].get_global_rect().get_center()
+			if rng.randf() < 0.3:   # a flick, a sideways turn of the page
+				b = a + Vector2(rng.randf_range(-400, 400), rng.randf_range(-60, 60))
+			_say(i, "doigt glissé %s → %s" % [a.round(), b.round()])
+			_finger(0, a, true)
+			await main.dev.frames(rng.randi_range(1, 12))
+			for k in 5:
+				_slide(0, a.lerp(b, (k + 1) / 5.0), (b - a) / 5.0)
+				await main.dev.frames(1)
+			if rng.randf() < 0.15:   # the app leaves mid-drag
+				main.get_tree().root.propagate_notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+			_finger(0, b, false)
 		0, 1:
 			_say(i, "deux doigts")
 			_finger(0, a, true)
@@ -224,10 +239,11 @@ func _finger(n: int, at: Vector2, down: bool) -> void:
 	Input.parse_input_event(t)
 
 
-func _slide(n: int, at: Vector2) -> void:
+func _slide(n: int, at: Vector2, by := Vector2.ZERO) -> void:
 	var d := InputEventScreenDrag.new()
 	d.index = n
 	d.position = main.get_viewport().get_final_transform() * at
+	d.relative = main.get_viewport().get_final_transform().basis_xform(by)
 	Input.parse_input_event(d)
 
 
