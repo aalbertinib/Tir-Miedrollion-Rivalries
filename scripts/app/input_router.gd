@@ -107,6 +107,8 @@ func _on_map(id: String) -> bool:
 			main.hud.show_all(main.hud.alone)
 		"next_ready":
 			main.orders.next_ready()
+		"select_all":
+			main.orders.select_all()
 		"todo":
 			main.todo_menu.toggle()
 		"next_prov", "prev_prov", "next_prov_all", "prev_prov_all":

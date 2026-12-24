@@ -92,6 +92,7 @@ const SHAPES := {
 	"heart_line": '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
 	"defense": '<path d="M4 3h16v10c0 4-4 7-8 8-4-1-8-4-8-8z"/>',
 	"plus": '<path d="M12 5v14M5 12h14"/>',
+	"select_all": '<path d="M8 3h12v14"/><rect x="4" y="7" width="12" height="14" rx="1.500"/><path d="M7 14l2.500 2.500L13.500 12"/>',
 	"minus": '<path d="M5 12h14"/>',
 	# house shape markers (Look.EMBLEM), filled in the house colour: « em_ » + shape
 	"em_circle": '<circle cx="12" cy="12" r="7" fill="FILL"/>',

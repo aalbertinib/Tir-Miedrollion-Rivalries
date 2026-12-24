@@ -44,6 +44,10 @@ func of_place(p: int) -> Array[Order]:
 	var own: bool = g.units_in(p).any(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
 	if own or not ids.is_empty():
 		out.append(_march(ids))
+	var mine := main.hud.hand.own()
+	if mine.size() > 1:
+		var all := main.orders.all_selected(mine)
+		out.append(Order.make("select_all", "Aucune" if all else "Toutes", "%s vos %d compagnies présentes ici." % ["Désélectionne" if all else "Sélectionne", mine.size()], main.orders.select_all, "", "select_all"))
 	out.append_array(_attacks(p, -1))
 	if pr.owner == me:
 		out.append_array(_of_own_place(pr, here, own))

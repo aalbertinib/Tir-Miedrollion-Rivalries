@@ -181,6 +181,27 @@ func next_hero() -> void:
 	main.show_hero(mine[(i + 1) % mine.size()])
 
 
+## Every company of the chosen place raised, or all put down if they already were.
+func select_all() -> void:
+	if not main.my_turn() or main.turns.ai_running or main.mode != "" or main.sel_kind == "hero":
+		return
+	var here := main.hud.hand.own()
+	if here.is_empty():
+		return
+	var all := all_selected(here)
+	for u: Dictionary in here:
+		if all:
+			main.sel_units.erase(u.id)
+		else:
+			main.sel_units[u.id] = true
+	main.sfx.play("select")
+	main.refresh()
+
+
+func all_selected(here: Array) -> bool:
+	return here.all(func(u: Dictionary) -> bool: return main.sel_units.has(u.id))
+
+
 ## N: next province (after the chosen one) where one of my companies can still march.
 func next_ready() -> void:
 	if not main.my_turn() or main.turns.ai_running or main.mode != "":
