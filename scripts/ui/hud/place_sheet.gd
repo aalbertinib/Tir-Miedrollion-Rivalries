@@ -200,7 +200,7 @@ func _fill_recap() -> void:
 	var head := GameScreen.row(col)
 	head.add_child(Mark.sign("hourglass", 24.0))
 	GameScreen.line(head, "Pendant leur tour", "HeadingLabel")
-	var short := ShortList.make(0.4, 4)
+	var short := ShortList.make(0.3 if GameScreen.is_phone(main.get_viewport().get_visible_rect().size) else 0.4, 4)
 	col.add_child(short)
 	var list := short.col
 	for e in main.recap.houses():

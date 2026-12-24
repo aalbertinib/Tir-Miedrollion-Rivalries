@@ -6,6 +6,8 @@ extends FrontPage
 ## Where the chairs stand (share of the free area) and what lies before them on the table.
 const CHAIRS := [[Vector2(0.5, 0.0), Vector2(0.5, 0.17)], [Vector2(1.0, 0.27), Vector2(0.84, 0.38)], [Vector2(1.0, 0.72), Vector2(0.77, 0.72)],
 	[Vector2(0.0, 0.72), Vector2(0.23, 0.72)], [Vector2(0.0, 0.27), Vector2(0.16, 0.38)]]
+const PHONE_CHAIRS: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.5), Vector2(0.0, 1.0), Vector2(0.0, 0.5)]
+const PHONE_SEAT := 0.78
 
 var _table: OvalTable
 var _seats: Dictionary[String, TableSeat] = {}
@@ -59,7 +61,7 @@ func _place() -> void:
 	var vp := root.size
 	var small := compact()
 	var tall := phone()   # phone: the chairs start under the tiles, the table lies lower
-	var top := 104.0 if tall else 30.0 if small else 44.0
+	var top := 114.0 if tall else 30.0 if small else 44.0
 	var area := Rect2(24.0, top, vp.x - 48.0, vp.y - top - (84.0 if tall else 118.0 if small else 130.0))
 	var lift := 20.0 if tall else 96.0
 	var t := Rect2(area.position + Vector2(area.size.x * 0.17, lift), Vector2(area.size.x * 0.66, area.size.y - lift))
@@ -69,8 +71,10 @@ func _place() -> void:
 	for f: String in _order():
 		var s := _seats[f]
 		s.size = s.get_combined_minimum_size()
-		var a: Vector2 = CHAIRS[i][0]
-		s.position = (area.position + Vector2((area.size.x - s.size.x) * a.x, (area.size.y - s.size.y) * a.y) + (Vector2(60, -10) if i == 0 else Vector2.ZERO)).round()
+		s.scale = Vector2.ONE * (PHONE_SEAT if tall else 1.0)
+		var a: Vector2 = PHONE_CHAIRS[i] if tall else CHAIRS[i][0]
+		var seen := s.size * s.scale
+		s.position = (area.position + Vector2((area.size.x - seen.x) * a.x, (area.size.y - seen.y) * a.y) + (Vector2(60, -10) if i == 0 and not tall else Vector2.ZERO)).round()
 		i += 1
 	_mid.reset_size()
 	_mid.position = (t.get_center() - _mid.size / 2.0 + Vector2(0, 14)).round()
