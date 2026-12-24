@@ -52,19 +52,19 @@ func fill() -> void:
 	var why := g.battle_reason(me, p, foe)
 	if why == "" and _in.is_empty():
 		why = "Engagez au moins une carte."
-	var seal := WaxSeal.make("Donner l'assaut", _assault, "Lance le dé : la bataille ne se reprend pas.", why)
+	var seal := WaxSeal.make("Donner l'assaut", _assault, "Lance le dé. Une bataille lancée ne s'annule pas.", why)
 	seal.house = me
 	var calc := CommandTile.make("info", "Calcul", func() -> void:
 		_detail = not _detail
 		fill(), main.explain.battle(od)).toggled_on(_detail)
-	foot(v, [CommandTile.make("close", "Retenir", main.windows.close, "Renonce à attaquer. Rien n'est joué.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal,
-		"1 Action. Chaque compagnie engagée perd 1 Cohésion ; celles qui restent hors de la bataille ne risquent rien.")
+	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal,
+		"Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien.")
 
 
 func _hang(f: String, where: Control.LayoutPreset) -> void:
 	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 96.0 if compact() else 146.0)
 	b.top_pad = 12.0 if compact() else 24.0
-	b.say("Maison %s" % main.game.fname(f), main.explain.house(f) if main.game.players.has(f) else "")
+	b.say(main.game.house_name(f), main.explain.house(f) if main.game.players.has(f) else "")
 	b.focus_mode = Control.FOCUS_NONE
 	root.add_child(b)
 	b.set_anchors_and_offsets_preset(where)
@@ -91,8 +91,8 @@ func _own_side(parent: Node, able: Array) -> void:
 		c.chosen = _in.has(id)
 		c.dim = not c.chosen
 		var ok := able.has(id)
-		c.say(GameData.UNITS[u.type].n, "Attaque %d. Cohésion %d : %s\nClic : %s." % [GameData.UNITS[u.type].a, c.cohesion,
-			"elle se dispersera après ce combat." if c.cohesion <= 1 else "elle en perdra 1, davantage si vous reculez.", "la garder hors de la bataille" if c.chosen else "l'engager"])
+		c.say(GameData.UNITS[u.type].n, "Attaque %d. Cohésion %d : %s\nClic : %s." % [c.attack, c.cohesion,
+			"elle se dispersera après cette bataille." if c.cohesion <= 1 else "elle en perdra 1, ou plus en cas de défaite.", "la retirer" if c.chosen else "l'engager"])
 		c.refuse("" if ok else ("Immobilisée : un héros doit d'abord la rejoindre." if u.get("stuck", false) else "Sans héros, elle n'attaque pas."))
 		c.pressed.connect(func() -> void:
 			if _in.has(id):
@@ -104,10 +104,10 @@ func _own_side(parent: Node, able: Array) -> void:
 		cards.add_child(c)
 	var mine := g.heroes_in(arg.prov).filter(func(h: Dictionary) -> bool: return h.fac == me)
 	if mine.is_empty():
-		text(col, "Cliquez une carte pour l'engager ou la garder hors de la bataille.", "MutedLabel")
+		text(col, "Cliquez sur une compagnie pour l'engager ou la retirer.", "MutedLabel")
 		return
 	if not compact():
-		text(col, "Cliquez une carte pour l'engager ou la retirer. Un héros qui commande ajoute sa force, mais perd 1 point de vie si vous reculez.", "MutedLabel")
+		text(col, "Cliquez sur une compagnie pour l'engager ou la retirer. Le héros qui commande donne un bonus, mais perd 1 point de vie si vous reculez.", "MutedLabel")
 	var who := row(col, UITheme.SP_4)
 	_commander(who, {})
 	for h: Dictionary in mine:
@@ -121,8 +121,8 @@ func _commander(parent: Node, h: Dictionary) -> void:
 	var bonus: int = 0 if h.is_empty() else g.hero_bonus(main.acting_house, arg.prov, id, "a").b
 	var t := CommandTile.make("close" if h.is_empty() else "helm", "Sans héros" if h.is_empty() else "%s\n+%d" % [h.name, bonus], func() -> void:
 		_hero = id
-		main.windows.refresh(), "Aucun de vos héros ne s'expose." if h.is_empty() else "%s commande : +%d en attaque. Il perd 1 point de vie si vous reculez." % [h.name, bonus],
-		"" if h.is_empty() or bonus > 0 else "Sans compagnie, un héros n'apporte rien en bataille.")
+		main.windows.refresh(), "Attaque sans héros : aucun bonus, aucun risque pour eux." if h.is_empty() else "%s commande : +%d en Attaque. Il perd 1 point de vie si vous reculez." % [h.name, bonus],
+		"" if h.is_empty() or bonus > 0 else "Sans compagnie, un héros n'apporte aucun bonus.")
 	parent.add_child(t.toggled_on(_hero == id))
 
 
@@ -140,11 +140,11 @@ func _foe_side(parent: Node, od: Dictionary) -> void:
 		c.mirrored = true
 		c.focus_mode = Control.FOCUS_NONE
 		c.mouse_default_cursor_shape = Control.CURSOR_ARROW
-		c.say(GameData.UNITS[u.type].n, "Défense %d. Cohésion %d sur %d." % [GameData.UNITS[u.type].d, c.cohesion, UnitCard.PIPS])
+		c.say(GameData.UNITS[u.type].n, "Défense %d. Cohésion %d sur %d." % [c.defence, c.cohesion, UnitCard.PIPS])
 		cards.add_child(c)
 	var boss: Dictionary = g.hero_bonus(arg.foe, arg.prov, -2, "d").h
 	_figure(line_up, boss, true)
-	var l := text(col, "%s défend avec +%d." % [boss.name, od.def_hero[2]] if not boss.is_empty() else "Aucun héros ne commande en face.", "MutedLabel")
+	var l := text(col, "%s défend avec +%d." % [boss.name, od.def_hero[2]] if not boss.is_empty() else "Aucun héros ne défend.", "MutedLabel")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
@@ -185,7 +185,7 @@ func _forces(parent: Node, od: Dictionary) -> void:
 	h.add_child(Mark.sign("defense", 40.0, "", UITheme.PRESTIGE))
 	var out := OutcomeDice.new()
 	out.show_odds(od if not _in.is_empty() else {})
-	out.tooltip_text = "Un dé de 1 à 10\nIl s'ajoute à l'écart des forces. Rouge : vous reculez. Doré : personne ne cède. Vert : vous gagnez."
+	out.tooltip_text = "Un dé de 1 à 10\nIl s'ajoute à l'écart entre l'Attaque et la Défense. Rouge : vous reculez. Doré : statu quo. Vert : vous gagnez."
 	out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(out)
 	if _detail:

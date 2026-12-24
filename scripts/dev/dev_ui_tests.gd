@@ -328,11 +328,11 @@ func _fight_throws() -> void:
 	if not f.playing():
 		return
 	var roll: Dictionary = g.logs.filter(func(l: Dictionary) -> bool: return l.has("roll"))[0].roll
-	_check("animtest : c'est le dé de la règle", ("D10 = %d " % roll.dice[0]) in g.logs.filter(func(l: Dictionary) -> bool: return l.has("roll"))[0].d)
+	_check("animtest : c'est le dé de la règle", ("Dé : %d," % roll.dice[0]) in g.logs.filter(func(l: Dictionary) -> bool: return l.has("roll"))[0].d)
 	_check("animtest : le résultat attend les dés", main.notifs.entries.size() == told)
 	f.scene.set_process(false)
 	for i in 6:
-		for k in 20:   # 2 s in all: the longest throw takes 1.7
+		for k in 30:
 			if f.scene._held < 0.0:
 				f.scene._process(1.0 / 60.0)
 		await main.dev.frames(2)
@@ -910,7 +910,7 @@ func _pause_tiles() -> void:
 	await _click(main.hud.corner.menu)
 	_check("Fenêtres ouvre la pause", main.windows.is_open("pause"))
 	var names := main.windows.stage.find_children("*", "CommandTile", true, false).map(func(t: CommandTile) -> String: return t.caption)
-	names = names.filter(func(n: String) -> bool: return not n in ["Enregistrer", "Leçon", "Sons", "Menu", "Quitter"])
+	names = names.filter(func(n: String) -> bool: return not n in ["Enregistrer", "Leçon", "Sons", "Écran titre", "Quitter"])
 	for n: String in names:
 		main.windows.open("pause")
 		await main.dev.wait_s(0.2)

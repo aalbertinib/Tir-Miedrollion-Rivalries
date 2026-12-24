@@ -82,7 +82,7 @@ is one `Control` that carries `scripts/app/main.gd`.
 | **Engine** | `scripts/core/` | `RefCounted`, no nodes, no display, no signals. Deterministic given its `RandomNumberGenerator` seed. |
 | **Application** | `scripts/app/` | `main.gd` (composition root: state, screens, `act()` and `refresh()`), the game-flow components (`TurnFlow`, `MapOrders`, `InputRouter`, `UndoStack`, `DiceFlow`, `LearningGame`, `SettingsController`), `save_store.gd`, `keybinds.gd`, `updater.gd`, `crash_report.gd`, `user_migration.gd` (copies the pre-0.6.0 « Caringie » user folder once). |
 | **Network** | `scripts/net/` | ENet lobby and RPC (`net.gd`), invite codes and addresses (`net_link.gd`, static), main's online glue (`online_session.gd`), host order checks and state sync (`net_sync.gd`), relay, protocol version, auto-reconnect. |
-| **What the interface says** | `scripts/app/` | `order_list.gd` (every order the selection can give, as `Order` objects with their refusal, shared by the ring, « Il vous reste à faire », the camp), `explain.gd` (the sentences behind each number), `recap.gd` (what the others did). They read the engine and create no node. |
+| **What the interface says** | `scripts/app/` | `order_list.gd` (every order the selection can give, as `Order` objects with their refusal, shared by the ring, « Ordres encore possibles », the camp), `explain.gd` (the sentences behind each number), `recap.gd` (what the others did). They read the engine and create no node. |
 | **On the map** | `scripts/ui/hud/` | `Hud` lays its parts round the map; each part is a `Control` with `fill()`. `free_rect()` is the part of the map nothing covers. |
 | **Full screens** | `scripts/ui/screens/`, `scripts/ui/book/` | `GameScreen` over the map, one at a time (`WindowManager`); `BookPage` is a `GameScreen` that draws the open book and its tabs. They read the engine and change it only through `main.act`. |
 | **Before the game** | `scripts/ui/front/` | Title, choice of house, rivals, online table (`FrontPage` steps of `SetupScreen`), dice (`DiceTable`; `Die` a house's pair, `DieThrow` the path of one die, `DieForm` its shape and drawing: `DieCube`, `DieTen`), and the dice of battles and duels (`FightThrow`). |
@@ -171,7 +171,7 @@ The only base classes are `GameScreen` (full screens), `BookPage`, `FrontPage` a
 | `title`, `setup` | `TitleMenu`, `SetupScreen` | title screen; steps before a game (`house`, `rivals`, `join`, `table`) and the `pick_*` choices, `check()` keeps the reason of the greyed seal |
 | `hud` | `Hud` | what lies on the map: `purse`, `herald`, `track`, `banners`, `sheet` (place or hero), `ring` (orders), `foes`, `hand` (companies, recruits), `bench` (heroes), `corner` (seal, Actions, tiles) |
 | `rules_win`, `settings_win`, `keys_win`, `saves_win`, `end_screen`, `exchange_win`, `mj_panel`, `pause` | `RulesPage`, `SettingsPage`, `KeysPage`, `SavesPage`, `EndScreen`, `ExchangeScreen`, `GameMasterScreen`, `PauseScreen` | screens other scripts talk to; the others live only in the manager |
-| `todo_menu`, `err_win` | `TodoMenu`, `ErrorWindow` | « Il vous reste à faire », error report |
+| `todo_menu`, `err_win` | `TodoMenu`, `ErrorWindow` | « Ordres encore possibles », error report |
 | `order_list`, `explain`, `recap` | `OrderList`, `Explain`, `Recap` | orders of the selection, the sentences behind numbers, the others' turn |
 | `notifs` | `Notifications` | events to read, notices, the news; where the short messages (`Snackbar`) sit |
 | `tips` | `TipLayer` | hover bubbles of everything (mouse and keyboard focus, pinned by middle click), Alt names every command |
@@ -269,7 +269,7 @@ sequenceDiagram
 | I want to… | Touch |
 |---|---|
 | change a rule value | `scripts/data/data.gd` (check it against the game aid first) |
-| add a player action | `game.gd`: `foo_reason()` + `foo()`. An `Order` in `scripts/app/order_list.gd` (it then shows on the ring and in « Il vous reste à faire »), played with `main.act`; a refusal case in `main.refusal`. If clients can request it, add it to `NET_ACTS`. Teach `ai.gd` if the computer should use it |
+| add a player action | `game.gd`: `foo_reason()` + `foo()`. An `Order` in `scripts/app/order_list.gd` (it then shows on the ring and in « Ordres encore possibles »), played with `main.act`; a refusal case in `main.refusal`. If clients can request it, add it to `NET_ACTS`. Teach `ai.gd` if the computer should use it |
 | change what the computer does | `scripts/core/ai.gd` (priority order in `play_turn`) |
 | add a colour, size or component | `scripts/ui/theme/ui_theme.gd` (tokens and type variations), then `-- --shot-catalog` |
 | add or change a screen | a `GameScreen` in `scripts/ui/screens/` (or `BookPage` in `book/`): `fill()` lays it out from the game; a key in `Main._register_screens`; a step in `DevShots` so `--shot` and `--shot-sizes` check it |

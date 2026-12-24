@@ -96,10 +96,10 @@ func show_popups() -> void:
 		var at: int = p.prov
 		main.map.focus(at)
 		main.map.burst(at, UITheme.ETHER)
-		answers.append(Order.make("target", "Voir", "Choisit %s sur la carte." % main.game.provinces[at].name, func() -> void:
+		answers.append(Order.make("target", "Voir", "Affiche %s sur la carte." % main.game.provinces[at].name, func() -> void:
 			main.select_province(at, true)
 			after.call()))
-	answers.append(Order.make("check", "Lu", "Referme la lettre. Elle reste dans les nouvelles.", after))
+	answers.append(Order.make("check", "Fermer", "Ferme ce message. Il reste dans les nouvelles.", after))
 	entries.push_front({"t": main.game.turn, "title": str(p.title), "text": str(p.text), "kind": p.kind, "prov": p.prov})
 	seen += 1
 	main.ask.show(ICONS.get(p.kind, "letter"), str(p.title), str(p.text), answers, after, null, "event", 540.0)
@@ -165,7 +165,7 @@ func _strip(p: Dictionary) -> Vellum:
 	x.icon = Icons.tex("close", 20, Color.WHITE)
 	x.focus_mode = Control.FOCUS_NONE
 	x.custom_minimum_size = Vector2(UITheme.HIT, 32)
-	x.tooltip_text = "Fermer\nL'avis reste dans les nouvelles."
+	x.tooltip_text = "Fermer\nLa notification reste dans les nouvelles."
 	x.pressed.connect(leave)
 	head.add_child(x)
 	var on_link: Array[bool] = [false]   # a rule word took the click: the strip stays
@@ -175,7 +175,7 @@ func _strip(p: Dictionary) -> Vellum:
 	txt.mouse_filter = Control.MOUSE_FILTER_PASS
 	txt.meta_clicked.connect(func(_m: Variant) -> void: on_link[0] = true)
 	s.col.add_child(txt)
-	s.tooltip_text = "%s\n%s Un clic droit ferme l'avis." % [p.title, "Un clic montre le lieu." if p.prov >= 0 else "Un clic ferme l'avis."]
+	s.tooltip_text = "%s\n%s Clic droit : fermer." % [p.title, "Clic : voir le lieu." if p.prov >= 0 else "Clic : fermer."]
 	var prov: int = p.prov
 	var press := func(ev: InputEvent) -> void:
 		var mb := ev as InputEventMouseButton
@@ -243,7 +243,7 @@ func open() -> void:
 		entries.clear()
 		seen = 0
 		_fill()
-		main.hud.corner.fill(), "Vide cette liste. La chronique garde tout."))
+		main.hud.corner.fill(), "Efface cette liste. La chronique, elle, garde tout."))
 	foot.add_child(CommandTile.make("journal", "Chronique", func() -> void:
 		close()
 		main.windows.open("journal"), "Tout ce qui s'est passé depuis le premier tour.", "", "p_journal"))
@@ -264,7 +264,7 @@ func _fill() -> void:
 		return
 	main.clear_children(_list)
 	if entries.is_empty():
-		GameScreen.text(_list, "Aucune nouvelle pour l'instant. Elles arrivent quand une maison agit.", "MutedLabel")
+		GameScreen.text(_list, "Aucune nouvelle pour l'instant.", "MutedLabel")
 	for i in entries.size():
 		_row(entries[i], i < unread())
 	_fit()

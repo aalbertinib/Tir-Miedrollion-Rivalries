@@ -39,7 +39,7 @@ func _gui_input(ev: InputEvent) -> void:
 
 func _process(delta: float) -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hot else Control.CURSOR_ARROW
-	tooltip_text = "Vos dés\nClic ou Entrée : les lancer." if hot else ""
+	tooltip_text = "Vos dés\nClic ou Entrée : lancer." if hot else ""
 	if hot or mark:
 		_t += delta
 		queue_redraw()

@@ -9,6 +9,8 @@ const PIPS := 5
 var fac := ""
 var type := ""
 var cohesion := PIPS
+var attack := 0           # as it stands, Cohésion counted
+var defence := 0
 var chosen := false
 var dim := false          # greyed: already played, or out of reach
 var state_icon := ""      # sign on the corner ("": none)
@@ -26,13 +28,19 @@ static func make(f: String, t: String, coh := PIPS, zoom := 1.0) -> UnitCard:
 	c.cohesion = coh
 	c.k = zoom
 	var u: Dictionary = GameData.UNITS[t]
+	c.attack = u.a
+	c.defence = u.d
 	c.say(u.n, "Attaque %d, Défense %d.\nCohésion %d sur %d : à 0, la compagnie se disperse." % [u.a, u.d, coh, PIPS])
 	return c
 
 
 ## The card of company u of the game.
 static func of(game: Game, u: Dictionary, zoom := 1.0) -> UnitCard:
-	return make(u.fac, u.type, game.coh_of(u), zoom)
+	var c := make(u.fac, u.type, game.coh_of(u), zoom)
+	c.attack = game.stat_of(u, "a")
+	c.defence = game.stat_of(u, "d")
+	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d.\nCohésion %d sur %d : à 0, la compagnie se disperse." % [c.attack, c.defence, c.cohesion, PIPS])
+	return c
 
 
 func named() -> bool:
@@ -72,9 +80,9 @@ func _paint(off: Vector2) -> void:
 	var y := box.size.y - UITheme.sans_bold.get_height(small) - 6.0 * k
 	var ih := UITheme.sans_bold.get_height(small) / 2.0
 	Paint.icon(self, o + Vector2(20 * k, y + ih), "attack", int(18 * k), ink)
-	Paint.text(self, o + Vector2(32 * k, y), str(u.a), UITheme.sans_bold, small, ink)
+	Paint.text(self, o + Vector2(32 * k, y), str(attack), UITheme.sans_bold, small, ink)
 	Paint.icon(self, o + Vector2(box.size.x - 20 * k, y + ih), "defense", int(18 * k), ink)
-	Paint.text(self, o + Vector2(0, y), str(u.d), UITheme.sans_bold, small, ink, box.size.x - 32 * k, HORIZONTAL_ALIGNMENT_RIGHT)
+	Paint.text(self, o + Vector2(0, y), str(defence), UITheme.sans_bold, small, ink, box.size.x - 32 * k, HORIZONTAL_ALIGNMENT_RIGHT)
 	var corner := o + Vector2(box.size.x - 8 * k, 8 * k)
 	if price >= 0:
 		Paint.coin(self, corner, 19.0, str(price))

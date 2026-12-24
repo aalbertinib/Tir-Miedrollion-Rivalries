@@ -42,7 +42,7 @@ func apply(method: String, args: Array) -> void:
 					await main.turns.run_ai()
 		"mj_end_turn":
 			if not main.turns.ai_running and not main.game.over:
-				main.game.log_msg("MJ : fin du tour de %s imposée." % main.game.fname(main.game.cur_pid()), main.game.cur_pid(), -1, "mj")
+				main.game.log_msg("MJ : fin forcée du tour de %s." % main.game.fname(main.game.cur_pid()), main.game.cur_pid(), -1, "mj")
 				main.game.end_turn()
 				await main.turns.run_ai()
 		"mj_control":
@@ -84,10 +84,10 @@ func fill() -> void:
 	var list := scroll(v, UITheme.SP_3)
 	line(list, "Tour %d, %s joue%s" % [g.turn, g.fname(g.cur_pid()), ". Partie en pause" if main.paused else ""], "MutedLabel")
 	var tiles := row(list, UITheme.SP_5)
-	tiles.add_child(CommandTile.make("play" if main.paused else "hourglass", "Reprendre" if main.paused else "Pause", toggle_pause, "En pause, personne ne joue, ni l'ordinateur."))
-	tiles.add_child(CommandTile.make("end_turn", "Finir le tour", send.bind("mj_end_turn"), "%s perd ce qui lui reste à jouer ce tour." % g.fname(g.cur_pid()), "L'ordinateur joue en ce moment." if main.turns.ai_running else ""))
+	tiles.add_child(CommandTile.make("play" if main.paused else "hourglass", "Reprendre" if main.paused else "Pause", toggle_pause, "En pause, personne ne joue, pas même l'ordinateur."))
+	tiles.add_child(CommandTile.make("end_turn", "Finir le tour", send.bind("mj_end_turn"), "%s perd ses ordres restants pour ce tour." % g.fname(g.cur_pid()), "L'ordinateur joue en ce moment." if main.turns.ai_running else ""))
 	var events := _events()
-	tiles.add_child(CommandTile.make("flag_down", "Événement", main.ask.choose.bind("Déclencher un événement", "Il n'aura pas lieu une seconde fois.", events), "Avance un événement prévu plus tard.", "" if not events.is_empty() else "Tous les événements sont passés."))
+	tiles.add_child(CommandTile.make("flag_down", "Événement", main.ask.choose.bind("Déclencher un événement", "Il ne se produira pas une seconde fois.", events), "Déclenche dès maintenant un événement prévu plus tard.", "" if not events.is_empty() else "Tous les événements sont passés."))
 	rule(list)
 	line(list, "Maisons", "NameLabel")
 	for pid: String in g.order:
@@ -115,7 +115,7 @@ func _house(parent: Node, pid: String) -> void:
 	name.custom_minimum_size.x = 100.0
 	var now: String = main.house_control.get(pid, "ai")
 	var spec: Array = CONTROL.get(now, CONTROL.ai)
-	var who := Widgets.btn("", _ask_control.bind(pid), "", "Jouée par : %s\nClic : la confier à quelqu'un d'autre." % (main.seat_name(pid) if now == "player" and main.seat_name(pid) != "" else spec[1]), "RowButton")
+	var who := Widgets.btn("", _ask_control.bind(pid), "", "Jouée par : %s\nClic : changer de joueur." % (main.seat_name(pid) if now == "player" and main.seat_name(pid) != "" else spec[1]), "RowButton")
 	who.icon = Icons.tex(spec[0], 24, Color.WHITE)
 	who.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
 	r.add_child(who)
@@ -141,7 +141,7 @@ func _ask_control(pid: String) -> void:
 	for c: String in CONTROL:
 		if c != main.house_control.get(pid, ""):
 			rows.append(Order.make(CONTROL[c][0], CONTROL[c][1], "", send.bind("mj_control", [pid, c]),
-				"Aucun joueur connecté n'a pris cette maison." if c == "player" and main.net.peer_of(pid) == 0 else ""))
+				"Aucun joueur connecté n'a cette maison." if c == "player" and main.net.peer_of(pid) == 0 else ""))
 	main.ask.choose("Qui joue %s ?" % main.game.fname(pid), "", rows)
 
 
@@ -149,11 +149,11 @@ func _ask_control(pid: String) -> void:
 func _place(parent: Node) -> void:
 	var g := main.game
 	if main.sel_prov < 0:
-		line(parent, "Province choisie", "NameLabel")
+		line(parent, "Province sélectionnée", "NameLabel")
 		text(parent, "Cliquez sur une province de la carte.", "MutedLabel")
 		return
 	var pr: Dictionary = g.provinces[main.sel_prov]
-	line(parent, "Province choisie : %s, à %s" % [pr.name, g.fname(pr.owner)], "NameLabel")
+	line(parent, "Province sélectionnée : %s, à %s" % [pr.name, g.the(pr.owner)], "NameLabel")
 	var tiles := row(parent, UITheme.SP_5)
 	tiles.add_child(CommandTile.make("defense", "Compagnie", _ask_company_house, "Ajoute une compagnie dans cette province."))
 	tiles.add_child(CommandTile.make("banner", "Maison", _ask_owner, "Donne la province à une autre maison."))
@@ -164,7 +164,7 @@ func _place(parent: Node) -> void:
 		spring(r)
 		r.add_child(_small("move", "Déplacer\nCliquez ensuite sur la carte.", start_placing.bind("unit", u.id)))
 		r.add_child(_small("trash", "Retirer cette compagnie", func() -> void:
-			main.ask.confirm("trash", "Retirer cette compagnie ?", "%s de %s disparaît de la partie." % [GameData.UNITS[u.type].n, g.fname(u.fac)], "Retirer", send.bind("mj_edit", ["del_unit", [u.id]]))))
+			main.ask.confirm("trash", "Retirer cette compagnie ?", "%s, maison %s : elle disparaîtra de la partie." % [GameData.UNITS[u.type].n, g.fname(u.fac)], "Retirer", send.bind("mj_edit", ["del_unit", [u.id]]))))
 	for h: Dictionary in g.heroes_in(main.sel_prov):
 		var r := row(parent, UITheme.SP_2)
 		r.add_child(Mark.of_house(h.fac, 30.0, g.fname(h.fac)))
@@ -197,11 +197,11 @@ func _ask_owner() -> void:
 
 func _ask_company_house() -> void:
 	var p := main.sel_prov
-	_houses("Une compagnie pour qui ?", "À %s." % main.game.provinces[p].name, func(f: String) -> void:
+	_houses("Pour quelle maison ?", "À %s." % main.game.provinces[p].name, func(f: String) -> void:
 		var rows: Array[Order] = []
 		for t: String in GameData.UNITS:
 			rows.append(Order.make("defense", GameData.UNITS[t].n, "", send.bind("mj_edit", ["add_unit", [t, f, p]])))
-		main.ask.choose("Laquelle ?", "Pour %s, à %s." % [main.game.fname(f), main.game.provinces[p].name], rows))
+		main.ask.choose("Quelle compagnie ?", "Pour %s, à %s." % [main.game.the(f), main.game.provinces[p].name], rows))
 
 
 ## The next click on the map chooses where to put the company or the hero.

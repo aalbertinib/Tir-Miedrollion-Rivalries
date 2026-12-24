@@ -39,19 +39,19 @@ func fill() -> void:
 	force.tooltip_text = "Le calcul\n" + main.explain.duel(h.id, _foe)
 	force.mouse_filter = Control.MOUSE_FILTER_PASS
 	var outs := row(mid, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
-	_outcome(outs, "check", od.win1 + od.win2, UITheme.SUCCESS, "Vous gagnez : il perd 1 ou 2 points de vie.")
-	_outcome(outs, "duel", od.both, UITheme.TEXT, "Écart de 3 ou moins : 1 point de vie perdu chacun.")
-	_outcome(outs, "close", od.lose1 + od.lose2, UITheme.DANGER, "Il gagne : vous perdez 1 ou 2 points de vie.")
+	_outcome(outs, "check", od.win1 + od.win2, UITheme.SUCCESS, "Victoire : l'adversaire perd 1 ou 2 points de vie.")
+	_outcome(outs, "duel", od.both, UITheme.TEXT, "Égalité (écart de 3 au plus) : chacun perd 1 point de vie.")
+	_outcome(outs, "close", od.lose1 + od.lose2, UITheme.DANGER, "Défaite : votre héros perd 1 ou 2 points de vie.")
 	_fighter(ring, o, "armure", true)
 	var free := g.duel_reason(me, h.id, _foe, true) == ""
 	var why := "" if free else g.duel_reason(me, h.id, _foe, false)
-	var seal := WaxSeal.make("Lancer le défi", _throw.bind(h.id, free), "Lance les dés : un duel ne se reprend pas.", why)
+	var seal := WaxSeal.make("Lancer le défi", _throw.bind(h.id, free), "Lance les dés. Un duel lancé ne s'annule pas.", why)
 	seal.house = me
-	var tiles: Array[CommandTile] = [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte. Rien n'est joué.\nRaccourci : Échap")]
+	var tiles: Array[CommandTile] = [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans défier personne.\nRaccourci : Échap")]
 	if foes.size() > 1:
-		tiles.append(CommandTile.make("swap", "Autre rival", func() -> void:
+		tiles.append(CommandTile.make("swap", "Changer\nd'adversaire", func() -> void:
 			_foe = ids[(ids.find(_foe) + 1) % ids.size()]
-			main.windows.refresh(), "%d adversaires se tiennent ici." % foes.size()))
+			main.windows.refresh(), "%d adversaires présents ici." % foes.size()))
 	tiles.append(rule_tile("Duel"))
 	foot(v, tiles, seal, "Défi du Champion : gratuit, une fois par tour." if free else "Coûte 1 action de héros.")
 
@@ -70,7 +70,7 @@ func _fighter(parent: Node, h: Dictionary, item: String, theirs: bool) -> void:
 	col.add_child(m)
 	line(col, h.name, "HeadingLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var under := "Combativité %d%s" % [g.comb(h), ", %s +1" % GameData.ITEMS[item].n if g.has_item(h, item) else ""]
-	line(col, ("Maison %s. " % g.fname(h.fac) if theirs else "") + under, "StrongLabel", UITheme.GOLD_HI).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line(col, ("%s. " % g.house_name(h.fac) if theirs else "") + under, "StrongLabel", UITheme.GOLD_HI).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var hearts := Mark.hearts(h.pv, g.max_pv(h), 22.0)
 	hearts.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(hearts)

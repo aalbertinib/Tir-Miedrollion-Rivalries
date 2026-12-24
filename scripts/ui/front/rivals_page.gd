@@ -18,21 +18,21 @@ func fill() -> void:
 		c.add_child(_banner(f, h, GameData.FACTIONS[f].n))
 		var ob := SetupScreen.ai_style_button(str(st.ai_styles.get(f, "")), func(k: String) -> void: st.ai_styles[f] = k)
 		ob.icon = Icons.tex("bot", 20, Color.WHITE)
-		field(c, "Façon de jouer", ob)
+		field(c, "Style de jeu", ob)
 	var me := column(hang)
 	me.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var mine := _banner(st.pick_house, h * 1.1, "Vous")
 	mine.notes = [GameData.FACTIONS[st.pick_house].n]
 	mine.mine = true
 	mine.pressed.connect(st.go.bind("house"))
-	mine.say("Vous", "Clic : revenir à votre maison.")
+	mine.say("Vous", "Clic : changer de maison.")
 	me.add_child(mine)
 	spring(v)
 	var foot_row := row(v, UITheme.SP_6)
 	var left := row(foot_row, UITheme.SP_4)
 	left.size_flags_vertical = Control.SIZE_SHRINK_END
-	left.add_child(CommandTile.make("prev", "Maison", st.go_back, "Revient à votre maison.\nRaccourci : Échap"))
-	left.add_child(CommandTile.make("bot", "Tous pareils", _same, "Donne la même façon de jouer à toutes."))
+	left.add_child(CommandTile.make("prev", "Retour", st.go_back, "Revient au choix de votre maison.\nRaccourci : Échap"))
+	left.add_child(CommandTile.make("bot", "Même style", _same, "Donne le même style de jeu à toutes les maisons."))
 	spring(foot_row)
 	var lvl := column(foot_row, UITheme.SP_1)
 	lvl.size_flags_vertical = Control.SIZE_SHRINK_END
@@ -42,14 +42,14 @@ func fill() -> void:
 		fill())
 	var dice := column(foot_row, UITheme.SP_1)
 	dice.size_flags_vertical = Control.SIZE_SHRINK_END
-	line(dice, "Qui commence", "SmallLabel")
+	line(dice, "Dés de l'ordre du tour", "SmallLabel")
 	var dr := row(dice, UITheme.SP_4)
-	for s: Array in [["manual", "game", "Je lance", "Vous lancez vos deux dés à la table."], ["auto", "next", "Tout seuls", "Les dés roulent d'eux-mêmes."]]:
+	for s: Array in [["manual", "game", "Manuels", "Vous lancez vos deux dés vous-même."], ["auto", "next", "Automatiques", "Les dés sont lancés pour vous."]]:
 		dr.add_child(CommandTile.make(s[1], s[2], func() -> void:
 			main.prefs.set_value("dice", s[0])
 			fill(), s[3]).toggled_on(main.settings.dice == s[0]))
 	spring(foot_row)
-	var seal := WaxSeal.make("Commencer", main.start_game, "20 tours pour mériter le trône : le plus de Prestige, ou %d capitales tout de suite." % GameData.CAPITAL_MAJORITY, st.choice_reason())
+	var seal := WaxSeal.make("Commencer", main.start_game, "Deux façons de gagner : le plus de Prestige après 20 tours, ou %d capitales." % GameData.CAPITAL_MAJORITY, st.choice_reason())
 	seal.house = st.pick_house
 	foot_row.add_child(seal.sized(120.0 if small else 150.0))
 
@@ -72,4 +72,4 @@ func _same() -> void:
 			for f: String in GameData.PLAYERS:
 				main.setup.ai_styles[f] = k
 			fill()))
-	main.ask.choose("Tous pareils", "Une seule façon de jouer pour toutes les maisons de l'ordinateur.", rows)
+	main.ask.choose("Même style pour toutes", "S'applique à toutes les maisons de l'ordinateur.", rows)

@@ -12,7 +12,7 @@ func fill() -> void:
 	var g := main.game
 	var me := main.acting_house
 	var v := page(56.0, 24.0, UITheme.SP_3)
-	title(v, "Le camp", "Glissez une compagnie d'un héros à l'autre. Sans héros, elle ne marche pas.")
+	title(v, "Armées", "Glissez une compagnie d'un héros à l'autre. Sans héros, elle ne marche pas.")
 	var list := scroll(v, UITheme.SP_3)
 	for h: Dictionary in g.heroes:
 		if h.fac == me:
@@ -20,19 +20,19 @@ func fill() -> void:
 	for p: int in g.owned_capitals(me):
 		var posted: Array = g.units_in(p).filter(func(u: Dictionary) -> bool: return u.fac == me and u.get("garrison", false))
 		if not posted.is_empty() or g.units_in(p).any(func(u: Dictionary) -> bool: return u.fac == me):
-			_box(list, "Garnison de %s" % g.provinces[p].name, "Défend la capitale, ne marche pas. Coût : 1 Action.", posted, "garnison", _to_garrison.bind(p))
+			_box(list, "Garnison de %s" % g.provinces[p].name, "Défend la capitale sans héros, mais ne marche pas. Y entrer ou en sortir coûte 1 Action.", posted, "garnison", _to_garrison.bind(p))
 	var loose := {}   # province -> companies
 	for u: Dictionary in g.units:
 		if g.ctrl(u.fac) == me and not u.has("hero") and not u.get("garrison", false):
 			loose.get_or_add(u.prov, []).append(u)
 	for p: int in loose:
 		var stuck: bool = loose[p].any(func(u: Dictionary) -> bool: return u.get("stuck", false))
-		_box(list, "Sans héros, à %s" % g.provinces[p].name, "Immobilisée : un de vos héros doit la rejoindre." if stuck else "Défend sur place, attend un héros.", loose[p], "", Callable())
+		_box(list, "Sans héros, à %s" % g.provinces[p].name, "Immobilisée : un de vos héros doit venir la chercher." if stuck else "Défend sur place en attendant un héros.", loose[p], "", Callable())
 	var foot_row := row(v, UITheme.SP_4)
 	foot_row.add_child(back())
 	foot_row.add_child(CommandTile.make("target", "Voir", func() -> void:
 		main.windows.close()
-		main.go_capital(), "Montre votre capitale sur la carte."))
+		main.go_capital(), "Affiche votre capitale sur la carte."))
 	foot_row.add_child(rule_tile("Héros"))
 
 
@@ -46,7 +46,7 @@ func _hero_band(parent: Node, h: Dictionary) -> void:
 	parent.add_child(band)
 	_accept(band, _to_hero.bind(h.id))
 	var r := row(band, UITheme.SP_5)
-	r.add_child(Mark.figure(Look.hero_tex(h), 110.0 if compact() else 170.0, "%s\nClic : le voir sur la carte." % h.name).linked(func() -> void:
+	r.add_child(Mark.figure(Look.hero_tex(h), 110.0 if compact() else 170.0, "%s\nClic : voir sur la carte." % h.name).linked(func() -> void:
 		main.windows.close()
 		main.show_hero(h.id)))
 	var who := column(r, UITheme.SP_1)
@@ -55,14 +55,14 @@ func _hero_band(parent: Node, h: Dictionary) -> void:
 	line(who, h.name, "HeadingLabel", UITheme.IVORY)
 	text(who, "%s, à %s. %s." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, "+3 en bataille" if h.type == "str" else "+2 en bataille"], "SmallLabel", UITheme.IVORY)
 	who.add_child(Mark.hearts(h.pv, g.max_pv(h)))
-	line(who, "Mène %s sur %d" % [Game.nb(led.size(), "compagnie"), room], "StrongLabel", UITheme.IVORY)
+	line(who, "Commande %s sur %d" % [Game.nb(led.size(), "compagnie"), room], "StrongLabel", UITheme.IVORY)
 	var cards := flow(r, UITheme.SP_2)
 	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for u: Dictionary in led:
 		cards.add_child(_card(u))
 	for i in maxi(0, room - led.size()):
-		_slot(cards, "place\nlibre", "Place libre\n%s peut commander une compagnie de plus, si elle est à %s." % [h.name, g.provinces[h.prov].name], _to_hero.bind(h.id))
+		_slot(cards, "place\nlibre", "Place libre\n%s peut commander une compagnie de plus présente à %s." % [h.name, g.provinces[h.prov].name], _to_hero.bind(h.id))
 	var bag := column(r, UITheme.SP_1)
 	bag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line(bag, "Objets", "SmallLabel", UITheme.IVORY)
@@ -82,13 +82,13 @@ func _thing(h: Dictionary, it: String) -> CommandTile:
 	if it == "potion":
 		return CommandTile.token(Icons.ITEMS[it], spec.n.replace(" de ", "\nde "), func() -> void:
 			main.act("use_potion", [h.id])
-			main.refresh(), spec.d + "\nClic : la boire.", g.potion_reason(main.acting_house, h.id))
+			main.refresh(), spec.d + "\nClic : boire.", g.potion_reason(main.acting_house, h.id))
 	var gifts := main.order_list.give(h).filter(func(o: Order) -> bool: return o.name.begins_with(spec.n))
-	var why := "Aucun autre de vos héros n'est au même endroit." if gifts.is_empty() else (gifts[0] as Order).reason
+	var why := "Aucun autre de vos héros n'est dans la même province." if gifts.is_empty() else (gifts[0] as Order).reason
 	return CommandTile.token(Icons.ITEMS[it], spec.n.replace(" d", "\nd"), func() -> void:
 		var rows: Array[Order] = []
 		rows.assign(gifts)
-		main.ask.choose("Donner : %s" % spec.n, spec.d, rows), spec.d + "\nClic : le donner à un héros au même endroit.", why)
+		main.ask.choose("Donner : %s" % spec.n, spec.d, rows), spec.d + "\nClic : donner à un autre de vos héros sur place.", why)
 
 
 func _box(parent: Node, name: String, under: String, list: Array, free: String, drop: Callable) -> void:
@@ -131,7 +131,7 @@ func _card(u: Dictionary) -> UnitCard:
 		c.state_red = true
 	elif u.get("garrison", false):
 		c.state_icon = "garrison"
-	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d, Cohésion %d sur %d. À %s.\nGlissez la carte, ou cliquez pour choisir sa place." % [GameData.UNITS[u.type].a, GameData.UNITS[u.type].d, c.cohesion, UnitCard.PIPS, g.provinces[u.prov].name])
+	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d, Cohésion %d sur %d. À %s.\nGlissez-la vers un héros, ou cliquez pour choisir." % [c.attack, c.defence, c.cohesion, UnitCard.PIPS, g.provinces[u.prov].name])
 	c.pressed.connect(_ask_place.bind(id))
 	c.set_drag_forwarding(func(_at: Vector2) -> Variant:
 		if not main.my_turn():
@@ -202,14 +202,14 @@ func _ask_place(uid: int) -> void:
 	if u.has("hero"):
 		rows.append(_place("close", "Sans héros", "detach_company", [uid], g.detach_reason(me, uid)))
 	if not rows.is_empty():
-		main.ask.choose(GameData.UNITS[u.type].n, "À %s. Où la placer ?" % g.provinces[u.prov].name, rows)
+		main.ask.choose(GameData.UNITS[u.type].n, "À %s. Où l'affecter ?" % g.provinces[u.prov].name, rows)
 
 
 ## Empty place for an object.
 class ItemRing extends Control:
 	func _init() -> void:
 		custom_minimum_size = Vector2(62, 62 + 28)
-		tooltip_text = "Place libre\nUne quête peut rapporter un objet."
+		tooltip_text = "Emplacement libre\nLes quêtes rapportent des objets."
 		mouse_filter = Control.MOUSE_FILTER_PASS
 
 	func _draw() -> void:

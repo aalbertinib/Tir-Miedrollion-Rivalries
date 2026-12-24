@@ -47,7 +47,7 @@ SOFTWARE."""
 
 static func text() -> String:
 	var t := PackedStringArray()
-	t.append("Tir-Miedrollion : Rivalries utilise les polices Alegreya, Alegreya Sans, Grenze et Grenze Gotisch, une musique de Pixabay, des icônes dont certaines viennent de Lucide et Feather, et le moteur Godot. Ces textes accompagnent le jeu.")
+	t.append("Tir-Miedrollion : Rivalries utilise les polices Alegreya, Alegreya Sans, Grenze et Grenze Gotisch, une musique de Pixabay, des icônes issues en partie de Lucide et Feather, et le moteur Godot. Voici leurs licences.")
 	t.append("")
 	for family: String in FONTS:
 		t.append("POLICE %s — SIL Open Font License 1.1" % family)

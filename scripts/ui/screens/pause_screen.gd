@@ -15,7 +15,7 @@ func fill() -> void:
 	elif main.learning:
 		under += " La partie d'apprentissage ne s'enregistre pas."
 	elif main.save_store.saved_turn == g.turn:
-		under += " Tour enregistré."
+		under += " Partie enregistrée."
 	var head := column(v, 0)
 	title_centred(head, "Pause", under)
 	var grid := GridContainer.new()
@@ -24,11 +24,11 @@ func fill() -> void:
 	grid.add_theme_constant_override("h_separation", 64)
 	grid.add_theme_constant_override("v_separation", UITheme.SP_5)
 	v.add_child(grid)
-	for s: Array in [["influence", "Influence", "inf", "Les faveurs des maisons neutres et de la Curie.", "p_inf"], ["flag_down", "Armées", "armies", "Le camp : qui commande quoi.", "p_armies"],
-			["letter", "Ambassades", "embassy", "Trêves, alliances, échanges et ventes.", "p_embassy"], ["crown", "Royaume", "info", "Classement, quêtes et événements.", "p_info"],
-			["journal", "Chronique", "journal", "Tout ce qui s'est passé, tour par tour.", "p_journal"], ["chart", "Comptes", "stats", "Courbes, combats, territoire.", "p_stats"],
-			["rules", "Règles", "rules", "Toutes les règles, avec recherche.", "p_rules"], ["map", "Carte", "lens", "Lentilles, vues et vitesse des autres maisons.", ""],
-			["keys", "Touches", "keys", "Raccourcis du clavier et de la souris.", "p_keys"], ["settings", "Réglages", "settings", "Affichage, sons, aide, version.", "p_settings"]]:
+	for s: Array in [["influence", "Influence", "inf", "Vos paliers auprès des maisons neutres et de la Curie.", "p_inf"], ["flag_down", "Armées", "armies", "Vos héros et les compagnies qu'ils commandent.", "p_armies"],
+			["letter", "Diplomatie", "embassy", "Trêves, alliances, échanges et ventes.", "p_embassy"], ["crown", "Royaume", "info", "Classement, quêtes et événements.", "p_info"],
+			["journal", "Chronique", "journal", "Tout ce qui s'est passé, tour par tour.", "p_journal"], ["chart", "Statistiques", "stats", "Courbes, combats, territoire.", "p_stats"],
+			["rules", "Règles", "rules", "Toutes les règles, avec recherche.", "p_rules"], ["map", "Carte", "lens", "Filtres, vues et vitesse des autres maisons.", ""],
+			["keys", "Touches", "keys", "Raccourcis clavier et souris.", "p_keys"], ["settings", "Réglages", "settings", "Affichage, sons, aide, version.", "p_settings"]]:
 		var t := CommandTile.make(s[0], s[1], main.windows.open.bind(s[2]), s[3], "", s[4])
 		grid.add_child(t.sized(64.0 if compact() else 78.0))
 	var low := row(v, UITheme.SP_6, BoxContainer.ALIGNMENT_CENTER)
@@ -45,13 +45,13 @@ func fill() -> void:
 func _keep() -> Array[CommandTile]:
 	var out: Array[CommandTile] = []
 	var why := "La partie d'apprentissage ne s'enregistre pas." if main.learning else ("L'hôte enregistre la partie ; vous en recevez une copie à chaque tour." if main.net.role == "client" else ("La partie est finie." if main.game.over else ""))
-	out.append(CommandTile.make("save", "Enregistrer", _save, "La partie s'enregistre aussi d'elle-même à chaque tour.", why))
-	out.append(CommandTile.make("folder", "Parties", main.save_store.open_window, "Reprendre une autre partie, ou en supprimer."))
+	out.append(CommandTile.make("save", "Enregistrer", _save, "La partie s'enregistre aussi automatiquement à chaque tour.", why))
+	out.append(CommandTile.make("folder", "Sauvegardes", main.save_store.open_window, "Reprendre ou supprimer une partie."))
 	if main.is_mj:
-		out.append(CommandTile.make("crown", "Meneur", main.windows.open.bind("mj"), "Les outils du maître du jeu.", "", "p_mj"))
+		out.append(CommandTile.make("crown", "Maître du jeu", main.windows.open.bind("mj"), "Les outils du maître du jeu.", "", "p_mj"))
 	else:
 		out.append(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Reprend la leçon où elle en était.",
-			"" if main.learning else "La leçon se suit dans une partie d'apprentissage, depuis l'écran titre."))
+			"" if main.learning else "La leçon se joue dans une partie d'apprentissage, depuis l'écran titre."))
 	return out
 
 
@@ -61,8 +61,8 @@ func _leave() -> Array[CommandTile]:
 	return [CommandTile.make("mute" if off else "sound", "Sons", func() -> void:
 			main.prefs.toggle_mute()
 			main.windows.refresh(), "Rétablit les sons." if off else "Coupe les sons. La musique a sa propre touche.", "", "mute"),
-		CommandTile.make("home", "Menu", main.ask_quit.bind("main"), "Quitte la table et revient à l'écran titre."),
-		CommandTile.make("quit", "Quitter", main.ask_quit.bind("quit"), "Ferme le jeu, après enregistrement.").red()]
+		CommandTile.make("home", "Écran titre", main.ask_quit.bind("main"), "Quitte la partie et revient à l'écran titre."),
+		CommandTile.make("quit", "Quitter", main.ask_quit.bind("quit"), "Enregistre la partie et ferme le jeu.").red()]
 
 
 func _save() -> void:

@@ -28,11 +28,11 @@ func lay() -> void:
 	t.custom_minimum_size = Vector2(620, 200)
 	t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	t.text = details()
-	main.ask.show("warn", "Quelque chose a cassé", "Vous pouvez continuer, mais la partie peut se comporter bizarrement. Un rapport aide à réparer.", [
-		Order.make("mute", "Taire", "Ne plus montrer les erreurs jusqu'au prochain lancement.", func() -> void: _muted = true),
-		Order.make("copy", "Copier", "Copie les détails.", func() -> void: main.copy_text(details(), "Erreur copiée.")),
-		Order.make("save", "Rapport", "Prépare un fichier à envoyer au développeur.", export_report),
-		Order.make("close", "Fermer", "Continue la partie.\nRaccourci : Échap", Callable())], Callable(), t, "error", 680.0)
+	main.ask.show("warn", "Une erreur est survenue", "Vous pouvez continuer, mais la partie risque de mal fonctionner. Envoyez un rapport pour nous aider à corriger l'erreur.", [
+		Order.make("mute", "Masquer", "N'affiche plus les erreurs jusqu'au prochain lancement.", func() -> void: _muted = true),
+		Order.make("copy", "Copier", "Copie les détails de l'erreur.", func() -> void: main.copy_text(details(), "Erreur copiée.")),
+		Order.make("save", "Rapport", "Crée un fichier à envoyer au développeur.", export_report),
+		Order.make("close", "Fermer", "Revient à la partie.\nRaccourci : Échap", Callable())], Callable(), t, "error", 680.0)
 
 
 func details() -> String:
@@ -44,7 +44,7 @@ func details() -> String:
 func export_report() -> void:
 	var zip := CrashReport.export_now()
 	if zip == "":
-		main.snack("Rapport impossible à écrire.", "warn")
+		main.snack("Impossible de créer le rapport.", "warn")
 		return
-	main.snack("Rapport prêt : %s" % zip.get_file(), "ok")
+	main.snack("Rapport créé : %s" % zip.get_file(), "ok")
 	CrashReport.open_folder(zip)

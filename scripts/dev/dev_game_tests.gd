@@ -872,6 +872,9 @@ func _ruletest_holes(check: Callable) -> void:
 	g._strand_army(hm, [])
 	check.call("0 PV : la garnison reste", g.unit(9203).prov == hm.prov and not g.unit(9203).get("stuck", false))
 	var qs := [{"for": "ceste"}, {"for": "framee"}, {"for": ""}, {}]
+	var worn: Dictionary = g.unit(9203)
+	g._set_coh(worn, 2)
+	check.call("carte : Attaque et Défense comptent la Cohésion", UnitCard.of(g, worn).attack == g.strength([worn], "a") and UnitCard.of(g, worn).defence == g.strength([worn], "d") and g.stat_of(worn, "a") == GameData.UNITS.dhuir.a - 2)
 	var ns := main.net_sync
 	check.call("en ligne : échange accepté par l'hôte", ns._args_ok("exchange", [o, [["r", 5], ["u", 3]], [["c", 2]]]) and ns._args_ok("exchange", [o, [["r", 5]], []]))
 	check.call("en ligne : échange mal formé refusé", not ns._args_ok("exchange", [o, [["r", "5"]], []]) and not ns._args_ok("exchange", [o, [5], []]) and not ns._args_ok("exchange", [o, [["x", 5]], []]))
@@ -1030,7 +1033,7 @@ func tutotest() -> void:
 				if main.tutorial._card.visible:
 					bad.append("%s : la fiche reste visible sous l'écran « %s »" % [tag, k])
 			main.windows.close()
-			if main.tutorial.done.has(i) != early and s.t != "Les faveurs":
+			if main.tutorial.done.has(i) != early and s.t != "L'Influence":
 				bad.append("%s : ouvrir les écrans coche l'étape" % tag)
 			main.shortcuts.run_action("hide")
 			await main.dev.frames(2)
@@ -1063,7 +1066,7 @@ func tutotest() -> void:
 							main.show_hero(hs[0].id)
 					"Choisir un lieu":
 						main.orders.on_province(cap)
-					"Les faveurs":
+					"L'Influence":
 						main.windows.open("inf")
 						await main.dev.frames(3)
 						main.windows.close()

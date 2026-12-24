@@ -33,13 +33,13 @@ func fill() -> void:
 	var verdict := row(v, UITheme.SP_2, BoxContainer.ALIGNMENT_CENTER)
 	var col := UITheme.SUCCESS if why == "" else UITheme.DANGER
 	verdict.add_child(Mark.sign("check" if why == "" else "close", 24.0, "", col))
-	line(verdict, "%s accepte : ce que vous donnez vaut au moins autant." % g.fname(arg) if why == "" else why, "StrongLabel", col)
+	line(verdict, "%s accepte : votre offre vaut au moins autant que votre demande." % g.fname(arg) if why == "" else why, "StrongLabel", col)
 	var seal := WaxSeal.make("Conclure", _send, "L'échange se fait aussitôt.", why)
 	seal.house = me
-	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Rien n'est proposé.\nRaccourci : Échap"),
+	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la diplomatie sans rien échanger.\nRaccourci : Échap"),
 		CommandTile.make("undo", "Vider", func() -> void:
 			build()
-			main.windows.refresh(), "Reprend tout ce qui est sur la table.", "" if not (offer.is_empty() and ask.is_empty()) else "La table est vide."),
+			main.windows.refresh(), "Retire tout de l'échange.", "" if not (offer.is_empty() and ask.is_empty()) else "L'échange est vide."),
 		rule_tile("Diplomatie")], seal, "Coûte 1 Action. Sympathie de %s : %+d." % [g.fname(arg), g.sympathy(arg, me)])
 
 
@@ -80,7 +80,7 @@ func _riches(parent: Node, who: String, pick: Dictionary) -> void:
 	for d: int in [-1, 1]:
 		var b := Widgets.btn("", func() -> void:
 			pick["r"] = clampi(n + d, 0, most)
-			main.windows.refresh(), "" if (n > 0 if d < 0 else n < most) else ("Déjà à zéro." if d < 0 else "C'est tout ce qu'il y a."), "Une Richesse de %s" % ("moins" if d < 0 else "plus"))
+			main.windows.refresh(), "" if (n > 0 if d < 0 else n < most) else ("C'est déjà zéro." if d < 0 else "C'est le maximum."), "1 Richesse de %s" % ("moins" if d < 0 else "plus"))
 		b.icon = Icons.tex("minus" if d < 0 else "plus", 22, Color.WHITE)
 		b.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
 		r.add_child(b)
@@ -90,7 +90,7 @@ func _riches(parent: Node, who: String, pick: Dictionary) -> void:
 func _put(parent: Node, icon: String, words: String, key: String, value: int, pick: Dictionary) -> void:
 	var b := Widgets.btn(words, func() -> void:
 		pick.erase(key)
-		main.windows.refresh(), "", words + "\nValeur %d. Clic : la reprendre." % value)
+		main.windows.refresh(), "", words + "\nValeur %d. Clic : retirer." % value)
 	b.icon = Icons.tex(icon, 22, Color.WHITE)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
@@ -103,7 +103,7 @@ func _put(parent: Node, icon: String, words: String, key: String, value: int, pi
 
 func _add(parent: Node, icon: String, words: String, rows: Array[Order], _pick: Dictionary) -> void:
 	var ok := rows.any(func(o: Order) -> bool: return o.allowed())
-	var why := "" if ok else ("Rien à proposer ici." if rows.is_empty() else rows[0].reason)
+	var why := "" if ok else ("Rien à échanger." if rows.is_empty() else rows[0].reason)
 	var b := Widgets.btn(words, main.ask.choose.bind(words, "", rows), why, words + "\nChoisissez dans la liste.", "RowButton")
 	b.icon = Icons.tex(icon, 22, Color.WHITE)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT

@@ -84,7 +84,7 @@ var sfx: Sfx
 var fx: Fx
 var snackbar: Snackbar
 var tips: TipLayer              # hover bubbles, above everything else
-var sheets: Control             # layer of the vellum sheets (AskSheet, news, « Il vous reste à faire »)
+var sheets: Control             # layer of the vellum sheets (AskSheet, news, « Ordres encore possibles »)
 var tutorial: Tutorial
 var dice_table: DiceTable                # game-start dice table (scripts/ui/windows/dice_table.gd). Build/open/close/fill/save_state/load_state.
 var updater: Updater               # Node (scripts/app/updater.gd): versions published on GitHub
@@ -110,7 +110,7 @@ var err_win := ErrorWindow.new(self)            # error details, copy, report (C
 # --- Components: on the map ------------------------------------------------------------------
 
 var hud := Hud.new(self)                        # everything that lies on the map
-var todo_menu := TodoMenu.new(self)             # « Il vous reste à faire »
+var todo_menu := TodoMenu.new(self)             # « Ordres encore possibles »
 var notifs := Notifications.new(self)           # events, toasts, the news
 var hints := RuleHints.new(self)                # rule terms on hover, rich-text builders
 var feedback := TurnFeedback.new(self)          # marches, bursts, voices, ribbons
@@ -307,7 +307,7 @@ func _exit_tree() -> void:
 
 ## The last run crashed (engine backtrace in its log): say where its report is.
 func _crash_dialog(zip: String) -> void:
-	ask.confirm("warn", "Le jeu s'est arrêté", "Un rapport est prêt. Il reste sur votre ordinateur tant que vous ne l'envoyez pas.\n%s" % zip.get_file(),
+	ask.confirm("warn", "Le jeu s'est arrêté", "Un rapport a été créé. Il reste sur votre ordinateur tant que vous ne l'envoyez pas.\n%s" % zip.get_file(),
 		"Rapport", CrashReport.open_folder.bind(zip), "Ignorer")
 
 
@@ -341,15 +341,15 @@ func ask_quit(what: String) -> void:
 	if game == null:
 		leave_game(what)
 		return
-	var head: String = {"quit": "Quitter le jeu ?", "load": "Reprendre une autre partie ?"}.get(what, "Quitter la table ?")
-	var yes: String = {"quit": "Quitter", "load": "Reprendre"}.get(what, "Menu")
-	var msg := "Tour %d enregistré. Vous reprendrez depuis l'écran titre." % game.turn
+	var head: String = {"quit": "Quitter le jeu ?", "load": "Reprendre une autre partie ?"}.get(what, "Quitter la partie ?")
+	var yes: String = {"quit": "Quitter", "load": "Reprendre"}.get(what, "Écran titre")
+	var msg := "Tour %d enregistré. Vous pourrez reprendre depuis l'écran titre." % game.turn
 	if net.role == "client":
 		msg = "Vous quittez la partie en ligne. L'hôte peut garder votre place ou confier votre maison à l'ordinateur."
 	elif learning:
-		msg = "La partie d'apprentissage n'est pas enregistrée."
+		msg = "La partie d'apprentissage ne s'enregistre pas."
 	elif net.role == "host":
-		msg = "Vous êtes l'hôte : la partie s'arrête pour tous. Elle est enregistrée et pourra reprendre."
+		msg = "Vous êtes l'hôte : la partie s'arrête pour tous. Elle est enregistrée et vous pourrez la reprendre."
 	elif game.over:
 		msg = "La partie est terminée."
 	ask.confirm({"quit": "quit", "load": "folder"}.get(what, "home"), head, msg, yes, leave_game.bind(what), "Rester")
@@ -743,7 +743,7 @@ func _fill_map() -> void:
 			map.reach_fac = acting_house
 			map.limits = game.move_limits(acting_house, sel_units.keys())
 			var left: int = game.move_budget_left()
-			orders.banner_base = "Où vont-elles ? %s%s" % [Game.nb(sel_units.size(), "compagnie"), (" (cet ordre peut encore en déplacer %d)" % left) if left > 0 and left < 3 else ""]
+			orders.banner_base = "Choisissez une destination : %s%s" % [Game.nb(sel_units.size(), "compagnie"), (" (encore %d avec le même ordre)" % left) if left > 0 and left < 3 else ""]
 			orders.move_banner()
 		"hero_move":
 			var h: Dictionary = game.hero(mode_hero)
@@ -753,10 +753,10 @@ func _fill_map() -> void:
 			map.reach_fac = acting_house
 			map.reach_solo = true
 			map.limits = game.hero_limits(h)
-			orders.banner_base = "Où va %s ? %s" % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
+			orders.banner_base = "Destination de %s ? %s" % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
 			orders.move_banner()
 		"mj_place":
-			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler" % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
+			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler." % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
 		_:
 			var still := "" if sel_units.is_empty() or sel_kind == "hero" or not my_turn() or turns.ai_running else game.move_reason(acting_house, sel_units.keys(), -1)
 			map.set_banner("Marche impossible. " + still if still != "" else "", true)

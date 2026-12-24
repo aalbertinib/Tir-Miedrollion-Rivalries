@@ -23,8 +23,8 @@ func offer(force := false) -> void:
 	var keep := func() -> void:
 		if never.button_pressed:
 			main.prefs.set_value("tutorial_ask", false)
-	main.ask.show("tutorial", "Apprendre en jouant ?", "Onze étapes sur votre seul domaine, avec cette maison et ces héros, contre une bande de Routiers. Environ 5 minutes. La partie qui vient de commencer est alors abandonnée.",
-		[Order.make("play", "Jouer", "Garde cette partie.", keep), Order.make("tutorial", "Apprendre", "Lance la partie d'apprentissage.", func() -> void:
+	main.ask.show("tutorial", "Apprendre en jouant ?", "Onze étapes guidées sur vos terres, avec la maison et les héros choisis, face à une bande de Routiers. Environ 5 minutes. La partie que vous venez de commencer sera abandonnée.",
+		[Order.make("play", "Jouer", "Continue la partie commencée.", keep), Order.make("tutorial", "Apprendre", "Commence la partie d'apprentissage.", func() -> void:
 			keep.call()
 			_swap_for_lesson())], keep, never)
 
@@ -51,7 +51,7 @@ func _swap_for_lesson() -> void:
 ## Learning game, solo only: the house and heroes picked at setup, else the first house with Stratège and Champion.
 func start() -> void:
 	if main.net.is_online():
-		main.snack("Quittez d'abord la table en ligne pour lancer une partie d'apprentissage.", "warn")
+		main.snack("Quittez d'abord la partie en ligne.", "warn")
 		return
 	main.resume_data = {}
 	if main.setup.pick_house == "":
@@ -65,7 +65,7 @@ func start() -> void:
 ## The guided tour, in a learning game only; resumes at the first step not done.
 func start_tutorial() -> void:
 	if main.game == null or not main.learning:
-		main.snack("La leçon se suit dans une partie d'apprentissage : lancez-la depuis l'écran titre.", "info")
+		main.snack("La leçon se joue dans la partie d'apprentissage, depuis l'écran titre.", "info")
 		return
 	main.windows.close()
 	main.hud.show_all(true)
@@ -80,11 +80,11 @@ func on_tutorial_end(completed: bool) -> void:
 		main.prefs.save_file()
 	if main.game == null or not main.learning or main.game.over:
 		return
-	var answers: Array[Order] = [Order.make("home", "Menu", "Quitte la partie d'apprentissage, qui n'est pas enregistrée.", main.leave_game.bind("main"))]
+	var answers: Array[Order] = [Order.make("home", "Écran titre", "Quitte la partie d'apprentissage, qui n'est pas enregistrée.", main.leave_game.bind("main"))]
 	if not completed:
-		answers.append(Order.make("tutorial", "Reprendre", "Revient à la première étape pas encore faite.", start_tutorial))
-	answers.append(Order.make("map", "Partie libre", "Continue sur toute la carte : les autres maisons jouent, la partie s'enregistre.", make_free))
-	main.ask.show("tutorial", "Leçon terminée" if completed else "Leçon quittée", "Continuez cette partie avec toute la carte, ou revenez au menu.", answers)
+		answers.append(Order.make("tutorial", "Reprendre", "Revient à la première étape inachevée.", start_tutorial))
+	answers.append(Order.make("map", "Partie libre", "Ouvre toute la carte : les autres maisons jouent et la partie s'enregistre.", make_free))
+	main.ask.show("tutorial", "Leçon terminée" if completed else "Leçon quittée", "Continuez cette partie sur toute la carte ou revenez à l'écran titre.", answers)
 
 
 ## The learning game becomes an ordinary solo game: whole map, the other houses play, saved.
@@ -100,8 +100,8 @@ func make_free() -> void:
 	main.game_id = main.new_game_id()
 	main.save_store.saved_turn = -1
 	main.map.scope = {}
-	main.game.log_msg("La partie d'apprentissage devient une partie libre : les autres maisons entrent en jeu.", "", -1, "turn")
-	main.snack("Partie libre : toute la carte, les autres maisons jouent dès leur tour.", "ok")
+	main.game.log_msg("La partie devient libre : les autres maisons entrent en jeu.", "", -1, "turn")
+	main.snack("Partie libre : toute la carte est ouverte et les autres maisons jouent.", "ok")
 	main.refresh()
 
 
@@ -154,36 +154,36 @@ func steps() -> Array:
 		return r if r.has_area() else main.rect_of(main.hud.bench)
 	var at := func(c: Control) -> Callable: return func() -> Rect2: return main.rect_of(c)
 	var st := []
-	st.append({"t": "La table d'Almyr", "b": "Vous menez la maison %s. Le plus de Prestige au tour %d gagne ; %d capitales sur 12 gagnent tout de suite.\n\nIci, la carte se limite à votre domaine et les autres maisons attendent. Des Routiers campent à %s : chassez-les.\n\nChaque étape demande un geste. Faites-les dans l'ordre que vous voulez." % [main.game.fname(main.acting_house), GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, kname]})
-	st.append({"t": "Votre bourse", "b": "La pièce compte vos Richesses. À côté : ce qui rentre à chaque tour, puis vos capitales. Les bannières à droite classent les maisons par Prestige.\n\nTout s'explique au survol. Maintenez Alt : chaque élément donne son nom.",
+	st.append({"t": "La table d'Almyr", "b": "Vous dirigez la maison %s. Pour gagner, ayez le plus de Prestige à la fin du tour %d, ou tenez %d capitales sur 12.\n\nPour cette leçon, la carte se limite à vos terres et les autres maisons ne jouent pas. Des Routiers campent à %s : chassez-les.\n\nChaque étape demande une action. Suivez l'ordre que vous voulez." % [main.game.fname(main.acting_house), GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, kname]})
+	st.append({"t": "Vos ressources", "b": "La pièce indique vos Richesses. À côté : votre revenu par tour, puis vos capitales. Les bannières à droite classent les maisons par Prestige.\n\nSurvolez un élément pour savoir à quoi il sert. Maintenez Alt pour afficher tous les noms.",
 		"target": at.call(main.hud.purse)})
-	st.append({"t": "Choisir un lieu", "b": "Un clic choisit une province : la lettre dit à qui elle est et ce qu'elle rapporte, les cartes du bas sont vos compagnies.\n\nGlissez pour déplacer la carte, la molette rapproche, %s montre tout, %s ramène à votre capitale." % [Keybinds.first_label("view_all"), Keybinds.first_label("home")],
+	st.append({"t": "Choisir une province", "b": "Cliquez sur une province : sa fiche indique son propriétaire et son revenu. Les cartes en bas sont vos compagnies présentes.\n\nGlissez pour déplacer la carte, zoomez à la molette. %s montre tout le royaume, %s revient à votre capitale." % [Keybinds.first_label("view_all"), Keybinds.first_label("home")],
 		"todo": "cliquez sur %s, votre capitale." % cname, "prov": cap,
 		"target": prov_r.bind(cap), "wait": func() -> bool: return seen.has("prov_%d" % cap)})
-	st.append({"t": "Recruter", "b": "Les pièces rondes autour du lieu sont vos ordres. En pointillé avec un cadenas, un ordre est impossible : le survol dit pourquoi.\n\nOn recrute dans une capitale : 1 Action et des Richesses. La compagnie arrive au début du prochain tour.",
+	st.append({"t": "Recruter", "b": "Les jetons autour de la province sont vos ordres. Un cadenas signale un ordre impossible : survolez-le pour savoir pourquoi.\n\nRecruter se fait dans une capitale et coûte 1 Action et des Richesses. La compagnie arrive au début de votre prochain tour.",
 		"todo": "à %s, choisissez Recruter puis une carte." % cname, "prov": cap,
 		"target": func() -> Rect2: return cards.call() if main.hud.hand.recruiting else order.call(cap, "Recruter"), "wait": func() -> bool: return seen.has("recruit")})
-	st.append({"t": "Marcher", "b": "Un clic lève une carte. Jusqu'à 3 cartes levées marchent ensemble pour une seule Action. « Marcher » éclaire les provinces à portée : cliquez la destination.\n\nEntrer chez l'ennemi arrête la marche. Échap renonce ; %s passe aux prochaines compagnies prêtes." % Keybinds.first_label("next_ready"),
+	st.append({"t": "Marcher", "b": "Cliquez sur une carte pour la sélectionner. Une Action déplace jusqu'à 3 compagnies. « Marcher » éclaire les provinces à portée : cliquez sur la destination.\n\nRencontrer des troupes étrangères arrête la marche. Échap annule ; %s sélectionne les compagnies encore prêtes." % Keybinds.first_label("next_ready"),
 		"todo": "envoyez des compagnies de %s à %s." % [cname, kname], "prov": camp,
 		"target": func() -> Rect2:
 			var a: Rect2 = prov_r.call(camp)
 			var b: Rect2 = prov_r.call(cap)
 			return a.merge(b) if a.has_area() and b.has_area() else a, "wait": func() -> bool: return seen.has("move_units")})
-	st.append({"t": "Attaquer", "b": "Avec l'ennemi au même endroit, « Attaquer » apparaît et donne déjà vos chances. L'écran de bataille laisse choisir les compagnies et un héros qui commande sur place (+2, Stratège +3).\n\nLe sceau de cire lance le dé : un sceau ne se reprend jamais. Contre ces Routiers, la victoire vous est acquise.",
+	st.append({"t": "Attaquer", "b": "Quand un ennemi est dans la même province, « Attaquer » apparaît avec vos chances de victoire. Choisissez ensuite vos compagnies et le héros qui les commande (+2, Stratège +3).\n\nLe sceau de cire lance le dé : une action scellée ne s'annule pas. Contre ces Routiers, la victoire est assurée.",
 		"todo": "choisissez %s, puis Attaquer, puis le sceau." % kname, "prov": camp,
 		"target": order.bind(camp, "Attaquer"), "wait": func() -> bool: return seen.has("battle") or not main.game.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers")})
-	st.append({"t": "Vos héros", "b": "Vos héros se tiennent en bas à gauche. Les choisir montre leurs ordres : voyager, quête, Influence, duel, troupes.\n\nActiver un héros lui donne 2 actions. La première activation du tour est gratuite, une seconde coûte 1 Action. Cœurs : points de vie.",
+	st.append({"t": "Vos héros", "b": "Vos héros sont en bas à gauche. Cliquez sur l'un d'eux pour voir ses ordres : voyager, quête, Influence, duel, armée.\n\nUn héros activé dispose de 2 actions. La première activation du tour est gratuite, la seconde coûte 1 Action. Les cœurs sont ses points de vie.",
 		"todo": "cliquez sur un de vos héros.",
 		"target": at.call(main.hud.bench), "wait": func() -> bool: return main.sel_kind == "hero"})
-	st.append({"t": "Mener des troupes", "b": "Un héros commande 2 compagnies, le Stratège 3. Le camp (%s) montre qui mène quoi et laisse changer. Sans compagnie, un héros n'apporte rien en bataille.\n\nLes recrues rejoignent d'elles-mêmes un héros qui a de la place. En garnison, une compagnie garde sa capitale sans héros. Quand un héros voyage, ses compagnies le suivent si elles le peuvent." % Keybinds.first_label("p_armies"),
+	st.append({"t": "Commander une armée", "b": "Un héros commande 2 compagnies, le Stratège 3. Répartissez-les dans l'écran Armées (%s). Sans compagnie, un héros ne donne aucun bonus en bataille.\n\nUne recrue rejoint un héros sur place s'il a de la place. Une garnison défend sa capitale sans héros." % Keybinds.first_label("p_armies"),
 		"target": cards})
-	st.append({"t": "Les faveurs", "b": "Sept maisons ne jouent pas : gagnez leurs faveurs. Au palier 3, une compagnie offerte ; au palier 5, l'alliance ; au palier 10, leurs provinces sont à vous. Un Diplomate ou un Champion sans armée les gagne, dans leur capitale.",
-		"todo": "ouvrez « Fenêtres », puis Influence.",
+	st.append({"t": "L'Influence", "b": "Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie offerte. Palier 5 : une alliance. Palier 10 : leurs provinces vous reviennent. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.",
+		"todo": "ouvrez « Menu », puis Influence.",
 		"target": at.call(main.hud.corner.menu), "wait": func() -> bool: return main.windows.is_open("inf")})
-	st.append({"t": "Finir le tour", "b": "Les pièces comptent vos Actions. Le sceau finit le tour ; s'il reste des ordres possibles, il les montre d'abord. %s reprend un ordre joué sans dé.\n\nLes autres maisons jouent, puis la compagnie recrutée arrive." % Keybinds.first_label("undo"),
-		"todo": "finissez le tour.",
+	st.append({"t": "Finir le tour", "b": "Les pièces indiquent vos Actions restantes. Le sceau termine le tour ; s'il vous reste des ordres possibles, il les rappelle d'abord. %s annule un ordre joué sans dé.\n\nLes autres maisons jouent, puis votre recrue arrive." % Keybinds.first_label("undo"),
+		"todo": "terminez le tour.",
 		"target": at.call(main.hud.corner.seal), "wait": func() -> bool: return main.game.turn > 1})
-	st.append({"t": "À vous de jouer", "b": "Échap ouvre la pause : le livre des règles, les réglages, la sauvegarde.\n\nTerminez la leçon pour continuer cette partie avec toute la carte, ou revenir au menu.",
+	st.append({"t": "À vous de jouer", "b": "Échap ouvre le menu : règles, réglages, sauvegarde.\n\nTerminez la leçon pour continuer cette partie sur toute la carte ou revenir à l'écran titre.",
 		"target": at.call(main.hud.corner.menu)})
 	return st
 

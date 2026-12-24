@@ -3,7 +3,7 @@ extends BookPage
 ## Who made what, and the full licence texts (Licenses).
 
 const PEOPLE := [["Maxime Gutierrez", "Carte, figurines, blasons, icône du jeu, voix"], ["Adrien Albertini", "Jeu, une voix"], ["kiravale, Pixabay", "Musique « Medieval Music »"],
-	["Grenze, Alegreya", "Lettres, SIL Open Font License 1.1"], ["Lucide et Feather", "Une partie des icônes, licences ISC et MIT"], ["Godot", "Moteur du jeu, licence MIT"]]
+	["Grenze, Alegreya", "Polices, SIL Open Font License 1.1"], ["Lucide et Feather", "Une partie des icônes, licences ISC et MIT"], ["Godot", "Moteur du jeu, licence MIT"]]
 
 
 func _init(m: Main) -> void:
@@ -12,7 +12,7 @@ func _init(m: Main) -> void:
 
 func build() -> void:
 	super()
-	line(left, "Coulisses", "ScreenLabel")
+	line(left, "Crédits", "ScreenLabel")
 	var list := scroll(left, 0)
 	for p: Array in PEOPLE:
 		words(entry(list, "%s\n%s" % p), p[0], p[1])

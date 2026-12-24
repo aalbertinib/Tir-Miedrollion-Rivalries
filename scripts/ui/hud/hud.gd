@@ -55,8 +55,8 @@ func build(parent: Control) -> void:
 	_hidden = Button.new()
 	_hidden.theme_type_variation = "ChipButton"
 	_hidden.icon = Icons.tex("hide", 20, Color.WHITE)
-	_hidden.text = "%s : revenir" % Keybinds.first_label("hide")
-	_hidden.tooltip_text = "Carte seule\nLes commandes sont cachées. Un clic les ramène."
+	_hidden.text = "%s : réafficher" % Keybinds.first_label("hide")
+	_hidden.tooltip_text = "Carte seule\nL'interface est masquée. Cliquez pour la réafficher."
 	_hidden.focus_mode = Control.FOCUS_NONE
 	_hidden.pressed.connect(show_all.bind(true))
 	_hidden.visible = false

@@ -77,7 +77,7 @@ func go_back() -> void:
 		"house" when main.net.is_online():
 			go("table")
 		"table":
-			main.ask.confirm("exit", "Quitter la table ?", "Vous êtes l'hôte : la table se ferme pour tous." if main.net.role == "host" else "Votre chaise redevient libre. La lettre marche toujours.", "Quitter", leave_table, "Rester")
+			main.ask.confirm("exit", "Quitter la table ?", "Vous êtes l'hôte : la table se ferme pour tous." if main.net.role == "host" else "Votre place redevient libre. Le lien d'invitation reste valable.", "Quitter", leave_table, "Rester")
 		_:
 			main.reconnect.stop()
 			main.net_msg = ""
@@ -148,13 +148,13 @@ func resuming() -> bool:
 ## Why house f cannot be taken ("": it can).
 func house_reason(f: String) -> String:
 	if resuming() and f not in main.online.resume_houses():
-		return "Pas jouée dans la partie sauvegardée."
+		return "Cette maison ne fait pas partie de la sauvegarde."
 	if main.net.is_online():
 		var holder := main.net.peer_of(f)
 		if holder != 0 and holder != main.net.my_id():
 			return "Prise par %s." % main.net.name_of(holder)
 		if main.net.is_locked(f):
-			return "Réservée par le meneur de la table."
+			return "Réservée par l'hôte ou le maître du jeu."
 	return ""
 
 
@@ -174,9 +174,9 @@ func choice_reason() -> String:
 		return why
 	if not resuming():
 		if pick_heroes.size() != 2:
-			return "Levez un second héros." if pick_heroes.size() == 1 else "Levez deux héros."
+			return "Choisissez un second héros." if pick_heroes.size() == 1 else "Choisissez deux héros."
 		if main.net.is_online() and pick_set != "" and pick_set in main.net.taken("set"):
-			return "Ces couleurs sont déjà prises."
+			return "Cette couleur est déjà prise."
 	return ""
 
 
@@ -234,13 +234,13 @@ func ask_name() -> void:
 
 ## Name of an AI style ("": at random).
 static func ai_style_name(k: String) -> String:
-	return AI.PROFILES[k].n if AI.PROFILES.has(k) else "Au hasard"
+	return AI.PROFILES[k].n if AI.PROFILES.has(k) else "Aléatoire"
 
 
 ## Picker of an AI style: « Au hasard » ("") then AI.PROFILES; on_pick(key).
 static func ai_style_button(cur: String, on_pick: Callable) -> OptionButton:
 	var ob := OptionButton.new()
-	ob.tooltip_text = "Façon de jouer\nAu hasard : tirée au début de la partie."
+	ob.tooltip_text = "Style de jeu\nAléatoire : tiré au sort au début de la partie."
 	for k: String in [""] + AI.PROFILES.keys():
 		ob.add_item(ai_style_name(k))
 		ob.set_item_metadata(ob.item_count - 1, k)
@@ -254,7 +254,7 @@ static func ai_style_button(cur: String, on_pick: Callable) -> OptionButton:
 
 ## Tiles of the computer's levels; on_pick(key).
 static func ai_level_tiles(parent: Node, cur: String, on_pick: Callable) -> void:
-	const SAYS := {"facile": ["chair", "Il oublie des ordres et attaque sans calculer."], "normal": ["shield", "Il joue chaque armée au mieux, sans Richesses ni troupes en plus."], "difficile": ["crown", "Il prépare ses coups et garde des réserves."]}
+	const SAYS := {"facile": ["chair", "L'ordinateur oublie des ordres et attaque sans calculer."], "normal": ["shield", "L'ordinateur joue de son mieux, sans aucun bonus."], "difficile": ["crown", "L'ordinateur prépare ses coups et garde des réserves."]}
 	for k: String in AI.LEVELS:
 		if not AI.LEVELS[k].get("hidden", false) or k == cur:
 			parent.add_child(CommandTile.make(SAYS[k][0], AI.LEVELS[k].n, on_pick.bind(k), SAYS[k][1]).toggled_on(k == cur))

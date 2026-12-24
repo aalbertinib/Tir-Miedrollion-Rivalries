@@ -70,8 +70,8 @@ func build() -> void:
 	super()
 	line(left, "Règles", "ScreenLabel")
 	search = LineEdit.new()
-	search.placeholder_text = "Chercher : ravitailler, palier…"
-	search.tooltip_text = "Chercher dans les règles\nLes sections qui contiennent le mot gardent leur nombre de passages."
+	search.placeholder_text = "Rechercher : ravitailler, palier…"
+	search.tooltip_text = "Rechercher dans les règles\nLe nombre de résultats s'affiche à côté de chaque section."
 	search.clear_button_enabled = true
 	search.right_icon = Icons.tex("search", 22, UITheme.INK_SOFT)
 	search.text_changed.connect(func(_t: String) -> void: go(-1))
@@ -88,7 +88,7 @@ func build() -> void:
 			g.custom_minimum_size.y = 34.0
 			g.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 		var name: String = "Toutes les règles" if i < 0 else secs[i].t
-		var b := Widgets.btn(name, go.bind(i), "", "Toutes les sections à la suite." if i < 0 else "%s\n%s" % [name, secs[i].sub], "RowButton")
+		var b := Widgets.btn(name, go.bind(i), "", "Affiche toutes les sections à la suite." if i < 0 else "%s\n%s" % [name, secs[i].sub], "RowButton")
 		b.toggle_mode = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.icon = Icons.tex(main.hints.RULE_ICONS.get(name, "rules"), 22, Color.WHITE)
@@ -104,9 +104,9 @@ func build() -> void:
 	view.meta_clicked.connect(_on_link)
 	right.add_child(view)
 	_nav = row(right, UITheme.SP_4)
-	_nav.add_child(CommandTile.make("prev", "Avant", func() -> void: go(selected - 1), "La section précédente."))
-	_nav.add_child(CommandTile.make("next", "Après", func() -> void: go(selected + 1), "La section suivante."))
-	_nav.add_child(CommandTile.make("undo", "Retour", _back, "La page lue avant ce lien."))
+	_nav.add_child(CommandTile.make("prev", "Précédent", func() -> void: go(selected - 1), "Section précédente."))
+	_nav.add_child(CommandTile.make("next", "Suivant", func() -> void: go(selected + 1), "Section suivante."))
+	_nav.add_child(CommandTile.make("undo", "Retour", _back, "Revient à la page d'avant."))
 
 
 ## Shows section i (-1: all, or those found); the search stays.
@@ -161,8 +161,8 @@ func fill() -> void:
 		parts.append("%s [font_size=%d][b]%s[/b][/font_size]\n[i][color=%s]%s[/color][/i]\n%s" % [
 			Icons.img(main.hints.RULE_ICONS.get(s.t, "rules"), 28, UITheme.INK), UITheme.FS_H2, name, main.hex(UITheme.INK_SOFT), s.sub, body])
 	section_btns[0].set_pressed_no_signal(selected < 0)
-	_found.text = "" if q == "" else ("%d passage%s trouvé%s" % [total, "s" if total > 1 else "", "s" if total > 1 else ""] if total > 0 else "Aucun passage trouvé")
-	view.text = "\n\n".join(parts) if not parts.is_empty() else "Aucune règle ne contient « %s »." % search.text.replace("[", "[lb]")
+	_found.text = "" if q == "" else ("%d résultat%s" % [total, "s" if total > 1 else ""] if total > 0 else "Aucun résultat")
+	view.text = "\n\n".join(parts) if not parts.is_empty() else "Aucun résultat pour « %s »." % search.text.replace("[", "[lb]")
 	(_nav.get_child(0) as CommandTile).refuse("" if selected > 0 else "C'est la première section.")
 	(_nav.get_child(1) as CommandTile).refuse("" if selected < secs.size() - 1 else "C'est la dernière section.")
 	(_nav.get_child(2) as CommandTile).visible = not _from.is_empty()

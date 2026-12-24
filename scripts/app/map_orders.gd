@@ -67,7 +67,7 @@ func on_province(id: int) -> void:
 		# out of range: we say so, the order stays open
 		main.sfx.play("error")
 		var why: String = main.game.move_reason(main.acting_house, main.sel_units.keys(), id) if main.mode == "move" else main.game.hero_move_reason(main.acting_house, main.mode_hero, id)
-		main.snack("%s Visez une province claire." % (why if why != "" else "%s est hors de portée." % main.game.provinces[id].name), "warn")
+		main.snack("%s Choisissez une province éclairée." % (why if why != "" else "%s est hors de portée." % main.game.provinces[id].name), "warn")
 		return
 	main.select_province(id, false)
 
@@ -86,7 +86,7 @@ func _bubble(id: int) -> String:
 	var g := main.game
 	var me := main.acting_house
 	var p: Dictionary = g.provinces[id]
-	var lines := [p.name, "%s, %d par tour%s." % ["À vous" if p.owner == me else "Maison %s" % g.fname(p.owner), p.inc, ", capitale" if p.capital else ""]]
+	var lines := [p.name, "%s, %d par tour%s." % ["À vous" if p.owner == me else g.house_name(p.owner), p.inc, ", capitale" if p.capital else ""]]
 	var by := {}   # house -> companies standing there
 	for u: Dictionary in g.units_in(id):
 		by[u.fac] = by.get(u.fac, 0) + 1
@@ -94,16 +94,16 @@ func _bubble(id: int) -> String:
 		lines.append("Troupes : " + ", ".join(by.keys().map(func(f: String) -> String: return "%s %s" % [Game.nb(by[f], "compagnie"), "à vous" if f == me else g.fname(f)])) + ".")
 	if main.my_turn():
 		for why: String in g.still_here(me, id):
-			lines.append(why + ".")
+			lines.append(why.left(1).to_upper() + why.substr(1) + ".")
 	for q: Dictionary in g.quests:
 		if q.kind == "prov" and not q.closed and q.prov == id and g.quest_seen(q, me):
-			lines.append("Quête%s : il faut %s." % [" « %s »" % q.title if q.get("title", "") != "" else "", g.quest_who(q.req)])
+			lines.append("Quête%s pour %s." % [" « %s »" % q.title if q.get("title", "") != "" else "", g.quest_who(q.req)])
 	if g.ether_prov == id and g.ether_open(me):
-		lines.append("Émanation d'Éther : un héros sur place peut y puiser une fois.")
+		lines.append("Émanation d'Éther : envoyez un héros y puiser.")
 	var ids: Array = main.sel_here() if id == main.sel_prov else []
 	for t: String in g.battle_targets(me, id):
 		var od: Dictionary = g.battle_odds(me, id, ids, t, -1)
-		lines.append("Attaquer %s : %d %% de victoire." % [g.fname(t), od.win * 10])
+		lines.append("Attaquer %s : %d %% de victoire." % [g.the(t), od.win * 10])
 	return "\n".join(lines)
 
 
@@ -177,7 +177,7 @@ func next_ready() -> void:
 		if main.game.ctrl(u.fac) == main.acting_house and main.game.move_reason(main.acting_house, [u.id], -1) == "":
 			ps[u.prov] = true
 	if ps.is_empty():
-		main.snack("Aucune compagnie ne peut encore marcher ce tour.", "info")
+		main.snack("Plus aucune compagnie ne peut marcher ce tour.", "info")
 		return
 	var ids: Array = ps.keys()
 	ids.sort()
@@ -199,5 +199,5 @@ func _do_hero_move(id: int) -> void:
 
 ## The hero leaves n attached companies behind: ask before.
 func _confirm_hero_move(id: int, n: int) -> void:
-	main.ask.confirm("move", "Partir sans son armée ?", "%s ne peut pas suivre le héros jusqu'à %s : elle quitte son commandement." % [("%d compagnies" % n) if n > 1 else "Une compagnie", main.game.provinces[id].name],
+	main.ask.confirm("move", "Partir sans son armée ?", ("%d compagnies ne peuvent pas suivre le héros jusqu'à %s et resteront sur place, sans commandement." % [n, main.game.provinces[id].name]) if n > 1 else ("Une compagnie ne peut pas suivre le héros jusqu'à %s et restera sur place, sans commandement." % main.game.provinces[id].name),
 		"Partir seul", _do_hero_move.bind(id))

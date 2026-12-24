@@ -2,8 +2,8 @@ class_name SettingsPage
 extends BookPage
 ## Settings, two sections at a time (left and right page). Each one applies at once.
 
-const SECTIONS := [["view", "eye", "Affichage", "Fenêtre, taille, texte, couleurs."], ["map", "map", "Carte", "Lentille et aspect de la carte."], ["sound", "sound", "Sons", "Bruits, musique, voix, animations."],
-	["game", "game", "Partie", "Rythme, dés, avis."], ["help", "help", "Aide", "Bulles, noms, leçon."], ["version", "info", "Version", "Mises à jour et licences."], ["keys", "keys", "Touches", "Changer chaque raccourci."]]
+const SECTIONS := [["view", "eye", "Affichage", "Fenêtre, taille, texte, couleurs."], ["map", "map", "Carte", "Filtre et aspect de la carte."], ["sound", "sound", "Sons", "Effets, musique, voix, animations."],
+	["game", "game", "Partie", "Rythme, dés, notifications."], ["help", "help", "Aide", "Infobulles, noms, leçon."], ["version", "info", "Version", "Mises à jour et licences."], ["keys", "keys", "Touches", "Changer chaque raccourci."]]
 const PAIRS := [["view", "map"], ["sound", "game"], ["help", "version"]]
 
 var section := "view"
@@ -53,7 +53,7 @@ func fill() -> void:
 
 ## The interface size really applied (SettingsController.fit_scale).
 func show_scale(wanted: int, applied: int) -> void:
-	var t := "Réduit à %d %% pour tenir dans cette fenêtre." % applied if absi(wanted - applied) > 1 else ""
+	var t := "Limitée à %d %% pour tenir dans cette fenêtre." % applied if absi(wanted - applied) > 1 else ""
 	if t != _applied:
 		_applied = t
 		if is_open():
@@ -61,51 +61,51 @@ func show_scale(wanted: int, applied: int) -> void:
 
 
 func _view(v: Node) -> void:
-	_rows.check(v, "fullscreen", "Plein écran", "Fenêtre ou plein écran.")
-	_rows.stepper(v, "scale", "Taille de tout", "Agrandit ou réduit tout : textes, tuiles, cartes.", _applied if _applied != "" else "De 50 à 300 %")
-	_rows.option(v, "scale_mode", "Mise à l'échelle", "Suit la fenêtre : tout grandit avec elle. Pixels de l'écran : le texte le plus net.")
+	_rows.check(v, "fullscreen", "Plein écran", "Bascule entre plein écran et fenêtre.")
+	_rows.stepper(v, "scale", "Taille de l'interface", "Agrandit ou réduit les textes, les boutons et les cartes.", _applied if _applied != "" else "De 50 à 300 %")
+	_rows.option(v, "scale_mode", "Mise à l'échelle", "Adaptée à la fenêtre : l'interface grandit avec elle. Taille réelle : le texte le plus net.")
 	_rows.option(v, "text", "Rendu du texte", "Net : le plus lisible. Doux : contours plus ronds. Écran LCD : pour les écrans classiques. Vectoriel : net à toutes les tailles.")
-	_rows.check(v, "map_cb", "Teintes pour daltoniens", "Les provinces prennent des couleurs qui restent distinctes avec un daltonisme (palette Okabe-Ito).")
-	_rows.check(v, "emblems", "Forme de chaque maison sur la carte", "Rond, carré, triangle… près de ses pions : les maisons se distinguent sans la couleur.")
+	_rows.check(v, "map_cb", "Couleurs pour daltoniens", "Des couleurs faciles à distinguer en cas de daltonisme (palette Okabe-Ito).")
+	_rows.check(v, "emblems", "Symboles des maisons sur la carte", "Rond, carré, triangle… : les maisons se reconnaissent sans la couleur.")
 
 
 func _map(v: Node) -> void:
-	_rows.option(v, "map_mode", "Lentille", "Royaumes : les couleurs des maisons. Influence : vos paliers. Menaces : ce qu'un voisin peut prendre. Raccourci : %s" % Keybinds.first_label("map_mode"))
+	_rows.option(v, "map_mode", "Filtre", "Royaumes : les couleurs des maisons. Influence : vos paliers. Menaces : les provinces qu'un voisin peut prendre. Raccourci : %s" % Keybinds.first_label("map_mode"))
 	_rows.map_look(v, [])
 	var f := row(v, UITheme.SP_4)
-	f.add_child(CommandTile.make("map", "Voir la carte", main.windows.open_over.bind("look"), "Toute la carte en grand, les mêmes curseurs à côté."))
+	f.add_child(CommandTile.make("map", "Voir la carte", main.windows.open_over.bind("look"), "Règle l'aspect en voyant toute la carte."))
 
 
 func _sound(v: Node) -> void:
-	_rows.slider(v, "sound_volume", "Bruits", "Bruitages et voix. %s les coupe d'un coup." % Keybinds.first_label("mute"))
-	_rows.slider(v, "music_volume", "Musique", "Réglée à part. %s la coupe d'un coup." % Keybinds.first_label("mute_music"))
-	_rows.check(v, "voices", "Voix entre les tours", "Au début du tour d'une maison, parfois une courte voix. En ligne, tout le monde entend la même.")
-	_rows.check(v, "anim", "Animations", "Figurines qui marchent, éclats des batailles, cartes qui se posent.", "Décoché : tout est instantané.")
-	_rows.check(v, "follow_sel", "Recentrer la carte sur le choix", "Choisir une province ou un héros rapproche la carte et la centre dessus.")
-	_rows.check(v, "follow_others", "Suivre les autres maisons", "Pendant leur tour, la carte glisse vers chaque ordre visible.")
+	_rows.slider(v, "sound_volume", "Effets sonores", "Effets et voix. Couper : %s." % Keybinds.first_label("mute"))
+	_rows.slider(v, "music_volume", "Musique", "Musique de fond. Couper : %s." % Keybinds.first_label("mute_music"))
+	_rows.check(v, "voices", "Voix entre les tours", "Une courte réplique, de temps en temps, au début d'un tour. En ligne, tout le monde entend la même.")
+	_rows.check(v, "anim", "Animations", "Marches, batailles et mouvements de l'interface.", "Désactivées : tout est instantané.")
+	_rows.check(v, "follow_sel", "Centrer la carte sur la sélection", "Sélectionner une province ou un héros rapproche et centre la carte.")
+	_rows.check(v, "follow_others", "Suivre les autres maisons", "Pendant leur tour, la carte se déplace vers chaque action visible.")
 
 
 func _game(v: Node) -> void:
 	var host := "Partie en ligne : seul l'hôte règle cela." if main.net.role == "client" else ""
-	_rows.option(v, "ai_pause", "Vitesse des autres maisons", "Marches et pause après chaque ordre. Instantané : ni animation ni pause.", "", host)
-	_rows.option(v, "dice", "Dés de l'ordre du tour", "En début de partie, chaque maison lance deux dés : le plus haut premier dé commence, le second départage.", "", host)
-	_rows.option(v, "toast", "Durée des avis", "Temps avant qu'un avis se retire seul. Le survoler le garde.")
-	_rows.check(v, "confirm_end", "Montrer ce qui reste avant de finir", "Le sceau montre d'abord les ordres encore possibles.")
-	_rows.check(v, "first_steps", "Premiers pas, trois premiers tours", "Un rappel des gestes de base sur le feuillet de la province.")
-	text(v, "Chaque réglage s'applique tout de suite. Rien à valider.", "SmallLabel")
+	_rows.option(v, "ai_pause", "Vitesse des autres maisons", "Vitesse des marches et des pauses entre deux actions. Instantané : ni animation ni pause.", "", host)
+	_rows.option(v, "dice", "Dés de l'ordre du tour", "En début de partie, chaque maison lance deux dés : le premier donne l'ordre, le second départage. Manuels : vous lancez les vôtres.", "", host)
+	_rows.option(v, "toast", "Durée des notifications", "Temps d'affichage. Survolez une notification pour la garder.")
+	_rows.check(v, "confirm_end", "Rappel avant la fin du tour", "Affiche les ordres encore possibles avant de terminer le tour.")
+	_rows.check(v, "first_steps", "Conseils des trois premiers tours", "Rappelle les commandes de base sur la fiche des provinces.")
+	text(v, "Chaque réglage s'applique aussitôt.", "SmallLabel")
 
 
 func _help(v: Node) -> void:
-	_rows.option(v, "tip_delay", "Délai des bulles", "Temps de survol avant qu'une bulle s'ouvre.")
-	_rows.check(v, "names", "Nommer tous les éléments", "Écrit le nom de chaque élément à côté de lui.", "Alt le fait un instant.")
-	_rows.check(v, "tutorial_ask", "Proposer la leçon à la première partie", "Tant que la leçon n'a pas été suivie jusqu'au bout.")
+	_rows.option(v, "tip_delay", "Délai des infobulles", "Temps de survol avant qu'une infobulle s'ouvre.")
+	_rows.check(v, "names", "Toujours afficher les noms", "Affiche le nom de chaque élément à côté de lui.", "Ou maintenez Alt pour les voir un instant.")
+	_rows.check(v, "tutorial_ask", "Proposer la leçon à la première partie", "Jusqu'à ce que vous l'ayez terminée.")
 	var f := row(v, UITheme.SP_4)
 	f.add_child(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine.",
-		"La leçon se suit dans une partie d'apprentissage : écran titre." if main.game != null and not main.learning else ""))
-	f.add_child(CommandTile.make("save", "Rapport", main.err_win.export_report, "Prépare un fichier à envoyer au développeur : journaux, dernière partie, configuration."))
-	f.add_child(CommandTile.make("undo", "Origine", func() -> void:
-		main.ask.confirm("undo", "Remettre les réglages d'origine ?", "Affichage, carte, sons, aide. Vos touches et vos parties ne changent pas.", "Origine", main.prefs.reset, "Garder"),
-		"Remet chaque réglage comme au premier lancement.").red())
+		"La leçon se joue dans une partie d'apprentissage, depuis l'écran titre." if main.game != null and not main.learning else ""))
+	f.add_child(CommandTile.make("save", "Rapport", main.err_win.export_report, "Crée un fichier à envoyer au développeur : journaux, dernière partie, configuration."))
+	f.add_child(CommandTile.make("undo", "Par défaut", func() -> void:
+		main.ask.confirm("undo", "Rétablir les réglages par défaut ?", "Affichage, carte, sons, aide. Vos touches et vos parties ne changent pas.", "Rétablir", main.prefs.reset, "Annuler"),
+		"Rétablit tous les réglages, sauf les touches.").red())
 
 
 func _version(v: Node) -> void:
@@ -113,9 +113,9 @@ func _version(v: Node) -> void:
 	var on := is_instance_valid(u) and u.enabled()
 	var h := _rows.line(v, "Version installée", "En ligne, tous les joueurs doivent avoir la même.", u.status() if on else "")
 	line(h, Version.current(), "ValueLabel")
-	_rows.check(v, "beta", "Recevoir les versions d'essai", "Le jeu propose aussi les versions de test, dès leur sortie. Elles peuvent contenir des erreurs.")
+	_rows.check(v, "beta", "Recevoir les versions d'essai", "Propose aussi les versions de test, qui peuvent contenir des erreurs.")
 	var f := row(v, UITheme.SP_4)
-	f.add_child(CommandTile.make("undo", "Vérifier", func() -> void: u.check_latest(), "Cherche une nouvelle version.", "" if on else "Seulement dans le jeu installé."))
-	f.add_child(CommandTile.make("feather", "Licences", main.windows.turn_to.bind("licences"), "Qui a fait quoi, et sous quelle licence."))
+	f.add_child(CommandTile.make("undo", "Rechercher", func() -> void: u.check_latest(), "Cherche une nouvelle version.", "" if on else "Seulement dans la version installée du jeu."))
+	f.add_child(CommandTile.make("feather", "Licences", main.windows.turn_to.bind("licences"), "Auteurs du jeu et licences."))
 	if on and u.failed:
-		text(v, "Vérification impossible. Votre version marche toujours.", "SmallLabel", UITheme.INK_DANGER)
+		text(v, "Recherche impossible. Vous pouvez continuer à jouer.", "SmallLabel", UITheme.INK_DANGER)

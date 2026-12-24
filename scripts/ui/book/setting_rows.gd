@@ -116,9 +116,9 @@ func map_look(parent: Node, looks: Array[ShaderMaterial]) -> void:
 	var presets := MapView.LOOK_PRESETS.values()
 	var now := presets.find_custom(func(p: Array) -> bool:
 		return p[2].keys().all(func(k: String) -> bool: return is_equal_approx(p[2][k], main.settings[k])))
-	var h := line(parent, "Aspect", "Un ensemble tout prêt des cinq curseurs.")
+	var h := line(parent, "Aspect", "Réglages tout prêts pour les cinq curseurs.")
 	var names := presets.map(func(p: Array) -> String: return p[0])
-	names.append("À votre goût")
+	names.append("Personnalisé")
 	pick(h, names, now if now >= 0 else presets.size(), func(i: int) -> void:
 		if i < presets.size():
 			for k: String in presets[i][2]:
@@ -129,9 +129,9 @@ func map_look(parent: Node, looks: Array[ShaderMaterial]) -> void:
 	grid.add_theme_constant_override("h_separation", UITheme.SP_5)
 	grid.add_theme_constant_override("v_separation", UITheme.SP_2)
 	parent.add_child(grid)
-	for s: Array in [["map_tint", "Couleur des maisons", "Teinte de chaque province, par-dessus le relief."], ["map_glow", "Lueur des frontières", "Bande claire et halo au bord de chaque maison."],
-			["map_glow_sat", "Couleur de la lueur", "À gauche, presque grise ; à droite, la couleur vive de la maison."], ["map_lines", "Limites des provinces", "Fine ligne sombre entre deux provinces d'une même maison."],
-			["map_dim", "Assombrir hors du jeu", "Mer et terres hors des provinces, plus sombres et plus grises."]]:
+	for s: Array in [["map_tint", "Couleur des maisons", "Force de la couleur sur chaque province."], ["map_glow", "Lueur des frontières", "Halo lumineux au bord de chaque maison."],
+			["map_glow_sat", "Saturation de la lueur", "De presque grise à la couleur vive de la maison."], ["map_lines", "Limites des provinces", "Ligne sombre entre les provinces d'une même maison."],
+			["map_dim", "Assombrir le décor", "Mer et terres hors du royaume, plus sombres et plus grises."]]:
 		slider(grid, s[0], s[1], s[2], func(x: float) -> void:
 			main.settings[s[0]] = x
 			for mat in looks:

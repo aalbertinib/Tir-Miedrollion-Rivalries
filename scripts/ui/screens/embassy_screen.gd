@@ -9,7 +9,7 @@ func fill() -> void:
 	var g := main.game
 	var me := main.acting_house
 	var v := page(56.0, 24.0)
-	title(v, "Les ambassades", "Ce que chaque maison pense de vous, et ce que vous pouvez lui proposer.")
+	title(v, "Diplomatie", "Ce que chaque maison pense de vous et ce que vous pouvez lui proposer.")
 	var sheet := Vellum.make(0.0, 24.0)
 	sheet.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	v.add_child(sheet)
@@ -21,11 +21,11 @@ func fill() -> void:
 	spring(v)
 	var f := row(v, UITheme.SP_4)
 	f.add_child(back())
-	f.add_child(CommandTile.make("influence", "Faveurs", main.windows.open.bind("inf"), "Vos paliers auprès des maisons neutres et de la Curie.", "", "p_inf"))
+	f.add_child(CommandTile.make("influence", "Influence", main.windows.open.bind("inf"), "Vos paliers auprès des maisons neutres et de la Curie.", "", "p_inf"))
 	f.add_child(rule_tile("Diplomatie"))
 	spring(f)
 	f.add_child(Mark.coin(str(g.players[me].r), 46.0, "Vos Richesses"))
-	line(f, "Une proposition coûte 1 Action. À −3 ou moins, une maison ne vous parle plus.", "MutedLabel")
+	line(f, "Une proposition coûte 1 Action. À −3 de sympathie ou moins, une maison refuse tout.", "MutedLabel")
 
 
 func _house(parent: Node, o: String) -> void:
@@ -33,7 +33,7 @@ func _house(parent: Node, o: String) -> void:
 	var me := main.acting_house
 	var r := row(parent, UITheme.SP_4)
 	r.custom_minimum_size.y = 92.0 if compact() else 112.0
-	r.add_child(Mark.of_house(o, 58.0, "Maison %s\nClic : sa capitale sur la carte." % g.fname(o)).linked(func() -> void:
+	r.add_child(Mark.of_house(o, 58.0, "%s\nClic : voir sa capitale sur la carte." % g.house_name(o)).linked(func() -> void:
 		main.windows.close()
 		main.select_province(g.capital_of(o), true)))
 	var who := column(r, 0)
@@ -45,10 +45,10 @@ func _house(parent: Node, o: String) -> void:
 	mind.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mind.alignment = BoxContainer.ALIGNMENT_CENTER
 	if g.humans.get(o, false):
-		text(mind, "Se décide à la table, entre joueurs : trêve et alliance ne se proposent pas encore d'un joueur à l'autre.", "MutedLabel")
+		text(mind, "Trêves et alliances se négocient directement entre joueurs : le jeu ne les gère pas encore.", "MutedLabel")
 	else:
 		var s := g.sympathy(o, me)
-		mind.add_child(RegardScale.make(s, "Sympathie : %+d\nElle monte avec les trêves et les échanges, elle baisse quand vous attaquez." % s))
+		mind.add_child(RegardScale.make(s, "Sympathie : %+d\nLes trêves et les échanges l'augmentent, vos attaques la diminuent." % s))
 	var t := g.truce_with(me, o)
 	if not t.is_empty():
 		var tr := row(mind, UITheme.SP_2)

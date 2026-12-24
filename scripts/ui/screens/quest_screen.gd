@@ -3,7 +3,7 @@ extends GameScreen
 ## The charter of a quest your hero can take where it stands: its story, what it brings,
 ## the choice of the hero's reward. arg: hero id. The seal sends the hero.
 
-const REWARDS := [["cb", "attack", "Plus aguerri", "+1 Combativité"], ["pv", "heart", "Plus solide", "+1 point de vie"], ["ab", "banner", "Meilleur chef", "+1 compagnie à commander"]]
+const REWARDS := [["cb", "attack", "Aguerri", "+1 Combativité"], ["pv", "heart", "Robuste", "+1 point de vie"], ["ab", "banner", "Meneur", "+1 compagnie à commander"]]
 
 var _gain := "cb"
 
@@ -30,12 +30,12 @@ func fill() -> void:
 	var h_row := row(v, UITheme.SP_6, BoxContainer.ALIGNMENT_CENTER)
 	var who := column(h_row, UITheme.SP_1)
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.add_child(Mark.figure(Look.hero_tex(h), 160.0 if compact() else 240.0, "%s\nIl prendra la quête." % h.name))
+	who.add_child(Mark.figure(Look.hero_tex(h), 160.0 if compact() else 240.0, "%s\nCe héros accomplira la quête." % h.name))
 	line(who, h.name, "HeadingLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_charter(h_row, h, q)
 	var end := column(h_row, UITheme.SP_5)
 	end.alignment = BoxContainer.ALIGNMENT_CENTER
-	var seal := WaxSeal.make("Partir en quête", _go, "Le héros y passe son tour : une quête ne se reprend pas.", g.quest_reason(main.acting_house, h.id))
+	var seal := WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", g.quest_reason(main.acting_house, h.id))
 	seal.house = main.acting_house
 	seal.words(seal.caption, "2 actions de héros")
 	end.add_child(seal.sized(120.0 if compact() else 150.0))
@@ -43,7 +43,7 @@ func fill() -> void:
 	tiles.add_child(CommandTile.make("hourglass", "Plus tard", main.windows.close, "La quête reste ouverte jusqu'au tour %d.\nRaccourci : Échap" % (q.ann + 4)))
 	tiles.add_child(CommandTile.make("target", "Voir", func() -> void:
 		main.windows.close()
-		main.select_province(q.prov, true), "Montre le lieu sur la carte."))
+		main.select_province(q.prov, true), "Affiche le lieu sur la carte."))
 
 
 func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
@@ -61,7 +61,7 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 	if story != "":
 		text(sheet.col, story, "LoreLabel")
 	rule(sheet.col)
-	text(sheet.col, "%s en reviendra :" % h.name, "StrongLabel")
+	text(sheet.col, "Récompense pour %s :" % h.name, "StrongLabel")
 	var picks := flow(sheet.col, UITheme.SP_3)
 	for r: Array in REWARDS:
 		if r[0] == "ab" and h.get("ab", 0) >= GameData.COMPANY_BONUS_MAX:
@@ -74,7 +74,7 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 		b.button_pressed = _gain == r[0]
 		picks.add_child(b)
 	var first: bool = q.done.is_empty()
-	text(sheet.col, "Et %d Prestige%s, plus un objet s'il a de la place." % [3 if first else 2, " : vous seriez les premiers" if first else " : %s est déjà passé" % g.fname(q.done[0])], "StrongLabel")
+	text(sheet.col, "Et %d Prestige%s, plus un objet si le héros peut le porter." % [3 if first else 2, " (première maison à réussir)" if first else " (%s a déjà réussi)" % g.fname(q.done[0])], "StrongLabel")
 
 
 func _go() -> void:

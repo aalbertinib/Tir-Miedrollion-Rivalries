@@ -30,11 +30,11 @@ func fill() -> void:
 	_group(l, "Écrans")
 	var r := scroll(right, 0)
 	_group(r, "Carte")
-	text(r, "Un clic sur une touche, puis la nouvelle. Un clic droit la retire. Échap ouvre toujours le menu ; Alt nomme tout.", "SmallLabel")
+	text(r, "Cliquez sur une touche, puis appuyez sur la nouvelle. Clic droit pour la retirer. Échap (menu) et Alt (noms) ne changent pas.", "SmallLabel")
 	var f := row(r, UITheme.SP_4)
-	f.add_child(CommandTile.make("undo", "Origine", func() -> void:
-		main.ask.confirm("undo", "Remettre les touches d'origine ?", "Toutes vos touches changées reviennent à celles du premier lancement.", "Origine", _reset_all, "Garder"),
-		"Remet toutes les touches d'origine.", "Toutes les touches sont déjà celles d'origine." if Keybinds.changed().is_empty() else "").red())
+	f.add_child(CommandTile.make("undo", "Par défaut", func() -> void:
+		main.ask.confirm("undo", "Rétablir les touches par défaut ?", "Toutes vos modifications seront perdues.", "Rétablir", _reset_all, "Annuler"),
+		"Rétablit toutes les touches par défaut.", "Vous n'avez changé aucune touche." if Keybinds.changed().is_empty() else "").red())
 
 
 func _group(parent: Node, group: String) -> void:
@@ -49,7 +49,7 @@ func _action(parent: Node, id: String, name: String) -> void:
 	words(h, name, "", UITheme.INK_GOLD if capturing == id else null)
 	if not Keybinds.is_default(id):
 		var by_default := ", ".join(Keybinds.defaults(id).map(Keybinds.label))
-		var b := Widgets.btn("", _reset.bind(id), "", "Origine\nRemet %s." % by_default, "RowButton")
+		var b := Widgets.btn("", _reset.bind(id), "", "Par défaut\nRétablit %s." % by_default, "RowButton")
 		b.icon = Icons.tex("undo", 20, Color.WHITE)
 		h.add_child(b)
 	var sp := Keybinds.specs(id)
@@ -130,7 +130,7 @@ func capture_input(ev: InputEvent) -> void:
 	elif ev is InputEventMouseButton and ev.pressed:
 		var s := Keybinds.spec_of(ev)
 		if s.get("b", 0) == MOUSE_BUTTON_LEFT and s.size() == 1:
-			main.snack("Le clic gauche seul ne peut pas être une touche. Échap : annuler.", "warn")
+			main.snack("Le clic gauche seul ne peut pas servir de raccourci. Échap : annuler.", "warn")
 			return
 		_bind(s)
 
@@ -143,11 +143,11 @@ func _bind(s: Dictionary) -> void:
 	var slot := _slot
 	_end_capture()
 	if Keybinds.specs(id).has(s):
-		main.snack("%s sert déjà ici." % Keybinds.label(s), "info")
+		main.snack("%s est déjà utilisé ici." % Keybinds.label(s), "info")
 		return
 	var other := Keybinds.owner_of(s, id)
 	if other != "":
-		main.ask.confirm("swap", "%s sert déjà" % Keybinds.label(s), "À « %s ». La donner à « %s » ?" % [Keybinds.title(other), Keybinds.title(id)], "Remplacer", _apply.bind(id, slot, s), "Garder")
+		main.ask.confirm("swap", "%s est déjà utilisé" % Keybinds.label(s), "Ce raccourci sert à « %s ». L'attribuer à « %s » ?" % [Keybinds.title(other), Keybinds.title(id)], "Remplacer", _apply.bind(id, slot, s), "Annuler")
 		return
 	_apply(id, slot, s)
 

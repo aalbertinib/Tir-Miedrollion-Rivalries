@@ -21,7 +21,7 @@ func _init(m: Main) -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	stop = CommandTile.token("close", "Annuler", func() -> void:
 		main.orders.cancel_mode()
-		main.refresh(), "Abandonne ce déplacement. Rien n'est dépensé si personne n'a bougé.\nRaccourci : Échap")
+		main.refresh(), "Annule ce déplacement, sans aucun coût.\nRaccourci : Échap")
 	stop.visible = false
 	add_child(stop)
 
