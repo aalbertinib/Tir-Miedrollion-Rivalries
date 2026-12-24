@@ -120,7 +120,7 @@ func scope() -> Dictionary:
 
 ## A screen, a sheet or the dice table over the game: the lesson steps aside.
 func tutorial_busy() -> bool:
-	return main.windows.is_open() or main.ask.is_open() or main.dice_table.is_open()
+	return main.windows.is_open() or main.ask.is_open() or main.dice_table.is_open() or main.fights.playing()
 
 
 ## Each step: the Hud visible (H may have hidden it), the province it is about on screen.

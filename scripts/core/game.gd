@@ -487,8 +487,13 @@ func _set_coh(u: Dictionary, v: int) -> void:
 
 ## p: province concerned (-1 if none). k: kind ("battle", "move"…).
 ## d: full detail (several lines) when m is a summary.
-func log_msg(m: String, who: String = "", p := -1, k := "", d := "") -> void:
-	logs.push_front({"t": turn, "m": m, "f": who, "p": p, "k": k, "d": d})
+## roll: dice of a fight, for the screen (FightDice): dice, houses a and b, their names na and
+## nb in a duel, forces fa and fb, outcome out, win (1: a, -1: b, 0: nobody).
+func log_msg(m: String, who: String = "", p := -1, k := "", d := "", roll := {}) -> void:
+	var l := {"t": turn, "m": m, "f": who, "p": p, "k": k, "d": d}
+	if not roll.is_empty():
+		l["roll"] = roll
+	logs.push_front(l)
 	log_seq += 1
 	if logs.size() > LOG_MAX:
 		logs.resize(LOG_MAX)
@@ -1348,7 +1353,8 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 		_count(target, "bd")
 	_sync_attachments()
 	var txt := "\n".join(lines)
-	log_msg(lines[0] + " " + res[0] + ".", pid, p, "battle", txt)
+	log_msg(lines[0] + " " + res[0] + ".", pid, p, "battle", txt,
+		{"dice": [roll], "a": pid, "b": target, "fa": A, "fb": Df, "out": res[0], "win": 1 if winner_c == pid else (-1 if winner_c == target else 0)})
 	if involves_human(pid, target):
 		popup("Bataille à %s" % provinces[p].name, txt, "battle", p, humans_among([pid, target]))
 	if winner_c == pid:
@@ -1962,7 +1968,8 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 	_sync_attachments()
 	var txt := "\n".join(lines.filter(func(s: Variant) -> bool: return s != ""))
 	# journal line: who and the outcome; the dice and the gap stay in its detail
-	log_msg("Duel à %s : %s contre %s. %s" % [provinces[where].name, h.name, o.name, lines[1].get_slice(" : ", 1)], pid, where, "duel", txt)
+	log_msg("Duel à %s : %s contre %s. %s" % [provinces[where].name, h.name, o.name, lines[1].get_slice(" : ", 1)], pid, where, "duel", txt,
+		{"dice": [da, db], "a": pid, "b": ctrl(o.fac), "na": h.name, "nb": o.name, "fa": ca, "fb": cb, "out": lines[1], "win": 0 if gap <= 3 else (1 if ta > tb else -1)})
 	if involves_human(pid, o.fac):
 		popup("Duel", txt, "duel", where, humans_among([pid, o.fac]))
 	return {"txt": txt, "won": won}

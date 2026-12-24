@@ -183,6 +183,7 @@ func on_net_closed(reason: String) -> void:
 	var can_back: bool = FileAccess.file_exists(main.reconnect.file) and not main.net.refused
 	if main.dice_table:
 		main.dice_table.close(false)   # host gone during the turn-order draw
+		main.fights.scene.stop()
 	main.setup.open("join")
 	if can_back and playing:
 		main.reconnect.start(AutoReconnect.AUTO_TRIES)
