@@ -22,12 +22,11 @@ var foes: FoeCards
 var bench: HeroBench
 var hand: CompanyHand
 var ring: OrderRing
+const PUSH_PX := 6.0   # orders this far from the hero count as pushed off their place
 var _cmd_frame := -1
 var _cmd_alpha := 1.0
-var _cmd_anchor := Vector3.ZERO
 var _cmd_last := Vector3.ZERO
 var _cmd_still := 0.0
-var _cmd_moved := false
 var stage: HeroStage
 var corner: TurnCorner
 var halt: HaltNotice
@@ -172,8 +171,10 @@ func place_chosen() -> int:
 	return main.sel_prov
 
 
-## Opacity of the orders and cards (« Se cachent pendant le mouvement » only): out while the map moves
-## or zooms past a few pixels, or when the hero is off screen; back once it has been still a moment.
+## Opacity of the orders and cards (« Cachés pendant le mouvement » only): they follow the hero
+## while they keep their place around it; once the move would push them off it (edge, bars,
+## notices) they fade out, and come back where they belong after the map has been still a moment.
+## Out when the hero is off screen.
 func commands_alpha() -> float:
 	var now := Engine.get_process_frames()
 	if now == _cmd_frame or main.map == null:
@@ -183,20 +184,13 @@ func commands_alpha() -> float:
 	var board := main.map.board
 	var cam := Vector3(board.position.x, board.position.y, board.scale.x * 400.0)
 	var target := 1.0
-	if main.settings.cmd_follow != "fade" or main.mode != "" or hand.recruiting:
-		_cmd_anchor = cam
+	if main.settings.cmd_follow != "fade" or main.mode != "" or hand.recruiting or place_chosen() < 0:
 		_cmd_still = 1.0
 	else:
-		if absf(cam.x - _cmd_anchor.x) + absf(cam.y - _cmd_anchor.y) > 12.0 or absf(cam.z - _cmd_anchor.z) > 8.0:
-			_cmd_moved = true
-		if cam.distance_to(_cmd_last) > 0.5:
-			_cmd_still = 0.0
-		else:
-			_cmd_still += dt
-		if _cmd_moved and _cmd_still >= 0.25:
-			_cmd_moved = false
-			_cmd_anchor = cam
-		if _cmd_moved or not free_rect().grow(40.0).has_point(spot()):
+		_cmd_still = 0.0 if cam.distance_to(_cmd_last) > 0.5 else _cmd_still + dt
+		var at := spot()
+		var pushed := at.distance_to(focus_point()) > PUSH_PX
+		if not Rect2(Vector2.ZERO, layer.size).has_point(at) or (pushed and _cmd_still < 0.25):
 			target = 0.0
 	_cmd_last = cam
 	_cmd_alpha = target if not main.settings.anim else move_toward(_cmd_alpha, target, dt / 0.18)
