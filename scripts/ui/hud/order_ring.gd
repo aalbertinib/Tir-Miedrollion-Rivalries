@@ -1,9 +1,7 @@
 class_name OrderRing
 extends Control
-## Orders of the hero or place chosen, as counters in an arc above it; a circle marks a
-## place. Follows the map when it moves; gives way while a march is being aimed.
+## Orders of the hero or place chosen, as counters in an arc above it. Follows the map when it moves; gives way while a march is being aimed.
 
-const NEAR := 88.0                   # radius of the circle on a place
 const FAR := 225.0                   # counters' centres
 const FAR_SMALL := 194.0             # the same in a small window: names keep clear of the next counter
 const LONG := 88.0                   # a name this wide would touch the next one
@@ -133,20 +131,3 @@ func _draw() -> void:
 	if _there.distance_to(_at) > 24.0:   # held back from an edge: a thread to the place
 		draw_line(_at, _there, Color(_tint, 0.7), 2.5, true)
 		draw_circle(_there, 6.0, _tint, true, -1.0, true)
-	if main.sel_kind == "hero":
-		return
-	var r := NEAR * main.hud.reach()
-	var gap := _name_gap(r)
-	draw_arc(_at, r, gap.y, gap.x + TAU, 96, Color(0, 0, 0, 0.45), 7.0, true)
-	draw_arc(_at, r, gap.y, gap.x + TAU, 96, _tint, 3.5, true)
-
-
-## Angles between which the circle opens to leave the name of the place readable (0, 0: closed).
-func _name_gap(r: float) -> Vector2:
-	var box := main.map.name_rect(place()).grow(5.0)
-	var out := Vector2.ZERO
-	for i in 180:
-		var a := TAU * i / 180.0
-		if box.has_point(_at + Vector2(cos(a), sin(a)) * r):
-			out = Vector2(a, a) if out == Vector2.ZERO else Vector2(minf(out.x, a), maxf(out.y, a))
-	return out if out.y - out.x < PI else Vector2.ZERO   # name across the right side: the circle stays whole
