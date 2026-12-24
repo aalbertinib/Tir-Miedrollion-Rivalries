@@ -26,7 +26,7 @@ case "$1" in
 		R=$((P+1))
 		$D --script res://scripts/net/relay_server.gd -- --port=$R >"$L/relay" 2>&1 & pids+=($!)
 		sleep 1.5
-		$D -- --nettest-host=2 --relay=127.0.0.1:$R --relay-room=NETTEST$P >"$L/host" 2>&1 & pids+=($!)
+		$D -- --nettest-host=2 --nettest-port=$P --relay=127.0.0.1:$R --relay-room=NETTEST$P >"$L/host" 2>&1 & pids+=($!)
 		sleep 1.5
 		$D -- --nettest-join=~NETTEST$P@127.0.0.1:$R >"$L/join" 2>&1 & pids+=($!)
 		want="host join" ;;
@@ -41,4 +41,8 @@ for w in $want; do
 	grep -q "partie lancée\|revenu au tour" "$L/$w" || { echo "$w never started:"; tail -5 "$L/$w"; ok=0; }
 done
 grep -qE "SCRIPT ERROR|Parse Error" "$L"/* && { echo "script error"; grep -hE "SCRIPT ERROR" "$L"/* | head; ok=0; }
+if [ "$1" = relay ]; then   # the guest's exchange, at its first turn (a computer house plays there)
+	for i in $(seq 1 40); do grep -q "échange avec" "$L/join" && break; sleep 0.5; done
+	grep -q "échange avec.*: ok" "$L/join" || { echo "exchange not played"; ok=0; }
+fi
 [ $ok -eq 1 ]

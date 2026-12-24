@@ -220,6 +220,7 @@ func ask_name() -> void:
 	e.max_length = 20
 	var done := func() -> void:
 		main.player_name = e.text.strip_edges()
+		main.prefs.keep_name()
 		pick_ready = false
 		check()
 	main.ask.close("name")
