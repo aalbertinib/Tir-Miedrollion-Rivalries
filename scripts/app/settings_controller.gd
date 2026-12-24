@@ -152,6 +152,8 @@ func fit_scale() -> void:
 	var c1 := main.get_viewport_rect().size * w.content_scale_factor   # canvas at 100 %
 	var cap := minf(c1.x / least.x, c1.y / least.y)
 	var f := minf(main.settings.scale * k, maxf(cap, 0.5))
+	if Platform.mobile() and GameScreen.is_phone(c1):   # a phone keeps its own layout, however small the text
+		f = maxf(f, c1.y / 636.0)
 	if absf(w.content_scale_factor - f) > 0.005:
 		w.content_scale_factor = f
 	main.settings_win.show_scale(roundi(main.settings.scale * k * 100), roundi(f * 100))

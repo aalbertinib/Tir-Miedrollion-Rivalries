@@ -5,6 +5,9 @@ extends FrontPage
 
 func fill() -> void:
 	wipe()
+	if phone():
+		_fill_phone()
+		return
 	var st := main.setup
 	var small := compact()
 	var v := page(56.0, 0.0, UITheme.SP_4)
@@ -73,3 +76,59 @@ func _same() -> void:
 				main.setup.ai_styles[f] = k
 			fill()))
 	main.ask.choose("Même style pour toutes", "S'applique à toutes les maisons de l'ordinateur.", rows)
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+## Four rivals side by side with their style, then level and dice, each on its line.
+func _fill_phone() -> void:
+	var st := main.setup
+	var v := phone_page("Vos adversaires", LOW_SEAL, UITheme.SP_4, st.go_back)
+	var hang := row(v, UITheme.SP_4)
+	hang.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for f: String in GameData.PLAYERS.filter(func(p: String) -> bool: return p != st.pick_house):
+		var c := column(hang, UITheme.SP_3)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var b := _banner(f, 124.0, GameData.FACTIONS[f].n)
+		b.crest_px = 50.0
+		b.top_pad = 4.0
+		b.name_px = UITheme.FS_H2
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_child(b)
+		var cur := str(st.ai_styles.get(f, ""))
+		var pick := Widgets.btn(SetupScreen.ai_style_name(cur), _style_of.bind(f), "", "Style de jeu\nAléatoire : tiré au sort au début de la partie.", "ChipButton")
+		pick.icon = Icons.tex("bot", 20, Color.WHITE)
+		pick.custom_minimum_size.y = 46.0
+		c.add_child(pick)
+	_line_of(v, "Niveau", AI.LEVELS.keys().filter(func(k: String) -> bool: return not AI.LEVELS[k].get("hidden", false)).map(func(k: String) -> Array: return [k, AI.LEVELS[k].n]),
+		str(st.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void:
+			st.ai_styles[AI.LEVEL_KEY] = k
+			fill())
+	_line_of(v, "Dés de l'ordre du tour", [["manual", "Je les lance"], ["auto", "Automatiques"]], str(main.settings.dice), func(k: String) -> void:
+		main.prefs.set_value("dice", k)
+		fill())
+	phone_tile("bot", "Même style pour toutes", _same, "Donne le même style de jeu à toutes les maisons.")
+	var seal := WaxSeal.make("Commencer", main.start_game, "Deux façons de gagner : le plus de Prestige après 20 tours, ou %d capitales." % GameData.CAPITAL_MAJORITY, st.choice_reason())
+	phone_seal(seal)
+	seal.house = st.pick_house
+
+
+## A name, then its choices as chips; the one kept is pressed.
+func _line_of(parent: Node, words: String, choices: Array, cur: String, on_pick: Callable) -> void:
+	var h := row(parent, UITheme.SP_2)
+	line(h, words, "StrongLabel").custom_minimum_size.x = 210.0
+	for c: Array in choices:
+		var b := Widgets.btn(str(c[1]), on_pick.bind(c[0]), "", str(c[1]), "ChipButton")
+		b.toggle_mode = true
+		b.button_pressed = c[0] == cur
+		b.custom_minimum_size = Vector2(120, 46)
+		h.add_child(b)
+
+
+func _style_of(f: String) -> void:
+	var rows: Array[Order] = []
+	for k: String in [""] + AI.PROFILES.keys():
+		rows.append(Order.make("bot", SetupScreen.ai_style_name(k), "", func() -> void:
+			main.setup.ai_styles[f] = k
+			fill()))
+	main.ask.choose("Style de jeu, %s" % GameData.FACTIONS[f].n, "Aléatoire : tiré au sort au début de la partie.", rows)

@@ -60,8 +60,13 @@ func place() -> void:
 		if main.hud.phone:
 			var under := main.hud.layer.global_position + Vector2(Hud.PHONE_EDGE, main.hud.purse.get_rect().end.y + 8.0)
 			var at := main.hud.spot() if main.orders.aim < 0 else main.map.to_screen(main.game.provinces[main.orders.aim].pos)
-			if at != Vector2.INF and at.x < main.hud.layer.size.x / 2.0:   # on the side the hero leaves free
-				under.x += main.hud.layer.size.x - 2.0 * Hud.PHONE_EDGE - PHONE_WIDE
+			if at != Vector2.INF:   # on the side the orders leave free, else lower than they are
+				var reach := OrderRing.FAR_PHONE + 45.0
+				var wide := main.hud.layer.size.x
+				if at.x < wide / 2.0 or at.x + reach < wide - Hud.PHONE_EDGE - PHONE_WIDE:
+					under.x += wide - 2.0 * Hud.PHONE_EDGE - PHONE_WIDE
+				if absf(at.x - (under.x + PHONE_WIDE / 2.0 - main.hud.layer.global_position.x)) < reach + PHONE_WIDE / 2.0:
+					under.y += 84.0
 			toasts.size = toasts.get_combined_minimum_size()
 			toasts.position = under - (toasts.get_parent() as Control).global_position
 			toasts.visible = not main.windows.is_open() and not main.hud.sheet.visible and not main.hud.hand.recruiting
@@ -90,9 +95,15 @@ func snack_spot() -> void:
 	main.snackbar.low = main.hud.message_low() + under.y if over_hand else 28.0
 	var scr := main.windows.current()   # over a screen: at the top, never on its seal
 	main.snackbar.top = scr.note_at.y if scr != null and not main.ask.is_open() else -1.0
+	main.snackbar.middle = scr.note_at.x if scr != null else 0.5
 	if over_hand and main.hud.phone and not main.hud.hand.recruiting:   # between the purse and the rank, clear of the hero
 		main.snackbar.top = main.hud.layer.global_position.y + Hud.PHONE_TOP + (0.0 if main.my_turn() else 52.0)   # under whose turn it is
-	main.snackbar.middle = scr.note_at.x if scr != null else 0.5
+		if main.hud.spot() != Vector2.INF and main.orders.aim < 0 and is_instance_valid(toasts):   # orders are out: with the notices, beside them
+			var box := toasts.get_global_rect()
+			main.snackbar.middle = (box.position.x + PHONE_WIDE / 2.0) / main.get_viewport_rect().size.x
+			main.snackbar.top = box.position.y + (box.size.y + 8.0 if toasts.visible and toasts.get_child_count() > 0 else 0.0)
+		if main.hud.halt.visible:   # nor on what waits for an answer
+			main.snackbar.top = main.hud.layer.global_position.y + main.hud.halt.get_rect().end.y + 8.0
 	main.snackbar.clear_left = main.hud.sheet.get_global_rect().end.x if over_hand and main.hud.sheet.visible else 0.0
 	main.snackbar.clear_right = WIDE + Hud.EDGE + under.x if over_hand and not main.hud.phone and is_instance_valid(toasts) and toasts.get_child_count() > 0 else 0.0
 	if over_hand:   # beside the tiles above the seal

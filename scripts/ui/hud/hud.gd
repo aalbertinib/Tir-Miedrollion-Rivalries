@@ -435,6 +435,8 @@ func room_for(p: int) -> Rect2:
 		var till := (more.position.x if more.visible else layer.size.x - PHONE_EDGE) - side
 		if not more.visible:   # cards clear of the Actions left
 			till = minf(till, corner.coins.position.x - 18.0 - hand.wide() / 2.0)
+			till = minf(till, pill.position.x - 118.0)
+		from = maxf(from, minf(purse.get_rect().end.x + 118.0, till))   # the counters at the top clear the purse
 		return Rect2(from, high, maxf(0.0, till - from), maxf(0.0, layer.size.y - under - high))
 	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + ring.radius() + 55.0
 	var right := minf(corner.position.x - 190.0 * k, layer.size.x - EDGE - Notifications.WIDE - hand.wide() / 2.0 - 8.0)   # cards clear of the notices

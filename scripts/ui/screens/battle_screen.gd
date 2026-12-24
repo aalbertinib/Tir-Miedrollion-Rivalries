@@ -273,9 +273,12 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	_phone_boss(left)
 	var ours := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
 	var theirs := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == foe)
-	_phone_cards(left, ours, able, false)
+	var here := _alike(ours, able)
+	var there := _alike(theirs, [])
+	var share := clampf(PHONE_SIDES * _columns(here) / (_columns(here) + _columns(there)), PHONE_SIDES - 0.42, 0.42)
+	_phone_cards(left, here, able, false, share)
 	_phone_foe(right, od)
-	_phone_cards(right, theirs, [], true)
+	_phone_cards(right, there, [], true, PHONE_SIDES - share)
 	var win: int = od.win if not _in.is_empty() else 0
 	line(mid, "%d %%" % (win * 10), "GameLabel", UITheme.SUCCESS if win >= 5 else UITheme.GOLD_HI if win >= 3 else UITheme.DANGER).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line(mid, "de victoire", "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -344,19 +347,32 @@ func _phone_foe(parent: Node, od: Dictionary) -> void:
 	r.add_child(Mark.of_house(arg.foe, 46.0, g.fname(arg.foe)))
 
 
-const PHONE_SIDE := 0.3   # width of a side, of the screen
+
+## Width of both sides, of the screen; the one with more cards takes from the other.
+const PHONE_SIDES := 0.64
 
 
 ## Cards of a side, one per kind of company in the same state; a touch moves one company in or out.
-func _phone_cards(parent: Node, units: Array, able: Array, theirs: bool) -> void:
+## What makes companies alike -> [companies].
+func _alike(units: Array, able: Array) -> Dictionary:
 	var g := main.game
-	var groups := {}   # what makes them alike -> [companies]
+	var groups := {}
 	for u: Dictionary in units:
 		var key := "%s/%s/%d/%d/%d/%s/%s" % [u.fac, u.type, g.coh_of(u), g.stat_of(u, "a"), g.stat_of(u, "d"), _in.has(u.id), able.has(u.id)]
 		groups.get_or_add(key, []).append(u)
+	return groups
+
+
+func _columns(groups: Dictionary) -> int:
 	var n := groups.size()
-	var per := n if n <= 4 else ceili(n / 2.0)
-	var k := clampf((root.get_viewport_rect().size.x * PHONE_SIDE / per - 8.0) / UnitCard.FULL.x, 0.36, 0.92 if per == n else 0.6)
+	return maxi(1, n if n <= 4 else ceili(n / 2.0))
+
+
+func _phone_cards(parent: Node, groups: Dictionary, able: Array, theirs: bool, share: float) -> void:
+	var g := main.game
+	var n := groups.size()
+	var per := _columns(groups)
+	var k := clampf((root.get_viewport_rect().size.x * share / per - 8.0) / UnitCard.FULL.x, 0.36, 0.92 if per == n else 0.6)
 	var grid := GridContainer.new()
 	grid.columns = per
 	grid.add_theme_constant_override("h_separation", 8)

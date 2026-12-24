@@ -75,7 +75,7 @@ func _fill_phone() -> void:
 		var col := column(lenses, UITheme.SP_2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var card := LensCard.make(o[0], main.map)
-		card.custom_minimum_size = Vector2(240, 130)
+		card.custom_minimum_size = Vector2(240, clampf(root.size.y - 380.0, 70.0, 130.0))
 		card.say(o[1], WORDS[o[0]][1])
 		card.pressed.connect(pick)
 		col.add_child(card)

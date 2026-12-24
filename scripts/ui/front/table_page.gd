@@ -6,8 +6,6 @@ extends FrontPage
 ## Where the chairs stand (share of the free area) and what lies before them on the table.
 const CHAIRS := [[Vector2(0.5, 0.0), Vector2(0.5, 0.17)], [Vector2(1.0, 0.27), Vector2(0.84, 0.38)], [Vector2(1.0, 0.72), Vector2(0.77, 0.72)],
 	[Vector2(0.0, 0.72), Vector2(0.23, 0.72)], [Vector2(0.0, 0.27), Vector2(0.16, 0.38)]]
-const PHONE_CHAIRS: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.5), Vector2(0.0, 1.0), Vector2(0.0, 0.5)]
-const PHONE_SEAT := 0.72
 
 var _table: OvalTable
 var _seats: Dictionary[String, TableSeat] = {}
@@ -22,6 +20,8 @@ var _read := 0                # chat lines already seen
 
 func build() -> void:
 	_read = main.net.chat.size()
+	if phone():
+		return   # laid out by fill()
 	_table = OvalTable.new()
 	root.add_child(_table)
 	_seats = {}
@@ -39,7 +39,7 @@ func build() -> void:
 	_letter = Vellum.make(370.0, 24.0, true)
 	_letter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_mid.add_child(_letter)
-	_seal = WaxSeal.make("", main.start_game).sized(76.0 if phone() else 100.0 if compact() else 124.0)
+	_seal = WaxSeal.make("", main.start_game).sized(100.0 if compact() else 124.0)
 	root.add_child(_seal)
 	_left = HBoxContainer.new()
 	_right = HBoxContainer.new()
@@ -56,14 +56,13 @@ func closed() -> void:
 
 ## Chairs around the oval, letter in the middle, seal at its near edge.
 func _place() -> void:
-	if not is_open() or root.size.x < 10.0:
+	if not is_open() or root.size.x < 10.0 or phone():
 		return
 	var vp := root.size
 	var small := compact()
-	var tall := phone()   # phone: the chairs start under the tiles, the table lies lower
-	var top := 114.0 if tall else 30.0 if small else 44.0
-	var area := Rect2(24.0, top, vp.x - 48.0, vp.y - top - (84.0 if tall else 118.0 if small else 130.0))
-	var lift := 20.0 if tall else 96.0
+	var top := 30.0 if small else 44.0
+	var area := Rect2(24.0, top, vp.x - 48.0, vp.y - top - (118.0 if small else 130.0))
+	var lift := 96.0
 	var t := Rect2(area.position + Vector2(area.size.x * 0.17, lift), Vector2(area.size.x * 0.66, area.size.y - lift))
 	_table.position = t.position
 	_table.size = t.size
@@ -71,17 +70,14 @@ func _place() -> void:
 	for f: String in _order():
 		var s := _seats[f]
 		s.size = s.get_combined_minimum_size()
-		s.scale = Vector2.ONE * (PHONE_SEAT if tall else 1.0)
-		var a: Vector2 = PHONE_CHAIRS[i] if tall else CHAIRS[i][0]
-		var seen := s.size * s.scale
-		s.position = (area.position + Vector2((area.size.x - seen.x) * a.x, (area.size.y - seen.y) * a.y) + (Vector2(60, -10) if i == 0 and not tall else Vector2.ZERO)).round()
+		var a: Vector2 = CHAIRS[i][0]
+		var seen := s.size
+		s.position = (area.position + Vector2((area.size.x - seen.x) * a.x, (area.size.y - seen.y) * a.y) + (Vector2(60, -10) if i == 0 else Vector2.ZERO)).round()
 		i += 1
 	_mid.reset_size()
 	_mid.position = (t.get_center() - _mid.size / 2.0 + Vector2(0, 14)).round()
 	_seal.size = _seal.get_combined_minimum_size()
 	_seal.position = Vector2(vp.x / 2.0 - _seal.size.x / 2.0, vp.y - _seal.size.y - 10.0).round()
-	if tall:   # under the right chairs, clear of the letter's tiles
-		_seal.position.x = vp.x - _seal.size.x - 60.0
 	_right.reset_size()
 	_right.position.x = vp.x - _right.size.x - 28.0
 
@@ -94,6 +90,9 @@ func _order() -> Array:
 
 
 func fill() -> void:
+	if phone():
+		_fill_phone()
+		return
 	var net := main.net
 	_table.places = []
 	var order := _order()
@@ -105,20 +104,78 @@ func fill() -> void:
 	main.clear_children(_left)
 	main.clear_children(_right)
 	_left.add_child(CommandTile.make("exit", "Quitter", main.setup.go_back, "Quitte la table.\nRaccourci : Échap").red())
-	_left.add_child(CommandTile.make("banner", "Maison", main.setup.go.bind("house"), "Change votre maison, sa couleur et vos héros."))
-	_left.add_child(CommandTile.make("player", "Nom", main.setup.ask_name, "Votre nom à la table."))
+	_choices(_left, _right)
+	fill_chat()
+	_place.call_deferred()
+
+
+## Tiles: your own choices in mine, those of the whole table in all.
+func _choices(mine: Node, all: Node) -> void:
+	var net := main.net
+	mine.add_child(CommandTile.make("banner", "Maison", main.setup.go.bind("house"), "Change votre maison, sa couleur et vos héros."))
+	mine.add_child(CommandTile.make("player", "Nom", main.setup.ask_name, "Votre nom à la table."))
 	var styles := net.resume.is_empty()   # a resumed game keeps its saved manners
-	_right.add_child(CommandTile.make("bot", "Ordinateurs", _ask_computers, "Style de jeu et niveau des maisons sans joueur.",
+	all.add_child(CommandTile.make("bot", "Ordinateurs", _ask_computers, "Style de jeu et niveau des maisons sans joueur.",
 		"Une partie reprise garde ses réglages." if not styles else ("Réservé à l'hôte ou au maître du jeu." if not net.i_lead() else "")))
-	_right.add_child(CommandTile.make("crown", "Maître du jeu", _ask_lead, "Il voit tout, peut mettre la partie en pause et jouer les maisons libres.",
+	all.add_child(CommandTile.make("crown", "Maître du jeu", _ask_lead, "Il voit tout, peut mettre la partie en pause et jouer les maisons libres.",
 		"%s est déjà maître du jeu." % net.name_of(net.mj_peer()) if net.mj_peer() not in [0, net.my_id()] else "").toggled_on(main.setup.pick_mj))
 	var talk := CommandTile.make("chat", "Discussion", _open_chat, "Parler à toute la table.")
 	var fresh := net.chat.size() - _read
 	talk.count = str(fresh) if fresh > 0 and _chat == null else ""
-	_right.add_child(talk)
-	_right.add_child(CommandTile.make("settings", "Réglages", main.windows.open.bind("settings"), "Affichage, sons, aide.", "", "p_settings"))
+	all.add_child(talk)
+	all.add_child(CommandTile.make("settings", "Réglages", main.windows.open.bind("settings"), "Affichage, sons, aide.", "", "p_settings"))
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+## The five houses side by side, the invitation under them, the choices at the top right.
+func _fill_phone() -> void:
+	var net := main.net
+	wipe()
+	var v := phone_page("Votre table" if net.role == "host" else "Table de %s" % net.name_of(1), 140.0, UITheme.SP_4, main.setup.go_back)
+	var top := row(root, UITheme.SP_4)
+	_choices(top, top)
+	for t: CommandTile in top.get_children():
+		t.sized(46.0)
+	top.reset_size()
+	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, 10)
+	var gap := Control.new()   # under the names of the tiles
+	gap.custom_minimum_size.y = 14.0
+	v.add_child(gap)
+	var seats := row(v, UITheme.SP_3)
+	seats.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_seats = {}
+	for f: String in _order():
+		var s := TableSeat.new()
+		s.house = f
+		s.card = true
+		s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		s.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		s.pressed.connect(_ask_chair.bind(f))
+		_seats[f] = s
+		seats.add_child(s)
+		_fill_seat(f, Vector2.ZERO)
+	if net.role == "host":
+		phone_tile("copy", "Copier le lien", func() -> void: main.copy_text(net.link(), "Lien copié : envoyez-le à vos amis."), "Copie le lien d'invitation, à envoyer à vos amis.",
+			"Création du lien : un instant." if net.code == "" else "")
+		phone_tile("link", "Options", _ask_link, "Autre adresse ou serveur relais, si le lien ne fonctionne pas chez vos amis.")
+	var say := net.status
+	if say == "":
+		say = "Envoyez le lien à vos amis : il ouvre le jeu et rejoint cette table." if net.role == "host" else "Choisissez une maison et deux héros, puis « Je suis prêt »."
+	if not net.resume.is_empty():
+		say = "Partie reprise au tour %d. %s" % [net.resume.turn, say]
+	var words := text(root, say, "SmallLabel")
+	words.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	words.offset_left = clear_x()
+	words.offset_right = root.size.x - 260.0
+	words.offset_top = -112.0
+	words.offset_bottom = -62.0
+	words.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_seal = WaxSeal.make("", main.start_game)
+	_fill_seal()
+	phone_seal(_seal)
+	_seal.house = main.setup.pick_house
 	fill_chat()
-	_place.call_deferred()
 
 
 func _fill_seat(f: String, spot: Vector2) -> void:
@@ -161,7 +218,9 @@ func _fill_seat(f: String, spot: Vector2) -> void:
 		s.pale = plays == "idle"
 	s.say(GameData.FACTIONS[f].n, "%s. %s.\nClic : %s." % [s.who, s.state, "changer vos choix" if s.mine else "voir les options"])
 	s.queue_redraw()
-	_table.places.append({"at": spot, "heroes": figures, "ready": ready})
+	s.heroes = figures
+	if not s.card:
+		_table.places.append({"at": spot, "heroes": figures, "ready": ready})
 
 
 func _fill_letter() -> void:
@@ -292,7 +351,7 @@ func _open_chat() -> void:
 	_chat.theme_type_variation = "NoteRich"
 	_chat.bbcode_enabled = true
 	_chat.scroll_following = true
-	_chat.custom_minimum_size = Vector2(500, 240)
+	_chat.custom_minimum_size = Vector2(500, 130 if phone() else 240)
 	v.add_child(_chat)
 	var h := row(v)
 	var say := LineEdit.new()

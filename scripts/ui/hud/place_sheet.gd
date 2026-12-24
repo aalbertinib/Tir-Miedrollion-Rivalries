@@ -49,6 +49,8 @@ func fill() -> void:
 		if key != _key:
 			foe_side = false
 		_fill_phone()
+	elif recap and Platform.mobile():   # a tablet: short too, nothing to scroll
+		_phone_recap()
 	elif recap:
 		_fill_recap()
 	elif main.hud.stage.shows():

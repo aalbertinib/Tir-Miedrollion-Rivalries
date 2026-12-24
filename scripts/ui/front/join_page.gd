@@ -10,15 +10,22 @@ var _back_row: Control
 
 func build() -> void:
 	var st := main.setup
-	var v := page(56.0, 34.0, UITheme.SP_3 if compact() else UITheme.SP_5)
-	title(v, "Jouer en ligne", "Indiquez votre nom, puis ouvrez une table ou rejoignez celle d'un ami.")
+	var tall_room := not phone()
+	var v := page(56.0, 34.0, UITheme.SP_3 if compact() else UITheme.SP_5) if tall_room else phone_page("Jouer en ligne", EDGE, UITheme.SP_4, st.go_back)
+	if tall_room:
+		title(v, "Jouer en ligne", "Indiquez votre nom, puis ouvrez une table ou rejoignez celle d'un ami.")
 	var name := _edit(main.player_name, "Obligatoire", func(t: String) -> void:
 		main.player_name = t.strip_edges()
 		fill())
 	name.max_length = 20
 	name.custom_minimum_size.x = 420.0
 	name.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	field(v, "Votre nom", name)
+	if tall_room:
+		field(v, "Votre nom", name)
+	else:
+		var nr := row(v, UITheme.SP_4)
+		line(nr, "Votre nom", "StrongLabel")
+		nr.add_child(name)
 	var h := row(v, UITheme.SP_5)
 	var mine := _sheet(h, "table", "Ouvrir une table", "Vous êtes l'hôte : la partie tourne sur votre %s. Envoyez le lien d'invitation à vos amis." % ("téléphone" if Platform.mobile() else "PC"))
 	var pr := row(mine.col)
@@ -48,6 +55,8 @@ func build() -> void:
 	jr.add_child(_join_tile)
 	_back_row = _return_row(v)
 	_trouble = column(v)
+	if not tall_room:
+		return
 	spring(v)
 	row(v).add_child(CommandTile.make("prev", "Retour", st.go_back, "Revient à l'écran titre.\nRaccourci : Échap"))
 
@@ -62,9 +71,9 @@ static func _edit(t: String, hint: String, cb: Callable) -> LineEdit:
 
 
 func _sheet(parent: Node, icon: String, head: String, body: String) -> Vellum:
-	var s := Vellum.make(0.0, 26.0)
+	var s := Vellum.make(0.0, 18.0 if phone() else 26.0)
 	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	s.custom_minimum_size.y = 300.0
+	s.custom_minimum_size.y = 0.0 if phone() else 300.0
 	parent.add_child(s)
 	var h := row(s.col)
 	h.add_child(Mark.sign(icon, 30.0))
