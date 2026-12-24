@@ -139,7 +139,7 @@ func _show_dice() -> void:
 			rolls[p] = Game._score(faces[p])
 	var src := {"rounds": [{"group": GameData.PLAYERS, "rolls": rolls, "dice": faces}], "wait": true, "order": []}
 	main.dice_table.open(GameData.PLAYERS, func() -> Dictionary: return src, "ceste", true, func(f: String) -> String: return GameData.FACTIONS[f].n)
-	await main.dev.wait_s(1.6)
+	await main.dev.wait_s(3.2)
 
 
 ## The dice once everyone has rolled: two houses tied, rolled again, the order known.
@@ -155,7 +155,7 @@ func _show_tie() -> void:
 		rounds.append({"group": dice.keys(), "rolls": rolls, "dice": dice})
 	var src := {"rounds": rounds, "wait": false, "order": ["pertuisane", "ceste", "contus", "bravecoeur", "framee"]}
 	main.dice_table.open(GameData.PLAYERS, func() -> Dictionary: return src, "ceste", true, func(f: String) -> String: return GameData.FACTIONS[f].n)
-	await main.dev.wait_s(7.0)
+	await main.dev.wait_s(9.0)
 
 
 # --- In game ---------------------------------------------------------------------------------
