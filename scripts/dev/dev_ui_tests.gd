@@ -332,7 +332,7 @@ func _fight_throws() -> void:
 	_check("animtest : le résultat attend les dés", main.notifs.entries.size() == told)
 	f.scene.set_process(false)
 	for i in 6:
-		for k in 15:
+		for k in 20:   # 2 s in all: the longest throw takes 1.7
 			if f.scene._held < 0.0:
 				f.scene._process(1.0 / 60.0)
 		await main.dev.frames(2)

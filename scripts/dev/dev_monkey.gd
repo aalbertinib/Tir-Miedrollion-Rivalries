@@ -34,6 +34,7 @@ static func _arg(name: String, by_default: int) -> int:
 func monkeytest() -> void:
 	rng.seed = _arg("--monkey-seed", 1)
 	seed(rng.seed)
+	main.fights.test = true
 	var steps := _arg("--monkey-steps", 400)
 	RenderingServer.render_loop_enabled = false   # nobody watches; layout, input and _draw still run
 	if _arg("--monkey-seed", 1) % 4 == 0:
@@ -69,11 +70,36 @@ func walk(steps: int) -> void:
 			main.windows.close()
 			await _key(KEY_ENTER)
 			await _key(KEY_ENTER)
+		elif i % 25 == 12 and main.game != null and main.my_turn() and not main.windows.is_open() and not main.ask.is_open():
+			await _enemy(i)
 		else:
 			await _gesture(i)
 		_look(i)
 		if bad.size() > 5:
 			return
+
+
+## A rival's troops and hero land on one of my heroes, battle or duel screen open: left to
+## chance, fights are too rare.
+func _enemy(i: int) -> void:
+	var g := main.game
+	var mine := g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house and h.prov >= 0)
+	var foes := g.heroes.filter(func(h: Dictionary) -> bool: return h.fac != main.acting_house and g.alive.get(h.fac, false))
+	if mine.is_empty() or foes.is_empty() or g.players[main.acting_house].acts < 1:
+		return
+	var h: Dictionary = mine[rng.randi_range(0, mine.size() - 1)]
+	var foe: Dictionary = foes[rng.randi_range(0, foes.size() - 1)]
+	_say(i, "ennemi : %s à %s" % [foe.name, g.provinces[h.prov].name])
+	foe.prov = h.prov
+	g._spawn("garde", foe.fac, h.prov)
+	g._spawn("dhuir", main.acting_house, h.prov)
+	main.select_province(h.prov, true)
+	await main.dev.frames(2)
+	if rng.randf() < 0.6:
+		main.orders.attack(foe.fac)
+	else:
+		main.windows.open("duel", h.id)
+	await main.dev.frames(2)
 
 
 func _gesture(i: int) -> void:
