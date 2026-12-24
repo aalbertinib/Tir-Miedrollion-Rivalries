@@ -15,6 +15,7 @@ var n := 0
 var most := 0
 var px := 34.0
 var tex: Texture2D
+var dye := Color(0, 0, 0, 0)    # FIGURE: a disc of this colour behind
 var mirrored := false
 var tint := Color(0, 0, 0, 0)   # ICON: its colour; none: the text's
 
@@ -97,6 +98,8 @@ func _draw() -> void:
 		Kind.HEARTS:
 			Paint.hearts(self, Vector2(0, (size.y - px) / 2.0), n, most, int(px), UITheme.kit(self, "ground") == UITheme.VELLUM)
 		Kind.FIGURE:
+			if dye.a > 0.0:
+				draw_circle(c, px / 2.0, dye, true, -1.0, true)
 			if tex:
 				draw_set_transform(c, 0.0, Vector2(-1 if mirrored else 1, 1))
 				draw_texture_rect(tex, Rect2(-Vector2(px, px) / 2.0, Vector2(px, px)), false)

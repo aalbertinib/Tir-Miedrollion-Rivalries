@@ -67,6 +67,10 @@ func _draw_hero(ci: CanvasItem, h: Dictionary, feet: Vector2, dir: float) -> voi
 	var g := map.game
 	var waits: bool = h.fac == map.ready_pid and g.hero_ready_reason(h.fac, h.id) != ""
 	base(ci, feet, HERO * 0.4, Look.col(h.fac))
+	if h.id == map.marked:
+		ci.draw_set_transform(feet, 0.0, Vector2(1.0, 0.42))
+		ci.draw_arc(Vector2.ZERO, HERO * 0.52, 0.0, TAU, 48, UITheme.GOLD_HI, 7.0, true)
+		ci.draw_set_transform(Vector2.ZERO)
 	figure(ci, Look.hero_tex(h), feet, HERO, dir, Color(0.62, 0.64, 0.7) if waits else Color.WHITE)
 	var n: int = g.hero_cmd(h)
 	var led := g.attached_to(h.id).size()

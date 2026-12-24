@@ -4,10 +4,13 @@ extends Vellum
 ## it), another house's hero (hearts, command, objects), or what the others did during their turn.
 
 const WIDE := 330.0
+const PHONE := 420.0       # phone: its width, and the room inside
+const INNER := PHONE - 36.0
 
 var main: Main
 var recap := false         # shows what the others did
-var _leaf := 0              # phone: house of the recap shown
+var deck: HBoxContainer     # phone: where the company cards lie (CompanyHand), null when none do
+var foe_side := false       # phone: shows who stands against you there
 var _key := ""
 
 
@@ -24,7 +27,7 @@ func _init(m: Main) -> void:
 
 
 func _wide() -> float:
-	return 270.0 if main.hud.small else WIDE
+	return PHONE if main.hud.phone else 270.0 if main.hud.small else WIDE
 
 
 func fill() -> void:
@@ -34,7 +37,12 @@ func fill() -> void:
 	recap = recap and main.my_turn() and not main.recap.entries.is_empty()
 	var key := "recap" if recap else "%s%d/%d" % [main.sel_kind, main.sel_prov, main.sel_hero]
 	visible = true
-	if recap:
+	deck = null
+	if main.hud.phone:
+		if key != _key:
+			foe_side = false
+		_fill_phone()
+	elif recap:
 		_fill_recap()
 	elif main.hud.stage.shows():
 		visible = false
@@ -95,7 +103,7 @@ func _fill_place(p: Dictionary) -> void:
 				main.sel_units.erase(id)
 			main.refresh(), "", "Autres compagnies sélectionnées\nElles marcheraient avec celles d'ici.", "ChipButton")
 		col.add_child(b)
-	if not main.recap.entries.is_empty() and main.my_turn():
+	if not main.recap.entries.is_empty() and main.my_turn() and not main.hud.phone:
 		var b := Widgets.btn("Pendant leur tour", show_recap, "", "Pendant leur tour\nCe que les autres maisons ont fait depuis votre dernier tour.", "ChipButton")
 		b.icon = Icons.tex("hourglass", 20, Color.WHITE)
 		col.add_child(b)
@@ -110,17 +118,27 @@ func _own_lines(p: Dictionary) -> void:
 	var coming: Array = g.players[me].pending.filter(func(d: Dictionary) -> bool: return d.cap == p.id)
 	if not coming.is_empty():
 		_say("hourglass", "Au tour %d : %s" % [g.turn + 1, ", ".join(coming.map(func(d: Dictionary) -> String: return GameData.UNITS[d.type].s))], false, "En route\nRecrutée ce tour, arrive au début du prochain.")
+	var near := threats(p)
+	if not near.is_empty():
+		_say("warn", "À portée : " + " ; ".join(near.slice(0, 2)), true, "Menace\n" + "\n".join(near))
+	if g.turn <= 1 and not main.hud.phone and main.settings.first_steps and not main.learning and main.my_turn():
+		_first_steps()
+
+
+## Rival companies next to your province p, « house, place ».
+func threats(p: Dictionary) -> Array[String]:
+	var g := main.game
+	var me := main.acting_house
 	var near: Array[String] = []
+	if p.owner != me:
+		return near
 	for n: int in p.adj:
 		for u: Dictionary in g.hostile_in(n, me):
 			var who := g.ctrl(u.fac)
 			var s := "%s, à %s" % [g.fname(who), g.provinces[n].name]
 			if g.players.has(who) and not g.at_truce(me, who) and not near.has(s):
 				near.append(s)
-	if not near.is_empty():
-		_say("warn", "À portée : " + " ; ".join(near.slice(0, 2)), true, "Menace\n" + "\n".join(near))
-	if g.turn <= 1 and main.settings.first_steps and not main.learning and main.my_turn():
-		_first_steps()
+	return near
 
 
 func _other_lines(p: Dictionary) -> void:
@@ -201,24 +219,10 @@ func _fill_recap() -> void:
 	var head := GameScreen.row(col)
 	head.add_child(Mark.sign("hourglass", 24.0))
 	GameScreen.line(head, "Pendant leur tour", "HeadingLabel")
-	var tiny := GameScreen.is_phone(main.get_viewport().get_visible_rect().size)
-	var short := ShortList.make(0.3 if tiny else 0.4, 4)
+	var short := ShortList.make(0.4, 4)
 	col.add_child(short)
 	var list := short.col
-	var all: Array[Dictionary] = main.recap.houses()
-	var shown := all
-	if tiny and all.size() > 1:   # phone: one house at a time, no scroll
-		_leaf = posmod(_leaf, all.size())
-		shown = [all[_leaf]]
-		var turn := GameScreen.row(head, UITheme.SP_2)
-		turn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		turn.alignment = BoxContainer.ALIGNMENT_END
-		for d: int in [-1, 1]:
-			var t := CommandTile.make("prev" if d < 0 else "next", "%d/%d" % [_leaf + 1, all.size()] if d > 0 else "", func() -> void:
-				_leaf += d
-				main.refresh(), "Maison précédente" if d < 0 else "Maison suivante").sized(34.0)
-			turn.add_child(t)
-	for e: Dictionary in shown:
+	for e: Dictionary in main.recap.houses():
 		var r := GameScreen.row(list, UITheme.SP_2)
 		if e.house != "":
 			r.add_child(Mark.of_house(e.house, 26.0))
@@ -238,6 +242,168 @@ func _fill_recap() -> void:
 	foot.add_child(CommandTile.make("check", "Fermer", func() -> void:
 		recap = false
 		main.refresh(), "Ferme ce résumé. Rouvrez-le depuis la fiche d'une province.").sized(46.0))
+
+
+# --- Phone: one sheet at a time, opened from the line at the bottom ------------------------------
+
+func _fill_phone() -> void:
+	var g := main.game
+	if recap:
+		_phone_recap()
+	elif not main.hud.sheet_open or main.hud.away() or main.mode != "" or main.hud.hand.recruiting:
+		visible = false
+	elif foe_side and not _others(main.sel_prov).is_empty():
+		_phone_foes()
+	elif main.sel_kind == "hero" and not g.hero(main.sel_hero).is_empty():
+		_phone_hero(g.hero(main.sel_hero))
+	elif main.sel_prov >= 0:
+		var p: Dictionary = g.provinces[main.sel_prov]
+		_fill_place(p)
+		if not main.hud.hand.own().is_empty():
+			_deck("Vos compagnies : touchez pour choisir")
+		_foe_link(p.id)
+	else:
+		visible = false
+
+
+func _deck(words: String) -> void:
+	if words != "":
+		GameScreen.line(col, words, "MutedLabel")
+	deck = GameScreen.row(col, UITheme.SP_2)
+
+
+## Companies in province p that are not yours, by house.
+func _others(p: int) -> Dictionary:
+	var by := {}
+	for u: Dictionary in main.game.units_in(p) if p >= 0 else []:
+		if main.game.ctrl(u.fac) != main.acting_house:
+			by.get_or_add(u.fac, []).append(u)
+	return by
+
+
+func _foe_link(p: int) -> void:
+	var by := _others(p)
+	if by.is_empty():
+		return
+	var n := 0
+	for f: String in by:
+		n += by[f].size()
+	var b := Widgets.btn("En face : %s, %s" % [", ".join(by.keys().map(main.game.fname)), Game.nb(n, "compagnie")], func() -> void:
+		foe_side = true
+		main.refresh(), "", "En face\nLeurs compagnies et vos chances.", "ChipButton")
+	b.icon = Icons.tex("shield", 20, Color.WHITE)
+	col.add_child(b)
+
+
+func _phone_foes() -> void:
+	var g := main.game
+	var p: int = main.sel_prov
+	var by := _others(p)
+	var targets := g.battle_targets(main.acting_house, p)
+	for f: String in by:
+		var head := GameScreen.row(col, UITheme.SP_2)
+		head.add_child(Mark.of_house(f, 32.0, g.fname(f)))
+		GameScreen.line(head, "%s à %s" % [g.fname(f), g.provinces[p].name], "NameLabel")
+		var line := GameScreen.row(col, UITheme.SP_2)
+		var units: Array = by[f]
+		var k := 0.4 if by.size() > 1 else 0.6
+		var wide := UnitCard.FULL.x * k
+		if units.size() > 1:
+			line.add_theme_constant_override("separation", int(minf(8.0, (INNER - wide) / (units.size() - 1) - wide)))
+		for u: Dictionary in units:
+			var c := UnitCard.of(g, u, k)
+			c.mirrored = true
+			c.focus_mode = Control.FOCUS_NONE
+			line.add_child(c)
+		if targets.has(f):
+			var od := g.battle_odds(main.acting_house, p, main.sel_here(), f, main.sel_hero if main.sel_kind == "hero" else -1)
+			var bar := OddsBar.new()
+			bar.show_odds(od)
+			bar.tooltip_text = "Vos chances\n" + main.explain.battle(od)
+			col.add_child(bar)
+	for h: Dictionary in g.heroes_in(p):
+		if h.fac != main.acting_house:
+			_say("helm", "%s, Combativité %d, %s" % [h.name, g.comb(h), Game.nb(h.pv, "point") + " de vie"])
+	if main.sel_kind == "hero" or not main.hud.hand.own().is_empty():
+		var b := Widgets.btn("Votre côté", func() -> void:
+			foe_side = false
+			main.refresh(), "", "Votre côté\nVos compagnies présentes ici.", "ChipButton")
+		b.icon = Icons.tex("prev", 20, Color.WHITE)
+		col.add_child(b)
+
+
+func _phone_hero(h: Dictionary) -> void:
+	var g := main.game
+	var mine: bool = h.fac == main.acting_house
+	var head := GameScreen.row(col, UITheme.SP_3)
+	GameScreen.line(head, HeroFigure.short_name(g, h) if mine else h.name, "HeadingLabel")
+	if mine and main.my_turn():
+		var pen := Button.new()
+		pen.theme_type_variation = "BareButton"
+		pen.icon = Icons.tex("feather", 18, Color.WHITE)
+		pen.custom_minimum_size = Vector2(UITheme.HIT, 32)
+		pen.tooltip_text = "Renommer\nChange le nom de ce héros."
+		pen.pressed.connect(_rename.bind(h))
+		head.add_child(pen)
+	GameScreen.spring(head)
+	head.add_child(Mark.hearts(h.pv, g.max_pv(h), 20.0))
+	GameScreen.line(col, "%s, à %s" % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name], "MutedLabel")
+	if mine:
+		_deck("")
+	_say("helm", "Combativité %d. Commande %s sur %d." % [g.comb(h), Game.nb(g.attached_to(h.id).size(), "compagnie"), g.hero_cmd(h)], false, main.hints.tip("comb"))
+	if mine and main.my_turn():
+		var cost := hero_cost(h.id)
+		_say("hourglass", cost[0], false, cost[0] + "\n" + cost[1])
+	for it: String in h.get("items", []):
+		_say(Icons.ITEMS[it], GameData.ITEMS[it].n, false, "%s\n%s" % [GameData.ITEMS[it].n, GameData.ITEMS[it].d])
+	_foe_link(h.prov)
+
+
+func _rename(h: Dictionary) -> void:
+	var ed := LineEdit.new()
+	ed.text = h.name
+	ed.max_length = Game.HERO_NAME_MAX
+	ed.select_all_on_focus = true
+	main.ask.show("feather", "Renommer ce héros", "", [Order.make("close", "Annuler", "", Callable()), Order.make("check", "Renommer", "", func() -> void:
+		if ed.text.strip_edges() != h.name:
+			main.act("rename_hero", [h.id, ed.text])
+		main.refresh())], Callable(), ed)
+	ed.grab_focus.call_deferred()
+
+
+## Your turn starts: the three things that matter most, yours first; the chronicle has the rest.
+func _phone_recap() -> void:
+	GameScreen.line(col, "À vous de jouer", "HeadingLabel")
+	var lines: Array[Dictionary] = []
+	for e: Dictionary in main.recap.houses():
+		for l: Array in e.lines:
+			lines.append(l[0])
+	var weight := func(l: Dictionary) -> int: return (0 if main.recap.about_me(l) else 100) + Recap.TOLD.find(l.k)
+	lines.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return weight.call(a) < weight.call(b))
+	if lines.is_empty():
+		GameScreen.text(col, "Rien ne vous a concerné pendant leur tour.", "MutedLabel")
+	for l: Dictionary in lines.slice(0, 3):
+		var r := GameScreen.row(col, UITheme.SP_2)
+		r.add_child(Mark.of_house(l.f, 30.0) if l.f != "" else Mark.sign("bell", 26.0))
+		var b := Widgets.btn(str(l.m).get_slice(" (", 0), go.bind(int(l.p)), "", "%s\nClic : voir le lieu" % l.m, "RowButton")
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(INNER - 40.0, UITheme.HIT)
+		b.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
+		if main.recap.about_me(l):
+			b.add_theme_color_override("font_color", UITheme.INK_DANGER)
+		r.add_child(b)
+	var foot := GameScreen.row(col, UITheme.SP_3)
+	var play := Widgets.btn("Jouer", func() -> void:
+		recap = false
+		main.refresh(), "", "Jouer\nFerme ce résumé.")
+	var all := Widgets.btn("Tout voir (%d)" % main.recap.entries.size(), func() -> void:
+		recap = false
+		main.windows.open("journal"), "", "Tout voir\nOuvre la chronique.", "ChipButton")
+	for b: Button in [play, all]:
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = UITheme.HIT
+		foot.add_child(b)
 
 
 ## The map shows a line of the recap; the recap stays.

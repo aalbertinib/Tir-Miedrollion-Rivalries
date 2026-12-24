@@ -7,6 +7,7 @@ extends RefCounted
 var main: Main
 
 var banner_base := ""   # move banner without the hovered province's line
+var aim := -1           # phone: destination touched, waiting for its confirmation (-1: none)
 
 
 func _init(m: Main) -> void:
@@ -14,11 +15,24 @@ func _init(m: Main) -> void:
 
 
 ## « Déplacer »: opens the move order (one Action) and the march mode.
-func begin_move() -> void:
+func begin_move(ids: Array = []) -> void:
 	if not main.act("start_move"):
 		return
+	for id: int in ids:
+		main.sel_units[id] = true
+	aim = -1
 	main.mode = "move"
 	main.refresh()
+
+
+## Companies of the chosen place that can march now, 3 at most.
+func marchers() -> Array:
+	var g := main.game
+	var out: Array = []
+	for u: Dictionary in main.hud.hand.own():
+		if out.size() < 3 and g.move_reason(main.acting_house, [u.id], -1) == "":
+			out.append(u.id)
+	return out
 
 
 ## Opens the battle against house t in the place chosen: cards, hero hid (-1: none yet) and odds, then the seal.
@@ -45,6 +59,37 @@ func on_province(id: int) -> void:
 		return
 	if main.learning:
 		main.learn.seen["prov_%d" % id] = true
+	if main.hud.phone and _aim_at(id):
+		return
+	_go(id)
+
+
+## Phone: a lit province touched is aimed at (its march is drawn, « Voyager » confirms); a dark one
+## gives up the journey and is chosen instead. True when the touch is dealt with.
+func _aim_at(id: int) -> bool:
+	if main.map.reach.has(id):
+		if main.mode == "":   # journey of the hero chosen
+			main.mode = "hero_move"
+			main.mode_hero = main.sel_hero
+		aim = id
+		main.sfx.play("select")
+		main.refresh()
+		return true
+	if main.mode == "hero_move":
+		cancel_mode()
+	return false
+
+
+## Phone: plays the march aimed at.
+func confirm_aim() -> void:
+	var id := aim
+	if id >= 0 and main.map.reach.has(id):
+		aim = -1
+		_go(id)
+
+
+## The march to id, or why not; without a march being aimed, chooses id.
+func _go(id: int) -> void:
 	if main.mode == "move" and main.map.reach.has(id):
 		var ids := main.sel_units.keys()
 		main.map.commit_path(id)
@@ -125,6 +170,9 @@ func move_banner() -> void:
 	var id: int = main.map.hover
 	var w: Dictionary = main.map.limits.get(id, {})
 	main.map.why = w if not w.get("ok", true) else {}
+	if main.hud.phone:   # said on the line at the bottom
+		main.map.set_banner("", true)
+		return
 	var h: String = main.map.hint() if main.map.hover >= 0 else ""
 	main.map.set_banner(banner_base + ("\n" + h if h != "" else ""), true)
 
@@ -134,6 +182,7 @@ func cancel_mode() -> void:
 	if main.mode == "move":
 		main.act("close_orders")
 	main.mode = ""
+	aim = -1
 
 
 ## Right click on the map, or Escape while aiming: speeds up the computer, else cancels
@@ -227,6 +276,7 @@ func _do_hero_move(id: int) -> void:
 	main.map.commit_path(id)
 	main.act("hero_move", [main.mode_hero, id])
 	main.mode = ""
+	aim = -1
 	main.sel_prov = id
 	main.refresh()  # the hero's card stays open: they may have an action left
 

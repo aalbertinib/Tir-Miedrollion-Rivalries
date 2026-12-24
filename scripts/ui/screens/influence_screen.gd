@@ -10,6 +10,9 @@ var _marks: Control
 
 func fill() -> void:
 	wipe()
+	if phone():
+		_fill_phone()
+		return
 	var g := main.game
 	var v := page(56.0, 24.0, UITheme.SP_3)
 	title(v, "Influence", "Gagnez des paliers auprès des maisons neutres. Au palier 10, leurs provinces sont à vous.")
@@ -139,3 +142,66 @@ func _favour(parent: Node, words: String, tile: CommandTile) -> void:
 func _do(method: String, args: Array) -> void:
 	main.act(method, args)
 	main.refresh()
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+func hugs() -> bool:
+	return true
+
+
+func _fill_phone() -> void:
+	var g := main.game
+	var me := main.acting_house
+	var v := phone_page("Influence")
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for s: String in ["h_separation", "v_separation"]:
+		grid.add_theme_constant_override(s, UITheme.SP_3)
+	v.add_child(grid)
+	for f: String in g.alive:
+		var c := FavourCard.new()
+		c.house = f
+		c.name_of = g.fname(f)
+		c.tier = g.players[me].inf.get(f, 0)
+		var ally: String = g.allies.get(f, "")
+		var best := ""
+		for pid: String in g.order:
+			if pid != me and g.players[pid].inf.get(f, 0) > maxi(c.tier, 0 if best == "" else g.players[best].inf[f]):
+				best = pid
+		var acts := _acts(f)
+		c.usable = acts.any(func(o: Order) -> bool: return o.allowed())
+		c.under = "Tombée" if not g.alive[f] else "Vous pouvez agir" if c.usable else "Votre alliée" if ally == me else "Alliée de %s" % g.fname(ally) if ally != "" else "%s : palier %d" % [g.fname(best), g.players[best].inf[f]] if best != "" else "Libre"
+		c.fallen = not g.alive[f]
+		c.say(g.fname(f), "Palier %d sur 10. Touchez : ce que vous pouvez faire." % c.tier)
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.pressed.connect(func() -> void:
+			var rows := acts.duplicate()
+			rows.append(Order.make("target", "Voir sa capitale", "", func() -> void:
+				main.windows.close()
+				main.select_province(g.capital_of(f), true)))
+			main.ask.choose(g.fname(f), "Palier %d sur 10." % c.tier, rows))
+		grid.add_child(c)
+	line(v, "Palier 3 : une compagnie.   5 : alliance.   10 : ses provinces sont à vous.", "MutedLabel")
+	phone_tile("letter", "Diplomatie", main.windows.open.bind("embassy"), "Trêves, alliances et échanges avec les maisons rivales.")
+	phone_rule("Influence", "palier")
+	line(_foot, "Gagner un palier : un héros sur place, 1 action et %d Richesses." % GameData.HERO_INFL_COST, "MutedLabel")
+
+
+## What can be done now with house f.
+func _acts(f: String) -> Array[Order]:
+	var g := main.game
+	var me := main.acting_house
+	var out: Array[Order] = []
+	if not g.alive[f]:
+		return out
+	var hid := g.influence_hero(me, f)
+	if hid >= 0:
+		var h := g.hero(hid)
+		out.append(Order.make("influence", "Gagner %s avec %s" % [Game.nb(maxi(1, g.hero_infl_steps(h, f)), "palier"), HeroFigure.short_name(g, h)], "", _do.bind("influence", [f, hid]), g.influence_reason(me, f, hid)))
+	if g.allies.get(f, "") == me and g.kind(f) == "neutral":
+		out.append(Order.make("recruit", "Recruter un Clan Dhuir (%d Richesses)" % g.infl_cost(me, f), "", _do.bind("levy", [f]), g.levy_reason(me, f)))
+	if f == "curie" and g.players[me].inf[f] >= 5:
+		out.append(Order.make("recruit", "Appeler un Dhuir (%d Richesses)" % (3 * g.infl_cost(me, "curie")), "", _do.bind("curie_dhuir", []), g.curie_reason(me)))
+	return out

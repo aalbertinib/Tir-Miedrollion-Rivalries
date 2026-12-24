@@ -63,6 +63,12 @@ func show_hero(h: Dictionary) -> void:
 
 func set_tight(on: bool) -> void:
 	tight = on
+	if main.hud.phone:
+		touch = 3.0
+		custom_minimum_size = Vector2(HeroBench.TILE, HeroBench.TILE)
+		size = custom_minimum_size
+		queue_redraw()
+		return
 	custom_minimum_size = Vector2(_width(), TALL)
 	size = custom_minimum_size
 	queue_redraw()
@@ -94,7 +100,25 @@ func _width() -> float:
 	return PORTRAIT + 12.0 + maxf(top, hearts + 6.0 + words) + 10.0 + _cmd * (MINI.x + MINI_GAP) + 8.0
 
 
+## Phone: the portrait alone, a gold dot while they can act.
+func _paint_tile(box: Rect2) -> void:
+	var tint := Color.WHITE if _lit or _chosen else Color(0.62, 0.64, 0.7)
+	draw_style_box(UITheme.box(UITheme.CARD, UITheme.R_CTRL, Vector4.ZERO, UITheme.GOLD_HI if _chosen else UITheme.BORDER, 3 if _chosen else 2), box)
+	var inner := box.grow(-3.0)
+	Paint.cloth(self, inner, _dye * tint, 0.0)
+	if _tex:
+		var src := _tex.get_size()
+		draw_texture_rect_region(_tex, inner, Rect2(src * Vector2(0.08, 0.1), src * Vector2(0.64, 0.64)), tint)
+	if _lit:
+		var c := Vector2(box.end.x - 3.0, box.position.y + 3.0)
+		draw_circle(c, 8.0, UITheme.BG, true, -1.0, true)
+		draw_circle(c, 6.0, UITheme.GOLD, true, -1.0, true)
+
+
 func _paint(off: Vector2) -> void:
+	if main.hud.phone:
+		_paint_tile(Rect2(Vector2.ZERO, size))
+		return
 	var box := Rect2(off, size)
 	var edge := UITheme.GOLD_HI if _chosen else (UITheme.GOLD if _lift > 0.01 or has_focus(true) else UITheme.BORDER)
 	var sb := UITheme.box(UITheme.CARD if _chosen else UITheme.SURFACE, UITheme.R_CTRL, Vector4.ZERO, edge, 2 if _chosen or has_focus(true) else 1)

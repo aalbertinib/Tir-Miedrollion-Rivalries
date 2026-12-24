@@ -25,6 +25,7 @@ func touchtest() -> void:
 	await _pinch()
 	await _hold_and_tap()
 	await _back()
+	await _thumbs()
 	print("touchtest : %s" % ("ok" if _bad.is_empty() else "%d échec(s) : %s" % [_bad.size(), ", ".join(_bad)]))
 	main.get_tree().quit(1 if not _bad.is_empty() else 0)
 
@@ -121,3 +122,62 @@ func _back() -> void:
 	await main.dev.frames(10)
 	_check("touchtest retour ouvre la pause", main.windows.is_open("pause"))
 	main.windows.close()
+
+
+func _tap(c: Control) -> void:
+	await _tap_at(c.get_global_rect().get_center())
+
+
+func _tap_at(p: Vector2) -> void:
+	_finger(0, p, true)
+	await main.dev.frames(3)
+	_finger(0, p, false)
+	await main.dev.wait_s(0.6)
+
+
+## A round under the thumb: a hero sent by a lit province then « Voyager », the sheet from the
+## line at the bottom, « Plus », recruiting in two taps.
+func _thumbs() -> void:
+	if not main.hud.phone:
+		return
+	var hud := main.hud
+	main.orders.cancel()
+	await main.dev.frames(5)
+	await _tap(hud.bench.get_child(0))
+	_check("touchtest héros choisi", main.sel_kind == "hero")
+	await main.dev.wait_s(0.6)
+	var h := main.game.hero(main.sel_hero)
+	var from: int = h.get("prov", -1)
+	var to := -1
+	var free := hud.free_rect().grow(-20.0)
+	for p: int in main.map.reach:
+		if free.has_point(main.map.screen_rect(p).get_center()) and main.map._pick(main.map.screen_rect(p).get_center() - main.map.global_position) == p:
+			to = p
+			break
+	_check("touchtest province éclairée en vue", to >= 0)
+	if to >= 0:
+		await _tap_at(main.map.screen_rect(to).get_center())
+		_check("touchtest province visée, rien de joué", main.orders.aim == to and h.prov == from)
+		await _tap(hud.ring.go)
+		_check("touchtest Voyager part", h.prov == to)
+	main.go_capital()
+	await main.dev.wait_s(0.6)
+	await _tap(hud.peek)
+	_check("touchtest fiche ouverte", hud.sheet.visible)
+	await _tap(hud.peek)
+	_check("touchtest fiche fermée", not hud.sheet.visible)
+	if hud.ring.more.visible:
+		await _tap(hud.ring.more)
+		_check("touchtest Plus ouvert", hud.more.visible)
+		await _tap(hud.ring.more)
+		_check("touchtest Plus fermé", not hud.more.visible)
+	hud.open_recruit()
+	await main.dev.wait_s(0.6)
+	var acts: int = main.game.players[main.acting_house].acts
+	var card: Array = hud.hand.cards.filter(func(c: UnitCard) -> bool: return not c.disabled)
+	if card.is_empty():
+		return
+	await _tap(card[0])
+	_check("touchtest recrue choisie, rien de payé", main.game.players[main.acting_house].acts == acts)
+	await _tap(hud.hand._hire)
+	_check("touchtest recrue engagée", main.game.players[main.acting_house].acts == acts - 1)

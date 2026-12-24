@@ -4,7 +4,10 @@ extends Control
 
 const FAR := 225.0                   # counters' centres
 const FAR_SMALL := 194.0             # the same in a small window: names keep clear of the next counter
-const FAR_PHONE := 165.0             # phone: the arc keeps inside the little height there is
+const BIG := 62.0                    # phone: the order that matters most, then the others, under the thumb
+const SIDE := 52.0
+const AT_HAND := 3                   # phone: orders in sight, the others behind « Plus »
+const FIRST := ["attack", "quest", "influence", "recruit", "duel", "ether", "move", "supply", "potion", "garrison", "flag_down", "swap", "letter", "sell"]
 const LONG := 88.0                   # a name this wide would touch the next one
 const STEP := deg_to_rad(33.2)       # between two counters
 const SPREAD := deg_to_rad(222.0)    # widest arc
@@ -12,9 +15,12 @@ const SPREAD := deg_to_rad(222.0)    # widest arc
 var main: Main
 var tokens: Array[CommandTile] = []
 var stop: CommandTile     # « Annuler » while aiming
+var go: CommandTile       # phone: « Voyager », plays the march aimed at
+var more: CommandTile     # phone: « Plus »
 var _at := Vector2.INF
 var _there := Vector2.INF   # the place itself, on screen
 var _tint := UITheme.GOLD
+var _left := 0.0
 var _key := []            # what the counters were built from
 
 
@@ -27,6 +33,19 @@ func _init(m: Main) -> void:
 		main.refresh(), "Annule ce déplacement, sans aucun coût.\nRaccourci : Échap")
 	stop.visible = false
 	add_child(stop)
+	if main.hud.phone:
+		go = CommandTile.token("check", "Voyager", main.orders.confirm_aim, "Part pour la province touchée.").sized(66.0)
+		go.hue = UITheme.GOLD
+		more = CommandTile.token("next", "Plus", func() -> void:
+			main.hud.more.open = not main.hud.more.open
+			main.hud.sheet_open = false
+			main.refresh(), "Les autres ordres, et pourquoi certains sont impossibles.").sized(SIDE)
+		stop.sized(SIDE)
+		for t: CommandTile in [go, more, stop]:
+			t.touch = 4.0
+			t.visible = false
+		add_child(go)
+		add_child(more)
 
 
 static func far(small: bool) -> float:
@@ -36,19 +55,11 @@ static func far(small: bool) -> float:
 ## Distance of the counters: farther when there are more than the arc holds, or long or two-line names in a small window.
 func radius() -> float:
 	var wide := main.hud.small and tokens.any(func(t: CommandTile) -> bool: return t.get_combined_minimum_size().x > LONG or t.caption.contains("\n"))
-	if docked():
-		return 70.0   # nothing round the hero but its cards
-	return (FAR_PHONE if main.hud.phone else far(main.hud.small)) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
+	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
 
 
 static func side(small: bool) -> float:
 	return 54.0 if small else 66.0
-
-
-## Phone, « Sous le pouce »: the counters lie in a row over the line of heroes, ending by the
-## corner's tiles, under the right thumb.
-func docked() -> bool:
-	return main.hud.phone and main.settings.get("cmd_place", "dock") == "dock"
 
 
 ## Province under the circle (-1: none).
@@ -58,8 +69,10 @@ func place() -> int:
 
 func fill() -> void:
 	var orders := main.order_list.current()
-	if main.hud.hand.recruiting:
+	if main.hud.hand.recruiting or (main.hud.phone and main.hud.sheet.recap):
 		orders.clear()
+	if main.hud.phone:
+		orders = _at_hand(orders)
 	var key := [main.sel_kind, main.sel_hero, place(), main.sel_units.keys(), main.hud.small]
 	for o in orders:
 		key.append([o.icon, o.name, o.reason, o.body])
@@ -76,6 +89,8 @@ func fill() -> void:
 		tokens.clear()
 		for o in orders:
 			var t := CommandTile.token(o.icon, o.name, o.play, o.body, o.reason, o.key).sized(side(main.hud.small))
+			if main.hud.phone:
+				_under_thumb(t, o, tokens.is_empty())
 			add_child(t)
 			tokens.append(t)
 		if focus >= 0 and focus < tokens.size():
@@ -89,6 +104,9 @@ func fill() -> void:
 	elif place() >= 0 and not main.game.battle_targets(main.acting_house, place()).is_empty():
 		_tint = UITheme.DANGER
 	stop.visible = main.mode in ["move", "hero_move"]
+	if go:
+		go.visible = stop.visible and main.orders.aim >= 0
+		go.set_caption("Marcher" if main.mode == "move" else "Voyager")
 	_at = Vector2.INF
 	_follow()
 
@@ -101,6 +119,40 @@ func _process(_delta: float) -> void:
 		_follow()
 
 
+## Phone: the few orders to show, most useful first; the rest goes to « Plus ».
+func _at_hand(all: Array[Order]) -> Array[Order]:
+	var near: Array[Order] = []
+	var rest: Array[Order] = []
+	for o in all:
+		if o.allowed() and o.icon in FIRST and not (o.icon == "move" and o.name == "Voyager"):
+			near.append(o)
+		else:
+			rest.append(o)
+	near.sort_custom(func(a: Order, b: Order) -> bool: return FIRST.find(a.icon) < FIRST.find(b.icon))
+	rest = near.slice(AT_HAND) + rest
+	near = near.slice(0, AT_HAND)
+	if rest.is_empty():
+		main.hud.more.open = false
+	main.hud.more.show_orders(rest)
+	more.visible = not rest.is_empty()
+	more.icon = "down" if main.hud.more.open else "next"
+	more.set_caption("Fermer" if main.hud.more.open else "Plus")
+	more.queue_redraw()
+	return near
+
+
+func _under_thumb(t: CommandTile, o: Order, first: bool) -> void:
+	var strong := first and o.icon in ["attack", "quest", "influence", "recruit"]
+	t.sized(BIG if strong else SIDE)
+	t.touch = 4.0
+	if o.odds != "":
+		t.inside = o.odds
+		t.hue = UITheme.WAX
+		t.set_caption(o.label())
+	elif strong:
+		t.hue = UITheme.GOLD
+
+
 ## The cards beside it moved: placed anew.
 func refit() -> void:
 	_at = Vector2.INF
@@ -110,6 +162,9 @@ func refit() -> void:
 ## Counters go round the place, kept inside the free part of the window.
 func _follow() -> void:
 	if main.map == null or main.game == null:
+		return
+	if main.hud.phone:
+		_line_up()
 		return
 	if stop.visible:
 		stop.size = stop.get_combined_minimum_size()
@@ -137,9 +192,6 @@ func _follow() -> void:
 	queue_redraw()
 	if p < 0:
 		return
-	if docked():
-		_dock()
-		return
 	var k := main.hud.reach()
 	var step := minf(STEP, SPREAD / maxf(1.0, tokens.size() - 1))
 	for i in tokens.size():
@@ -150,47 +202,38 @@ func _follow() -> void:
 		t.position = (o - Vector2(t.size.x / 2.0, t.side / 2.0)).round()
 
 
-## Right to left from the corner's tiles, over the line of heroes; a second row above when full.
-func _dock() -> void:
-	for t: Array in _dock_spots():
-		var tok: CommandTile = t[0]
-		tok.size = tok.get_combined_minimum_size()
-		tok.position = t[1]
+## Phone: right to left from the seal, names level with « Fin du tour ».
+func _line_up() -> void:
+	var seal := main.hud.corner
+	var name_y := size.y - 6.0 - UITheme.sans_bold.get_height(UITheme.FS_SMALL)   # where the names start
+	var x := seal.position.x - 10.0
+	var line: Array[CommandTile] = []
+	if stop.visible:   # the seal steps aside
+		x = size.x - 16.0
+		line.append(go)
+		line.append(stop)
+	else:
+		line.append_array(tokens)
+		line.append(more)
+	for t in line:
+		if not t.visible:
+			continue
+		t.size = t.get_combined_minimum_size()
+		x -= t.size.x
+		t.position = Vector2(x, name_y - t.side - 7.0).round()
+		x -= 8.0
+	_left = x
 
 
-## [counter, position] of each docked counter, from their sizes alone.
-func _dock_spots() -> Array:
-	var hud := main.hud
-	var right := hud.corner.position.x - 12.0
-	var low := hud.bench.position.y - 8.0
-	var x := right
-	var y := low
-	var tall := 0.0
-	var out := []
-	for i in range(tokens.size() - 1, -1, -1):
-		var sz := tokens[i].get_combined_minimum_size()
-		tall = maxf(tall, sz.y)
-		if x - sz.x < 12.0:
-			x = right
-			y -= tall + 6.0
-		x -= sz.x
-		out.append([tokens[i], Vector2(x, y - sz.y).round()])
-		x -= 10.0
-	return out
-
-
-## Top of the docked counters (the line of heroes when there are none).
-func dock_top() -> float:
-	var y := main.hud.bench.position.y - 8.0
-	for t: Array in _dock_spots():
-		y = minf(y, (t[1] as Vector2).y)
-	return y
+## Phone: where the line of orders starts, the room left of it is for what is chosen.
+func left() -> float:
+	return _left
 
 
 func _draw() -> void:
 	if _at == Vector2.INF or place() < 0 or main.mode != "" or main.hud.hand.recruiting:
 		return
-	if docked():
+	if main.hud.phone:
 		return
 	if _there.distance_to(_at) > 24.0:   # held back from an edge: a thread to the place
 		draw_line(_at, _there, Color(_tint, 0.7), 2.5, true)

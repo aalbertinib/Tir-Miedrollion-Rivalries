@@ -185,6 +185,51 @@ func steps() -> Array:
 		"target": at.call(main.hud.corner.seal), "wait": func() -> bool: return main.game.turn > 1})
 	st.append({"t": "À vous de jouer", "b": "Échap ouvre le menu : règles, réglages, sauvegarde.\n\nTerminez la leçon pour continuer cette partie sur toute la carte ou revenir à l'écran titre.",
 		"target": at.call(main.hud.corner.menu)})
+	return _for_fingers(st, cap, camp, cname, kname) if main.hud.phone else st
+
+
+## The same steps in the words of a phone: fingers, and where things lie there.
+func _for_fingers(st: Array, cap: int, camp: int, cname: String, kname: String) -> Array:
+	var ring := main.hud.ring
+	var on := func(c: Control) -> Rect2: return c.get_global_rect() if c != null and c.is_visible_in_tree() else Rect2()
+	var token := func(p: int, name: String) -> Rect2:   # the place, then its order under the thumb
+		if ring.place() == p:
+			for t in ring.tokens:
+				if t.visible and t.caption.begins_with(name):
+					return t.get_global_rect()
+		return main.map.screen_rect(p) if p >= 0 and main.map else Rect2()
+	var words := [
+		["Vous dirigez la maison %s. Pour gagner, ayez le plus de Prestige à la fin du tour %d, ou tenez %d capitales sur 12.\n\nIci les autres maisons ne jouent pas. Des Routiers campent à %s : chassez-les." % [main.game.fname(main.acting_house), GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, kname]],
+		["En haut à gauche : le tour, vos Richesses et votre revenu. En haut à droite : votre Prestige et votre rang.\n\nGardez le doigt sur un bouton pour savoir à quoi il sert."],
+		["Touchez une province : la ligne en bas à gauche dit l'essentiel, touchez-la pour ouvrir la fiche.\n\nGlissez pour déplacer la carte, écartez deux doigts pour zoomer. La maison à gauche ramène à votre capitale.", "touchez %s, votre capitale." % cname],
+		["Les ordres sont sous votre pouce droit, les autres derrière « Plus ».\n\nRecruter coûte 1 Action et des Richesses. La compagnie arrive au début de votre prochain tour.", "touchez Recruter, une carte, puis Recruter."],
+		["Une Action déplace jusqu'à 3 compagnies. « Marcher » éclaire les provinces à portée : touchez la destination, puis confirmez.", "envoyez des compagnies de %s à %s." % [cname, kname]],
+		["Le jeton rouge donne vos chances de victoire. Choisissez ensuite vos compagnies et le héros qui les commande.\n\nLe sceau lance le dé et ne s'annule pas. Ici, la victoire est assurée.", "à %s, touchez le jeton d'attaque, puis le sceau." % kname],
+		["Vos héros sont à gauche. Chacun dispose de 2 actions. La première activation du tour est gratuite, la seconde coûte 1 Action.\n\nHéros choisi, touchez une province éclairée pour l'y envoyer.", "touchez un de vos héros."],
+		["Un héros commande 2 compagnies, le Stratège 3. Répartissez-les dans l'écran Armées. Sans compagnie, un héros ne donne aucun bonus en bataille."],
+		["Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie. Palier 5 : une alliance. Palier 10 : leurs provinces. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.", "ouvrez le menu en haut à droite, puis Influence."],
+		["Les pièces indiquent vos Actions restantes. Le sceau termine le tour ; s'il reste des ordres possibles, il les rappelle d'abord.\n\nLes autres maisons jouent, puis votre recrue arrive.", "terminez le tour."],
+		["Le menu en haut à droite mène aux règles, aux réglages et aux sauvegardes.\n\nTerminez la leçon pour continuer cette partie sur toute la carte ou revenir à l'écran titre."]]
+	for i in words.size():
+		st[i].b = words[i][0]
+		if words[i].size() > 1:
+			st[i].todo = words[i][1]
+	var hire: Callable = st[3].target
+	st[3].target = func() -> Rect2: return hire.call() if main.hud.hand.recruiting else token.call(cap, "Recruter")
+	var march: Callable = st[4].target
+	st[4].target = func() -> Rect2:
+		if ring.go.is_visible_in_tree():
+			return ring.go.get_global_rect()
+		if main.mode == "" and main.sel_kind == "prov" and main.sel_prov == cap:
+			return token.call(cap, "Marcher")
+		return march.call()
+	st[5].target = func() -> Rect2:
+		if ring.place() == camp:
+			for t in ring.tokens:
+				if t.visible and t.icon == "attack":
+					return t.get_global_rect()
+		return main.map.screen_rect(camp) if camp >= 0 and main.map else Rect2()
+	st[7].target = on.bind(main.hud.bench)
 	return st
 
 

@@ -20,7 +20,6 @@ const OPT := {
 	"dice": [["manual", "Manuels"], ["auto", "Automatiques"]],
 	"toast": [[5.0, "5 s"], [9.0, "9 s"], [15.0, "15 s"], [30.0, "30 s"]],
 	"cmd_follow": [["stuck", "Collés au héros"], ["fade", "Cachés pendant le mouvement"]],
-	"cmd_place": [["dock", "Sous le pouce"], ["ring", "Autour du héros"]],
 	"map_mode": [["", "Royaumes"], ["inf", "Influence"], ["threat", "Menaces"]],
 }
 

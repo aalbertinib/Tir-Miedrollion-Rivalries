@@ -140,13 +140,13 @@ func log_cues() -> void:
 
 ## A resource changed: the coin or the banner pulses and the difference floats beside it.
 func stat_delta(key: String, d: int, suffix: String) -> void:
-	var c: Control = main.hud.purse.coin if key == "r" else main.hud.banners.by_house.get(main.acting_house)
+	var c: Control = main.hud.purse.coin if key == "r" else main.hud.prestige_mark()
 	if d == 0 or c == null or c.size.x < 2.0 or not c.is_visible_in_tree():
 		return
 	var col := UITheme.SUCCESS if d > 0 else UITheme.DANGER
 	var r := c.get_global_rect()
 	var at := Vector2(r.get_center().x, r.end.y + 14.0)
-	if key == "r":   # beside the last news, not on it
+	if key == "r" and not main.hud.phone:   # beside the last news, not on it
 		at = Vector2(main.hud.herald.get_global_rect().end.x + 44.0, r.end.y + 10.0)
 	var now := Time.get_ticks_msec()
 	_floats = _floats + 1 if now - _float_at < 900 else 0   # income and upkeep together: one under the other
@@ -201,6 +201,9 @@ func maybe_voice() -> void:
 
 ## My turn starts.
 func turn_cue() -> void:
+	if main.hud.phone and main.hud.sheet.recap:   # the summary says it
+		main.sfx.play("turn")
+		return
 	ribbon(main.acting_house, "À vous de jouer", "Tour %d sur %d" % [main.game.turn, GameData.MAX_TURN])
 
 
@@ -232,7 +235,7 @@ func _hang(r: Ribbon) -> void:
 	main.overlay_root.add_child(r)
 	main.overlay_root.move_child(r, 0)   # under the screens and the sheets
 	r.size = r.get_combined_minimum_size()
-	r.position = Vector2(roundf((main.get_viewport_rect().size.x - r.size.x) / 2.0), 96.0)
+	r.position = Vector2(roundf((main.get_viewport_rect().size.x - r.size.x) / 2.0), 10.0 if r.slim else 64.0 if main.hud.phone else 96.0)
 
 
 ## « X joue » stays while another house plays, gone when it is mine again.
@@ -249,6 +252,9 @@ func fill_ribbon() -> void:
 		return
 	var ai: bool = main.house_control.get(f, "ai") == "ai"
 	_playing = Ribbon.make(f, "%s joue" % g.fname(f), ("%s : accélérer" % "Échap") if ai else main.seat_name(f))
+	if main.hud.phone:
+		_playing.slim = true
+		_playing.sub = "%d sur %d" % [g.order.find(f) + 1, g.order.size()]
 	_hang(_playing)
 
 

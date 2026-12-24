@@ -13,6 +13,9 @@ var danger := false
 var side := 54.0         # icon box
 var count := ""          # red counter on the corner (unread news)
 var halo := false        # over the map: words on a dark plate
+var inside := ""         # TOKEN: figure under the icon (chances of an attack)
+var hue := Color(0, 0, 0, 0)   # TOKEN: its ground, for the order that matters most
+var bare := false        # small: may be less than UITheme.HIT, `touch` makes up for it
 
 
 ## Tile: icon, name under it, action; body: sentence of its bubble; key: Keybinds action.
@@ -66,7 +69,7 @@ func named() -> bool:
 
 func _get_minimum_size() -> Vector2:
 	if caption == "":
-		return Vector2(maxf(side, UITheme.HIT), maxf(side, UITheme.HIT))
+		return Vector2(side, side) if bare else Vector2(maxf(side, UITheme.HIT), maxf(side, UITheme.HIT))
 	var f := UITheme.sans_bold
 	var w := side
 	for line: String in caption.split("\n") + sub.split("\n"):
@@ -83,7 +86,7 @@ func _paint(off: Vector2) -> void:
 	var ink := UITheme.kit(self, "text")
 	var word := ink
 	if shape == Shape.TOKEN:
-		ink = UITheme.INK if on else UITheme.TEXT
+		ink = UITheme.INK if on or hue == UITheme.GOLD else UITheme.TEXT
 		word = UITheme.TEXT if halo else word
 	elif on:
 		ink = UITheme.kit(self, "chosen_ink")
@@ -97,7 +100,12 @@ func _paint(off: Vector2) -> void:
 		_paint_token(c, on, hot)
 	else:
 		_paint_tile(box, on, hot)
-	Paint.icon(self, c, icon, int(side * 0.52), ink)
+	if inside != "":
+		Paint.icon(self, c - Vector2(0, side * 0.16), icon, int(side * 0.36), ink)
+		var fh := UITheme.sans_bold.get_height(UITheme.FS_SMALL)
+		Paint.text(self, Vector2(c.x - side / 2.0, c.y + side * 0.2 - fh / 2.0), inside, UITheme.sans_bold, UITheme.FS_SMALL, ink, side, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		Paint.icon(self, c, icon, int(side * 0.52), ink)
 	if has_focus(true):
 		var focus := UITheme.kit(self, "focus")
 		if shape == Shape.TOKEN:
@@ -161,9 +169,8 @@ func _paint_token(c: Vector2, on: bool, hot: bool) -> void:
 			draw_arc(c, r - 1.5, TAU * i / 16.0, TAU * (i + 0.6) / 16.0, 5, UITheme.OFF_LINE, 2.5, true)
 		return
 	draw_circle(c, r, UITheme.GOLD if hot else UITheme.TOKEN_RIM, true, -1.0, true)
+	if hue.a > 0.0:
+		draw_circle(c, r - 2.0, hue.lightened(0.12) if hot else hue, true, -1.0, true)
+		return
 	draw_circle(c, r - 3.0, Color("#e9dcbc") if on else (UITheme.TOKEN_HI if hot else UITheme.TOKEN), true, -1.0, true)
 
-
-## The counter alone answers, not the empty corners around it.
-func _has_point(p: Vector2) -> bool:
-	return Rect2(Vector2.ZERO, size).has_point(p)

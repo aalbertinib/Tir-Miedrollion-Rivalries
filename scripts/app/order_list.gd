@@ -57,8 +57,10 @@ func of_place(p: int) -> Array[Order]:
 
 
 func _march(ids: Array) -> Order:
+	if main.hud.phone and ids.is_empty():   # nothing raised: the companies that can march here, 3 at most
+		ids = main.orders.marchers()
 	return Order.make("move", "Marcher" + (" %d" % ids.size() if not ids.is_empty() else ""), "Déplace les compagnies sélectionnées, 3 au plus par Action. Cliquez ensuite sur une province éclairée.",
-		main.orders.begin_move, main.game.move_reason(main.acting_house, ids, -1))
+		main.orders.begin_move.bind(ids), main.game.move_reason(main.acting_house, ids, -1))
 
 
 ## One attack per enemy house in province p, with the odds; hid: the hero who would command, -1 none.
@@ -70,8 +72,11 @@ func _attacks(p: int, hid: int) -> Array[Order]:
 	for t: String in foes:
 		var od: Dictionary = g.battle_odds(me, p, main.sel_here(), t, hid)
 		var nm := "Attaquer" if foes.size() == 1 else g.fname(t)   # several: which one
-		out.append(Order.make("attack", "%s%s%d %%" % [nm, " " if foes.size() == 1 else "\n", od.win * 10], "%s : %d %% de victoire. Vous pourrez préparer la bataille avant de lancer le dé." % [g.fname(t), od.win * 10],
-			main.orders.attack.bind(t, hid), g.battle_reason(me, p, t)))
+		var o := Order.make("attack", "%s%s%d %%" % [nm, " " if foes.size() == 1 else "\n", od.win * 10], "%s : %d %% de victoire. Vous pourrez préparer la bataille avant de lancer le dé." % [g.fname(t), od.win * 10],
+			main.orders.attack.bind(t, hid), g.battle_reason(me, p, t))
+		o.odds = "%d %%" % (od.win * 10)
+		o.short = nm
+		out.append(o)
 	return out
 
 
@@ -219,7 +224,15 @@ func diplomacy(o: String) -> Array[Order]:
 		Order.make("swap", "Échange", "Échange des Richesses et des compagnies ; vous pouvez aussi céder une capitale. La maison accepte si elle n'y perd pas.", main.windows.open.bind("exch", o),
 			"Un joueur dirige cette maison : négociez directement avec lui." if g.humans.get(o, false) else ("" if g.players[me].acts > 0 else "Plus aucune Action d'Autorité."))]
 	var here: Array = main.sel_here()
-	if here.is_empty():
+	if here.is_empty() and main.hud.phone:   # nothing is raised on a phone: chosen in a list
+		var mine := g.units.filter(func(u: Dictionary) -> bool: return u.fac == me)
+		var rows: Array[Order] = []
+		for u: Dictionary in mine:
+			rows.append(Order.make("sell", "%s, à %s, contre %d Richesses" % [GameData.UNITS[u.type].n, g.provinces[u.prov].name, g.sell_company_price(u.id)], "", _act("sell_company", [o, u.id]), g.sell_company_reason(me, o, u.id)))
+		var able := rows.filter(func(x: Order) -> bool: return x.allowed())
+		out.append(Order.make("sell", "Vendre", "Vend une de vos compagnies.", main.ask.choose.bind("Vendre à %s" % g.fname(o), "", able.slice(0, 6)),
+			"" if not able.is_empty() else "Vous n'avez aucune compagnie." if rows.is_empty() else rows[0].reason))
+	elif here.is_empty():
 		out.append(Order.make("sell", "Vendre", "Vend la compagnie sélectionnée.", func() -> void: pass, "Sélectionnez d'abord une compagnie sur la carte du royaume."))
 	else:
 		out.append(Order.make("sell", "Vendre", "%s contre %d Richesses." % [GameData.UNITS[g.unit(here[0]).type].n, g.sell_company_price(here[0])], _act("sell_company", [o, here[0]]), g.sell_company_reason(me, o, here[0])))

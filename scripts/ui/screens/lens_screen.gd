@@ -10,6 +10,9 @@ const WORDS := {
 
 func fill() -> void:
 	wipe()
+	if phone():
+		_fill_phone()
+		return
 	var v := page(56.0, 24.0, UITheme.SP_4)
 	title(v, "Carte", "Trois filtres. Raccourci pour passer de l'un à l'autre : %s." % Keybinds.first_label("map_mode"))
 	var lenses := row(v, UITheme.SP_5)
@@ -53,3 +56,47 @@ func fill() -> void:
 	line(pace, "Échap pendant leur tour : accélérer.", "MutedLabel")
 	spring(v)
 	row(v).add_child(back())
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+func hugs() -> bool:
+	return true
+
+
+## The three lenses, a touch applies one; no zoom commands, two fingers do it.
+func _fill_phone() -> void:
+	var v := phone_page("Carte", LOW, UITheme.SP_4)
+	var lenses := row(v, UITheme.SP_4)
+	for o: Array in SettingsController.OPT.map_mode:
+		var pick := func() -> void:
+			main.prefs.set_value("map_mode", o[0])
+			main.windows.refresh()
+		var col := column(lenses, UITheme.SP_2)
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var card := LensCard.make(o[0], main.map)
+		card.custom_minimum_size = Vector2(240, 130)
+		card.say(o[1], WORDS[o[0]][1])
+		card.pressed.connect(pick)
+		col.add_child(card)
+		var t := PickRow.make(o[1], "", main.settings.map_mode == o[0], pick)
+		t.icon = WORDS[o[0]][0]
+		t.under = WORDS[o[0]][1]
+		t.tall = 78.0
+		col.add_child(t)
+	var pace := row(v, UITheme.SP_3)
+	line(pace, "Vitesse des autres maisons", "StrongLabel")
+	for o: Array in SettingsController.OPT.ai_pause:
+		var b := Widgets.btn(o[1], func() -> void:
+			main.prefs.set_value("ai_pause", o[0])
+			main.windows.refresh(), "", "%s\nVitesse des marches et des pauses pendant leur tour." % o[1], "ChipButton")
+		b.toggle_mode = true
+		b.custom_minimum_size.y = 46.0
+		b.set_pressed_no_signal(is_equal_approx(main.settings.ai_pause, o[0]))
+		pace.add_child(b)
+	phone_tile("map", "Tout voir", func() -> void:
+		main.windows.close()
+		main.map.key_action("view_all"), "Affiche tout le royaume.")
+	phone_tile("hide", "Carte seule", func() -> void:
+		main.windows.close()
+		main.hud.show_all(false), "Masque l'interface. Un bouton permet de la réafficher.")

@@ -68,15 +68,48 @@ static func insets(vp: Viewport) -> Vector4:
 	return (px * k).max(Vector4.ZERO).round()
 
 
+## Cameras and notches as they are, in canvas units (empty: none told). « --camera=X,Y,W,H »
+## (window pixels) stands in for one.
+static func cutouts(vp: Viewport) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if not mobile():
+		return out
+	var w := vp.get_window()
+	var k := vp.get_visible_rect().size.x / maxf(float(w.size.x), 1.0)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--camera="):
+			var p := a.get_slice("=", 1).split(",")
+			out.append(Rect2(p[0].to_float() * k, p[1].to_float() * k, p[2].to_float() * k, p[3].to_float() * k))
+	if out.is_empty() and OS.has_feature("mobile"):
+		for r: Rect2 in DisplayServer.get_display_cutouts():
+			if r.has_area():
+				out.append(Rect2(r.position * k, r.size * k))
+	return out
+
+
+## The insets without the sides where only a small camera is: what lies there goes round it
+## (cutouts) instead of leaving the whole side empty.
+static func edge_insets(vp: Viewport) -> Vector4:
+	var m := insets(vp)
+	var v := vp.get_visible_rect().size
+	for c in cutouts(vp):
+		var tall := c.size.y < v.y * 0.45
+		if tall and c.position.x < m.x:
+			m.x = 0.0
+		if tall and c.end.x > v.x - m.z:
+			m.z = 0.0
+	return m
+
+
 ## Keeps a full-window layer, already in the tree, clear of the notch and the gesture bar,
-## also after the phone is turned.
-static func keep_safe(c: Control) -> void:
+## also after the phone is turned. hug: only the camera itself is avoided, by what lies in it.
+static func keep_safe(c: Control, hug := false) -> void:
 	if not mobile():
 		return
 	var fit := func() -> void:
 		if not is_instance_valid(c) or not c.is_inside_tree():
 			return
-		var m := insets(c.get_viewport())
+		var m := edge_insets(c.get_viewport()) if hug else insets(c.get_viewport())
 		c.offset_left = m.x
 		c.offset_top = m.y
 		c.offset_right = -m.z

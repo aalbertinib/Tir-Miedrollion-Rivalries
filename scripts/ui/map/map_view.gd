@@ -18,6 +18,9 @@ var reach_col := UITheme.SUCCESS
 var reach_starts := [] # province of each moving piece (tints and paths)
 var reach_fac := ""    # side that moves
 var reach_solo := false   # a hero moves: troops do not stop them
+var soft := false     # reach only shows where the chosen hero could go: figures still answer
+var aimed := -1       # phone: destination touched, its march stays drawn (-1: none)
+var marked := -1      # phone: hero chosen, ringed (-1: none)
 var limits := {}      # province -> what bars or limits the march aimed (game.move_limits, hero_limits)
 var flash := {}        # province -> colour (what the computer has just touched)
 var peek := -1         # province hovered in the log
@@ -73,6 +76,7 @@ const KEY_PAN := 900.0 # screen pixels per second
 const SEL_ZOOM := 1.7  # minimum zoom when choosing a province or a hero
 const FOLLOW_FILL := 0.75  # share of the view the followed action may take
 
+const FRAME := 23.0     # wooden frame painted round the map: out of sight on a phone
 var board: Control      # frame of the source map (MapData.SIZE), scaled
 var marks: Control      # tokens drawn under the names
 var signs: Control      # signs of the march aimed, over the names
@@ -391,7 +395,7 @@ func _scale() -> float:
 func zoom_min() -> float:
 	if not Platform.mobile() or size.x <= 0.0:
 		return ZOOM_MIN
-	return maxf(ZOOM_MIN, maxf(size.x / MapData.SIZE.x, size.y / MapData.SIZE.y) / _fit())
+	return maxf(ZOOM_MIN, maxf(size.x / (MapData.SIZE.x - 2.0 * FRAME), size.y / (MapData.SIZE.y - 2.0 * FRAME)) / _fit())
 
 
 func _clamp_center() -> void:
@@ -399,10 +403,10 @@ func _clamp_center() -> void:
 	var s := _scale()
 	var half := size / (2.0 * s)
 	if Platform.mobile():   # past an edge only as far as the free area is off centre: what shows beyond lies under the interface
-		var off_m := view_offset / s
+		var off_m := (view_offset - view_offset.clamp(Vector2(-40, -40), Vector2(40, 40))) / s   # a few pixels: not worth an empty strip
 		for ax in 2:
-			var lo_m: float = half[ax] - maxf(0.0, off_m[ax])
-			var hi_m: float = MapData.SIZE[ax] - half[ax] + maxf(0.0, -off_m[ax])
+			var lo_m: float = FRAME + half[ax] - maxf(0.0, off_m[ax])
+			var hi_m: float = MapData.SIZE[ax] - FRAME - half[ax] + maxf(0.0, -off_m[ax])
 			center[ax] = clampf(center[ax], minf(lo_m, MapData.SIZE[ax] / 2.0), maxf(hi_m, MapData.SIZE[ax] / 2.0))
 		return
 	var off := view_offset / s
@@ -839,7 +843,7 @@ func _gui_input(ev: InputEvent) -> void:
 				return
 			if ev.button_index == MOUSE_BUTTON_LEFT:
 				var id := _pick(ev.position)
-				var who := tokens.hero_at(_to_map(ev.position), id, ready_pid) if ready_pid != "" and reach.is_empty() else -1
+				var who := tokens.hero_at(_to_map(ev.position), id, ready_pid) if ready_pid != "" and (reach.is_empty() or soft) else -1
 				if who >= 0:
 					hero_clicked.emit(who)
 				elif id >= 0:
@@ -856,7 +860,7 @@ func _gui_input(ev: InputEvent) -> void:
 			center -= ev.relative / _scale()
 			relayout()
 		var id := _pick(ev.position)
-		if id != hover:
+		if id != hover and aimed < 0:
 			hover = id
 			alt_i = 0
 			why = {}
@@ -1273,6 +1277,8 @@ func _draw_objective(c: Vector2, col: Color, icon: String, r: float, phase: floa
 ## Ghost path from each starting province to the hovered province, border by border:
 ## the other equal marches faint; out of reach, the march barred in red and a cross on each blocker.
 func _draw_path() -> void:
+	if soft:
+		return
 	if not why.is_empty():
 		for st: Variant in reach_starts:
 			var w: Array = why.blockers

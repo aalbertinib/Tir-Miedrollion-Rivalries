@@ -9,6 +9,8 @@ var body := ""         # sentence of its bubble
 var reason := ""       # why it is refused ("": allowed)
 var play: Callable
 var key := ""          # Keybinds action ("": none)
+var odds := ""         # attack: chances, written on the counter where there is room for them only
+var short := ""        # name to go with odds
 
 
 static func make(icon_name: String, title: String, sentence: String, cb: Callable, why := "", shortcut := "") -> Order:
@@ -20,6 +22,11 @@ static func make(icon_name: String, title: String, sentence: String, cb: Callabl
 	o.reason = why
 	o.key = shortcut
 	return o
+
+
+## What its counter says when the odds are written on it.
+func label() -> String:
+	return short if short != "" else name
 
 
 func allowed() -> bool:

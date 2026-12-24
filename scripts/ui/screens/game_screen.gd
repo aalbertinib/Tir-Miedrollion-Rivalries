@@ -67,6 +67,102 @@ func wipe() -> void:
 	main.clear_children(root)
 
 
+# --- Phone: the same frame for every screen -----------------------------------------------------
+
+const EDGE := 16.0          # from the side of the screen
+const HEAD := 64.0          # under the title
+const LOW := 64.0           # over the buttons at the bottom
+const LOW_SEAL := 112.0     # over the seal
+
+var _foot: HBoxContainer     # phone: buttons at the bottom left
+
+
+## True: on a phone this screen is laid out to the edges and goes round the camera itself
+## (phone_page).
+func hugs() -> bool:
+	return false
+
+
+## How dark the map gets behind.
+func shade() -> float:
+	return veil
+
+
+## Left edge of what lies at the height of a camera.
+func clear_x() -> float:
+	var x := EDGE
+	for c in Platform.cutouts(main.get_viewport()):
+		if c.position.x < 200.0:
+			x = maxf(x, c.end.x - root.global_position.x + 8.0)
+	return x
+
+
+## Way back and title at the top, buttons (phone_tile) and seal at the bottom, both to the
+## edges; gives the room between them, which shrinks its content before it cuts any.
+func phone_page(words: String, low := LOW, gap := UITheme.SP_3) -> VBoxContainer:
+	var way := CommandTile.make("prev", "", main.windows.close, "", "", "").sized(46.0)
+	way.bare = true
+	way.touch = 6.0
+	way.say("Retour", "Revient à la carte.")
+	root.add_child(way)
+	way.position = Vector2(EDGE, 10)
+	way.size = way.get_combined_minimum_size()
+	var l := line(root, words, "TitleLabel")
+	l.position = Vector2(EDGE + 62.0, 33.0 - l.get_combined_minimum_size().y / 2.0)
+	note_at = Vector2(0.5, 8.0)
+	var fit := FitBox.new()
+	root.add_child(fit)
+	fit.set_anchors_preset(Control.PRESET_FULL_RECT)
+	fit.offset_left = clear_x()
+	fit.offset_top = HEAD
+	fit.offset_right = -EDGE
+	fit.offset_bottom = -low
+	_foot = row(root, UITheme.SP_3)
+	_foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	_foot.offset_left = EDGE
+	_foot.offset_top = -54.0
+	_foot.offset_bottom = -8.0
+	var v := column(fit, gap)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return v
+
+
+## Button at the bottom left of a phone_page: icon and words on one line.
+func phone_tile(icon: String, words: String, cb: Callable, tip := "", why := "") -> Button:
+	var b := Widgets.btn(words, cb, why, words + ("\n" + tip if tip != "" else ""), "ChipButton")
+	b.icon = Icons.tex(icon, 20, Color.WHITE)
+	b.custom_minimum_size.y = 46.0
+	_foot.add_child(b)
+	return b
+
+
+func phone_rule(section: String, term := "") -> void:
+	phone_tile("rules", "Règle", main.windows.open_rule.bind(section, term), "Ouvre le livre à « %s »." % section)
+
+
+## The act of the screen, bottom right.
+func phone_seal(seal: WaxSeal) -> void:
+	seal.house = main.acting_house
+	seal.touch = 6.0
+	root.add_child(seal.sized(78.0))
+	var sz := seal.get_combined_minimum_size()
+	seal.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	seal.offset_left = -EDGE - sz.x
+	seal.offset_top = -6.0 - sz.y
+	seal.offset_right = -EDGE
+	seal.offset_bottom = -6.0
+
+
+## Dark panel with rounded corners; gives its column.
+func panel(parent: Node, pad := 14.0, on := false) -> VBoxContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", UITheme.box(UITheme.CARD if on else UITheme.SURFACE, UITheme.R_CARD, Vector4(pad, pad, pad, pad), UITheme.GOLD if on else UITheme.BORDER, 2 if on else 1))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(p)
+	return column(p, UITheme.SP_2)
+
+
 # --- Bricks shared by the screens -----------------------------------------------------------
 
 ## Margins around the whole screen, and a column inside.

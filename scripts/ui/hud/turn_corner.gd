@@ -12,6 +12,7 @@ var news: CommandTile
 var undo: CommandTile
 var coins: HBoxContainer
 var _left: Label
+var fast: CommandTile      # phone: speeds up the other houses
 
 
 func _init(m: Main) -> void:
@@ -38,11 +39,36 @@ func _init(m: Main) -> void:
 	seal = WaxSeal.make("Fin du tour", main.turns.on_turn_button, "", "", "end_turn")
 	seal.size_flags_vertical = Control.SIZE_SHRINK_END
 	add_child(seal)
+	if main.hud.phone:
+		_scatter(v)
+
+
+## Phone: the seal alone keeps the corner; the tiles go to the edges (Hud._place_phone).
+func _scatter(gone: Node) -> void:
+	fast = CommandTile.token("end_turn", "Accélérer", func() -> void:
+		main.turns.ai_fast = true
+		fast.visible = false, "Passe vite le tour des autres maisons.").sized(58.0)
+	for t: CommandTile in [home, menu, undo]:
+		t.halo = false
+		t.caption = ""
+		t.bare = true
+		t.touch = 6.0
+		t.sized(46.0)
+	home.sized(HeroBench.TILE)
+	undo.shape = CommandTile.Shape.TOKEN
+	seal.touch = 6.0
+	coins.draw.connect(func() -> void:
+		coins.draw_style_box(UITheme.box(UITheme.PLATE, 13, Vector4.ZERO), Rect2(Vector2(-10, -4), coins.size + Vector2(20, 8))))
+	news.visible = false   # in the menu, which wears the red counter
+	for c: Control in [home, menu, news, undo, coins]:
+		c.get_parent().remove_child(c)
+	remove_child(gone)
+	gone.queue_free()
 
 
 func fill() -> void:
 	var g := main.game
-	seal.sized(92.0 if small else 126.0)
+	seal.sized(66.0 if main.hud.phone else 92.0 if small else 126.0)
 	seal.house = main.acting_house
 	_fill_coins()
 	_fill_seal()
@@ -52,7 +78,20 @@ func fill() -> void:
 	undo.say("Annuler", "Annule : %s." % main.undo.stack.back().what if can else "Annule le dernier ordre joué sans dé.", "undo")
 	news.count = str(mini(main.notifs.fresh, 99)) if main.notifs.fresh > 0 else ""
 	news.queue_redraw()
-	coins.visible = not g.over and g.players.has(main.acting_house)
+	if main.hud.phone:
+		_fill_phone(can)
+	coins.visible = not (main.hud.phone and main.hud.away()) and not g.over and g.players.has(main.acting_house)
+
+
+func _fill_phone(can: bool) -> void:
+	menu.count = news.count
+	menu.queue_redraw()
+	undo.visible = can
+	seal.visible = not main.hud.away()
+	seal.sub = ""
+	fast.visible = main.turns.ai_running and not main.turns.ai_fast
+	home.hue = UITheme.GOLD if main.sel_kind == "prov" and main.sel_prov >= 0 and main.game.capitals_in_order(main.acting_house).has(main.sel_prov) else Color(0, 0, 0, 0)
+	home.queue_redraw()
 
 
 func _fill_home() -> void:
@@ -72,18 +111,22 @@ func _fill_coins() -> void:
 	var g := main.game
 	var P: Dictionary = g.players[main.acting_house]
 	var free := g.hero_activation_left(main.acting_house)
-	var px := 28.0 if small else 32.0
+	var tiny := main.hud.phone
+	var px := 18.0 if tiny else 28.0 if small else 32.0
 	for i in 3:
 		var c := Mark.coin("", px, "", "crown")
 		c.modulate = Color.WHITE if i < P.acts else Color(0.45, 0.48, 0.52, 0.8)
 		coins.add_child(c)
-	var h := Mark.sign("heroes", 24.0, "", UITheme.ETHER if free else UITheme.OFF_LINE)
+	var h := Mark.sign("heroes", 18.0 if tiny else 24.0, "", UITheme.ETHER if free else UITheme.OFF_LINE)
 	coins.add_child(h)
+	coins.tooltip_text = "Il vous reste\n%s d'Autorité.\n%s\nClic : voir les ordres encore possibles." % [Game.nb(P.acts, "Action"),
+		"Une activation de héros gratuite." if free else "Plus d'activation gratuite de héros%s." % ("" if P.traded or P.acts < 1 else " ; vous pouvez en obtenir une contre 1 Action")]
+	if tiny:
+		coins.queue_redraw()
+		return
 	_left = GameScreen.line(coins, Game.nb(P.acts, "action"), "StrongLabel")
 	_left.add_theme_constant_override("outline_size", 6)
 	_left.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.85))
-	coins.tooltip_text = "Il vous reste\n%s d'Autorité.\n%s\nClic : voir les ordres encore possibles." % [Game.nb(P.acts, "Action"),
-		"Une activation de héros gratuite." if free else "Plus d'activation gratuite de héros%s." % ("" if P.traded or P.acts < 1 else " ; vous pouvez en obtenir une contre 1 Action")]
 
 
 func _fill_seal() -> void:

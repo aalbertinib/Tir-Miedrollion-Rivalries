@@ -25,6 +25,9 @@ func fill() -> void:
 		main.windows.close.call_deferred()
 		return
 	wipe()
+	if phone():
+		_fill_phone(h, q)
+		return
 	var v := page(60.0, 40.0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var h_row := row(v, UITheme.SP_6, BoxContainer.ALIGNMENT_CENTER)
@@ -82,3 +85,52 @@ func _go() -> void:
 	main.windows.close()
 	main.act("do_quest", [hid, _gain])
 	main.refresh()
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+func hugs() -> bool:
+	return true
+
+
+func _fill_phone(h: Dictionary, q: Dictionary) -> void:
+	var g := main.game
+	var named: bool = q.get("title", "") != ""
+	var v := phone_page(q.title if named else "Une quête à %s" % g.provinces[q.prov].name, LOW_SEAL)
+	var r := row(v, UITheme.SP_5)
+	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var who := column(r, UITheme.SP_1)
+	who.alignment = BoxContainer.ALIGNMENT_CENTER
+	who.custom_minimum_size.x = 170.0
+	var m := Mark.figure(Look.hero_tex(h), 150.0, "%s\nCe héros accomplira la quête." % h.name)
+	m.dye = Look.col(h.fac)
+	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	who.add_child(m)
+	line(who, HeroFigure.short_name(g, h), "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var sheet := Vellum.make(0.0, 18.0)
+	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sheet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(sheet)
+	line(sheet.col, "%s, annoncée au tour %d, ouverte jusqu'au tour %d" % [g.provinces[q.prov].name, q.ann, Game.quest_end(q)], "MutedLabel")
+	if q.get("text", "") != "":
+		text(sheet.col, q.text, "LoreLabel")
+	var first: bool = q.done.is_empty()
+	text(sheet.col, "%d Prestige%s, un objet si le héros peut le porter, et au choix :" % [3 if first else 2, "" if first else " (%s a déjà réussi)" % g.fname(q.done[0])], "StrongLabel")
+	var picks := row(sheet.col, UITheme.SP_3)
+	for w: Array in REWARDS:
+		if w[0] == "ab" and h.get("ab", 0) >= GameData.COMPANY_BONUS_MAX:
+			continue
+		var b := PickRow.make(w[2], "", _gain == w[0], func() -> void:
+			_gain = w[0]
+			main.sfx.play("select")
+			main.windows.refresh())
+		b.icon = w[1]
+		b.under = w[3]
+		b.say(w[2], "%s pour ce héros, jusqu'à la fin de la partie." % w[3])
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		picks.add_child(b)
+	phone_tile("target", "Voir sur la carte", func() -> void:
+		main.windows.close()
+		main.select_province(q.prov, true), "Affiche le lieu sur la carte.")
+	line(_foot, "Coûte 2 actions de héros.", "MutedLabel")
+	phone_seal(WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", g.quest_reason(main.acting_house, h.id)))

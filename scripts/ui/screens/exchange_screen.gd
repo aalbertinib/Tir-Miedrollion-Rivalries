@@ -19,6 +19,9 @@ func fill() -> void:
 		main.windows.close.call_deferred()
 		return
 	wipe()
+	if phone():
+		_fill_phone()
+		return
 	var v := page(90.0, 28.0)
 	title_centred(v, "Échange avec %s" % g.fname(arg))
 	var sides := row(v, UITheme.SP_6)
@@ -51,7 +54,7 @@ func _side(parent: Node, words: String, who: String, to: String, pick: Dictionar
 	var head := row(sheet.col)
 	head.add_child(Mark.of_house(who, 46.0, g.fname(who)))
 	line(head, words, "HeadingLabel")
-	var list := column(sheet.col, UITheme.SP_2) if phone() else scroll(sheet.col, UITheme.SP_2)   # phone: the page shrinks to fit instead
+	var list := scroll(sheet.col, UITheme.SP_2)
 	_riches(list, who, pick)
 	for u: Dictionary in g.units:
 		if u.fac == who and pick.has("u%d" % u.id):
@@ -152,3 +155,72 @@ func _send() -> void:
 		main.windows.close()
 	else:
 		main.refresh()
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+func hugs() -> bool:
+	return true
+
+
+func _fill_phone() -> void:
+	var g := main.game
+	var me := main.acting_house
+	var v := phone_page("Échange avec %s" % g.fname(arg), LOW_SEAL)
+	var offer := _items(_give)
+	var ask := _items(_ask)
+	var why := g.exchange_reason(me, arg, offer, ask)
+	var sides := row(v, UITheme.SP_4)
+	sides.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_phone_side(sides, "Vous donnez", me, arg, _give)
+	var mid := column(sides, UITheme.SP_2)
+	mid.custom_minimum_size.x = 210.0
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	var swap := Mark.sign("swap", 40.0, "", UITheme.GOLD)
+	swap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mid.add_child(swap)
+	line(mid, "%d pour %d" % [g.exchange_value(offer), g.exchange_value(ask)], "TitleLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var said := text(mid, "%s accepte." % g.fname(arg) if why == "" else why, "StrongLabel", UITheme.SUCCESS if why == "" else UITheme.DANGER)
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	widen(said, 210.0)
+	_phone_side(sides, "Vous recevez", arg, me, _ask)
+	phone_tile("undo", "Vider", func() -> void:
+		build()
+		main.windows.refresh(), "Retire tout de l'échange.", "" if not (offer.is_empty() and ask.is_empty()) else "L'échange est vide.")
+	phone_rule("Diplomatie")
+	line(_foot, "Coûte 1 Action. Sympathie de %s : %+d." % [g.fname(arg), g.sympathy(arg, me)], "MutedLabel")
+	phone_seal(WaxSeal.make("Conclure", _send, "L'échange se fait aussitôt.", why))
+
+
+func _phone_side(parent: Node, words: String, who: String, to: String, pick: Dictionary) -> void:
+	var g := main.game
+	var sheet := Vellum.make(0.0, 16.0)
+	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	parent.add_child(sheet)
+	var head := row(sheet.col)
+	head.add_child(Mark.of_house(who, 36.0, g.fname(who)))
+	line(head, words, "NameLabel")
+	_riches(sheet.col, who, pick)
+	var cards := row(sheet.col, UITheme.SP_2)
+	var held := g.units.filter(func(u: Dictionary) -> bool: return u.fac == who and pick.has("u%d" % u.id))
+	var k := clampf((370.0 / (held.size() + 1) - 8.0) / UnitCard.FULL.x, 0.3, 0.64)
+	for u: Dictionary in held:
+		var c := UnitCard.of(g, u, k)
+		c.say(_unit_words(u), "Valeur %d. Touchez : retirer." % g.exchange_value([["u", u.id]]))
+		c.pressed.connect(func() -> void:
+			pick.erase("u%d" % u.id)
+			main.windows.refresh())
+		cards.add_child(c)
+	var rows := _companies(who, to, pick) + _capitals(who, to, pick)
+	var ok := rows.filter(func(o: Order) -> bool: return o.allowed())
+	var add := CardSlot.make(k, func() -> void:
+		if ok.is_empty():
+			main.snack("Rien à échanger." if rows.is_empty() else rows[0].reason, "warn")
+		else:
+			main.ask.choose("Ajouter à l'échange", "", ok))
+	add.words = "Ajouter"
+	add.say("Ajouter", "Une compagnie ou une capitale.")
+	cards.add_child(add)
+	for c: int in g.owned_capitals(who):
+		if pick.has("c%d" % c):
+			_put(sheet.col, "home", "%s et sa région" % g.provinces[c].name, "c%d" % c, g.exchange_value([["c", c]]), pick)

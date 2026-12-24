@@ -28,21 +28,24 @@ var _prog: Label
 var _bar: StepBar
 var _prev: CommandTile
 var _next: CommandTile
-const CARD_W := 460.0
 const PAD := 24.0
+var _wide := 460.0           # width of the card
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
-	_card = Vellum.make(CARD_W, PAD)
+	var phone := GameScreen.is_phone(get_viewport_rect().size)
+	var pad := 14.0 if phone else PAD
+	_wide = 400.0 if phone else 460.0
+	_card = Vellum.make(_wide, pad)
 	add_child(_card)
 	var v := _card.col
 	var top := GameScreen.row(v, UITheme.SP_2)
 	top.add_child(Mark.sign("tutorial", 24.0))
 	_prog = GameScreen.line(top, "", "SectionLabel")
-	_title = GameScreen.text(v, "", "TitleLabel")
+	_title = GameScreen.text(v, "", "NameLabel" if phone else "TitleLabel")
 	_body = GameScreen.text(v, "")
 	_todo_row = GameScreen.row(v, UITheme.SP_2)
 	_todo_row.add_child(Mark.sign("target", 24.0, "", UITheme.INK_DANGER))
@@ -55,11 +58,13 @@ func _ready() -> void:
 	_next = CommandTile.make("next", "Suivant", func() -> void: go(idx + 1), "Passe à l'étape suivante.")
 	for t: CommandTile in [_prev, _next, CommandTile.make("exit", "Quitter", stop.bind(false), "Ferme la leçon. Elle se reprend depuis l'écran de pause.")]:
 		t.focus_mode = Control.FOCUS_NONE
+		if phone:
+			t.sized(46.0)
 		foot.add_child(t)
 	# wrapping texts: width known from the first layout, then the card follows its content
 	for l: Label in [_title, _body]:
-		l.custom_minimum_size.x = CARD_W - PAD * 2.0
-	_todo.custom_minimum_size.x = CARD_W - PAD * 2.0 - 32.0
+		l.custom_minimum_size.x = _wide - pad * 2.0
+	_todo.custom_minimum_size.x = _wide - pad * 2.0 - 32.0
 	UITheme.keep_fitted(_card, _place_card)
 
 
@@ -190,7 +195,7 @@ func _check_all() -> void:
 
 func _place_card() -> void:
 	var cs := _card.get_combined_minimum_size()
-	cs.x = maxf(cs.x, CARD_W)
+	cs.x = maxf(cs.x, _wide)
 	var full := Rect2(Vector2(10, 10), size - Vector2(20, 20))
 	var pos := _pos_in(full, cs)
 	if safe.is_valid():

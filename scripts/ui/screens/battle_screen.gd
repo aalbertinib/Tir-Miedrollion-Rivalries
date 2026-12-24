@@ -43,6 +43,9 @@ func fill() -> void:
 		if not able.has(id):
 			_in.erase(id)
 	var od := g.battle_odds(me, p, _in.keys(), foe, _hero)
+	if phone():
+		_fill_phone(able, od)
+		return
 	_hang(me, Control.PRESET_TOP_LEFT)
 	_hang(foe, Control.PRESET_TOP_RIGHT)
 	var v := page(56.0, 24.0, UITheme.SP_2 if compact() else UITheme.SP_3)
@@ -56,29 +59,22 @@ func fill() -> void:
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_own_side(field, able)
 	_foe_side(field, od)
-	if not phone():
-		_forces(v, od)
+	_forces(v, od)
 	var why := g.battle_reason(me, p, foe)
 	if why == "" and _in.is_empty():
 		why = "Engagez au moins une carte."
 	var cost := "Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien."
-	var seal := WaxSeal.make("Donner l'assaut", _assault, "Lance le dé. Une bataille lancée ne s'annule pas." + ("\n" + cost if phone() else ""), why)
+	var seal := WaxSeal.make("Donner l'assaut", _assault, "Lance le dé. Une bataille lancée ne s'annule pas.", why)
 	seal.house = me
 	var calc := CommandTile.make("info", "Calcul", func() -> void:
 		_detail = not _detail
 		fill(), main.explain.battle(od)).toggled_on(_detail)
-	if phone():   # the forces stay in sight beside the seal, the cost goes in its bubble
-		cost = ""
-	var right := foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal, cost)
-	if phone():
-		var col := column(right, 0)
-		col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		_forces(col, od, v)
+	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal, cost)
 
 
 func _hang(f: String, where: Control.LayoutPreset) -> void:
-	var b := HouseBanner.make(f, 60.0 if phone() else 84.0 if compact() else 104.0, 66.0 if phone() else 96.0 if compact() else 128.0)
-	b.top_pad = 6.0 if phone() else 12.0 if compact() else 24.0
+	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 96.0 if compact() else 128.0)
+	b.top_pad = 12.0 if compact() else 24.0
 	b.say(main.game.house_name(f), main.explain.house(f) if main.game.players.has(f) else "")
 	b.focus_mode = Control.FOCUS_NONE
 	root.add_child(b)
@@ -223,7 +219,7 @@ func _scale_cards(p: int, foe: String) -> void:
 
 # --- Forces and outcomes ---------------------------------------------------------------------
 
-func _forces(parent: Node, od: Dictionary, detail_in: Node = null) -> void:
+func _forces(parent: Node, od: Dictionary) -> void:
 	var h := row(parent, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
 	h.tooltip_text = "Le calcul\n" + main.explain.battle(od)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -241,7 +237,7 @@ func _forces(parent: Node, od: Dictionary, detail_in: Node = null) -> void:
 		var box := Vellum.make(760.0, 16.0)
 		box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		text(box.col, main.explain.battle(od), "MutedLabel")
-		(detail_in if detail_in else parent).add_child(box)
+		parent.add_child(box)
 
 
 func _assault() -> void:
@@ -249,3 +245,134 @@ func _assault() -> void:
 	var hid := _hero
 	main.windows.close()
 	main.orders.do_attack(arg.prov, ids, arg.foe, hid)
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+func hugs() -> bool:
+	return true
+
+
+## The chances in the middle, a side each way; companies all alike are one card « ×3 ».
+func _fill_phone(able: Array, od: Dictionary) -> void:
+	var g := main.game
+	var me := main.acting_house
+	var foe: String = arg.foe
+	var v := phone_page("Bataille à %s" % g.provinces[arg.prov].name, LOW_SEAL)
+	var field := row(v, UITheme.SP_4)
+	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var left := column(field, UITheme.SP_3)
+	var mid := column(field, 0)
+	var right := column(field, UITheme.SP_3)
+	for c: VBoxContainer in [left, mid, right]:
+		c.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.custom_minimum_size.x = 210.0
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_phone_boss(left)
+	var ours := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
+	var theirs := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == foe)
+	_phone_cards(left, ours, able, false)
+	_phone_foe(right, od)
+	_phone_cards(right, theirs, [], true)
+	var win: int = od.win if not _in.is_empty() else 0
+	line(mid, "%d %%" % (win * 10), "GameLabel", UITheme.SUCCESS if win >= 5 else UITheme.GOLD_HI if win >= 3 else UITheme.DANGER).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line(mid, "de victoire", "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var force := row(mid, UITheme.SP_2, BoxContainer.ALIGNMENT_CENTER)
+	line(force, str(od.A) if not _in.is_empty() else "0", "HeadingLabel")
+	force.add_child(Mark.sign("attack", 22.0, "", UITheme.GOLD))
+	line(force, "contre", "MutedLabel")
+	line(force, str(od.Df), "HeadingLabel")
+	force.add_child(Mark.sign("defense", 22.0, "", UITheme.PRESTIGE))
+	var out := OutcomeDice.new()
+	out.show_odds(od if not _in.is_empty() else {})
+	out.tooltip_text = "Un dé de 1 à 10\nIl s'ajoute à l'écart entre l'Attaque et la Défense. Rouge : vous reculez. Doré : statu quo. Vert : vous gagnez."
+	out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(out)
+	var why := g.battle_reason(me, arg.prov, foe)
+	if why == "" and _in.is_empty():
+		why = "Engagez au moins une carte."
+	phone_tile("info", "Calcul", func() -> void: main.ask.show("info", "Le calcul", main.explain.battle(od), [Order.make("check", "Fermer", "", Callable())]), "Détaille l'Attaque et la Défense.")
+	phone_rule("Bataille")
+	line(_foot, "Coût : 1 Action, et 1 Cohésion par compagnie engagée.", "MutedLabel")
+	phone_seal(WaxSeal.make("Donner l'assaut", _assault, "Lance le dé. Une bataille lancée ne s'annule pas.", why))
+
+
+## Who commands your side; a touch passes to the next one.
+func _phone_boss(parent: Node) -> void:
+	var g := main.game
+	var me := main.acting_house
+	var ids: Array[int] = [-1]
+	for h: Dictionary in g.heroes_in(arg.prov):
+		if h.fac == me and g.hero_bonus(me, arg.prov, h.id, "a").b > 0:
+			ids.append(h.id)
+	var r := row(parent, UITheme.SP_3)
+	r.add_child(Mark.of_house(me, 46.0, g.fname(me)))
+	var h := g.hero(_hero)
+	if not h.is_empty():
+		r.add_child(Mark.figure(Look.hero_tex(h), 60.0, h.name))
+	var words := "%s +%d" % [HeroFigure.short_name(g, h), g.hero_bonus(me, arg.prov, _hero, "a").b] if not h.is_empty() else "Sans héros"
+	if ids.size() < 2:
+		line(r, words, "NameLabel")
+		return
+	var b := Widgets.btn(words, func() -> void:
+		_hero = ids[(ids.find(_hero) + 1) % ids.size()]
+		main.sfx.play("select")
+		main.windows.refresh(), "", "Qui commande\nTouchez pour changer. Le héros qui commande perd 1 point de vie si vous reculez.", "ChipButton")
+	b.icon = Icons.tex("swap", 20, Color.WHITE)
+	b.custom_minimum_size.y = 46.0
+	r.add_child(b)
+
+
+func _phone_foe(parent: Node, od: Dictionary) -> void:
+	var g := main.game
+	var boss: Dictionary = g.hero_bonus(arg.foe, arg.prov, -2, "d").h
+	var r := row(parent, UITheme.SP_3, BoxContainer.ALIGNMENT_END)
+	var who := column(r, 0)
+	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line(who, g.fname(arg.foe), "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line(who, "%s +%d" % [HeroFigure.short_name(g, boss), od.def_hero[2]] if not boss.is_empty() else "Sans héros", "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	if not boss.is_empty():
+		r.add_child(Mark.figure(Look.hero_tex(boss), 60.0, boss.name, true))
+	r.add_child(Mark.of_house(arg.foe, 46.0, g.fname(arg.foe)))
+
+
+const PHONE_SIDE := 400.0   # width of a side
+
+
+## Cards of a side, one per kind of company in the same state; a touch moves one company in or out.
+func _phone_cards(parent: Node, units: Array, able: Array, theirs: bool) -> void:
+	var g := main.game
+	var groups := {}   # what makes them alike -> [companies]
+	for u: Dictionary in units:
+		var key := "%s/%s/%d/%d/%d/%s/%s" % [u.fac, u.type, g.coh_of(u), g.stat_of(u, "a"), g.stat_of(u, "d"), _in.has(u.id), able.has(u.id)]
+		groups.get_or_add(key, []).append(u)
+	var n := groups.size()
+	var per := n if n <= 5 else ceili(n / 2.0)
+	var k := clampf((PHONE_SIDE / per - 8.0) / UnitCard.FULL.x, 0.36, 0.72 if per == n else 0.46)
+	var grid := GridContainer.new()
+	grid.columns = per
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 18)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_END if theirs else Control.SIZE_SHRINK_BEGIN
+	parent.add_child(grid)
+	for list: Array in groups.values():
+		var u: Dictionary = list[0]
+		var id: int = u.id
+		var c := UnitCard.of(g, u, k)
+		c.times = list.size()
+		grid.add_child(c)
+		if theirs:
+			c.mirrored = true
+			c.focus_mode = Control.FOCUS_NONE
+			continue
+		c.chosen = _in.has(id)
+		c.dim = not c.chosen
+		c.say(GameData.UNITS[u.type].n, "Attaque %d, Cohésion %d.\nTouchez : %s." % [c.attack, c.cohesion, "en retirer une" if c.chosen else "en engager une"])
+		c.refuse("" if able.has(id) else ("Immobilisée : un héros doit d'abord la rejoindre." if u.get("stuck", false) else "Sans héros, elle n'attaque pas."))
+		c.pressed.connect(func() -> void:
+			if _in.has(id):
+				_in.erase(id)
+			else:
+				_in[id] = true
+			main.sfx.play("select")
+			main.windows.refresh())

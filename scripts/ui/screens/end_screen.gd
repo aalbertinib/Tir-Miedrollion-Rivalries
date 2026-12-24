@@ -20,6 +20,9 @@ func fill() -> void:
 	if g.winner in ranked:
 		ranked.erase(g.winner)
 		ranked.push_front(g.winner)
+	if phone():
+		_fill_phone(ranked)
+		return
 	var v := page(70.0, 0.0, UITheme.SP_2)
 	_banners(v, ranked)
 	spring(v)
@@ -47,17 +50,16 @@ func fill() -> void:
 func _banners(parent: Node, ranked: Array) -> void:
 	var g := main.game
 	var small := compact()
-	var tiny := phone()   # the verdict under the banners stays in sight
 	var r := row(parent, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
-	r.custom_minimum_size.y = 196.0 if tiny else 290.0 if small else 520.0
+	r.custom_minimum_size.y = 290.0 if small else 520.0
 	var hung := {}
 	for i in ranked.size():
 		var f: String = ranked[i]
 		var first := i == 0
-		var tall := (190.0 if tiny else 284.0 if small else 510.0) if first else (146.0 if tiny else 214.0 if small else 400.0) - i * (8.0 if tiny else 12.0 if small else 40.0)
-		var b := HouseBanner.make(f, (118.0 if tiny else 170.0 if small else 260.0) if first else (86.0 if tiny else 120.0 if small else 160.0), tall)
+		var tall := (284.0 if small else 510.0) if first else (214.0 if small else 400.0) - i * (12.0 if small else 40.0)
+		var b := HouseBanner.make(f, (170.0 if small else 260.0) if first else (120.0 if small else 160.0), tall)
 		b.crest_px = b.breadth * ((0.34 if small else 0.42) if first else (0.3 if small else 0.4))
-		b.top_pad = 8.0 if tiny else 14.0 if small else 26.0
+		b.top_pad = 14.0 if small else 26.0
 		b.name_under = g.fname(f)
 		b.value = str(g.players[f].pr)
 		b.crown = first
@@ -87,7 +89,7 @@ func _moments(parent: Node) -> void:
 	col.size_flags_vertical = Control.SIZE_SHRINK_END
 	line(col, "Moments clés", "NameLabel")
 	var keys: Array = g.logs.filter(func(l: Dictionary) -> bool: return l.k in ["conquest", "end"] or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
-	keys = keys.slice(0, 2 if phone() else KEY_MOMENTS)
+	keys = keys.slice(0, KEY_MOMENTS)
 	keys.reverse()
 	if keys.is_empty():
 		line(col, "Une partie sans conquête.", "MutedLabel")
@@ -103,3 +105,38 @@ func _moments(parent: Node) -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		r.add_child(b)
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+func hugs() -> bool:
+	return true
+
+
+func _fill_phone(ranked: Array) -> void:
+	var g := main.game
+	var v := phone_page("%s monte sur le trône d'Almyr" % g.fname(g.winner))
+	line(v, "Fin du tour %d. %s" % [g.turn, reason] if reason != "" else "Fin du tour %d." % g.turn, "MutedLabel")
+	var r := row(v, UITheme.SP_6)
+	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var hang := row(r, UITheme.SP_3)
+	for i in ranked.size():
+		var f: String = ranked[i]
+		var b := HouseBanner.make(f, 104.0 if i == 0 else 84.0, 280.0 - i * 34.0)
+		b.crest_px = b.breadth * 0.42
+		b.top_pad = 14.0
+		b.name_under = g.fname(f)
+		b.value = str(g.players[f].pr)
+		b.crown = i == 0
+		b.mine = f == main.acting_house
+		b.say("%s%s" % [g.fname(f), ", vous" if b.mine else ""], main.explain.house(f).get_slice("\n", 1))
+		b.focus_mode = Control.FOCUS_NONE
+		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		hang.add_child(b)
+	_moments(r)
+	(r.get_child(-1) as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	phone_tile("journal", "Chronique", main.windows.open.bind("journal"), "Toute la partie, tour par tour.")
+	phone_tile("chart", "Statistiques", main.windows.open.bind("stats"), "Courbes de chaque maison, combats, territoire.")
+	if not main.net.is_online():
+		phone_tile("banner", "Revanche", main.leave_game.bind("again"), "Lance une nouvelle partie.")
+	phone_tile("home", "Écran titre", main.leave_game.bind("main"), "Revient à l'écran titre.")

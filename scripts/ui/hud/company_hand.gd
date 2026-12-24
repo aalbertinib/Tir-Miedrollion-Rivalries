@@ -18,7 +18,10 @@ var _title: Label
 var _note: Label
 var _tools: VBoxContainer      # right of the hand: garrison or not, the way back
 var _garrison: CheckBox
+var _leave: CommandTile
 var _room := Rect2()
+var _pick := ""               # phone: company touched, waiting for « Recruter »
+var _hire: CommandTile        # phone: « Recruter »
 
 
 func _init(m: Main) -> void:
@@ -36,7 +39,17 @@ func _init(m: Main) -> void:
 	_garrison.tooltip_text = "En garnison\nLa compagnie défendra la capitale sans héros, mais ne marchera pas."
 	_garrison.focus_mode = Control.FOCUS_NONE
 	_tools.add_child(_garrison)
-	_tools.add_child(CommandTile.make("close", "Renoncer", stop_recruiting, "Revient à la carte sans recruter.\nRaccourci : Échap").sized(46.0))
+	_leave = CommandTile.make("close", "Renoncer", stop_recruiting, "Revient à la carte sans recruter.\nRaccourci : Échap").sized(46.0)
+	_tools.add_child(_leave)
+	if main.hud.phone:   # the way back and the act lie under the right thumb
+		_tools.remove_child(_leave)
+		_leave.shape = CommandTile.Shape.TOKEN
+		_leave.sized(OrderRing.SIDE)
+		add_child(_leave)
+		_hire = CommandTile.token("check", "Recruter", _recruit, "Engage la compagnie choisie : 1 Action, plus son prix.").sized(66.0)
+		_hire.hue = UITheme.GOLD
+		_hire.halo = false
+		add_child(_hire)
 
 
 func own() -> Array:
@@ -55,6 +68,7 @@ static func _order_of(u: Dictionary) -> int:
 
 func stop_recruiting() -> void:
 	recruiting = false
+	_pick = ""
 	main.refresh()
 
 
@@ -62,14 +76,15 @@ func fill() -> void:
 	if recruiting and (not main.my_turn() or main.turns.ai_running or main.mode != "" or main.sel_prov < 0 or main.sel_kind != "prov"):
 		recruiting = false
 	for c in cards:
-		remove_child(c)
-		c.queue_free()
+		_drop(c)
 	cards.clear()
 	for sl in slots:
-		remove_child(sl)
-		sl.queue_free()
+		_drop(sl)
 	slots.clear()
 	_tools.visible = recruiting
+	_leave.visible = recruiting
+	if _hire:
+		_hire.visible = recruiting
 	if recruiting:
 		_fill_recruits()
 	else:
@@ -84,11 +99,40 @@ func fill() -> void:
 				_add_company(u)
 	_title.visible = _title.text != ""
 	_note.visible = _note.text != ""
+	if main.hud.phone and not recruiting:
+		_to_sheet()
+		return
 	for c in cards:
 		add_child(c)
 	for sl in slots:
 		add_child(sl)
 	_lay()
+
+
+## Phone: the cards lie in the sheet of what is chosen, none on the map.
+func _to_sheet() -> void:
+	var deck := main.hud.sheet.deck
+	if deck == null:
+		for c in cards:
+			c.free()
+		for sl in slots:
+			sl.free()
+		cards.clear()
+		slots.clear()
+	for c in cards:
+		deck.add_child(c)
+	for sl in slots:
+		deck.add_child(sl)
+	if deck and deck.get_child_count() > 1:   # overlapped when there are many
+		var one := UnitCard.FULL.x * zoom(true)
+		deck.add_theme_constant_override("separation", int(minf(8.0, (PlaceSheet.INNER - one) / (deck.get_child_count() - 1) - one)))
+	queue_redraw()
+
+
+func _drop(c: Node) -> void:
+	if c.get_parent():
+		c.get_parent().remove_child(c)
+	c.queue_free()
 
 
 ## The companies the chosen hero leads, then the places left.
@@ -154,18 +198,35 @@ func _fill_recruits() -> void:
 	_garrison.visible = g.provinces[p].capital
 	for t: String in GameData.RECRUITABLE:
 		var u: Dictionary = GameData.UNITS[t]
-		var c := UnitCard.make(me, t, UnitCard.PIPS, 0.74 if main.hud.small else 1.0)
+		var c := UnitCard.make(me, t, UnitCard.PIPS, 0.84 if main.hud.phone else 0.74 if main.hud.small else 1.0)
 		var why := g.recruit_reason(me, p, t)
 		c.price = u.c
 		c.dim = why != ""
 		c.note = "%d sur %d en jeu" % [g.count_type(me, t), g.type_limit(me, t)]
 		c.say(u.n, "Attaque %d, Défense %d. Coût : 1 Action et %d Richesses.\n%s" % [u.a, u.d, u.c, main.hints.tip(t).get_slice("\n", 1)])
 		c.refuse(why)
+		c.chosen = t == _pick
 		c.pressed.connect(func() -> void:
-			recruiting = false
-			main.act("recruit", [p, t, true] if _garrison.button_pressed and _garrison.visible else [p, t])
-			main.refresh())
+			_pick = t
+			if _hire:   # touched by mistake costs nothing: « Recruter » confirms
+				main.sfx.play("select")
+				main.refresh()
+			else:
+				_recruit())
 		cards.append(c)
+	if _hire:
+		_note.text = "Arrive au tour %d" % (g.turn + 1)
+		if _pick != "" and g.recruit_reason(me, p, _pick) != "":
+			_pick = ""
+		_hire.refuse("" if _pick != "" else "Choisissez d'abord une compagnie.")
+
+
+func _recruit() -> void:
+	var t := _pick
+	recruiting = false
+	_pick = ""
+	main.act("recruit", [main.sel_prov, t, true] if _garrison.button_pressed and _garrison.visible else [main.sel_prov, t])
+	main.refresh()
 
 
 ## Size of a card lying on the map.
@@ -180,7 +241,7 @@ func _process(_delta: float) -> void:
 	var a := main.hud.commands_alpha() if main.game != null else 1.0
 	visible = a > 0.02
 	modulate.a = a
-	if not recruiting and not (cards.is_empty() and slots.is_empty()) and main.game != null and main.map != null:
+	if not main.hud.phone and not recruiting and not (cards.is_empty() and slots.is_empty()) and main.game != null and main.map != null:
 		_lay_around()
 
 
@@ -193,6 +254,11 @@ func place(room: Rect2) -> void:
 func _lay() -> void:
 	size = _room.size
 	position = _room.position
+	if main.hud.phone:
+		if recruiting and not cards.is_empty():
+			_lay_band()
+		queue_redraw()
+		return
 	if recruiting and not cards.is_empty():
 		_lay_hand()
 	else:
@@ -231,7 +297,32 @@ func wide() -> float:
 
 ## Height of the recruiting hand, its title included.
 func tall() -> float:
+	if main.hud.phone:
+		return cards[0].get_combined_minimum_size().y + 66.0 if not cards.is_empty() else 0.0
 	return cards[0].get_combined_minimum_size().y + 110.0 if not cards.is_empty() else 0.0
+
+
+## Phone: a band at the bottom, the cards from the left, the act at the right.
+func _lay_band() -> void:
+	var low := size.y - 6.0
+	_hire.size = _hire.get_combined_minimum_size()
+	_hire.position = Vector2(size.x - 16.0 - _hire.size.x, low - _hire.size.y).round()
+	_leave.size = _leave.get_combined_minimum_size()
+	_leave.position = Vector2(_hire.position.x - _leave.size.x - 12.0, low - _leave.size.y).round()
+	var one := cards[0].get_combined_minimum_size()
+	var x := main.hud.clear_x() + 4.0
+	var right := _leave.position.x - 16.0
+	var step := minf(one.x + GAP + 4.0, (right - x - one.x) / maxf(1.0, cards.size() - 1))
+	for i in cards.size():
+		cards[i].size = one
+		cards[i].position = Vector2(x + i * step, low - one.y - (8.0 if cards[i].chosen else 0.0)).round()
+	var y := size.y - tall() + 8.0
+	_title.reset_size()
+	_note.reset_size()
+	_title.position = Vector2(x, y)
+	_note.position = Vector2(x + _title.size.x + 14.0, y + _title.size.y - _note.size.y - 3.0)
+	_tools.reset_size()
+	_tools.position = Vector2(size.x - 16.0 - _tools.size.x, y).round()
 
 
 func _lay_hand() -> void:
@@ -259,6 +350,10 @@ func _draw() -> void:
 	var full := from + 90.0
 	var clear := Color(UITheme.BG, 0.0)
 	var dark := UITheme.BG
-	var x := -_room.position.x
+	var x := -global_position.x
+	if main.hud.phone:   # a plain band, to the edges of the screen
+		draw_rect(Rect2(x, full, across, get_viewport_rect().size.y - full), dark)
+		draw_line(Vector2(x, full), Vector2(x + across, full), UITheme.BORDER, 1.0)
+		return
 	draw_polygon(PackedVector2Array([Vector2(x, from), Vector2(x + across, from), Vector2(x + across, full), Vector2(x, full)]), PackedColorArray([clear, clear, dark, dark]))
 	draw_rect(Rect2(x, full, across, get_viewport_rect().size.y - full), dark)

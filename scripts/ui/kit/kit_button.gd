@@ -12,6 +12,9 @@ var reason := ""
 ## Out of reach only because it is another house's turn: hourglass instead of the lock.
 var waiting := false
 
+## Phone: a finger this far out of the drawing still presses it.
+var touch := 0.0
+
 var _lift := 0.0   # 0 at rest, 1 under the mouse, -1 pressed
 var _tween: Tween
 
@@ -70,6 +73,10 @@ func _settle() -> void:
 func _set_lift(v: float) -> void:
 	_lift = v
 	queue_redraw()
+
+
+func _has_point(p: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, size).grow(touch).has_point(p)
 
 
 func _draw() -> void:

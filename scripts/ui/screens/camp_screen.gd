@@ -6,14 +6,20 @@ extends GameScreen
 
 const NONE := -1
 
+var _who := ""     # phone: group shown (« h<hero> », « g<place> », « l<place> »)
+var _uid := -1     # phone: company touched
+
 
 func fill() -> void:
 	wipe()
+	if phone():
+		_fill_phone()
+		return
 	var g := main.game
 	var me := main.acting_house
 	var v := page(56.0, 24.0, UITheme.SP_3)
 	title(v, "Armées", "Glissez une compagnie d'un héros à l'autre. Sans héros, elle ne marche pas.")
-	var list: BoxContainer = row(v, UITheme.SP_2) if phone() else scroll(v, UITheme.SP_3)   # phone: one column a band, side by side
+	var list := scroll(v, UITheme.SP_3)
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for h: Dictionary in g.heroes:
 		if h.fac == me:
@@ -46,17 +52,17 @@ func _hero_band(parent: Node, h: Dictionary) -> void:
 	var band := DyedBand.make(main.acting_house)
 	parent.add_child(band)
 	_accept(band, _to_hero.bind(h.id))
-	var r: BoxContainer = _lay(band)
-	r.add_child(Mark.figure(Look.hero_tex(h), 60.0 if phone() else 110.0 if compact() else 170.0, "%s\nClic : voir sur la carte." % h.name).linked(func() -> void:
+	var r := row(band, UITheme.SP_5)
+	r.add_child(Mark.figure(Look.hero_tex(h), 110.0 if compact() else 170.0, "%s\nClic : voir sur la carte." % h.name).linked(func() -> void:
 		main.windows.close()
 		main.show_hero(h.id)))
 	var who := column(r, UITheme.SP_1)
-	who.custom_minimum_size.x = 0.0 if phone() else 210.0 if compact() else 280.0
+	who.custom_minimum_size.x = 210.0 if compact() else 280.0
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	_wrap(line(who, h.name, "HeadingLabel", UITheme.IVORY))
-	_wrap(text(who, "%s, à %s. %s." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, "+3 en bataille" if h.type == "str" else "+2 en bataille"], "SmallLabel", UITheme.IVORY))
+	line(who, h.name, "HeadingLabel", UITheme.IVORY)
+	text(who, "%s, à %s. %s." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, "+3 en bataille" if h.type == "str" else "+2 en bataille"], "SmallLabel", UITheme.IVORY)
 	who.add_child(Mark.hearts(h.pv, g.max_pv(h)))
-	_wrap(line(who, "Commande %s sur %d" % [Game.nb(led.size(), "compagnie"), room], "StrongLabel", UITheme.IVORY))
+	line(who, "Commande %s sur %d" % [Game.nb(led.size(), "compagnie"), room], "StrongLabel", UITheme.IVORY)
 	var cards := flow(r, UITheme.SP_2)
 	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -99,12 +105,12 @@ func _box(parent: Node, name: String, under: String, list: Array, free: String, 
 	parent.add_child(band)
 	if drop.is_valid():
 		_accept(band, drop)
-	var r: BoxContainer = _lay(band)
+	var r := row(band, UITheme.SP_5)
 	var who := column(r, UITheme.SP_1)
-	who.custom_minimum_size.x = 0.0 if phone() else (110.0 + 210.0 if compact() else 170.0 + 280.0) + UITheme.SP_5
+	who.custom_minimum_size.x = (110.0 + 210.0 if compact() else 170.0 + 280.0) + UITheme.SP_5
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	_wrap(line(who, name, "HeadingLabel"))
-	_wrap(text(who, under, "MutedLabel"))
+	line(who, name, "HeadingLabel")
+	text(who, under, "MutedLabel")
 	var cards := flow(r, UITheme.SP_2)
 	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for u: Dictionary in list:
@@ -120,22 +126,7 @@ func _slot(parent: Node, words: String, tip: String, drop: Callable) -> void:
 
 
 func _zoom() -> float:
-	return 0.45 if phone() else 0.62 if compact() else 0.82
-
-
-func _wrap(l: Label) -> void:
-	if phone():
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 120.0
-
-
-## Inside a band: a row, or on a phone a column that shares the width with the others.
-func _lay(band: Control) -> BoxContainer:
-	if not phone():
-		return row(band, UITheme.SP_5)
-	band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	band.custom_minimum_size.x = 3.0 * UnitCard.FULL.x * _zoom() + 2.0 * UITheme.SP_2 + 36.0
-	return column(band, UITheme.SP_1)
+	return 0.62 if compact() else 0.82
 
 
 func _card(u: Dictionary) -> UnitCard:
@@ -204,6 +195,14 @@ func _ask_place(uid: int) -> void:
 	if not main.my_turn():
 		main.snack("Ce n'est pas votre tour.", "warn")
 		return
+	var u := main.game.unit(uid)
+	var rows := _places(uid)
+	if not rows.is_empty():
+		main.ask.choose(GameData.UNITS[u.type].n, "À %s. Où l'affecter ?" % main.game.provinces[u.prov].name, rows)
+
+
+## Where company uid can be put.
+func _places(uid: int) -> Array[Order]:
 	var g := main.game
 	var me := main.acting_house
 	var u := g.unit(uid)
@@ -217,8 +216,129 @@ func _ask_place(uid: int) -> void:
 		rows.append(_to_garrison(uid, u.prov))
 	if u.has("hero"):
 		rows.append(_place("close", "Sans héros", "detach_company", [uid], g.detach_reason(me, uid)))
-	if not rows.is_empty():
-		main.ask.choose(GameData.UNITS[u.type].n, "À %s. Où l'affecter ?" % g.provinces[u.prov].name, rows)
+	return rows
+
+
+# --- Phone -----------------------------------------------------------------------------------
+
+func hugs() -> bool:
+	return true
+
+
+## The groups at the left; the one touched at the right with its cards, and where the card
+## touched can go.
+func _fill_phone() -> void:
+	var g := main.game
+	var me := main.acting_house
+	var v := phone_page("Armées")
+	var groups: Array[Dictionary] = []
+	for h: Dictionary in g.heroes:
+		if h.fac == me:
+			groups.append({"key": "h%d" % h.id, "name": HeroFigure.short_name(g, h), "list": g.attached_to(h.id), "room": g.hero_cmd(h), "hero": h, "say": "À %s, %s" % [g.provinces[h.prov].name, "+3 en bataille" if h.type == "str" else "+2 en bataille"]})
+	for p: int in g.owned_capitals(me):
+		var posted := g.units_in(p).filter(func(u: Dictionary) -> bool: return u.fac == me and u.get("garrison", false))
+		if not posted.is_empty():
+			groups.append({"key": "g%d" % p, "name": "Garnison", "list": posted, "icon": "garrison", "say": "À %s. Défend sans héros, ne marche pas." % g.provinces[p].name})
+	var loose := {}
+	for u: Dictionary in g.units:
+		if g.ctrl(u.fac) == me and not u.has("hero") and not u.get("garrison", false):
+			loose.get_or_add(u.prov, []).append(u)
+	for p: int in loose:
+		groups.append({"key": "l%d" % p, "name": "Sans héros", "list": loose[p], "icon": "man", "say": "À %s. Attend un héros pour marcher." % g.provinces[p].name})
+	if groups.is_empty():
+		text(v, "Vous n'avez plus ni héros ni compagnie.", "MutedLabel")
+		return
+	var at := groups.find_custom(func(e: Dictionary) -> bool: return e.key == _who)
+	if at < 0:   # at first the hero chosen on the map
+		at = maxi(0, groups.find_custom(func(e: Dictionary) -> bool: return main.sel_kind == "hero" and e.key == "h%d" % main.sel_hero))
+	var r := row(v, UITheme.SP_5)
+	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var list := column(r, UITheme.SP_2)
+	list.custom_minimum_size.x = 270.0
+	for e in groups:
+		var n: int = e.list.size()
+		var t := PickRow.make(e.name, "%d/%d" % [n, e.room] if e.has("room") else str(n), e == groups[at], func() -> void:
+			_who = e.key
+			_uid = -1
+			main.sfx.play("select")
+			main.windows.refresh())
+		t.tall = clampf(390.0 / groups.size() - 8.0, 48.0, 62.0)
+		t.icon = e.get("icon", "")
+		t.under = "" if t.tall < 58.0 else str(e.say).get_slice(",", 0).get_slice(".", 0)
+		if e.has("hero"):
+			t.picture = Look.hero_tex(e.hero)
+		list.add_child(t)
+	_phone_group(r, groups[at])
+	phone_tile("target", "Voir sur la carte", func() -> void:
+		var e: Dictionary = groups[at]
+		main.windows.close()
+		if e.has("hero"):
+			main.show_hero(e.hero.id)
+		else:
+			main.select_province(e.list[0].prov, true), "Montre ce groupe sur la carte.")
+	phone_rule("Héros")
+
+
+func _phone_group(parent: Node, e: Dictionary) -> void:
+	var g := main.game
+	var col := panel(parent, 18.0)
+	(col.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	(col.get_parent() as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var head := row(col, UITheme.SP_3)
+	line(head, e.name, "HeadingLabel")
+	if e.has("hero"):
+		head.add_child(Mark.hearts(e.hero.pv, g.max_pv(e.hero), 20.0))
+	line(head, e.say, "MutedLabel")
+	if e.has("hero"):
+		spring(head)
+		for it: String in e.hero.get("items", []):
+			head.add_child(_phone_thing(e.hero, it))
+	var body := row(col, UITheme.SP_5)
+	var cards := row(body, UITheme.SP_3)
+	var room: int = e.get("room", 0)
+	var n := maxi(e.list.size(), room)
+	var k := clampf((420.0 / maxf(n, 1.0) - 12.0) / UnitCard.FULL.x, 0.45, 0.9)
+	if not e.list.any(func(u: Dictionary) -> bool: return u.id == _uid):
+		_uid = -1
+	for u: Dictionary in e.list:
+		var id: int = u.id
+		var c := UnitCard.of(g, u, k)
+		c.chosen = id == _uid
+		if u.get("stuck", false) or c.cohesion <= 1:
+			c.state_icon = "warn"
+			c.state_red = true
+		c.pressed.connect(func() -> void:
+			_uid = -1 if _uid == id else id
+			main.sfx.play("select")
+			main.windows.refresh())
+		cards.add_child(c)
+	for i in maxi(0, room - e.list.size()):
+		var slot := CardSlot.make(k, main.snack.bind("Choisissez une compagnie d'un autre groupe, puis ce héros.", "info"))
+		cards.add_child(slot)
+	var side := column(body, UITheme.SP_2)
+	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	if _uid < 0 or not main.my_turn():
+		text(side, ("Touchez une compagnie pour choisir où l'envoyer." if not e.list.is_empty() else "Aucune compagnie. Touchez-en une dans un autre groupe, puis envoyez-la ici.") if main.my_turn() else "Ce n'est pas votre tour.", "MutedLabel")
+		return
+	for o in _places(_uid):
+		var b := PickRow.make(o.name, "", false, func() -> void:
+			_uid = -1
+			o.play.call())
+		b.icon = o.icon
+		b.under = o.reason
+		b.tall = 70.0 if o.reason != "" else 50.0
+		b.refuse(o.reason)
+		side.add_child(b)
+
+
+func _phone_thing(h: Dictionary, it: String) -> Button:
+	var from := _thing(h, it)   # its order and its reason, as on a computer
+	var why := from.reason
+	var b := Widgets.btn(GameData.ITEMS[it].n, func() -> void: from.pressed.emit(), why, from.tooltip_text, "ChipButton")
+	b.icon = Icons.tex(Icons.ITEMS[it], 20, Color.WHITE)
+	b.tree_exiting.connect(from.queue_free)
+	return b
 
 
 ## Empty place for an object.

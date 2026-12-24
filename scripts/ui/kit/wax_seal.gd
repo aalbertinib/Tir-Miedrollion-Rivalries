@@ -37,7 +37,11 @@ func words(t: String, under := "") -> void:
 
 
 func _fs() -> int:
-	return UITheme.FS_H2 if side >= 120.0 else UITheme.FS_H3
+	return UITheme.FS_H2 if side >= 120.0 else UITheme.FS_H3 if side > 80.0 else UITheme.FS_SMALL
+
+
+func _font() -> Font:
+	return UITheme.title_font if side > 80.0 else UITheme.sans_bold
 
 
 func named() -> bool:
@@ -45,8 +49,8 @@ func named() -> bool:
 
 
 func _get_minimum_size() -> Vector2:
-	var w := maxf(side, Paint.width(caption, UITheme.title_font, _fs()))
-	var h := side + 4.0 + UITheme.title_font.get_height(_fs())
+	var w := maxf(side, Paint.width(caption, _font(), _fs()))
+	var h := side + 4.0 + _font().get_height(_fs())
 	if sub != "":
 		w = maxf(w, Paint.width(sub, UITheme.sans, UITheme.FS_SMALL))
 		h += UITheme.sans.get_height(UITheme.FS_SMALL)
@@ -70,6 +74,6 @@ func _paint(_off: Vector2) -> void:
 		draw_arc(c, side / 2.0 + 3.0, 0, TAU, 64, UITheme.kit(self, "focus"), 3.0, true)
 	_paint_lock(c + Vector2(side, -side) * 0.36, 15.0)
 	var y := side + 2.0
-	Paint.text(self, Vector2(0, y), caption, UITheme.title_font, _fs(), UITheme.DISABLED if disabled else UITheme.TEXT, size.x, HORIZONTAL_ALIGNMENT_CENTER, true)
+	Paint.text(self, Vector2(0, y), caption, _font(), _fs(), UITheme.DISABLED if disabled else UITheme.TEXT, size.x, HORIZONTAL_ALIGNMENT_CENTER, true)
 	if sub != "":
-		Paint.text(self, Vector2(0, y + UITheme.title_font.get_height(_fs())), sub, UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED, size.x, HORIZONTAL_ALIGNMENT_CENTER, true)
+		Paint.text(self, Vector2(0, y + _font().get_height(_fs())), sub, UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED, size.x, HORIZONTAL_ALIGNMENT_CENTER, true)

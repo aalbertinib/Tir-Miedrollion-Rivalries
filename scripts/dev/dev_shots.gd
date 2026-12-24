@@ -48,7 +48,11 @@ func _walk(prefix: String) -> int:
 		if a.begins_with("--only="):
 			only = a.get_slice("=", 1).split(",")
 	var bad := 0
-	for part: Array in [_front_steps(), _game_steps()]:
+	var game_steps := _game_steps()
+	if GameScreen.is_phone(main.get_viewport_rect().size):   # right after the map alone
+		for st: Array in _phone_steps():
+			game_steps.insert(game_steps.find_custom(func(x: Array) -> bool: return x[0] == "enemy"), st)
+	for part: Array in [_front_steps(), game_steps]:
 		var steps: Array = part.filter(func(st: Array) -> bool:
 			return only.is_empty() or Array(only).any(func(o: String) -> bool: return st[0].begins_with(o)))
 		if steps.is_empty():
@@ -194,6 +198,52 @@ func _open(key: String, what: Variant = null) -> Callable:
 	return func() -> void: main.windows.open(key, what)
 
 
+## What only the phone's map has: sheets, « Plus », a journey aimed at, a march.
+func _phone_steps() -> Array:
+	var sheet := func() -> void: main.hud.open_sheet(true)
+	return [
+		["hero_sheet", func() -> void:
+			main.orders.cancel()
+			main.show_hero(_hero().id)
+			sheet.call()],
+		["place_sheet", func() -> void:
+			main.go_capital()
+			sheet.call()],
+		["foe_sheet", func() -> void:
+			_foe_here()
+			main.show_hero(_hero().id)
+			sheet.call()
+			main.hud.sheet.foe_side = true
+			main.refresh()],
+		["more", func() -> void:
+			main.show_hero(_hero().id)
+			main.hud.sheet_open = false
+			main.hud.more.open = true
+			main.refresh()],
+		["journey", func() -> void:
+			main.orders.cancel()
+			for h: Dictionary in main.game.heroes:
+				if h.fac == main.acting_house:
+					main.show_hero(h.id)
+					if not main.map.reach.is_empty():
+						main.orders.on_province(main.map.reach.keys()[0])
+						return],
+		["march_aimed", func() -> void:
+			main.go_capital()
+			main.orders.begin_move(main.orders.marchers())
+			main.orders.on_province(main.map.reach.keys()[0])],
+		["rival_plays", func() -> void:
+			main.orders.cancel()
+			main.game.cur = (main.game.order.find(main.acting_house) + 1) % main.game.order.size()
+			main.turns.ai_running = true
+			main.refresh()],
+		["rival_done", func() -> void:
+			main.game.cur = main.game.order.find(main.acting_house)
+			main.turns.ai_running = false
+			main.refresh()],
+	]
+
+
 func _game_steps() -> Array:
 	return [
 		["map", func() -> void:
@@ -254,6 +304,11 @@ func _game_steps() -> Array:
 		["contested", func() -> void: _foe_here()],
 		["battle_hero", func() -> void:
 			_foe_here()
+			for u: Dictionary in main.game.units_in(main.sel_prov):   # some follow the hero, the others cannot attack
+				if u.fac == main.acting_house and main.game.attached_to(_hero().id).size() < main.game.hero_cmd(_hero()):
+					u.erase("garrison")
+					u.erase("stuck")
+					u["hero"] = _hero().id
 			main.orders.attack(_rival())
 			var b := main.windows.current() as BattleScreen
 			b._hero = _hero().id
@@ -495,7 +550,11 @@ func shot_tuto() -> void:
 		await main.get_tree().process_frame
 	await main.dev.wait_s(1.0)   # the map's glide onto the domain
 	var issues := 0
-	for size: Array in [[Vector2i(1600, 900), 1.0], [Vector2i(1280, 720), 1.0], [Vector2i(2560, 1080), 1.0], [Vector2i(1920, 1080), 1.5]]:
+	var sizes := [[Vector2i(1600, 900), 1.0], [Vector2i(1280, 720), 1.0], [Vector2i(2560, 1080), 1.0], [Vector2i(1920, 1080), 1.5]]
+	var all := main.hud.phone   # a phone has one size: every step is taken
+	if all:
+		sizes = [[main.get_window().size, main.settings.scale]]
+	for size: Array in sizes:
 		main.get_window().size = size[0]
 		main.settings.scale = size[1]
 		main.prefs.apply()
@@ -516,7 +575,7 @@ func shot_tuto() -> void:
 			if why != "":
 				issues += 1
 				print("tuto %s ×%s étape %d « %s » :%s" % [size[0], size[1], i + 1, main.tutorial.steps[i].t, why])
-			if size[0].x == 1600 or why != "" or i == 4:
+			if all or size[0].x == 1600 or why != "" or i == 4:
 				main.dev.snap("shot_tuto_%d_%d" % [size[0].x, i + 1])
 	print("shot-tuto : %d problème(s)" % issues)
 	main.get_tree().quit(mini(issues, 1))

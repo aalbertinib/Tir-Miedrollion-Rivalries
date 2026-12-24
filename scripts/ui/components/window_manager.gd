@@ -78,13 +78,13 @@ func _leaf_to(to: BookPage) -> PageTurn:
 
 
 func _mount(s: GameScreen) -> void:
-	_veil.color = Color(UITheme.BG, 0.0 if s.beside else s.veil)
+	_veil.color = Color(UITheme.BG, 0.0 if s.beside else s.shade())
 	_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE if s.beside else Control.MOUSE_FILTER_STOP
 	s.root = Control.new()
 	s.root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	s.root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(s.root)
-	Platform.keep_safe(s.root)
+	Platform.keep_safe(s.root, s.hugs() and s.phone())
 	if Platform.mobile() and main.snackbar:
 		main.snackbar.dismiss_plain()
 	s.build()

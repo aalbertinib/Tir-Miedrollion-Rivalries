@@ -6,6 +6,8 @@ extends RefCounted
 ## bottom, end-of-turn seal at the bottom right. Places everything for the window's size and tells the map which part stays free.
 
 const EDGE := 24.0
+const PHONE_EDGE := 16.0   # phone: from the side of the screen, and from its top
+const PHONE_TOP := 10.0
 const MESSAGE := 84.0      # height kept for a short message above the line of heroes
 
 ## The main screen.
@@ -32,6 +34,12 @@ var _cmd_fresh := true   # just chosen: shown in place until the camera moves
 var stage: HeroStage
 var corner: TurnCorner
 var halt: HaltNotice
+var pill: RankPill         # phone: Prestige and rank, instead of the banners
+var peek: PeekLine         # phone: what is chosen, on one line
+var more: MoreOrders       # phone: the orders behind « Plus »
+var sheet_open := false    # phone: the sheet of what is chosen is open
+var _sheet_of := []        # phone: what it was opened on
+var _cams: Array[Rect2] = []   # phone: cameras, in the layer
 var _hidden: Button        # the only thing left when H hides the rest
 
 
@@ -45,6 +53,9 @@ func build(parent: Control) -> void:
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(layer)
+	phone = GameScreen.is_phone(main.get_viewport_rect().size)
+	small = phone or GameScreen.is_compact(main.get_viewport_rect().size)
+	sheet_open = false
 	layer.add_child(MapShade.new())
 	stage = HeroStage.new(main)
 	ring = OrderRing.new(main)
@@ -60,6 +71,8 @@ func build(parent: Control) -> void:
 	halt = HaltNotice.new(main)
 	for c: Control in [stage, ring, hand, foes, purse, herald, track, banners, bench, corner, sheet, halt]:
 		layer.add_child(c)
+	if phone:
+		_build_phone()
 	for c: Control in [sheet, foes, herald, halt]:
 		UITheme.keep_fitted(c, place)
 	_hidden = Button.new()
@@ -75,15 +88,135 @@ func build(parent: Control) -> void:
 	place()
 
 
+## Phone: nothing lies round the hero; thumbs at the edges, one sheet at a time.
+func _build_phone() -> void:
+	pill = RankPill.new(main)
+	peek = PeekLine.new(main)
+	more = MoreOrders.new(main)
+	for c: Control in [pill, peek, more, corner.menu, corner.news, corner.undo, corner.coins, corner.fast]:
+		layer.add_child(c)
+	bench.add_child(corner.home)
+	for c: Control in [stage, foes, herald, track, banners]:
+		c.visible = false
+	layer.move_child(sheet, -1)
+	layer.move_child(halt, -1)
+
+
+## The canvas crossed the phone's height (a folding screen opened): the Hud is built anew.
+func _rebuild() -> void:
+	var parent := layer.get_parent() as Control
+	parent.resized.disconnect(place)
+	for c: Control in [layer, _hidden]:
+		parent.remove_child(c)
+		c.queue_free()
+	build(parent)
+	parent.move_child(layer, 0)
+	main.refresh()
+	if main.tutorial.running():   # its targets were those of the old Hud
+		main.tutorial.set_steps(main.learn.steps())
+
+
+## Phone: another house plays by itself, the screen is left to the map.
+func away() -> bool:
+	return main.turns.ai_running or not (main.my_turn() or main.game.over)
+
+
+func open_sheet(on: bool) -> void:
+	sheet_open = on
+	more.open = false
+	main.sfx.play("select")
+	main.refresh()
+
+
+## What a player holding a phone sees of their Prestige.
+func prestige_mark() -> Control:
+	return pill if phone else banners.by_house.get(main.acting_house)
+
+
+func _fill_phone() -> void:
+	var now := [main.sel_kind, main.sel_hero if main.sel_kind == "hero" else main.sel_prov]
+	if now != _sheet_of:
+		_sheet_of = now
+		sheet_open = false
+		more.open = false
+	purse.fill()
+	pill.fill()
+	sheet.fill()
+	hand.fill()
+	corner.fill()
+	bench.fill()
+	ring.fill()
+	peek.fill()
+	var quiet := main.turns.ai_running
+	for c: Control in [purse, pill, bench]:
+		c.visible = not quiet and not (c == bench and hand.recruiting)
+	if hand.recruiting:
+		corner.seal.visible = false
+		corner.coins.visible = false
+		corner.undo.visible = false
+	elif main.mode != "":   # « Annuler » and « Voyager » take the seal's place
+		corner.seal.visible = false
+		corner.coins.visible = false
+		corner.undo.visible = false
+	place()
+
+
+## Phone: left edge of what must stay clear of a camera on the left.
+func clear_x() -> float:
+	var x := PHONE_EDGE
+	for c in _cams:
+		if c.position.x < layer.size.x / 2.0:
+			x = maxf(x, c.end.x + 8.0)
+	return x
+
+
+func _place_phone(v: Vector2) -> void:
+	_cams.clear()
+	for c in Platform.cutouts(main.get_viewport()):
+		_cams.append(Rect2(c.position - layer.global_position, c.size))
+	var e := PHONE_EDGE
+	purse.reset_size()
+	purse.position = Vector2(e, PHONE_TOP)
+	corner.menu.size = corner.menu.get_combined_minimum_size()
+	corner.menu.position = Vector2(v.x - e - corner.menu.size.x, PHONE_TOP)
+	pill.reset_size()
+	pill.position = Vector2(corner.menu.position.x - 10.0 - pill.size.x, PHONE_TOP)
+	corner.size = corner.get_combined_minimum_size()
+	corner.position = v - corner.size - Vector2(e, 6.0)
+	corner.coins.reset_size()
+	corner.coins.position = Vector2(v.x - e - 10.0 - corner.coins.size.x, corner.position.y - 10.0 - corner.coins.size.y)
+	corner.undo.size = corner.undo.get_combined_minimum_size()
+	corner.undo.position = Vector2(corner.coins.position.x - 24.0 - corner.undo.size.x, corner.coins.get_rect().get_center().y - corner.undo.size.y / 2.0)
+	corner.fast.size = corner.fast.get_combined_minimum_size()
+	corner.fast.position = v - corner.fast.size - Vector2(e, 6.0)
+	hand.place(Rect2(Vector2.ZERO, v))
+	ring.refit()
+	peek.fit(maxf(180.0, ring.left() - e - 8.0))
+	peek.position = Vector2(e, v.y - PeekLine.TALL - 8.0)
+	bench.stand(e, peek.position.y - 10.0, _cams)
+	more.reset_size()
+	more.position = Vector2(v.x - e - more.size.x, maxf(PHONE_TOP, corner.position.y - 8.0 - more.size.y))
+	sheet.reset_size()
+	var top := purse.position.y + Purse.PILL + 10.0
+	var k := clampf((peek.position.y - 8.0 - top) / maxf(sheet.size.y, 1.0), 0.6, 1.0)
+	sheet.scale = Vector2.ONE * k
+	sheet.position = Vector2(e + HeroBench.TILE + 12.0, top)
+	halt.reset_size()
+	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 64.0)
+	main.sync_view_offset()
+	main.notifs.place()
+
+
 ## Every part follows the game and the selection.
 func fill() -> void:
+	if phone:
+		_fill_phone()
+		return
 	purse.fill()
 	herald.fill()
 	track.fill()
 	banners.fill()
 	sheet.fill()
-	if phone and hand.recruiting:
-		sheet.visible = false   # the hand takes the whole width there is
 	foes.fill()
 	stage.fill()
 	hand.fill()
@@ -98,7 +231,8 @@ func show_all(on: bool) -> void:
 	alone = not on
 	_hidden.visible = alone
 	step_aside(main.windows.is_open())
-	stage.fill()   # the hero chosen goes back among the figures of the map
+	if not phone:
+		stage.fill()   # the hero chosen goes back among the figures of the map
 	place()
 
 
@@ -115,10 +249,15 @@ func place() -> void:
 		return
 	var v := layer.size
 	small = GameScreen.is_compact(v)
-	phone = GameScreen.is_phone(v)
-	CompanyHand.small_k = 0.5 if phone else 0.7
+	CompanyHand.small_k = 0.6 if phone else 0.7
 	_hidden.reset_size()
 	_hidden.position = v - _hidden.size - Vector2(EDGE, EDGE)
+	if phone != GameScreen.is_phone(main.get_viewport_rect().size) and main.game != null:
+		_rebuild.call_deferred()
+		return
+	if phone:
+		_place_phone(v)
+		return
 	purse.reset_size()
 	purse.position = Vector2(12, 8) if small else Vector2(EDGE, 14)
 	herald.reset_size()
@@ -138,9 +277,7 @@ func place() -> void:
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
 	foes.reset_size()
 	var top := banners.bottom() + 16.0
-	var k := clampf((corner.position.y - 6.0 - top) / maxf(foes.size.y, 1.0), 0.5, 1.0) if phone else 1.0
-	foes.scale = Vector2.ONE * k
-	foes.position = Vector2(v.x - foes.size.x * k - EDGE, top)
+	foes.position = Vector2(v.x - foes.size.x - EDGE, top)
 	ring.refit()
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 110.0)
@@ -155,17 +292,19 @@ func free_rect() -> Rect2:
 	var v := layer.size if is_instance_valid(layer) and layer.size.x > 0.0 else main.get_viewport_rect().size
 	if not is_instance_valid(layer) or alone:
 		return Rect2(Vector2.ZERO, v)
+	if phone:
+		var from := sheet.position.x + sheet.size.x * sheet.scale.x if sheet.visible else clear_x()
+		var low_y := hand.tall() + 8.0 if hand.recruiting else 96.0
+		return Rect2(from, 64.0, v.x - from - 20.0, v.y - 64.0 - low_y)
 	var left := (sheet.get_minimum_size().x if sheet.visible else 0.0) + EDGE
 	var top := track.size.y + 12.0
 	var low := (150.0 if small else 200.0)
-	if ring.docked():   # what is chosen sits high enough for its cards over the counters
-		low = v.y - ring.dock_top() + HeroStage.CARDS_Y * reach() + UnitCard.FULL.y * CompanyHand.zoom(small) - 40.0
 	return Rect2(left, top, v.x - left - (120.0 if small else 200.0), v.y - top - low)
 
 
 ## Scale of what lies around the place chosen.
 func reach() -> float:
-	return 0.6 if phone else 0.72 if small else 1.0
+	return 0.72 if small else 1.0
 
 
 ## Scale of the hero's figure and base: follows the map's zoom (1 at the zoom a choice brings the map to), within readable limits.
@@ -188,7 +327,7 @@ func place_chosen() -> int:
 ## fit there again. Choosing a place or a hero shows them (in place) until the camera moves.
 func commands_alpha() -> float:
 	var now := Engine.get_process_frames()
-	if now == _cmd_frame or main.map == null:
+	if now == _cmd_frame or main.map == null or phone:
 		return _cmd_alpha
 	_cmd_frame = now
 	var dt := main.map.get_process_delta_time()
@@ -256,13 +395,14 @@ func _room(p: int) -> Rect2:
 		right = minf(right, foes.position.x - ring.radius() - 45.0)
 	right = maxf(left, right)
 	var top := track.size.y + ring.radius() + OrderRing.side(small) / 2.0 + 8.0 - 15.0 * k
-	var floor_y := ring.dock_top() - 6.0 if ring.docked() else bench.position.y - MESSAGE
+	var floor_y := bench.position.y - MESSAGE
 	var low := maxf(top, floor_y - HeroStage.CARDS_Y * k - UnitCard.FULL.y * CompanyHand.zoom(small) - CompanyHand.LIFT)
 	return Rect2(left, top, right - left, low - top)
 
 
 ## « Recruter »: the hand of cards becomes the companies this place can raise.
 func open_recruit() -> void:
+	sheet_open = false
 	hand.recruiting = true
 	main.refresh()
 
@@ -271,6 +411,10 @@ func open_recruit() -> void:
 ## under the cards, beside the seal.
 func seat_banner() -> void:
 	var v := layer.size
+	if phone:
+		main.map.banner_bottom = 100.0
+		main.map.banner_right = v.x
+		return
 	var aiming := main.mode != ""
 	main.map.banner_bottom = v.y - (minf(bench.position.y, corner.position.y) if aiming else bench.position.y) + (12.0 if aiming else 8.0)
 	main.map.banner_right = v.x if aiming else corner.position.x
@@ -278,6 +422,8 @@ func seat_banner() -> void:
 
 ## Room a short message leaves at the bottom: the line of heroes, or the recruiting hand.
 func message_low() -> float:
+	if phone:
+		return hand.tall() + 8.0 if hand.recruiting else 86.0 if ring.visible else 24.0
 	if ring.stop.visible:   # over the prompt of the march aimed
 		return layer.size.y - ring.stop.position.y + 10.0
 	var top := bench.position.y
@@ -290,9 +436,11 @@ func message_low() -> float:
 
 ## Bottom of the enemy cards, 0 without any.
 func foes_low() -> float:
-	return foes.position.y + foes.size.y * foes.scale.y if foes.visible else 0.0
+	return foes.position.y + foes.size.y if foes.visible else 0.0
 
 
 ## Parts of the window taken by menus the messages must not cover.
 func corner_top() -> float:
+	if phone:
+		return corner.coins.position.y - 6.0
 	return corner.position.y

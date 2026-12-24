@@ -1,5 +1,5 @@
 class_name HeroBench
-extends HBoxContainer
+extends BoxContainer
 ## Line at the bottom, in the middle: your heroes, what they lead and what they can still do, then
 ## how many companies have no hero.
 
@@ -7,6 +7,10 @@ var main: Main
 var figures: Array[HeroFigure] = []
 var alone: Button         # companies without a hero
 var _count := 0
+var _gap: Control         # phone: keeps the line off the camera
+
+const TILE := 50.0        # phone: side of a tile of the line
+const GAP := 6.0
 
 
 func _init(m: Main) -> void:
@@ -22,6 +26,13 @@ func _init(m: Main) -> void:
 	alone.focus_mode = Control.FOCUS_ALL
 	alone.pressed.connect(_next_alone)
 	add_child(alone)
+	vertical = main.hud.phone
+	if vertical:
+		add_theme_constant_override("separation", int(GAP))
+		_gap = Control.new()
+		_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_gap.visible = false
+		add_child(_gap)
 
 
 ## The most told that holds in `room`: everything, then the tile down to its number, then the
@@ -39,6 +50,25 @@ func fit(room: float) -> void:
 ## Left edge that centres the line across a window `wide`, short of `limit`.
 func seat(wide: float, limit: float, edge: float) -> float:
 	return roundf(maxf(edge, minf((wide - size.x) / 2.0, limit - size.x)))
+
+
+## Phone: the line stands on `low` at the left edge x, its tiles above the cameras `cams`.
+func stand(x: float, low: float, cams: Array[Rect2]) -> void:
+	_gap.visible = false
+	move_child(_gap, -1)
+	var tiles := get_children().filter(func(c: Node) -> bool: return c != _gap and (c as Control).visible)
+	var y := low
+	for i in range(tiles.size() - 1, -1, -1):
+		var r := Rect2(x, y - TILE, TILE, TILE)
+		for cam in cams:
+			if cam.grow(4.0).intersects(r):
+				_gap.custom_minimum_size.y = maxf(0.0, r.end.y - cam.position.y - GAP)
+				_gap.visible = true
+				move_child(_gap, (tiles[i] as Node).get_index() + 1)
+				y = cam.position.y - 4.0
+		y -= TILE + GAP
+	reset_size()
+	position = Vector2(x, low - size.y)
 
 
 func mine() -> Array:
@@ -76,9 +106,11 @@ func fill() -> void:
 		add_child(f)
 		figures.append(f)
 	move_child(alone, -1)
+	if main.hud.phone and main.hud.corner.home.get_parent() == self:
+		move_child(main.hud.corner.home, -1)
 	for i in heroes.size():
 		figures[i].show_hero(heroes[i])
 	var n := _alone().size()
-	alone.visible = n > 0
+	alone.visible = n > 0 and not main.hud.phone
 	_count = n
 	alone.tooltip_text = "Compagnies sans héros\nElles ne marchent pas : %s.\nClic : les voir l'une après l'autre." % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))

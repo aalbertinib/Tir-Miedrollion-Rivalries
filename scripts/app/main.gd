@@ -72,7 +72,7 @@ var away := {}            # host: houses taken over by the computer when their p
 var settings := {"fullscreen": false, "scale": 1.0,
 	"ai_pause": 0.7, "toast": 9.0, "confirm_end": true, "emblems": true, "map_cb": false, "first_steps": true,
 	"scale_mode": "native", "text": "net", "tip_delay": 0.5, "sound_volume": 0.7, "mute": false, "music_volume": 0.5, "mute_music": false,
-	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "beta": false, "map_mode": "", "cmd_follow": "fade", "cmd_place": "dock", "names": false, "player_name": ""}.merged(MapView.LOOK_DEFAULT)
+	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "beta": false, "map_mode": "", "cmd_follow": "fade", "names": false, "player_name": ""}.merged(MapView.LOOK_DEFAULT)
 var settings_io := true        # read and write SETTINGS_FILE (not during the tests)
 var end_ask := true       # ask for confirmation if Actions remain
 
@@ -640,7 +640,7 @@ func build_game_ui() -> void:
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layer)
-	Platform.keep_safe(layer)
+	Platform.keep_safe(layer, true)
 	hud.build(layer)
 	notifs.build(layer)
 	feedback.seen = {}
@@ -793,6 +793,13 @@ func _fill_map() -> void:
 	map.why = {}
 	map.limits = {}
 	map.reach_solo = false
+	map.soft = false
+	map.marked = -1
+	if mode == "":
+		orders.aim = -1
+	map.aimed = orders.aim
+	if orders.aim >= 0:
+		map.hover = orders.aim
 	if not turns.ai_running:
 		map.flash = recap.flash() if hud.sheet.recap and my_turn() else {}
 	hud.seat_banner()
@@ -822,8 +829,24 @@ func _fill_map() -> void:
 			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler." % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
 		_:
 			var still := "" if sel_units.is_empty() or sel_kind == "hero" or not my_turn() or turns.ai_running else game.move_reason(acting_house, sel_units.keys(), -1)
-			map.set_banner("Marche impossible. " + still if still != "" else "", true)
+			map.set_banner("Marche impossible. " + still if still != "" and not hud.phone else "", true)
+			if hud.phone and sel_kind == "hero":
+				_light_journey()
 	map.queue_redraw()
+
+
+## Phone: where the hero chosen can go is lit at once, and they are ringed.
+func _light_journey() -> void:
+	var h := game.hero(sel_hero)
+	map.marked = sel_hero
+	if h.get("fac", "") != acting_house or not my_turn() or turns.ai_running or game.hero_move_reason(acting_house, sel_hero, -1) != "":
+		return
+	map.reach = game.hero_reach(h)
+	map.reach_col = UITheme.GOLD
+	map.reach_starts = [h.prov]
+	map.reach_fac = acting_house
+	map.reach_solo = true
+	map.soft = true
 
 
 # --- Orders: the one gateway to the engine (solo, host or sent to the host) ------------------

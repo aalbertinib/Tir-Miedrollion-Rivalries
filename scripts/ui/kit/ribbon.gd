@@ -9,6 +9,7 @@ var house := ""
 var title := ""
 var sub := ""
 var dye := Color(0, 0, 0, 0)   # no house: this colour
+var slim := false              # phone: one thin line, title then sub
 var brief := false             # an announce: the first click or key sends it away
 
 
@@ -30,6 +31,8 @@ func _input(ev: InputEvent) -> void:
 
 
 func _get_minimum_size() -> Vector2:
+	if slim:
+		return Vector2(120.0 + Paint.width(title, UITheme.title_font, UITheme.FS_VALUE) + Paint.width(sub, UITheme.sans, UITheme.FS_SMALL), 44.0)
 	var w := maxf(Paint.width(title, UITheme.title_font, UITheme.FS_H1), Paint.width(sub, UITheme.sans, UITheme.FS_NOTE))
 	return Vector2(maxf(420.0, w + 190.0), H)
 
@@ -37,6 +40,9 @@ func _get_minimum_size() -> Vector2:
 func _draw() -> void:
 	var cut := 20.0
 	var col := Look.col(house) if house != "" else dye
+	if slim:
+		_draw_slim(col)
+		return
 	Paint.dyed(self, PackedVector2Array([Vector2.ZERO, Vector2(cut, H / 2.0), Vector2(0, H)]),
 		PackedVector2Array([Vector2(size.x, 0), Vector2(size.x - cut, H / 2.0), Vector2(size.x, H)]), col, [0.03, 0.0, -0.1], 0.4)
 	if house != "":
@@ -47,3 +53,12 @@ func _draw() -> void:
 	Paint.text(self, Vector2(x, y), title, UITheme.title_font, UITheme.FS_H1, UITheme.IVORY)
 	if sub != "":
 		Paint.text(self, Vector2(x, y + tall - 3.0), sub, UITheme.sans, UITheme.FS_NOTE, UITheme.IVORY)
+
+
+func _draw_slim(col: Color) -> void:
+	var y := size.y / 2.0
+	draw_style_box(UITheme.box(col, int(y), Vector4.ZERO), Rect2(Vector2.ZERO, size))
+	Paint.crest(self, Vector2(36, y), house, 26.0)
+	var f := UITheme.title_font
+	Paint.text(self, Vector2(60, y - f.get_height(UITheme.FS_VALUE) / 2.0), title, f, UITheme.FS_VALUE, UITheme.IVORY)
+	Paint.text(self, Vector2(72.0 + Paint.width(title, f, UITheme.FS_VALUE), y - UITheme.sans.get_height(UITheme.FS_SMALL) / 2.0), sub, UITheme.sans, UITheme.FS_SMALL, UITheme.IVORY)

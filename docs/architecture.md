@@ -223,6 +223,9 @@ changed string, and `--autotest` must print exactly what it printed before.
 Every command shows an icon and its name, and answers the mouse and the keyboard focus with a bubble.
 Out of reach: dashed edge, padlock, the engine's reason in the bubble. Not your turn: hourglass.
 Windows under 1500 × 820 (canvas) take the compact layout (`GameScreen.is_compact`).
+A canvas under 640 high is a phone (`GameScreen.is_phone`): `Hud._fill_phone` / `_place_phone` lay the parts at the edges, under the
+thumbs, and each full screen has its own `_fill_phone` on `GameScreen.phone_page` (title at the top, `phone_tile` and `phone_seal`
+at the bottom). A march is aimed (`MapOrders.aim`), then confirmed. The computer layout goes through none of it.
 
 ## 5. The map (`map_view.gd`)
 

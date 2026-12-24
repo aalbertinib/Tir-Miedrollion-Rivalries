@@ -18,6 +18,7 @@ var state_red := false
 var price := -1           # coin on the corner (recruiting)
 var mirrored := false     # faces left: the other side
 var note := ""            # small line under the card
+var times := 1            # stands for this many companies, all alike
 var k := 1.0
 
 
@@ -90,5 +91,11 @@ func _paint(off: Vector2) -> void:
 		Paint.badge(self, corner, "check", UITheme.GOLD, UITheme.INK, 14.0)
 	elif state_icon != "":
 		Paint.badge(self, corner, state_icon, UITheme.WAX if state_red else UITheme.VELLUM_MARK, UITheme.IVORY if state_red else UITheme.INK, 14.0)
+	if times > 1:
+		var t := "×%d" % times
+		var wide := Paint.width(t, UITheme.sans_bold, UITheme.FS_VALUE) + 16.0
+		var r := Rect2(o + Vector2((box.size.x - wide) / 2.0, box.size.y - 15.0), Vector2(wide, 28.0))
+		draw_style_box(UITheme.box(UITheme.INK, 14, Vector4.ZERO, UITheme.VELLUM, 2), r)
+		Paint.text(self, r.position + Vector2(0, 14.0 - UITheme.sans_bold.get_height(UITheme.FS_VALUE) / 2.0), t, UITheme.sans_bold, UITheme.FS_VALUE, UITheme.IVORY, wide, HORIZONTAL_ALIGNMENT_CENTER)
 	if note != "":
 		Paint.text(self, Vector2(0, FULL.y * k + 4.0), note, UITheme.sans_bold, UITheme.FS_SMALL, UITheme.kit(self, "muted"), size.x, HORIZONTAL_ALIGNMENT_CENTER)
