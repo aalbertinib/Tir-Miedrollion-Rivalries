@@ -57,7 +57,7 @@ func show_hero(h: Dictionary) -> void:
 	_state = _what_next(h, why)
 	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d. Commande %s sur %d.\n%s\nClic : voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
 		Game.nb(_led.size(), "compagnie"), _cmd, main.hud.sheet.hero_cost(id)[1] if why == "" else why])
-	custom_minimum_size = Vector2(_width(), TALL)
+	custom_minimum_size = Vector2(_width(_chosen), TALL)
 	size = custom_minimum_size
 	queue_redraw()
 
@@ -74,10 +74,15 @@ func _what_next(h: Dictionary, why: String) -> Array[String]:
 	return ["crown", "1 Action"]
 
 
-func _width() -> float:
+## Width lost while chosen: the line stays put when a hero is picked.
+func slack() -> float:
+	return _width(false) - _width(_chosen)
+
+
+func _width(chosen: bool) -> float:
 	var words := Paint.width(_state[1], UITheme.sans, UITheme.FS_SMALL) + 22.0
 	var top := Paint.width(_name, UITheme.title_font, UITheme.FS_NOTE)
-	if _chosen:
+	if chosen:
 		return PORTRAIT + 12.0 + maxf(top, words) + 14.0
 	var hearts := _most * 18.0
 	if tight:

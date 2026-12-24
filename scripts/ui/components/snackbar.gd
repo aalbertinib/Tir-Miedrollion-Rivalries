@@ -44,7 +44,7 @@ func show_msg(text: String, kind := "info") -> void:
 	var pill := PanelContainer.new()
 	pill.set_meta("text", text)
 	pill.set_meta("own_right_click", true)
-	pill.add_theme_stylebox_override("panel", UITheme.box(Color(UITheme.BG, 0.96), 22, Vector4(18, 8, 22, 8), k[1], 2))
+	pill.add_theme_stylebox_override("panel", UITheme.box(UITheme.BG, 22, Vector4(18, 8, 22, 8), k[1], 2))
 	pill.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	var row := GameScreen.row(pill)

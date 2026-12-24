@@ -1,6 +1,6 @@
 class_name HeroBench
 extends HBoxContainer
-## Line at the bottom left: your heroes, what they lead and what they can still do, then
+## Line at the bottom, in the middle: your heroes, what they lead and what they can still do, then
 ## how many companies have no hero.
 
 var main: Main
@@ -21,6 +21,14 @@ func _init(m: Main) -> void:
 	alone.focus_mode = Control.FOCUS_ALL
 	alone.pressed.connect(_next_alone)
 	add_child(alone)
+
+
+## Left edge that centres the line across a window `wide`, short of `limit`.
+func seat(wide: float, limit: float, edge: float) -> float:
+	var full := size.x
+	for f in figures:
+		full += f.slack()
+	return roundf(maxf(edge, minf((wide - full) / 2.0, limit - full)))
 
 
 func mine() -> Array:

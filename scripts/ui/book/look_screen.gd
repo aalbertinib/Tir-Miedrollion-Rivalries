@@ -12,7 +12,6 @@ var _mat: ShaderMaterial
 
 func _init(m: Main) -> void:
 	super(m)
-	veil = 1.0
 	_rows = SettingRows.new(m)
 
 

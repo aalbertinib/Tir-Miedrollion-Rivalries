@@ -17,7 +17,7 @@ func _init(m: Main) -> void:
 
 ## Lays a sheet already filled. back: called when it is left without an answer; tag: names
 ## it for is_open() and close(); place: where it goes (centred if none).
-func lay(sheet: Vellum, back := Callable(), tag := "", place := Callable(), dark := 0.55) -> void:
+func lay(sheet: Vellum, back := Callable(), tag := "", place := Callable(), dark := 0.72) -> void:
 	var veil := ColorRect.new()
 	veil.color = Color(UITheme.BG, dark)
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT)

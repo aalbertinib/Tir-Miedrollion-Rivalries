@@ -1276,7 +1276,7 @@ func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 	if name_box.intersects(Rect2(at + box.position * k, box.size * k)):
 		at.y = name_box.position.y - 16.0 * k
 	signs.draw_set_transform(at, 0.0, Vector2(k, k))
-	signs.draw_style_box(UITheme.box(Color(BG, 0.94), 15, Vector4.ZERO, look[1], 2), box)
+	signs.draw_style_box(UITheme.box(BG, 15, Vector4.ZERO, look[1], 2), box)
 	signs.draw_texture_rect(Icons.tex(look[0], 18, look[1]), Rect2(box.position + Vector2(6, 6), Vector2(18, 18)), false)
 	if with_words:
 		signs.draw_string(font, Vector2(box.position.x + 28.0, 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)

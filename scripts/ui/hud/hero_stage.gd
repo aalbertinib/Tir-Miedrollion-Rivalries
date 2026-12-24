@@ -61,7 +61,7 @@ func fill() -> void:
 	var h := g.hero(hero)
 	figure.show_hero(h)
 	var pad := 10 if main.hud.small else 18   # small window: clear of the orders' names
-	plate.add_theme_stylebox_override("panel", UITheme.box(Color(UITheme.BG, 0.92), 20, Vector4(pad, 4, pad, 4), UITheme.GOLD, 1))
+	plate.add_theme_stylebox_override("panel", UITheme.box(UITheme.BG, 20, Vector4(pad, 4, pad, 4), UITheme.GOLD, 1))
 	_row.add_theme_constant_override("separation", 5 if main.hud.small else UITheme.SP_3)
 	var nm := GameScreen.line(_row, HeroFigure.short_name(g, h), "HeadingLabel")
 	nm.tooltip_text = "%s\n%s, à %s.\n%s." % [h.name, GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, GameData.HERO_TYPES[h.type].tal]

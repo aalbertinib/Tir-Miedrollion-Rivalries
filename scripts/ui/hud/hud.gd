@@ -3,7 +3,7 @@ extends RefCounted
 ## What lies on the map during a game: purse and herald at the top left, track of turns at
 ## the top, banners at the top right, sheet of the place chosen; on the map itself the hero
 ## chosen, the ring of orders above and the company cards below; line of heroes at the
-## bottom left, end-of-turn seal at the bottom right. Places everything for the window's size and tells the map which part stays free.
+## bottom, end-of-turn seal at the bottom right. Places everything for the window's size and tells the map which part stays free.
 
 const EDGE := 24.0
 const MESSAGE := 84.0      # height kept for a short message above the line of heroes
@@ -116,11 +116,11 @@ func place() -> void:
 	track.size = track.get_combined_minimum_size()
 	track.position = Vector2(roundf((v.x - track.size.x) / 2.0) if small else 385.0 + (v.x - 1600.0) / 2.0, 0)
 	banners.place(v, small)
-	bench.reset_size()
-	bench.position = Vector2(12.0 if small else EDGE, v.y - bench.size.y - (8.0 if small else 14.0))
 	corner.small = small
 	corner.reset_size()
 	corner.position = v - corner.size - Vector2(EDGE * (0.4 if small else 1.0), 10)
+	bench.reset_size()
+	bench.position = Vector2(bench.seat(v.x, corner.position.x - 24.0, 12.0 if small else EDGE), v.y - bench.size.y - (8.0 if small else 14.0))
 	sheet.reset_size()
 	sheet.position = Vector2(12.0 if small else EDGE, herald.position.y + 40.0)
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
