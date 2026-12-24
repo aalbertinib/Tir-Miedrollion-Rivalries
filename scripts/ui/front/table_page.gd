@@ -7,7 +7,7 @@ extends FrontPage
 const CHAIRS := [[Vector2(0.5, 0.0), Vector2(0.5, 0.17)], [Vector2(1.0, 0.27), Vector2(0.84, 0.38)], [Vector2(1.0, 0.72), Vector2(0.77, 0.72)],
 	[Vector2(0.0, 0.72), Vector2(0.23, 0.72)], [Vector2(0.0, 0.27), Vector2(0.16, 0.38)]]
 const PHONE_CHAIRS: Array[Vector2] = [Vector2(0.0, 0.0), Vector2(1.0, 0.0), Vector2(1.0, 0.5), Vector2(0.0, 1.0), Vector2(0.0, 0.5)]
-const PHONE_SEAT := 0.78
+const PHONE_SEAT := 0.72
 
 var _table: OvalTable
 var _seats: Dictionary[String, TableSeat] = {}

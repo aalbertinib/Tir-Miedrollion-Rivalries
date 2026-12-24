@@ -51,7 +51,7 @@ func _side(parent: Node, words: String, who: String, to: String, pick: Dictionar
 	var head := row(sheet.col)
 	head.add_child(Mark.of_house(who, 46.0, g.fname(who)))
 	line(head, words, "HeadingLabel")
-	var list := scroll(sheet.col, UITheme.SP_2)
+	var list := column(sheet.col, UITheme.SP_2) if phone() else scroll(sheet.col, UITheme.SP_2)   # phone: the page shrinks to fit instead
 	_riches(list, who, pick)
 	for u: Dictionary in g.units:
 		if u.fac == who and pick.has("u%d" % u.id):

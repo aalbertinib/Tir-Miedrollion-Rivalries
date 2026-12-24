@@ -89,12 +89,10 @@ func page(side := 56.0, top := 28.0, gap := UITheme.SP_4) -> VBoxContainer:
 	m.add_theme_constant_override("margin_top", int(UITheme.SP_2))
 	m.add_theme_constant_override("margin_bottom", int(UITheme.SP_1))
 	var outer := column(m, UITheme.SP_1)
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	sc.follow_focus = true
-	outer.add_child(sc)
-	var v := column(sc, gap)
+	var fit := FitBox.new()
+	fit.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	outer.add_child(fit)
+	var v := column(fit, gap)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_pin = column(outer, UITheme.SP_1)

@@ -7,6 +7,7 @@ const WIDE := 330.0
 
 var main: Main
 var recap := false         # shows what the others did
+var _leaf := 0              # phone: house of the recap shown
 var _key := ""
 
 
@@ -200,10 +201,24 @@ func _fill_recap() -> void:
 	var head := GameScreen.row(col)
 	head.add_child(Mark.sign("hourglass", 24.0))
 	GameScreen.line(head, "Pendant leur tour", "HeadingLabel")
-	var short := ShortList.make(0.3 if GameScreen.is_phone(main.get_viewport().get_visible_rect().size) else 0.4, 4)
+	var tiny := GameScreen.is_phone(main.get_viewport().get_visible_rect().size)
+	var short := ShortList.make(0.3 if tiny else 0.4, 4)
 	col.add_child(short)
 	var list := short.col
-	for e in main.recap.houses():
+	var all: Array[Dictionary] = main.recap.houses()
+	var shown := all
+	if tiny and all.size() > 1:   # phone: one house at a time, no scroll
+		_leaf = posmod(_leaf, all.size())
+		shown = [all[_leaf]]
+		var turn := GameScreen.row(head, UITheme.SP_2)
+		turn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		turn.alignment = BoxContainer.ALIGNMENT_END
+		for d: int in [-1, 1]:
+			var t := CommandTile.make("prev" if d < 0 else "next", "%d/%d" % [_leaf + 1, all.size()] if d > 0 else "", func() -> void:
+				_leaf += d
+				main.refresh(), "Maison précédente" if d < 0 else "Maison suivante").sized(34.0)
+			turn.add_child(t)
+	for e: Dictionary in shown:
 		var r := GameScreen.row(list, UITheme.SP_2)
 		if e.house != "":
 			r.add_child(Mark.of_house(e.house, 26.0))

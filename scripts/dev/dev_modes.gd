@@ -185,6 +185,45 @@ func misfits() -> Array[String]:
 				if both.get_area() > 60.0 and not (c is UnitCard and o is UnitCard) and not c.is_ancestor_of(o) and not o.is_ancestor_of(c) and _front(c) == _front(o):
 					out.append("l'un sur l'autre : « %s » et « %s »" % [words.left(24), words_of(o).left(24)])
 			hits.append(c)
+	if Platform.mobile():
+		out.append_array(scrolls())
+	return out
+
+
+## Phone: main screens and the panels on the map that hide part of their content behind a
+## scroll (the book, menus and the game master's tools may scroll).
+func scrolls() -> Array[String]:
+	var out: Array[String] = []
+	var main_parts: Array[Control] = []
+	var s := main.windows.current()
+	if s and s.is_open() and not s is GameMasterScreen and not s is BookPage:
+		main_parts.append(s.root)
+	if main.hud and is_instance_valid(main.hud.layer):
+		main_parts.append(main.hud.layer)
+	var fronts: Array = [main.title] + main.setup.pages.values()
+	for f: Variant in fronts:
+		if f is GameScreen and is_instance_valid((f as GameScreen).root):
+			main_parts.append((f as GameScreen).root)
+	for n: Node in main.get_tree().root.find_children("*", "ScrollContainer", true, false):
+		var sc := n as ScrollContainer
+		if not sc.is_visible_in_tree() or sc.get_child_count() == 0 or _covered(sc):
+			continue
+		if not main_parts.any(func(c: Control) -> bool: return c.is_ancestor_of(sc)):
+			continue
+		var inner := sc.get_child(0) as Control
+		var more := inner.get_combined_minimum_size().y - sc.size.y
+		if more > 4.0:
+			var by := sc.get_parent()
+			while by and not (by.get_script() and (by.get_script() as Script).get_global_name() != ""):
+				by = by.get_parent()
+			out.append("défile : %s +%d px" % [(by.get_script() as Script).get_global_name() if by else "?", int(more)])
+	for n: Node in main.get_tree().root.find_children("*", "FitBox", true, false):
+		var f := n as FitBox
+		if f.is_visible_in_tree() and not _covered(f):
+			if f.cut() > 2.0:
+				out.append("coupé : page ×%.2f, %d px cachés" % [f.k, int(f.cut())])
+			elif f.k < 0.999:
+				print("  page réduite ×%.2f : besoin %s, place %s" % [f.k, (f.get_child(0) as Control).get_combined_minimum_size(), f.size])
 	return out
 
 

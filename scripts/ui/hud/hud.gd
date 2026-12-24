@@ -290,7 +290,7 @@ func message_low() -> float:
 
 ## Bottom of the enemy cards, 0 without any.
 func foes_low() -> float:
-	return foes.get_rect().end.y if foes.visible else 0.0
+	return foes.position.y + foes.size.y * foes.scale.y if foes.visible else 0.0
 
 
 ## Parts of the window taken by menus the messages must not cover.

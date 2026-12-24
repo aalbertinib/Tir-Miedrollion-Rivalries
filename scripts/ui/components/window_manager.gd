@@ -84,6 +84,7 @@ func _mount(s: GameScreen) -> void:
 	s.root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	s.root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stage.add_child(s.root)
+	Platform.keep_safe(s.root)
 	s.build()
 	s.fill()
 	if main.map:

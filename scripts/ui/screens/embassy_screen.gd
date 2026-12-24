@@ -9,8 +9,8 @@ func fill() -> void:
 	var g := main.game
 	var me := main.acting_house
 	var v := page(56.0, 24.0)
-	title(v, "Diplomatie", "Ce que chaque maison pense de vous et ce que vous pouvez lui proposer.")
-	var sheet := Vellum.make(0.0, 24.0)
+	title(v, "Diplomatie", "Une proposition coûte 1 Action. À −3 de sympathie ou moins, une maison refuse tout." if phone() else "Ce que chaque maison pense de vous et ce que vous pouvez lui proposer.")
+	var sheet := Vellum.make(0.0, 10.0 if phone() else 24.0)
 	sheet.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	v.add_child(sheet)
 	var others := g.order.filter(func(o: String) -> bool: return o != me)
@@ -25,15 +25,16 @@ func fill() -> void:
 	f.add_child(rule_tile("Diplomatie"))
 	spring(f)
 	f.add_child(Mark.coin(str(g.players[me].r), 46.0, "Vos Richesses"))
-	line(f, "Une proposition coûte 1 Action. À −3 de sympathie ou moins, une maison refuse tout.", "MutedLabel")
+	if not phone():
+		line(f, "Une proposition coûte 1 Action. À −3 de sympathie ou moins, une maison refuse tout.", "MutedLabel")
 
 
 func _house(parent: Node, o: String) -> void:
 	var g := main.game
 	var me := main.acting_house
 	var r := row(parent, UITheme.SP_4)
-	r.custom_minimum_size.y = 92.0 if compact() else 112.0
-	r.add_child(Mark.of_house(o, 58.0, "%s\nClic : voir sa capitale sur la carte." % g.house_name(o)).linked(func() -> void:
+	r.custom_minimum_size.y = 0.0 if phone() else 92.0 if compact() else 112.0
+	r.add_child(Mark.of_house(o, 44.0 if phone() else 58.0, "%s\nClic : voir sa capitale sur la carte." % g.house_name(o)).linked(func() -> void:
 		main.windows.close()
 		main.select_province(g.capital_of(o), true)))
 	var who := column(r, 0)

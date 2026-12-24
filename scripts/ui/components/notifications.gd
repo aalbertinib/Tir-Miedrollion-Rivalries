@@ -56,7 +56,7 @@ func reset() -> void:
 ## Notices end above the seal; short messages stay clear of the hand of cards.
 func place() -> void:
 	if is_instance_valid(toasts):
-		var view := main.get_viewport_rect().size
+		var view := (toasts.get_parent() as Control).size
 		var low := main.hud.corner_top() - 12.0
 		var strips := toasts.get_children()
 		for s: Control in strips:

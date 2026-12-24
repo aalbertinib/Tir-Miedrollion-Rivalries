@@ -387,9 +387,21 @@ func _scale() -> float:
 	return _fit() * zoom
 
 
+## Phone: the map always covers the whole screen, edge to edge.
+func zoom_min() -> float:
+	if not Platform.mobile() or size.x <= 0.0:
+		return ZOOM_MIN
+	return maxf(ZOOM_MIN, maxf(size.x / MapData.SIZE.x, size.y / MapData.SIZE.y) / _fit())
+
+
 func _clamp_center() -> void:
+	zoom = maxf(zoom, zoom_min())
 	var s := _scale()
 	var half := size / (2.0 * s)
+	if Platform.mobile():
+		for ax in 2:
+			center[ax] = clampf(center[ax], half[ax], maxf(half[ax], MapData.SIZE[ax] - half[ax]))
+		return
 	var off := view_offset / s
 	for ax in 2:
 		var pad: float = half[ax] * pan_pad[ax]
@@ -428,7 +440,7 @@ func relayout() -> void:
 
 func _zoom_at(screen: Vector2, z: float) -> void:
 	var m := _to_map(screen)
-	zoom = clampf(z, ZOOM_MIN, ZOOM_MAX)
+	zoom = clampf(z, zoom_min(), ZOOM_MAX)
 	center = m - (screen - size / 2.0) / _scale()
 	relayout()
 
@@ -445,7 +457,7 @@ func reset_view() -> void:
 func focus(p: int, zoom_to := 0.0) -> void:
 	if game == null or p < 0 or size.x <= 0:
 		return
-	var z1 := clampf(maxf(zoom, zoom_to), ZOOM_MIN, ZOOM_MAX)
+	var z1 := clampf(maxf(zoom, zoom_to), zoom_min(), ZOOM_MAX)
 	_glide(game.provinces[p].pos, z1, 0.45 if z1 > zoom + 0.01 else 0.35)
 
 
@@ -459,7 +471,7 @@ func follow(ps: Array, zoom_to: float, dur: float) -> void:
 		box = box.expand(game.provinces[p].pos)
 	box = box.grow(45.0)
 	var fits: Vector2 = size * FOLLOW_FILL / (box.size * _fit())
-	var z1 := clampf(minf(zoom_to, minf(fits.x, fits.y)), ZOOM_MIN, ZOOM_MAX)
+	var z1 := clampf(minf(zoom_to, minf(fits.x, fits.y)), zoom_min(), ZOOM_MAX)
 	_glide(box.get_center(), z1, dur)
 
 

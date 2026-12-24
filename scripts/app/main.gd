@@ -639,6 +639,7 @@ func build_game_ui() -> void:
 	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(layer)
+	Platform.keep_safe(layer)
 	hud.build(layer)
 	notifs.build(layer)
 	feedback.seen = {}

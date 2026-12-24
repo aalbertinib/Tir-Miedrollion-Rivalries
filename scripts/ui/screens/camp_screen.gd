@@ -13,7 +13,8 @@ func fill() -> void:
 	var me := main.acting_house
 	var v := page(56.0, 24.0, UITheme.SP_3)
 	title(v, "Armées", "Glissez une compagnie d'un héros à l'autre. Sans héros, elle ne marche pas.")
-	var list := scroll(v, UITheme.SP_3)
+	var list: BoxContainer = row(v, UITheme.SP_2) if phone() else scroll(v, UITheme.SP_3)   # phone: one column a band, side by side
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for h: Dictionary in g.heroes:
 		if h.fac == me:
 			_hero_band(list, h)
@@ -45,17 +46,17 @@ func _hero_band(parent: Node, h: Dictionary) -> void:
 	var band := DyedBand.make(main.acting_house)
 	parent.add_child(band)
 	_accept(band, _to_hero.bind(h.id))
-	var r := row(band, UITheme.SP_5)
-	r.add_child(Mark.figure(Look.hero_tex(h), 110.0 if compact() else 170.0, "%s\nClic : voir sur la carte." % h.name).linked(func() -> void:
+	var r: BoxContainer = _lay(band)
+	r.add_child(Mark.figure(Look.hero_tex(h), 60.0 if phone() else 110.0 if compact() else 170.0, "%s\nClic : voir sur la carte." % h.name).linked(func() -> void:
 		main.windows.close()
 		main.show_hero(h.id)))
 	var who := column(r, UITheme.SP_1)
-	who.custom_minimum_size.x = 210.0 if compact() else 280.0
+	who.custom_minimum_size.x = 0.0 if phone() else 210.0 if compact() else 280.0
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	line(who, h.name, "HeadingLabel", UITheme.IVORY)
-	text(who, "%s, à %s. %s." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, "+3 en bataille" if h.type == "str" else "+2 en bataille"], "SmallLabel", UITheme.IVORY)
+	_wrap(line(who, h.name, "HeadingLabel", UITheme.IVORY))
+	_wrap(text(who, "%s, à %s. %s." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, "+3 en bataille" if h.type == "str" else "+2 en bataille"], "SmallLabel", UITheme.IVORY))
 	who.add_child(Mark.hearts(h.pv, g.max_pv(h)))
-	line(who, "Commande %s sur %d" % [Game.nb(led.size(), "compagnie"), room], "StrongLabel", UITheme.IVORY)
+	_wrap(line(who, "Commande %s sur %d" % [Game.nb(led.size(), "compagnie"), room], "StrongLabel", UITheme.IVORY))
 	var cards := flow(r, UITheme.SP_2)
 	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -98,12 +99,12 @@ func _box(parent: Node, name: String, under: String, list: Array, free: String, 
 	parent.add_child(band)
 	if drop.is_valid():
 		_accept(band, drop)
-	var r := row(band, UITheme.SP_5)
+	var r: BoxContainer = _lay(band)
 	var who := column(r, UITheme.SP_1)
-	who.custom_minimum_size.x = (110.0 + 210.0 if compact() else 170.0 + 280.0) + UITheme.SP_5
+	who.custom_minimum_size.x = 0.0 if phone() else (110.0 + 210.0 if compact() else 170.0 + 280.0) + UITheme.SP_5
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	line(who, name, "HeadingLabel")
-	text(who, under, "MutedLabel")
+	_wrap(line(who, name, "HeadingLabel"))
+	_wrap(text(who, under, "MutedLabel"))
 	var cards := flow(r, UITheme.SP_2)
 	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for u: Dictionary in list:
@@ -119,7 +120,22 @@ func _slot(parent: Node, words: String, tip: String, drop: Callable) -> void:
 
 
 func _zoom() -> float:
-	return 0.62 if compact() else 0.82
+	return 0.45 if phone() else 0.62 if compact() else 0.82
+
+
+func _wrap(l: Label) -> void:
+	if phone():
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 120.0
+
+
+## Inside a band: a row, or on a phone a column that shares the width with the others.
+func _lay(band: Control) -> BoxContainer:
+	if not phone():
+		return row(band, UITheme.SP_5)
+	band.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	band.custom_minimum_size.x = 3.0 * UnitCard.FULL.x * _zoom() + 2.0 * UITheme.SP_2 + 36.0
+	return column(band, UITheme.SP_1)
 
 
 func _card(u: Dictionary) -> UnitCard:

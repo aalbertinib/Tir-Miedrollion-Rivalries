@@ -11,6 +11,7 @@ func mount(host: Control) -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(root)
+	Platform.keep_safe(root)
 	build()
 	fill()
 

@@ -45,3 +45,43 @@ static func safe_rect(w: Window) -> Rect2:
 		return Rect2(Vector2.ZERO, Vector2(w.size))
 	var r := Rect2(DisplayServer.get_display_safe_area())
 	return r if r.size.x > 0.0 else Rect2(Vector2.ZERO, Vector2(w.size))
+
+
+## Notch, rounded corners and gesture bar as margins in canvas units: left, top, right, bottom.
+## « --cutout=L,T,R,B » (window pixels) stands in for a phone's on a computer.
+static func insets(vp: Viewport) -> Vector4:
+	if not mobile():
+		return Vector4.ZERO
+	var w := vp.get_window()
+	var px := Vector4.ZERO
+	var fake := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--cutout="):
+			fake = a.get_slice("=", 1)
+	if fake != "":
+		var p := fake.split(",")
+		px = Vector4(p[0].to_float(), p[1].to_float(), p[2].to_float(), p[3].to_float())
+	else:
+		var r := safe_rect(w)
+		px = Vector4(r.position.x, r.position.y, w.size.x - r.end.x, w.size.y - r.end.y)
+	var k := vp.get_visible_rect().size.x / maxf(float(w.size.x), 1.0)
+	return (px * k).max(Vector4.ZERO).round()
+
+
+## Keeps a full-window layer, already in the tree, clear of the notch and the gesture bar,
+## also after the phone is turned.
+static func keep_safe(c: Control) -> void:
+	if not mobile():
+		return
+	var fit := func() -> void:
+		if not is_instance_valid(c) or not c.is_inside_tree():
+			return
+		var m := insets(c.get_viewport())
+		c.offset_left = m.x
+		c.offset_top = m.y
+		c.offset_right = -m.z
+		c.offset_bottom = -m.w
+	fit.call()
+	var root := c.get_tree().root
+	root.size_changed.connect(fit)
+	c.tree_exiting.connect(func() -> void: root.size_changed.disconnect(fit), CONNECT_ONE_SHOT)
