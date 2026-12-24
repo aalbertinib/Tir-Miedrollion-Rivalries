@@ -1,0 +1,130 @@
+class_name HeroStage
+extends Control
+## Your chosen hero, large, standing on their place of the map: figure, then name, hearts,
+## Combativité and objects under it. The ring of orders and the company cards lie around.
+
+const FIGURE := 176.0
+const BASE := 76.0        # radius of the base
+const PLATE_Y := 120.0    # plate's centre, below the place
+const CARDS_Y := 152.0    # top of the company cards, below the place
+
+var main: Main
+var hero := -1            # hero shown, -1 none
+var plate: PanelContainer
+var figure: HeroPiece
+var _row: HBoxContainer
+var _at := Vector2.INF
+var _veil := GradientTexture2D.new()   # the map darkens away from the hero
+
+
+func _init(m: Main) -> void:
+	main = m
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 0.34, 0.8])
+	g.colors = PackedColorArray([Color(UITheme.BG, 0.0), Color(UITheme.BG, 0.0), Color(UITheme.BG, 0.5)])
+	_veil.gradient = g
+	_veil.fill = GradientTexture2D.FILL_RADIAL
+	_veil.fill_from = Vector2(0.5, 0.5)
+	_veil.fill_to = Vector2(1.0, 0.5)
+	_veil.width = 128
+	_veil.height = 128
+	figure = HeroPiece.new(main)
+	add_child(figure)
+	plate = PanelContainer.new()
+	var sb := UITheme.box(Color(UITheme.BG, 0.92), 20, Vector4(18, 4, 18, 4), UITheme.GOLD, 1)
+	plate.add_theme_stylebox_override("panel", sb)
+	_row = GameScreen.row(plate, UITheme.SP_3)
+	add_child(plate)
+
+
+## True while the hero is staged: yours, chosen, and no journey being aimed.
+func shows() -> bool:
+	var h := main.game.hero(main.sel_hero) if main.game else {}
+	return main.sel_kind == "hero" and main.mode == "" and h.get("fac", "") == main.acting_house
+
+
+func fill() -> void:
+	var before := hero
+	hero = main.sel_hero if shows() else -1
+	visible = hero >= 0
+	if main.map:
+		main.map.staged = hero
+	main.clear_children(_row)
+	if not visible:
+		return
+	var g := main.game
+	var h := g.hero(hero)
+	figure.show_hero(h)
+	var nm := GameScreen.line(_row, HeroFigure.short_name(g, h), "HeadingLabel")
+	nm.tooltip_text = "%s\n%s, à %s.\n%s." % [h.name, GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, GameData.HERO_TYPES[h.type].tal]
+	nm.mouse_filter = Control.MOUSE_FILTER_PASS
+	if main.my_turn():
+		_rename(nm, h)
+	_row.add_child(Mark.hearts(h.pv, g.max_pv(h), 18.0))
+	var force := GameScreen.row(_row, 4)
+	force.add_child(Mark.sign("helm", 20.0, main.hints.tip("comb")))
+	GameScreen.line(force, str(g.comb(h)), "StrongLabel")
+	for it: String in h.get("items", []):
+		_row.add_child(Mark.sign(Icons.ITEMS[it], 20.0, "%s\n%s" % [GameData.ITEMS[it].n, GameData.ITEMS[it].d]))
+	if hero != before and main.settings.anim:
+		modulate.a = 0.0
+		create_tween().tween_property(self, "modulate:a", 1.0, UITheme.T_SHEET)
+	_at = Vector2.INF
+	follow()
+
+
+func _draw() -> void:
+	var r := maxf(size.x, size.y) * 1.1
+	draw_texture_rect(_veil, Rect2(_at - Vector2(r, r), Vector2(r, r) * 2.0), false)
+
+
+func _process(_delta: float) -> void:
+	if visible and main.game != null and main.map != null:
+		follow()
+
+
+## Keeps to the place when the map moves.
+func follow() -> void:
+	var c := main.hud.focus_point()
+	if c == _at:
+		return
+	_at = c
+	queue_redraw()
+	var k := main.hud.reach()
+	figure.size = Vector2(FIGURE * 0.8, FIGURE + 10.0) * k
+	figure.position = (c + Vector2(-FIGURE * 0.4, -BASE - 32.0 - 4.0) * k).round()
+	plate.size = plate.get_combined_minimum_size()
+	plate.position = (c + Vector2(-plate.size.x / 2.0, PLATE_Y * k - plate.size.y / 2.0)).round()
+
+
+## Pencil that turns the name into a field.
+func _rename(nm: Label, h: Dictionary) -> void:
+	var ed := LineEdit.new()
+	ed.text = h.name
+	ed.max_length = Game.HERO_NAME_MAX
+	ed.select_all_on_focus = true
+	ed.custom_minimum_size.x = 220.0
+	ed.visible = false
+	_row.add_child(ed)
+	var pen := Button.new()
+	pen.theme_type_variation = "BareButton"
+	pen.icon = Icons.tex("feather", 18, Color.WHITE)
+	pen.custom_minimum_size = Vector2(28, UITheme.HIT)
+	pen.tooltip_text = "Renommer\nDonne un autre nom à ce héros. Gratuit."
+	pen.pressed.connect(func() -> void:
+		nm.visible = false
+		pen.visible = false
+		ed.visible = true
+		ed.grab_focus())
+	_row.add_child(pen)
+	ed.text_submitted.connect(func(t: String) -> void:
+		if t.strip_edges() != h.name:
+			main.act("rename_hero", [h.id, t])
+		main.refresh.call_deferred())
+	ed.focus_exited.connect(func() -> void:
+		if is_instance_valid(nm) and is_instance_valid(ed):
+			nm.visible = true
+			pen.visible = true
+			ed.visible = false)

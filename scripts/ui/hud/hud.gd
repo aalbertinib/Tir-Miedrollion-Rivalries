@@ -1,11 +1,12 @@
 class_name Hud
 extends RefCounted
 ## What lies on the map during a game: purse and herald at the top left, track of turns at
-## the top, banners at the top right, sheet of the place chosen, ring of orders around it,
-## heroes at the bottom left, company cards at the bottom, end-of-turn seal at the bottom
-## right. Places everything for the window's size and tells the map which part stays free.
+## the top, banners at the top right, sheet of the place chosen; on the map itself the hero
+## chosen, the ring of orders above and the company cards below; line of heroes at the
+## bottom left, end-of-turn seal at the bottom right. Places everything for the window's size and tells the map which part stays free.
 
 const EDGE := 24.0
+const MESSAGE := 84.0      # height kept for a short message above the line of heroes
 
 ## The main screen.
 var main: Main
@@ -21,6 +22,7 @@ var foes: FoeCards
 var bench: HeroBench
 var hand: CompanyHand
 var ring: OrderRing
+var stage: HeroStage
 var corner: TurnCorner
 var halt: HaltNotice
 var _hidden: Button        # the only thing left when H hides the rest
@@ -37,6 +39,7 @@ func build(parent: Control) -> void:
 	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(layer)
 	layer.add_child(MapShade.new())
+	stage = HeroStage.new(main)
 	ring = OrderRing.new(main)
 	hand = CompanyHand.new(main)
 	purse = Purse.new(main)
@@ -48,9 +51,9 @@ func build(parent: Control) -> void:
 	bench = HeroBench.new(main)
 	corner = TurnCorner.new(main)
 	halt = HaltNotice.new(main)
-	for c: Control in [ring, hand, foes, purse, herald, track, banners, bench, corner, sheet, halt]:
+	for c: Control in [stage, ring, hand, foes, purse, herald, track, banners, bench, corner, sheet, halt]:
 		layer.add_child(c)
-	for c: Control in [sheet, hand, foes, herald, halt]:
+	for c: Control in [sheet, foes, herald, halt]:
 		UITheme.keep_fitted(c, place)
 	_hidden = Button.new()
 	_hidden.theme_type_variation = "ChipButton"
@@ -73,10 +76,11 @@ func fill() -> void:
 	banners.fill()
 	sheet.fill()
 	foes.fill()
-	bench.fill()
+	stage.fill()
 	hand.fill()
 	ring.fill()
 	corner.fill()
+	bench.fill()
 	place()
 
 
@@ -112,13 +116,13 @@ func place() -> void:
 	track.position = Vector2(roundf((v.x - track.size.x) / 2.0) if small else 385.0 + (v.x - 1600.0) / 2.0, 0)
 	banners.place(v, small)
 	bench.reset_size()
-	bench.position = Vector2(0, v.y - bench.size.y)
+	bench.position = Vector2(12.0 if small else EDGE, v.y - bench.size.y - (8.0 if small else 14.0))
 	corner.small = small
 	corner.reset_size()
 	corner.position = v - corner.size - Vector2(EDGE * (0.4 if small else 1.0), 10)
 	sheet.reset_size()
 	sheet.position = Vector2(12.0 if small else EDGE, herald.position.y + 40.0)
-	hand.place(Rect2(bench.size.x + 12.0, 0, corner.position.x - bench.size.x - 24.0, v.y))
+	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
 	foes.reset_size()
 	foes.position = Vector2(v.x - foes.size.x - EDGE, banners.bottom() + 16.0)
 	halt.reset_size()
@@ -140,10 +144,44 @@ func free_rect() -> Rect2:
 	return Rect2(left, top, v.x - left - (120.0 if small else 200.0), v.y - top - low)
 
 
+## Scale of what lies around the place chosen.
+func reach() -> float:
+	return 0.72 if small else 1.0
+
+
+## Province chosen, or the chosen hero's (-1: none).
+func place_chosen() -> int:
+	if main.sel_kind == "hero":
+		return main.game.hero(main.sel_hero).get("prov", -1)
+	return main.sel_prov
+
+
+## Screen point the hero, orders and cards lie around: the place chosen, kept far enough
+## from the edges for all of them.
+func focus_point() -> Vector2:
+	var p := place_chosen()
+	if p < 0 or main.map == null:
+		return Vector2.INF
+	var k := reach()
+	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + OrderRing.far(small) + 55.0
+	var right := maxf(left, corner.position.x - 190.0 * k)
+	var top := track.size.y + OrderRing.far(small) + OrderRing.side(small) / 2.0 + 8.0 - 15.0 * k
+	var low := maxf(top, bench.position.y - HeroStage.CARDS_Y * k - UnitCard.FULL.y * CompanyHand.zoom(small) - CompanyHand.LIFT - MESSAGE)
+	return main.map.to_screen(main.game.provinces[p].pos).clamp(Vector2(left, top), Vector2(right, low))
+
+
 ## « Recruter »: the hand of cards becomes the companies this place can raise.
 func open_recruit() -> void:
 	hand.recruiting = true
 	main.refresh()
+
+
+## Room a short message leaves at the bottom: the line of heroes, or the recruiting hand.
+func message_low() -> float:
+	var top := bench.position.y
+	if hand.recruiting:
+		top -= hand.tall()
+	return layer.size.y - top + 8.0
 
 
 ## Parts of the window taken by menus the messages must not cover.

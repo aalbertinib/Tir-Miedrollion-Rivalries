@@ -43,17 +43,29 @@ func of_place(p: int) -> Array[Order]:
 	var here: Array = main.sel_here()
 	var own: bool = g.units_in(p).any(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
 	if own or not ids.is_empty():
-		var n := " %d" % ids.size() if not ids.is_empty() else ""
-		out.append(Order.make("move", "Marcher" + n, "Les cartes levées marchent ensemble, 3 au plus pour une Action. Cliquez ensuite sur une province claire.",
-			main.orders.begin_move, g.move_reason(me, ids, -1)))
-	for t: String in g.battle_targets(me, p):
-		var od: Dictionary = g.battle_odds(me, p, here, t, -1)
-		out.append(Order.make("attack", "Attaquer\n%d %%" % (od.win * 10), "%s : %d %% de victoire. La bataille s'ouvre avant tout jet de dé." % [g.fname(t), od.win * 10],
-			main.orders.attack.bind(t), g.battle_reason(me, p, t)))
+		out.append(_march(ids))
+	out.append_array(_attacks(p, -1))
 	if pr.owner == me:
 		out.append_array(_of_own_place(pr, here, own))
 	elif g.players.has(pr.owner):
 		out.append(Order.make("letter", "Négocier", "Trêve, alliance, échange ou vente avec %s." % g.fname(pr.owner), main.windows.open.bind("embassy")))
+	return out
+
+
+func _march(ids: Array) -> Order:
+	return Order.make("move", "Marcher" + (" %d" % ids.size() if not ids.is_empty() else ""), "Les cartes levées marchent ensemble, 3 au plus pour une Action. Cliquez ensuite sur une province claire.",
+		main.orders.begin_move, main.game.move_reason(main.acting_house, ids, -1))
+
+
+## One attack per enemy house in province p, with the odds; hid: the hero who would command, -1 none.
+func _attacks(p: int, hid: int) -> Array[Order]:
+	var g := main.game
+	var me := main.acting_house
+	var out: Array[Order] = []
+	for t: String in g.battle_targets(me, p):
+		var od: Dictionary = g.battle_odds(me, p, main.sel_here(), t, hid)
+		out.append(Order.make("attack", "Attaquer %d %%" % (od.win * 10), "%s : %d %% de victoire. La bataille s'ouvre avant tout jet de dé." % [g.fname(t), od.win * 10],
+			main.orders.attack.bind(t, hid), g.battle_reason(me, p, t)))
 	return out
 
 
@@ -114,6 +126,9 @@ func of_hero(h: Dictionary) -> Array[Order]:
 			main.mode = "hero_move"
 			main.mode_hero = hid
 			main.refresh(), g.hero_move_reason(me, hid, -1)))
+	if not main.sel_units.is_empty():
+		out.append(_march(main.sel_units.keys()))
+	out.append_array(_attacks(h.prov, hid))
 	out.append(Order.make("quest", "Quête", "Prend les 2 actions du héros et rapporte Prestige, bonus et parfois un objet.",
 		main.windows.open.bind("quest", hid), g.quest_reason(me, hid)))
 	out.append(influence(h))

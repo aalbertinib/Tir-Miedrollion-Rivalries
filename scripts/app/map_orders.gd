@@ -21,9 +21,9 @@ func begin_move() -> void:
 	main.refresh()
 
 
-## Opens the battle against house t in the place chosen: cards, hero and odds, then the seal.
-func attack(t: String) -> void:
-	main.windows.open("battle", {"prov": main.sel_prov, "foe": t})
+## Opens the battle against house t in the place chosen: cards, hero hid (-1: none yet) and odds, then the seal.
+func attack(t: String, hid := -1) -> void:
+	main.windows.open("battle", {"prov": main.sel_prov, "foe": t, "hero": hid})
 
 
 ## Plays the battle with the chosen companies and hero, then clears the ticks.
@@ -70,6 +70,19 @@ func on_province(id: int) -> void:
 		main.snack("%s Visez une province claire." % (why if why != "" else "%s est hors de portée." % main.game.provinces[id].name), "warn")
 		return
 	main.select_province(id, false)
+
+
+## Click on one of your heroes' figures: chooses them.
+func on_hero(id: int) -> void:
+	if main.net_sync.waiting_host:
+		return
+	if main.mode != "":
+		on_province(main.game.hero(id).prov)
+		return
+	if main.learning:
+		main.learn.seen["prov_%d" % main.game.hero(id).prov] = true
+	main.sel_units.clear()
+	main.show_hero(id)
 
 
 ## Bubble of the province under the mouse: who holds it, what it brings, who stands there,

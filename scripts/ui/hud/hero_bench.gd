@@ -1,53 +1,73 @@
 class_name HeroBench
-extends Control
-## Bottom left: your heroes standing on the edge of the table, with their hearts. The one
-## who can act stands in full light; activated: ether spark; done for the turn: hourglass.
-
-const STEP := 150.0
-const FIGURE := 104.0
-const PLATE := 86.0
+extends HBoxContainer
+## Line at the bottom left: your heroes, what they lead and what they can still do, then
+## how many companies have no hero.
 
 var main: Main
 var figures: Array[HeroFigure] = []
+var alone: Button         # companies without a hero
 
 
 func _init(m: Main) -> void:
 	main = m
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_theme_constant_override("separation", 8)
+	alone = Button.new()
+	alone.theme_type_variation = "ChipButton"
+	alone.custom_minimum_size.y = HeroFigure.TALL
+	for s: String in ["normal", "hover"]:
+		alone.add_theme_stylebox_override(s, UITheme.box(UITheme.SURFACE, UITheme.R_CTRL, Vector4(14, 4, 14, 4), UITheme.BORDER if s == "normal" else UITheme.GOLD, 1))
+	alone.icon = Icons.tex("garrison", 22, Color.WHITE)
+	alone.focus_mode = Control.FOCUS_ALL
+	alone.pressed.connect(_next_alone)
+	add_child(alone)
 
 
 func mine() -> Array:
 	return main.game.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house)
 
 
+## Provinces where companies of yours stand without a hero.
+func places_alone() -> Array[int]:
+	var out: Array[int] = []
+	for u: Dictionary in _alone():
+		if not out.has(u.prov):
+			out.append(u.prov)
+	return out
+
+
+func _alone() -> Array:
+	return main.game.units.filter(func(u: Dictionary) -> bool: return u.fac == main.acting_house and u.get("hero", -1) < 0)
+
+
+func _next_alone() -> void:
+	var ps := places_alone()
+	if not ps.is_empty():
+		main.sel_units.clear()
+		main.select_province(ps[(ps.find(main.sel_prov) + 1) % ps.size()] if main.sel_kind == "prov" else ps[0], true)
+
+
 func fill() -> void:
 	var heroes := mine()
 	while figures.size() > heroes.size():
-		(figures.pop_back() as HeroFigure).queue_free()
+		var f: HeroFigure = figures.pop_back()
+		remove_child(f)
+		f.queue_free()
 	while figures.size() < heroes.size():
 		var f := HeroFigure.new(main)
 		add_child(f)
 		figures.append(f)
-	var step := STEP * (0.76 if main.hud.small else 1.0)
-	for i in heroes.size():
-		figures[i].position = Vector2(12.0 + i * step, 0)
-		figures[i].show_hero(heroes[i], step - 6.0)
-	update_minimum_size()
-	queue_redraw()
-
-
-func _get_minimum_size() -> Vector2:
-	var step := STEP * (0.76 if main.hud != null and main.hud.small else 1.0)
-	return Vector2(figures.size() * step + 24.0 if not figures.is_empty() else 0.0, FIGURE + PLATE - 16.0)
-
-
-func _draw() -> void:
-	if figures.is_empty():
-		return
-	var sb := UITheme.box(UITheme.SURFACE, 10, Vector4.ZERO, UITheme.BORDER, 1)
-	sb.corner_radius_top_left = 0
-	sb.corner_radius_bottom_left = 0
-	sb.corner_radius_bottom_right = 0
-	sb.shadow_color = Color(0, 0, 0, 0.4)
-	sb.shadow_size = 8
-	draw_style_box(sb, Rect2(-2, size.y - PLATE, size.x + 2, PLATE + 2))
+	move_child(alone, -1)
+	var room := main.get_viewport_rect().size.x - main.hud.corner.get_combined_minimum_size().x - 200.0
+	for tight: bool in [false, true]:
+		var wide := 0.0
+		for i in heroes.size():
+			figures[i].tight = tight
+			figures[i].show_hero(heroes[i])
+			wide += figures[i].size.x + 8.0
+		if wide <= room:
+			break
+	var n := _alone().size()
+	alone.visible = n > 0
+	alone.text = str(n) if main.hud.small else "%d sans héros" % n
+	alone.tooltip_text = "Compagnies sans héros\nElles gardent leur place mais ne marchent pas : %s.\nClic : les voir l'une après l'autre." % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))

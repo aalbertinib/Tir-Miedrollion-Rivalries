@@ -20,13 +20,13 @@ func _init(m: Main) -> void:
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 14.0
 	add_child(gap)
-	_keep = Mark.sign("garrison", 24.0, "Capitales", UITheme.TEXT).linked(func() -> void: main.go_capital())
+	_keep = Mark.sign("garrison", 24.0, "Capitales", UITheme.TEXT).linked(func() -> void: main.next_capital())
 	add_child(_keep)
 	_caps = _word()
 	_caps.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_caps.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			main.go_capital())
+			main.next_capital())
 	add_child(_caps)
 
 

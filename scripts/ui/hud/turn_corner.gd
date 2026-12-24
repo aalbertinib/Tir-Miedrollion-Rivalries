@@ -1,11 +1,12 @@
 class_name TurnCorner
 extends HBoxContainer
-## Bottom right: the seal that ends the turn, the Actions left as coins, and the three
-## tiles always at hand (windows, news, undo).
+## Bottom right: the seal that ends the turn, the Actions left as coins, and the
+## tiles always at hand (capital, windows, news, undo).
 
 var main: Main
 var small := false
 var seal: WaxSeal
+var home: CommandTile
 var menu: CommandTile
 var news: CommandTile
 var undo: CommandTile
@@ -21,10 +22,11 @@ func _init(m: Main) -> void:
 	var v := GameScreen.column(self, UITheme.SP_4)
 	v.alignment = BoxContainer.ALIGNMENT_END
 	var tiles := GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	home = CommandTile.make("home", "Capitale", main.next_capital, "", "", "home").sized(46.0)
 	menu = CommandTile.make("panels", "Fenêtres", main.shortcuts.open_menu, "Toutes les fenêtres du jeu : armées, faveurs, ambassades, livre, réglages.\nRaccourci : Échap").sized(46.0)
 	news = CommandTile.make("bell", "Nouvelles", func() -> void: main.notifs.toggle(), "Ce qui vous concerne depuis le début de la partie, la plus récente en haut.").sized(46.0)
 	undo = CommandTile.make("undo", "Annuler", main.undo.undo_last, "", "", "undo").sized(46.0)
-	for t: CommandTile in [menu, news, undo]:
+	for t: CommandTile in [home, menu, news, undo]:
 		t.halo = true
 		tiles.add_child(t)
 	coins = GameScreen.row(v, 6, BoxContainer.ALIGNMENT_END)
@@ -44,12 +46,25 @@ func fill() -> void:
 	seal.house = main.acting_house
 	_fill_coins()
 	_fill_seal()
+	_fill_home()
 	var can := main.undo.can_undo() and main.mode != "move"
 	undo.refuse("" if can else ("En ligne, un ordre donné est donné." if main.net.role != "" else "Rien à annuler : un jet de dé ne se reprend pas."))
 	undo.say("Annuler", "Reprend : %s." % main.undo.stack.back().what if can else "Reprend le dernier ordre joué sans dé.", "undo")
 	news.count = str(mini(main.notifs.unread(), 99)) if main.notifs.unread() > 0 else ""
 	news.queue_redraw()
 	coins.visible = not g.over and g.players.has(main.acting_house)
+
+
+func _fill_home() -> void:
+	var g := main.game
+	var caps := g.capitals_in_order(main.acting_house)
+	home.refuse("" if not caps.is_empty() else "Vous ne possédez plus aucune capitale.")
+	var body := "Montre votre capitale. Si elle est perdue : la dernière que vous avez prise."
+	if not caps.is_empty():
+		body = "Montre %s%s." % [g.provinces[caps[0]].name, "" if caps[0] == g.capital_of(main.acting_house) else ", votre dernière prise"]
+		if caps.size() > 1:
+			body += "\nEncore : %s." % ", puis ".join(caps.slice(1).map(func(p: int) -> String: return g.provinces[p].name))
+	home.say("Capitale", body, "home")
 
 
 func _fill_coins() -> void:

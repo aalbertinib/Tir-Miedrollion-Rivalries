@@ -10,7 +10,7 @@ var _detail := false   # the calculation is unfolded
 
 func build() -> void:
 	_in.clear()
-	_hero = -1
+	_hero = arg.get("hero", -1)
 	_detail = false
 	var here := main.sel_here()
 	for u: Dictionary in _able():
@@ -62,7 +62,7 @@ func fill() -> void:
 
 
 func _hang(f: String, where: Control.LayoutPreset) -> void:
-	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 96.0 if compact() else 146.0)
+	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 96.0 if compact() else 128.0)
 	b.top_pad = 12.0 if compact() else 24.0
 	b.say("Maison %s" % main.game.fname(f), main.explain.house(f) if main.game.players.has(f) else "")
 	b.focus_mode = Control.FOCUS_NONE
@@ -107,7 +107,7 @@ func _own_side(parent: Node, able: Array) -> void:
 		text(col, "Cliquez une carte pour l'engager ou la garder hors de la bataille.", "MutedLabel")
 		return
 	if not compact():
-		text(col, "Cliquez une carte pour l'engager ou la retirer. Un héros qui commande ajoute sa force, mais perd 1 point de vie si vous reculez.", "MutedLabel")
+		text(col, "Un héros qui commande ajoute sa force, mais perd 1 point de vie si vous reculez.", "MutedLabel")
 	var who := row(col, UITheme.SP_4)
 	_commander(who, {})
 	for h: Dictionary in mine:

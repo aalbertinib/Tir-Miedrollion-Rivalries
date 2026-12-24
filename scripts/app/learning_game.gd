@@ -157,7 +157,7 @@ func steps() -> Array:
 	st.append({"t": "La table d'Almyr", "b": "Vous menez la maison %s. Le plus de Prestige au tour %d gagne ; %d capitales sur 12 gagnent tout de suite.\n\nIci, la carte se limite à votre domaine et les autres maisons attendent. Des Routiers campent à %s : chassez-les.\n\nChaque étape demande un geste. Faites-les dans l'ordre que vous voulez." % [main.game.fname(main.acting_house), GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, kname]})
 	st.append({"t": "Votre bourse", "b": "La pièce compte vos Richesses. À côté : ce qui rentre à chaque tour, puis vos capitales. Les bannières à droite classent les maisons par Prestige.\n\nTout s'explique au survol. Maintenez Alt : chaque élément donne son nom.",
 		"target": at.call(main.hud.purse)})
-	st.append({"t": "Choisir un lieu", "b": "Un clic choisit une province : la lettre dit à qui elle est et ce qu'elle rapporte, les cartes du bas sont vos compagnies.\n\nGlissez pour déplacer la carte, la molette rapproche, %s montre tout, %s ramène à votre capitale." % [Keybinds.first_label("view_all"), Keybinds.first_label("home")],
+	st.append({"t": "Choisir un lieu", "b": "Un clic choisit une province : la lettre dit à qui elle est et ce qu'elle rapporte, les cartes en dessous sont vos compagnies.\n\nGlissez pour déplacer la carte, la molette rapproche, %s montre tout, %s ou « Capitale » ramène à votre capitale, puis passe aux autres que vous tenez." % [Keybinds.first_label("view_all"), Keybinds.first_label("home")],
 		"todo": "cliquez sur %s, votre capitale." % cname, "prov": cap,
 		"target": prov_r.bind(cap), "wait": func() -> bool: return seen.has("prov_%d" % cap)})
 	st.append({"t": "Recruter", "b": "Les pièces rondes autour du lieu sont vos ordres. En pointillé avec un cadenas, un ordre est impossible : le survol dit pourquoi.\n\nOn recrute dans une capitale : 1 Action et des Richesses. La compagnie arrive au début du prochain tour.",
@@ -172,8 +172,8 @@ func steps() -> Array:
 	st.append({"t": "Attaquer", "b": "Avec l'ennemi au même endroit, « Attaquer » apparaît et donne déjà vos chances. L'écran de bataille laisse choisir les compagnies et un héros qui commande sur place (+2, Stratège +3).\n\nLe sceau de cire lance le dé : un sceau ne se reprend jamais. Contre ces Routiers, la victoire vous est acquise.",
 		"todo": "choisissez %s, puis Attaquer, puis le sceau." % kname, "prov": camp,
 		"target": order.bind(camp, "Attaquer"), "wait": func() -> bool: return seen.has("battle") or not main.game.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers")})
-	st.append({"t": "Vos héros", "b": "Vos héros se tiennent en bas à gauche. Les choisir montre leurs ordres : voyager, quête, Influence, duel, troupes.\n\nActiver un héros lui donne 2 actions. La première activation du tour est gratuite, une seconde coûte 1 Action. Cœurs : points de vie.",
-		"todo": "cliquez sur un de vos héros.",
+	st.append({"t": "Vos héros", "b": "Tout passe par eux. Choisissez-en un sur la carte ou dans la ligne du bas : il se dresse sur son lieu, ses ordres au-dessus, ses compagnies en dessous. Une carte en pointillé est une place libre.\n\nActiver un héros lui donne 2 actions. La première activation du tour est gratuite, une seconde coûte 1 Action. Cœurs : points de vie.",
+		"todo": "cliquez sur un de vos héros, sur la carte ou en bas.",
 		"target": at.call(main.hud.bench), "wait": func() -> bool: return main.sel_kind == "hero"})
 	st.append({"t": "Mener des troupes", "b": "Un héros commande 2 compagnies, le Stratège 3. Le camp (%s) montre qui mène quoi et laisse changer. Sans compagnie, un héros n'apporte rien en bataille.\n\nLes recrues rejoignent d'elles-mêmes un héros qui a de la place. En garnison, une compagnie garde sa capitale sans héros. Quand un héros voyage, ses compagnies le suivent si elles le peuvent." % Keybinds.first_label("p_armies"),
 		"target": cards})

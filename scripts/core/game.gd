@@ -404,6 +404,28 @@ func owned_capitals(pid: String) -> Array:
 	return provinces.filter(func(p: Variant) -> bool: return p.capital and p.owner == pid).map(func(p: Variant) -> Variant: return p.id)
 
 
+## Province p changes hands. A capital keeps its rank among the takings ("taken"; older saves
+## lack it), so that a house can be shown its latest one.
+func _hand_over(p: int, to: String) -> void:
+	var pr: Dictionary = provinces[p]
+	if pr.capital and pr.owner != to:
+		pr["taken"] = provinces.reduce(func(n: int, q: Dictionary) -> int: return maxi(n, int(q.get("taken", 0))), 0) + 1
+	pr.owner = to
+
+
+## Capitals of pid: its own if it still holds it, then from the latest taken to the oldest.
+func capitals_in_order(pid: String) -> Array:
+	var home := capital_of(pid)
+	var caps := owned_capitals(pid)
+	caps.sort_custom(func(a: int, b: int) -> bool:
+		if (a == home) != (b == home):
+			return a == home
+		var ta := int(provinces[a].get("taken", 0))
+		var tb := int(provinces[b].get("taken", 0))
+		return a < b if ta == tb else ta > tb)
+	return caps
+
+
 func owned_provinces(pid: String) -> Array:
 	return provinces.filter(func(p: Variant) -> bool: return p.owner == pid).map(func(p: Variant) -> Variant: return p.id)
 
@@ -1205,8 +1227,8 @@ func _conquer(ri: int, pid: String) -> void:
 	var reg: Dictionary = regions[ri]
 	var cap: int = reg.capital
 	var prev: String = provinces[cap].owner
-	for p: Variant in reg.provs:
-		provinces[p].owner = pid
+	for p: int in reg.provs:
+		_hand_over(p, pid)
 	var P: Dictionary = players[pid]
 	var key := "cap%d" % cap
 	var gain := 0
@@ -1612,8 +1634,8 @@ func _free_capital(pid: String) -> int:
 
 func _integrate(pid: String, f: String) -> void:
 	var reg: Dictionary = regions[provinces[capital_of(f)].region]
-	for p: Variant in reg.provs:
-		provinces[p].owner = pid
+	for p: int in reg.provs:
+		_hand_over(p, pid)
 	for u: Dictionary in units:
 		if u.fac == f:
 			u.fac = pid
@@ -2307,7 +2329,7 @@ func _exchange_move(from: String, to: String, items: Array) -> void:
 			"c":
 				for q: Variant in regions[provinces[v].region].provs:
 					if provinces[q].owner == from:
-						provinces[q].owner = to
+						_hand_over(q, to)
 
 
 # --- Heroes: command, items, garrisons -------------------------------------------
@@ -2663,7 +2685,7 @@ func mj_edit(op: String, a: Array) -> bool:
 			h.pv = clampi(h.pv + a[1], 1, max_pv(h))
 			log_msg("MJ : %s à %d PV." % [h.name, h.pv], h.fac, h.prov, "mj")
 		"owner":
-			provinces[a[0]].owner = a[1]
+			_hand_over(a[0], a[1])
 			log_msg("MJ : %s passe à %s." % [provinces[a[0]].name, fname(a[1])], a[1], a[0], "mj")
 		"event":
 			fire_event(a[0])

@@ -47,7 +47,7 @@ flowchart LR
   end
   subgraph UI["scripts/ui"]
     WM[WindowManager · one GameScreen at a time]
-    HUD["hud · Hud: purse, track, banners, hand, bench, ring, seal"]
+    HUD["hud · Hud: purse, track, banners, chosen hero, orders, cards, line of heroes, seal"]
     SCR[screens · battle, camp, favours, pause…]
     BOOK[book · chronicle, realm, accounts, rules, saves, settings]
     FRONT[front · title, house, rivals, online table, dice]
@@ -169,7 +169,7 @@ The only base classes are `GameScreen` (full screens), `BookPage`, `FrontPage` a
 | `windows` | `WindowManager` | opens, closes and refreshes one full screen by key (`open("inf")`, `open_over`, `close`, `is_open`), its veil, the focus; screens are registered in `Main._register_screens` |
 | `ask` | `AskSheet` | questions, choices between orders, events to read, on a vellum sheet |
 | `title`, `setup` | `TitleMenu`, `SetupScreen` | title screen; steps before a game (`house`, `rivals`, `join`, `table`) and the `pick_*` choices, `check()` keeps the reason of the greyed seal |
-| `hud` | `Hud` | what lies on the map: `purse`, `herald`, `track`, `banners`, `sheet` (place or hero), `ring` (orders), `foes`, `hand` (companies, recruits), `bench` (heroes), `corner` (seal, Actions, tiles) |
+| `hud` | `Hud` | what lies on the map: `purse`, `herald`, `track`, `banners`, `sheet` (place), `stage` (chosen hero, large on the map: name, hearts, items), `ring` (orders above it), `hand` (company cards below it, recruits), `foes`, `bench` (line of heroes, places without one), `corner` (seal, Actions, tiles) |
 | `rules_win`, `settings_win`, `keys_win`, `saves_win`, `end_screen`, `exchange_win`, `mj_panel`, `pause` | `RulesPage`, `SettingsPage`, `KeysPage`, `SavesPage`, `EndScreen`, `ExchangeScreen`, `GameMasterScreen`, `PauseScreen` | screens other scripts talk to; the others live only in the manager |
 | `todo_menu`, `err_win` | `TodoMenu`, `ErrorWindow` | « Il vous reste à faire », error report |
 | `order_list`, `explain`, `recap` | `OrderList`, `Explain`, `Recap` | orders of the selection, the sentences behind numbers, the others' turn |

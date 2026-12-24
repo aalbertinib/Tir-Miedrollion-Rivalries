@@ -558,6 +558,7 @@ func ruletest() -> void:
 	_ruletest_truce_moves(check)
 	_ruletest_secret_events(check)
 	_ruletest_exchange(check)
+	_ruletest_capitals(check)
 	_ruletest_cohesion(check)
 	_ruletest_audit_choices(check)
 	for f: Variant in fails:
@@ -762,6 +763,24 @@ func _ruletest_influence(check: Callable) -> void:
 	check.call("influence : Champion avec armée refusé", g.hero_infl_steps(dip, f) == 0 and g.influence_reason(pid, f, dip.id) != "")
 	dip.type = "str"
 	check.call("influence : Stratège ne peut pas", g.hero_infl_steps(dip, f) == 0)
+
+
+## Capitals in order: one's own, then from the latest taken; the rank survives a save.
+func _ruletest_capitals(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 11)
+	var pid := g.cur_pid()
+	var home := g.capital_of(pid)
+	var others: Array = g.provinces.filter(func(p: Dictionary) -> bool: return p.capital and p.id != home).map(func(p: Dictionary) -> int: return p.id)
+	check.call("capitales : la sienne seule", g.capitals_in_order(pid) == [home])
+	g._conquer(g.provinces[others[3]].region, pid)
+	g._conquer(g.provinces[others[1]].region, pid)
+	check.call("capitales : la sienne, puis la dernière prise", g.capitals_in_order(pid) == [home, others[1], others[3]])
+	g._conquer(g.provinces[home].region, "framee" if pid != "framee" else "ceste")
+	check.call("capitales : la sienne perdue, la dernière prise d'abord", g.capitals_in_order(pid) == [others[1], others[3]])
+	var back := Game.new()
+	back.load_state(g.to_state())
+	check.call("capitales : ordre gardé dans l'état", back.capitals_in_order(pid) == [others[1], others[3]])
 
 
 func _ruletest_holes(check: Callable) -> void:

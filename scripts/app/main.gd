@@ -45,6 +45,7 @@ var map: MapView
 var sel_prov := -1
 var sel_kind := "prov"    # what the sheet and the ring show: "prov" or "hero"
 var sel_hero := -1
+var _last_capital := -1   # shown by next_capital()
 var sel_units := {}
 var mode := ""          # "", "move", "hero_move"
 var mode_hero := -1
@@ -581,9 +582,10 @@ func build_game_ui() -> void:
 	map.mouse_filter = Control.MOUSE_FILTER_STOP
 	map.banner_y = 70.0
 	map.province_clicked.connect(orders.on_province)
+	map.hero_clicked.connect(orders.on_hero)
 	map.hovered.connect(orders.on_map_hover)
 	map.cancel_requested.connect(orders.cancel)
-	map.home_requested.connect(go_capital)
+	map.home_requested.connect(next_capital)
 	map.mode_changed.connect(func(m: Variant) -> void: prefs.set_value("map_mode", m))
 	add_child(map)
 	map.set_mode(settings.map_mode)
@@ -605,11 +607,8 @@ func build_game_ui() -> void:
 
 ## Capital to recentre on: the starting one if held, otherwise the first held.
 func my_capital() -> int:
-	var capital: int = game.capital_of(acting_house)
-	if capital >= 0 and game.provinces[capital].owner == acting_house:
-		return capital
-	var caps: Array = game.owned_capitals(acting_house)
-	return caps[0] if not caps.is_empty() else capital
+	var caps := game.capitals_in_order(acting_house)
+	return caps[0] if not caps.is_empty() else game.capital_of(acting_house)
 
 
 ## Selects your capital and centres the map on it.
@@ -619,6 +618,20 @@ func go_capital() -> void:
 	var c := my_capital()
 	if c >= 0:
 		select_province(c, true)
+
+
+## « Capitale »: your capital, or the latest taken if it is lost; pressed again, the next one you hold.
+func next_capital() -> void:
+	if game == null:
+		return
+	var caps := game.capitals_in_order(acting_house)
+	if caps.is_empty():
+		sfx.play("error")
+		snack("Vous ne possédez plus aucune capitale.", "warn")
+		return
+	var again := sel_kind == "prov" and sel_prov == _last_capital
+	_last_capital = caps[(caps.find(sel_prov) + 1) % caps.size()] if again else caps[0]
+	select_province(_last_capital, true)
 
 
 ## Ticked companies standing in the chosen province (ticks elsewhere count only for a march).

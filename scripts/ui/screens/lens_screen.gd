@@ -32,7 +32,7 @@ func fill() -> void:
 	var look := column(low, UITheme.SP_3)
 	line(look, "Voir plus ou moins", "HeadingLabel")
 	var tiles := row(look, UITheme.SP_4)
-	for t: Array in [["target", "Recentrer", "recenter", "Le lieu choisi au milieu de l'écran."], ["home", "Capitale", "home", "Votre capitale au milieu de l'écran."],
+	for t: Array in [["target", "Recentrer", "recenter", "Le lieu choisi au milieu de l'écran."], ["home", "Capitale", "home", "Votre capitale au milieu de l'écran ; encore : la suivante."],
 			["map", "Tout voir", "view_all", "Le royaume entier."], ["plus", "Plus près", "zoom_in", "Rapproche. La molette fait de même."], ["minus", "Plus loin", "zoom_out", "Éloigne. La molette fait de même."]]:
 		tiles.add_child(CommandTile.make(t[0], t[1], func() -> void:
 			main.windows.close()

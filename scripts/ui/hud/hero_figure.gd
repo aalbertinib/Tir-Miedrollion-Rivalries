@@ -1,17 +1,25 @@
 class_name HeroFigure
 extends KitButton
-## One hero of the bench: figure, name, hearts, and a sign for what they can still do.
+## One hero of the line: portrait on their cloth, name, hearts, the companies they lead and
+## what they can still do. The chosen one keeps only name and state: the map shows the rest.
+
+const PORTRAIT := 62.0
+const TALL := 66.0
+const MINI := Vector2(28, 34)
 
 var main: Main
 var id := -1
 var _tex: Texture2D
+var _dye := Color.WHITE
 var _name := ""
 var _pv := 0
 var _most := 0
-var _sign := ""
+var _cmd := 0
+var _led: Array[Texture2D] = []
+var _state: Array[String] = ["", ""]   # icon, words
 var _lit := false
 var _chosen := false
-var _ground := UITheme.VELLUM_MARK
+var tight := false   # no room for the companies: name, hearts and state only
 
 
 func named() -> bool:
@@ -22,49 +30,95 @@ func _init(m: Main) -> void:
 	super()
 	main = m
 	focus_mode = Control.FOCUS_ALL
-	pressed.connect(func() -> void: main.show_hero(id))
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pressed.connect(func() -> void:
+		main.sel_units.clear()
+		main.show_hero(id))
 
 
-func show_hero(h: Dictionary, w: float) -> void:
+## « Stratège » for « Stratège de Ceste »: whose it is goes without saying here.
+static func short_name(g: Game, h: Dictionary) -> String:
+	return str(h.name).replace(" de " + g.fname(h.fac), "")
+
+
+func show_hero(h: Dictionary) -> void:
 	var g := main.game
 	id = h.id
 	_tex = Look.hero_tex(h)
-	_name = str(h.name).trim_suffix(" de " + g.fname(h.fac))   # « Stratège »: whose it is goes without saying here
+	_dye = Look.col(h.fac)
+	_name = short_name(g, h)
 	_pv = h.pv
 	_most = g.max_pv(h)
+	_cmd = g.hero_cmd(h)
+	_led.assign(g.attached_to(id).map(func(u: Dictionary) -> Texture2D: return Look.unit_tex(u.fac, u.type)))
 	_chosen = main.sel_kind == "hero" and main.sel_hero == id
 	var why := g.hero_ready_reason(main.acting_house, id) if main.my_turn() else "Ce n'est pas votre tour."
-	var active: bool = g.active_hero == id and g.hap > 0
-	_lit = why == "" or active
-	_sign = "ether" if active else ("" if why == "" else "hourglass")
-	_ground = UITheme.ETHER if active else UITheme.VELLUM_MARK
-	if _pv <= 1 and _sign == "":
-		_sign = "heart"
-		_ground = UITheme.DANGER
-	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d.\n%s\nClic : le choisir et voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
-		"Activé : il reste %s." % Game.nb(g.hap, "action") if active else ("Peut agir ce tour." if why == "" else why)])
-	size = Vector2(w, HeroBench.FIGURE + HeroBench.PLATE - 16.0)
-	custom_minimum_size = size
+	_lit = why == ""
+	_state = _what_next(h, why)
+	say(h.name, "%s, à %s.\nCombativité %d, %d points de vie sur %d. Mène %s sur %d.\n%s\nClic : le choisir et voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), _pv, _most,
+		Game.nb(_led.size(), "compagnie"), _cmd, main.hud.sheet.hero_cost(id)[1] if why == "" else why])
+	custom_minimum_size = Vector2(_width(), TALL)
+	size = custom_minimum_size
 	queue_redraw()
 
 
+func _what_next(h: Dictionary, why: String) -> Array[String]:
+	var g := main.game
+	if why != "":
+		return ["hourglass", "A joué" if h.moves > 0 or not h.get("did", []).is_empty() else "Attend"]
+	match g.hero_cost(main.acting_house, id):
+		"action":
+			return ["ether", Game.nb(g.hap, "action")]
+		"free":
+			return ["check", "Peut agir"]
+	return ["crown", "1 Action"]
+
+
+func _width() -> float:
+	var words := Paint.width(_state[1], UITheme.sans, UITheme.FS_SMALL) + 22.0
+	var top := Paint.width(_name, UITheme.title_font, UITheme.FS_NOTE)
+	if _chosen:
+		return PORTRAIT + 12.0 + maxf(top, words) + 14.0
+	var hearts := _most * 18.0
+	if tight:
+		return PORTRAIT + 10.0 + maxf(top, words) + 8.0 + _most * 14.0 + 6.0
+	return PORTRAIT + 12.0 + maxf(top, hearts + 6.0 + words) + 10.0 + _cmd * (MINI.x + 4.0) + 8.0
+
+
 func _paint(off: Vector2) -> void:
-	var px := HeroBench.FIGURE
-	var foot := size.y - HeroBench.PLATE + 14.0
-	var c := Vector2(size.x / 2.0, foot - px / 2.0) + off
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if _chosen or has_focus(true):
-		draw_set_transform(Vector2(c.x, foot - 8.0), 0.0, Vector2(1.0, 0.32))
-		draw_circle(Vector2.ZERO, 46.0, Color(UITheme.GOLD, 0.75), true, -1.0, true)
-		draw_set_transform(Vector2.ZERO)
-	if _tex:
-		var tint := Color.WHITE if _lit or _chosen else Color(0.62, 0.64, 0.7)
-		draw_texture_rect(_tex, Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false, tint)
-	if _sign != "":
-		Paint.badge(self, Vector2(c.x + px * 0.36, foot - px * 0.86), _sign, _ground, UITheme.INK, 13.0)
-	var fs := UITheme.FS_VALUE
-	while fs > UITheme.FS_SMALL and Paint.width(_name, UITheme.title_font, fs) > size.x - 4.0:
-		fs -= 1
-	Paint.text(self, Vector2(0, foot + 1.0), _name, UITheme.title_font, fs, UITheme.GOLD_HI if _chosen else (UITheme.TEXT if _lit else UITheme.MUTED), size.x, HORIZONTAL_ALIGNMENT_CENTER)
-	var w := _most * 20.0 - 4.0
-	Paint.hearts(self, Vector2((size.x - w) / 2.0, foot + 32.0), _pv, _most, 16)
+	var box := Rect2(off, size)
+	var edge := UITheme.GOLD_HI if _chosen else (UITheme.GOLD if _lift > 0.01 or has_focus(true) else UITheme.BORDER)
+	var sb := UITheme.box(UITheme.CARD if _chosen else UITheme.SURFACE, UITheme.R_CTRL, Vector4.ZERO, edge, 2 if _chosen or has_focus(true) else 1)
+	sb.shadow_color = Color(0, 0, 0, 0.35)
+	sb.shadow_size = 5
+	draw_style_box(sb, box)
+	var tint := Color.WHITE if _lit or _chosen else Color(0.62, 0.64, 0.7)
+	var cloth := Rect2(box.position + Vector2(3, 3), Vector2(PORTRAIT - 4.0, TALL - 6.0))
+	draw_texture_rect_region(Paint.CLOTH, cloth, Rect2(Vector2.ZERO, cloth.size), _dye.lightened(0.12) * tint)
+	if _tex:   # head and shoulders
+		var src := _tex.get_size()
+		var part := Rect2(src * Vector2(0.08, 0.1), src * Vector2(0.62, 0.64))
+		draw_texture_rect_region(_tex, cloth, part, tint)
+	var x := box.position.x + PORTRAIT + 9.0
+	var y := box.position.y + 7.0
+	Paint.text(self, Vector2(x, y), _name, UITheme.title_font, UITheme.FS_NOTE, UITheme.GOLD_HI if _chosen else (UITheme.TEXT if _lit else UITheme.MUTED))
+	y = box.position.y + 36.0
+	if tight and not _chosen:
+		Paint.hearts(self, Vector2(box.end.x - _most * 14.0 - 6.0, box.position.y + 11.0), _pv, _most, 10)
+	elif not _chosen:
+		Paint.hearts(self, Vector2(x, y + 3.0), _pv, _most, 14)
+		x += _most * 18.0 + 6.0
+	Paint.icon(self, Vector2(x + 8.0, y + 11.0), _state[0], 16, UITheme.ETHER if _state[0] == "ether" else UITheme.MUTED)
+	Paint.text(self, Vector2(x + 20.0, y), _state[1], UITheme.sans, UITheme.FS_SMALL, UITheme.TEXT if _lit else UITheme.MUTED)
+	if _chosen or tight:
+		return
+	x = box.end.x - 8.0 - _cmd * (MINI.x + 4.0) + 4.0
+	for i in _cmd:
+		var r := Rect2(Vector2(x + i * (MINI.x + 4.0), box.position.y + (TALL - MINI.y) / 2.0), MINI)
+		if i < _led.size():
+			draw_style_box(UITheme.box(UITheme.VELLUM, 4, Vector4.ZERO, UITheme.INK, 2), r)
+			if _led[i]:
+				var s := _led[i].get_size()
+				draw_texture_rect_region(_led[i], r.grow(-2.0), Rect2(s * Vector2(0.08, 0.16), s * Vector2(0.62, 0.78)), tint)
+		else:
+			Paint.dashed_box(self, r, 4.0, UITheme.OFF_LINE)

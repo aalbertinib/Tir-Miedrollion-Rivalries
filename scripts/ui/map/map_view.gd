@@ -5,6 +5,7 @@ extends Control
 ## to pan the map, arrows/ZQSD, F or double-click on empty space for the
 ## overview, Origine for the player's capital, C for the chosen province.
 signal province_clicked(id: int)
+signal hero_clicked(id: int)       # figure of a hero of ready_pid
 signal hovered(id: int)            # hovered province (-1: none)
 signal cancel_requested           # right click without dragging
 signal home_requested             # Origine or « Capitale » button
@@ -24,7 +25,10 @@ var why := {}         # hovered province out of reach: game.march_why ({text, bl
 var alt_i := 0        # which of the hovered province's equal marches is drawn (next_path key)
 var chosen := {}      # Vector2i(from, to) -> march picked by the player, for travel
 var emblems := true    # shape marker per house near the tokens (colour blindness)
-var ready_pid := ""    # house whose companies that can still march are marked ("": none)
+var ready_pid := ""    # house now playing here: its figures are clickable, those who are done greyed ("": none)
+var staged := -1       # hero the Hud draws in large: not drawn here
+var facing := {}       # province -> 1 (faces right, as drawn) or -1: last march into it
+var tokens: MapTokens
 var viewer := ""       # house of the local player (Ether marker hidden once it has used it)
 var anim := true       # animations (setting « Animations »)
 var scope := {}        # learning game: provinces in play (others veiled, not clickable); {} = all
@@ -52,8 +56,6 @@ const GOLD := UITheme.GOLD
 var ETHER: Color = UITheme.ETHER
 const SPRITE := 55.0   # sprite size, in map pixels
 const BURST_QUEUE := 2.0   # maximum wait (s) of a burst behind the previous ones; beyond that, rays only
-const BOX_MIN_PX := 20.0   # minimum on-screen height (canvas) of the company-count box
-const BOX := Vector2(26, 20)   # company-count box at zoom 1, map pixels
 const ZOOM_MAX := 4.5
 const ZOOM_MIN := 0.8   # a bit farther than « the whole map »: some air around
 const PAN_PAD := 0.45   # margin around the map, as a share of the half-view: an edge province can be centred (even next to the right column)
@@ -117,6 +119,7 @@ var _mark_font: Font   # digits of the boxes (vector, see _add_labels)
 
 
 func _ready() -> void:
+	tokens = MapTokens.new(self)
 	clip_contents = true
 	focus_mode = Control.FOCUS_CLICK
 	board = Control.new()
@@ -349,6 +352,11 @@ func _fit() -> float:
 	return min(size.x / MapData.SIZE.x, size.y / MapData.SIZE.y)
 
 
+## Screen pixels per map pixel.
+func view_scale() -> float:
+	return _scale()
+
+
 func _scale() -> float:
 	return _fit() * zoom
 
@@ -511,13 +519,12 @@ func travel(a: int, b: int, tex: Texture2D, col: Color, hero := false, c := "") 
 		facing[b] = -1.0 if game.provinces[b].pos.x < game.provinces[path[path.size() - 2]].pos.x else 1.0
 	if not anim:
 		return
-	var rows := _rows(b)
-	var off := Vector2(0, rows[1] if hero else rows[0])
+	var off := Vector2(0, -8.0 if hero else 6.0)
 	var line := Curve2D.new()
 	for pt: Variant in route(path, off).line:
 		line.add_point(pt)
 	_fx.append({"k": "travel", "line": line, "t": 0.0, "dur": (0.4 + 0.3 * (path.size() - 1)) * travel_k,
-		"tex": tex, "col": col, "s": SPRITE * (0.8 if hero else 1.0)})
+		"tex": tex, "col": col, "s": SPRITE * (1.3 if hero else 0.8)})
 
 
 func shake(amount: float) -> void:
@@ -710,7 +717,10 @@ func _gui_input(ev: InputEvent) -> void:
 				return
 			if ev.button_index == MOUSE_BUTTON_LEFT:
 				var id := _pick(ev.position)
-				if id >= 0:
+				var who := tokens.hero_at(_to_map(ev.position), id, ready_pid) if ready_pid != "" and reach.is_empty() else -1
+				if who >= 0:
+					hero_clicked.emit(who)
+				elif id >= 0:
 					ripple(_to_map(ev.position), UITheme.GOLD_HI)
 					province_clicked.emit(id)
 			elif ev.button_index == MOUSE_BUTTON_RIGHT:
@@ -1101,8 +1111,7 @@ func _draw_marks() -> void:
 	if game.ether_open(viewer):
 		_draw_objective(game.provinces[game.ether_prov].pos, ETHER, "ether", 52.0, 1.7)
 	for p: Dictionary in game.provinces:
-		_draw_units(p, font)
-		_draw_heroes(p)
+		tokens.draw(marks, p, font)
 	_draw_path()
 	_draw_fx()
 
@@ -1195,94 +1204,3 @@ func _draw_arrow(pts: PackedVector2Array, stops: Array, tint := Color(0, 0, 0, 0
 	for st: Variant in stops:
 		marks.draw_circle(st, 5.5 * w, col)
 		marks.draw_circle(st, 2.5 * w, ink)
-
-
-## One figurine per house present (the strongest company), with the count.
-## Height (relative to the province token) of the row of companies and that
-## of the heroes: the group stays centred on the token, whether there is one, the other or both
-## (a single row is no longer shifted toward the province edge).
-func _rows(p: int) -> Array:
-	var has_u := not game.units_in(p).is_empty()
-	var has_h := not game.heroes_in(p).is_empty()
-	if has_u and has_h:
-		return [-20.0, 24.0]
-	return [-4.0, -4.0]
-
-
-## Province -> 1 (face right, as drawn) or -1: the last march into it (travel). Display only.
-var facing := {}
-
-
-## Token drawn mirrored when dir < 0.
-func _draw_token(tex: Texture2D, c: Vector2, dir: float, mod := Color.WHITE) -> void:
-	marks.draw_set_transform(c, 0.0, Vector2(dir, 1.0))
-	marks.draw_texture_rect(tex, Rect2(-Vector2(SPRITE, SPRITE) / 2.0, Vector2(SPRITE, SPRITE)), false, mod)
-	marks.draw_set_transform(Vector2.ZERO)
-
-
-func _draw_units(p: Dictionary, font: Font) -> void:
-	var groups := {}
-	for u: Variant in game.units_in(p.id):
-		var fac: String = u.fac
-		if not groups.has(fac):
-			groups[fac] = {"n": 0, "dis": 0, "best": u.type, "go": false}
-		groups[fac].n += 1
-		if ready_pid != "" and game.ctrl(fac) == ready_pid and game.move_reason(ready_pid, [u.id], -1) == "":
-			groups[fac].go = true
-		if u.dis:
-			groups[fac].dis += 1
-		if GameData.UNITS[u.type].a > GameData.UNITS[groups[fac].best].a:
-			groups[fac].best = u.type
-	# your recruits arriving next turn: a greyed token beside the others
-	var coming: Array = game.players[viewer].pending.filter(func(pd: Variant) -> bool: return pd.cap == p.id) if game.players.has(viewer) else []
-	var n := groups.size() + (1 if not coming.is_empty() else 0)
-	var i := 0
-	var k := maxf(1.0, BOX_MIN_PX / (BOX.y * _scale()))   # zoomed-out map: the box keeps a readable size
-	var step := maxf(SPRITE - 6, (BOX.x + 20) * k)   # boxes grow when zoomed out: spread the stacks so they never overlap
-	var row_y: float = _rows(p.id)[0]
-	var sides := {}
-	for f: Variant in groups:
-		sides[game.ctrl(f)] = true
-	for f: Variant in groups:
-		var c: Vector2 = p.pos + Vector2((i - (n - 1) / 2.0) * step, row_y)
-		var tex := Look.unit_tex(f, groups[f].best)
-		# facing the enemy here (left half looks right, right half left), else the last march
-		var dir: float = (1.0 if i < (groups.size() - 1) / 2.0 else -1.0) if sides.size() > 1 else facing.get(p.id, 1.0)
-		if tex:
-			_draw_token(tex, c, dir)
-		var label := "%d" % groups[f].n
-		if groups[f].dis > 0:
-			label += "*"
-		var box := Rect2(c + Vector2(8, 10), BOX * k)
-		marks.draw_rect(box, Look.col(f))
-		marks.draw_rect(box, BG, false, 1.5 * k)
-		var ink := UITheme.ink_on(Look.col(f))
-		marks.draw_string(font, box.position + Vector2(0, 16 * k), label, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, int(round(17 * k)), ink)
-		if emblems:  # shape of the house, left of the box
-			Look.draw_emblem(marks, f, box.position + Vector2(-8 * k, box.size.y / 2.0), 7.0 * k, Look.col(f), BG)
-		if groups[f].go:  # can still march this turn: green badge at the corner
-			var dot := box.position + Vector2(box.size.x, 0)
-			marks.draw_circle(dot, 6.5 * k, BG)
-			marks.draw_circle(dot, 5.0 * k, UITheme.SUCCESS)
-		i += 1
-	if not coming.is_empty():
-		var c: Vector2 = p.pos + Vector2((i - (n - 1) / 2.0) * step, row_y)
-		var tex := Look.unit_tex(viewer, coming[0].type)
-		if tex:
-			_draw_token(tex, c, 1.0, Color(1, 1, 1, 0.38))
-		var box := Rect2(c + Vector2(8, 10), BOX * k)
-		marks.draw_rect(box, Color(BG, 0.75))
-		marks.draw_rect(box, Color(Look.col(viewer), 0.6), false, 1.5 * k)
-		marks.draw_string(font, box.position + Vector2(0, 16 * k), "+%d" % coming.size(), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, int(round(17 * k)), Color(UITheme.TEXT, 0.7))
-
-
-func _draw_heroes(p: Dictionary) -> void:
-	var hs: Array = game.heroes_in(p.id)
-	var s := SPRITE * 0.8
-	var row_y: float = _rows(p.id)[1]
-	for i in hs.size():
-		var c: Vector2 = p.pos + Vector2((i - (hs.size() - 1) / 2.0) * (s - 8), row_y)
-		var tex := Look.hero_tex(hs[i])
-		marks.draw_circle(c + Vector2(0, s * 0.38), s * 0.3, Color(Look.col(hs[i].fac), 0.85))
-		if tex:
-			marks.draw_texture_rect(tex, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false)

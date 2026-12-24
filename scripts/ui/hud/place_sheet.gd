@@ -1,7 +1,7 @@
 class_name PlaceSheet
 extends Vellum
 ## Letter at the top left: the place chosen (who holds it, what it brings, what threatens
-## it), the hero chosen (hearts, command, objects), or what the others did during their turn.
+## it), another house's hero (hearts, command, objects), or what the others did during their turn.
 
 const WIDE := 330.0
 
@@ -35,6 +35,8 @@ func fill() -> void:
 	visible = true
 	if recap:
 		_fill_recap()
+	elif main.hud.stage.shows():
+		visible = false
 	elif main.sel_kind == "hero" and not g.hero(main.sel_hero).is_empty():
 		_fill_hero(g.hero(main.sel_hero))
 	elif main.sel_prov >= 0:
@@ -137,8 +139,7 @@ func _other_lines(p: Dictionary) -> void:
 func _first_steps() -> void:
 	GameScreen.rule(col)
 	_say("recruit", "« Recruter » lève une compagnie ici.")
-	_say("move", "Levez des cartes, puis « Marcher ».")
-	_say("heroes", "Vos héros sont en bas à gauche.")
+	_say("heroes", "Cliquez sur un héros : ses ordres et ses compagnies l'entourent.")
 	col.add_child(Widgets.btn("Compris", func() -> void:
 		main.prefs.set_value("first_steps", false)
 		main.refresh(), "", "Compris\nNe plus montrer ces conseils.", "ChipButton"))
@@ -153,12 +154,9 @@ func _fill_hero(h: Dictionary) -> void:
 	head.add_child(Mark.figure(Look.hero_tex(h), px, GameData.HERO_TYPES[h.type].n))
 	var v := GameScreen.column(head, 4)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name_row := GameScreen.row(v, 4)
-	var nm := GameScreen.text(name_row, h.name, "NameLabel" if main.hud.small else "HeadingLabel")
+	var nm := GameScreen.text(v, h.name, "NameLabel" if main.hud.small else "HeadingLabel")
 	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GameScreen.widen(nm, _wide() - px - 98.0)
-	if h.fac == main.acting_house and main.my_turn():
-		_rename(name_row, nm, h)
 	GameScreen.text(v, "%s, à %s" % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name], "MutedLabel")
 	v.add_child(Mark.hearts(h.pv, g.max_pv(h), 20.0))
 	_say("helm", "Combativité %d" % g.comb(h), false, main.hints.tip("comb"))
@@ -167,45 +165,6 @@ func _fill_hero(h: Dictionary) -> void:
 		var it: String = h.get("items", [])[i] if i < h.get("items", []).size() else ""
 		if it != "":
 			_say(Icons.ITEMS[it], GameData.ITEMS[it].n, false, "%s\n%s" % [GameData.ITEMS[it].n, GameData.ITEMS[it].d])
-	if h.fac != main.acting_house:
-		return
-	GameScreen.rule(col)
-	var cost := hero_cost(h.id)
-	_say("crown", cost[0], false, "Activation\n" + cost[1])
-	var did: Array = h.get("did", [])
-	if not did.is_empty():
-		_say("check", "Déjà fait ce tour : %s" % ", ".join(did.map(func(k: String) -> String: return Game.HERO_ONCE.get(k, k))))
-
-
-## Pencil that turns the name into a field.
-func _rename(row: HBoxContainer, nm: Label, h: Dictionary) -> void:
-	var ed := LineEdit.new()
-	ed.text = h.name
-	ed.max_length = Game.HERO_NAME_MAX
-	ed.select_all_on_focus = true
-	ed.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ed.visible = false
-	row.add_child(ed)
-	var pen := Button.new()
-	pen.theme_type_variation = "BareButton"
-	pen.icon = Icons.tex("feather", 20, Color.WHITE)
-	pen.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
-	pen.tooltip_text = "Renommer\nDonne un autre nom à ce héros. Gratuit."
-	pen.pressed.connect(func() -> void:
-		nm.visible = false
-		pen.visible = false
-		ed.visible = true
-		ed.grab_focus())
-	row.add_child(pen)
-	ed.text_submitted.connect(func(t: String) -> void:
-		if t.strip_edges() != h.name:
-			main.act("rename_hero", [h.id, t])
-		main.refresh.call_deferred())
-	ed.focus_exited.connect(func() -> void:
-		if is_instance_valid(nm) and is_instance_valid(ed):
-			nm.visible = true
-			pen.visible = true
-			ed.visible = false)
 
 
 ## What the hero's next action costs: [short line, whole sentence].

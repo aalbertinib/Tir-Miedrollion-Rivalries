@@ -35,7 +35,7 @@ const ACTIONS := [
 	["hide", "Carte seule", "Carte", [{"k": KEY_H}]],
 	["mute", "Couper les sons", "Écrans", [{"k": KEY_M}]],
 	["mute_music", "Couper la musique", "Écrans", [{"k": KEY_M, "shift": true}]],
-	["home", "Votre capitale", "Carte", [{"k": KEY_HOME}]],
+	["home", "Vos capitales", "Carte", [{"k": KEY_HOME}]],
 	["view_all", "Vue d'ensemble", "Carte", [{"k": KEY_F}]],
 	["map_mode", "Lentille suivante", "Carte", [{"k": KEY_V}]],
 	["recenter", "Recentrer", "Carte", [{"k": KEY_C}]],

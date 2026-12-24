@@ -1,14 +1,19 @@
 class_name CompanyHand
 extends Control
-## Bottom centre: your companies in the place chosen, as a hand of cards. A click raises a
-## card: raised cards march, fight and are resupplied together. While recruiting, the hand
-## shows what the place can raise, with its price.
+## Company cards under the hero or the place chosen: those the hero leads and their free
+## places, or all of yours standing there. A click raises a card: raised cards march, fight
+## and are resupplied together. While recruiting, a hand at the bottom shows what the place
+## can raise, with its price.
 
 const GAP := 10.0
+const TILT := 4.0         # degrees between two cards of a hero
+const LIFT := 14.0        # room above for a raised card
+const WIDEST := 560.0     # cards under a place, before they overlap
 
 var main: Main
 var recruiting := false
 var cards: Array[UnitCard] = []
+var slots: Array[CardSlot] = []   # free places of the hero
 var _title: Label
 var _note: Label
 var _tools: HBoxContainer
@@ -60,38 +65,47 @@ func fill() -> void:
 		remove_child(c)
 		c.queue_free()
 	cards.clear()
+	for sl in slots:
+		remove_child(sl)
+		sl.queue_free()
+	slots.clear()
 	_tools.visible = recruiting
 	if recruiting:
 		_fill_recruits()
-	elif main.sel_kind != "hero" or main.mode == "move":
+	else:
 		_title.text = ""
 		_note.text = ""
-		for u: Dictionary in own():
-			_add_company(u)
-	else:
-		_fill_escort()
+		if main.mode != "":
+			pass   # a march is being aimed: the map stays clear
+		elif main.sel_kind == "hero":
+			_fill_escort()
+		else:
+			for u: Dictionary in own():
+				_add_company(u)
 	_title.visible = _title.text != ""
 	_note.visible = _note.text != ""
 	for c in cards:
 		add_child(c)
+	for sl in slots:
+		add_child(sl)
 	_lay()
 
 
-## The companies the chosen hero leads.
+## The companies the chosen hero leads, then the places left.
 func _fill_escort() -> void:
 	var g := main.game
 	var h := g.hero(main.sel_hero)
-	_title.text = ""
-	_note.text = ""
 	if h.is_empty() or h.fac != main.acting_house:
 		return
 	for u: Dictionary in g.attached_to(h.id):
 		_add_company(u)
+	for i in g.hero_cmd(h) - cards.size():
+		slots.append(CardSlot.make(zoom(main.hud.small), main.windows.open.bind("armies")))
 
 
 func _add_company(u: Dictionary) -> void:
 	var g := main.game
-	var c := UnitCard.of(g, u, _zoom())
+	var c := UnitCard.of(g, u, zoom(main.hud.small))
 	var id: int = u.id
 	c.set_meta("unit", id)
 	c.chosen = main.sel_units.has(id)
@@ -140,7 +154,7 @@ func _fill_recruits() -> void:
 	_garrison.visible = g.provinces[p].capital
 	for t: String in GameData.RECRUITABLE:
 		var u: Dictionary = GameData.UNITS[t]
-		var c := UnitCard.make(me, t, UnitCard.PIPS, _zoom())
+		var c := UnitCard.make(me, t, UnitCard.PIPS, 0.74 if main.hud.small else 1.0)
 		var why := g.recruit_reason(me, p, t)
 		c.price = u.c
 		c.dim = why != ""
@@ -154,11 +168,17 @@ func _fill_recruits() -> void:
 		cards.append(c)
 
 
-func _zoom() -> float:
-	return 0.74 if main.hud.small else 1.0
+## Size of a card lying on the map.
+static func zoom(small: bool) -> float:
+	return 0.7 if small else 0.84
 
 
-## Room between the bench and the seal: cards overlap rather than leave it.
+func _process(_delta: float) -> void:
+	if not recruiting and not (cards.is_empty() and slots.is_empty()) and main.game != null and main.map != null:
+		_lay_around()
+
+
+## Room of the recruiting hand, above the line of heroes.
 func place(room: Rect2) -> void:
 	_room = room
 	_lay()
@@ -167,9 +187,42 @@ func place(room: Rect2) -> void:
 func _lay() -> void:
 	size = _room.size
 	position = _room.position
-	if cards.is_empty():
-		queue_redraw()
+	if recruiting and not cards.is_empty():
+		_lay_hand()
+	else:
+		_lay_around()
+	queue_redraw()
+
+
+## Under the hero's plate, slightly fanned, or under the circle of the place.
+func _lay_around() -> void:
+	var all: Array[Control] = []
+	all.append_array(cards)
+	all.append_array(slots)
+	var at := main.hud.focus_point()
+	if all.is_empty() or at == Vector2.INF:
 		return
+	var staged := main.sel_kind == "hero"
+	var one := UnitCard.FULL * zoom(main.hud.small)
+	var step := one.x + GAP
+	if all.size() > 1 and not staged:
+		step = minf(step, (WIDEST * main.hud.reach() - one.x) / (all.size() - 1))
+	var top := at + Vector2(0, HeroStage.CARDS_Y * main.hud.reach()) - position
+	for i in all.size():
+		var from := i - (all.size() - 1) / 2.0
+		all[i].size = one
+		all[i].pivot_offset = one / 2.0
+		all[i].rotation_degrees = from * TILT if staged else 0.0
+		var up := 12.0 if all[i] is UnitCard and (all[i] as UnitCard).chosen else 0.0
+		all[i].position = (top + Vector2(from * step - one.x / 2.0, LIFT - up)).round()
+
+
+## Height of the recruiting hand, its title included.
+func tall() -> float:
+	return cards[0].get_combined_minimum_size().y + 110.0 if not cards.is_empty() else 0.0
+
+
+func _lay_hand() -> void:
 	var one := cards[0].get_combined_minimum_size()
 	var step := one.x + GAP
 	if cards.size() > 1:
@@ -178,18 +231,17 @@ func _lay() -> void:
 	var y := size.y - one.y - 14.0
 	for i in cards.size():
 		cards[i].size = one
-		cards[i].position = Vector2(x + i * step, y - (16.0 if cards[i].chosen else 0.0)).round()
+		cards[i].position = Vector2(x + i * step, y).round()
 	_title.position = Vector2(maxf(x, 0.0), y - 74.0)
 	_note.position = Vector2(maxf(x, 0.0), y - 40.0)
 	_tools.reset_size()
 	_tools.position = Vector2(minf(x + step * (cards.size() - 1) + one.x, size.x) - _tools.size.x, y - 92.0)
-	queue_redraw()
 
 
 ## Dark ground under the recruiting hand.
 func _draw() -> void:
 	if not recruiting:
 		return
-	var from := size.y - 330.0
-	for i in 12:
+	var from := size.y - 300.0
+	for i in 15:
 		draw_rect(Rect2(-_room.position.x, from + i * 27.5, get_viewport_rect().size.x, 27.5), Color(UITheme.BG, 0.88 * minf(1.0, i / 6.0)))

@@ -16,7 +16,7 @@ func fill() -> void:
 	main.clear_children(self)
 	visible = false
 	var g := main.game
-	if main.sel_prov < 0 or main.sel_kind != "prov":
+	if main.sel_prov < 0 or (main.sel_kind == "hero" and not main.hud.stage.shows()):
 		return
 	var by := {}
 	for u: Dictionary in g.units_in(main.sel_prov):
