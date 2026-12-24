@@ -34,6 +34,10 @@ func fill() -> void:
 	main.clear_children(left)
 	main.clear_children(right)
 	shown.clear()
+	var logs: Array = main.game.logs
+	if not logs.any(func(l: Dictionary) -> bool: return is_same(l, picked)):   # undo, state received, other game
+		var i := logs.find(picked)
+		picked = logs[i] if i >= 0 else {}
 	line(left, "Chronique", "ScreenLabel")
 	tiles(left, FILTERS, filter, func(k: String) -> void:
 		filter = k

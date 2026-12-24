@@ -180,13 +180,22 @@ func _args_ok(method: String, args: Array) -> bool:
 		for i: int in sig.size():
 			if typeof(args[i]) != sig[i]:
 				fits = false
-			elif sig[i] == TYPE_ARRAY and not args[i].all(func(x: Variant) -> bool: return typeof(x) == TYPE_INT):
+			elif sig[i] == TYPE_ARRAY and not args[i].all(_swap_item if method == "exchange" else _whole):
 				fits = false
 		if fits:
 			break
 	if fits and method == "ether":
 		fits = args[1] == "r" or (main.game.allies.has(args[1]) and main.game.kind(args[1]) == "neutral")
 	return fits
+
+
+static func _whole(x: Variant) -> bool:
+	return typeof(x) == TYPE_INT
+
+
+## One thing exchanged: ["r", amount], ["u", company id] or ["c", capital].
+static func _swap_item(x: Variant) -> bool:
+	return x is Array and x.size() == 2 and x[0] is String and x[0] in ["r", "u", "c"] and x[1] is int
 
 
 ## Client: the game starts, with the host's initial state.

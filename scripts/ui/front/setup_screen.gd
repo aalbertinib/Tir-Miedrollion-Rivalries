@@ -13,6 +13,7 @@ var pick_heroes := {}       # hero profile -> true, two at most
 var pick_set := ""          # chosen colour set ("": that of the house)
 var pick_gender := {"dip": "m", "str": "m", "cha": "m"}
 var pick_mj := false        # online: game master, may have no house
+var name_asked := false     # the « Nom » sheet came up by itself already
 var pick_ready := false     # guest: ready (the host starts when all are)
 var ai_styles := {}         # solo: house -> AI.PROFILES key; missing: one at random (online: net.ai_styles)
 var port := str(Net.PORT)   # typed on the join page
@@ -40,6 +41,7 @@ func open(first := "") -> void:
 	pick_set = ""
 	pick_mj = false
 	pick_ready = false
+	name_asked = false
 	step = ""
 	go(first if first != "" else ("table" if main.net.is_online() else "house"))
 
@@ -91,6 +93,7 @@ func leave_table() -> void:
 	main.resume_data = {}
 	pick_mj = false
 	pick_ready = false
+	name_asked = false
 	go("join")
 
 
@@ -203,6 +206,28 @@ func check() -> void:
 		go("join")
 	else:
 		page().fill()
+	if online and main.player_name == "" and not name_asked and main.net.rejoin_key == "":
+		ask_name()
+
+
+## The name shown at the table: asked once when the table is reached without one
+## (invitation link, save hosted from the title), then from the « Nom » tile.
+func ask_name() -> void:
+	name_asked = true
+	var e := LineEdit.new()
+	e.text = main.player_name
+	e.placeholder_text = "Obligatoire"
+	e.max_length = 20
+	var done := func() -> void:
+		main.player_name = e.text.strip_edges()
+		pick_ready = false
+		check()
+	main.ask.close("name")
+	main.ask.show("player", "Votre nom", "Les autres joueurs le voient à la table.", [Order.make("check", "Valider", "Raccourci : Entrée", done)], Callable(), e, "name")
+	e.text_submitted.connect(func(_t: String) -> void:
+		main.ask.close("name")
+		done.call())
+	e.grab_focus.call_deferred()
 
 
 # --- The computer's manners ------------------------------------------------------------------

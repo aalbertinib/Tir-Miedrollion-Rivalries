@@ -38,6 +38,8 @@ func snap(method: String) -> bool:
 	elif method == "move_units" and open_move:
 		open_move = false   # the state from before the move order is already kept
 		return false
+	else:
+		open_move = false   # another order in between: the next march keeps its own state
 	stack.append({"s": main.game.to_state(), "what": UNDO_WHAT[method]})
 	if stack.size() > UNDO_MAX:
 		stack.pop_front()

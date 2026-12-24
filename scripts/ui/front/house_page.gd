@@ -46,6 +46,8 @@ func fill() -> void:
 	var side := column(h, UITheme.SP_3)
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
 	side.add_child(CommandTile.make("prev", "Table" if main.net.is_online() else "Menu", st.go_back, "Revient en arrière.\nRaccourci : Échap"))
+	if main.net.is_online():
+		side.add_child(CommandTile.make("player", "Nom", st.ask_name, "Votre nom à la table."))
 	side.add_child(CommandTile.make("rules", "Règles", main.rules_win.open.bind("Maisons neutres", ""), "Ouvre le livre des règles."))
 
 

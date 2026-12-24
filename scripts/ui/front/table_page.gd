@@ -99,6 +99,7 @@ func fill() -> void:
 	main.clear_children(_right)
 	_left.add_child(CommandTile.make("exit", "Quitter", main.setup.go_back, "Quitte la table.\nRaccourci : Échap").red())
 	_left.add_child(CommandTile.make("banner", "Maison", main.setup.go.bind("house"), "Votre maison, sa teinture et vos héros."))
+	_left.add_child(CommandTile.make("player", "Nom", main.setup.ask_name, "Votre nom à la table."))
 	var styles := net.resume.is_empty()   # a resumed game keeps its saved manners
 	_right.add_child(CommandTile.make("bot", "Ordinateurs", _ask_computers, "Façon de jouer et niveau des maisons sans joueur.",
 		"La partie reprise garde ses réglages." if not styles else ("Le meneur de la table les règle." if not net.i_lead() else "")))

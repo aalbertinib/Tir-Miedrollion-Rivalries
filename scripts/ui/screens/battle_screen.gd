@@ -87,7 +87,7 @@ func _own_side(parent: Node, able: Array) -> void:
 	var ours := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
 	for u: Dictionary in ours:
 		var id: int = u.id
-		var c := UnitCard.of(g, u, _zoom(ours.size()))
+		var c := UnitCard.of(g, u, minf(_zoom(ours.size()), maxf(0.7, _own_tall() / UnitCard.FULL.y)))
 		c.chosen = _in.has(id)
 		c.dim = not c.chosen
 		var ok := able.has(id)
@@ -151,7 +151,7 @@ func _foe_side(parent: Node, od: Dictionary) -> void:
 func _figure(parent: Node, h: Dictionary, theirs: bool) -> void:
 	if h.is_empty():
 		return
-	var px := 130.0 if compact() else 220.0
+	var px := 106.0 if compact() else (220.0 if theirs else clampf(_own_tall() - 26.0, 120.0, 220.0))
 	var col := column(parent, 0)
 	col.size_flags_vertical = Control.SIZE_SHRINK_END
 	col.custom_minimum_size.x = px * 0.8
@@ -159,6 +159,11 @@ func _figure(parent: Node, h: Dictionary, theirs: bool) -> void:
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(m)
 	line(col, h.name, "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## Height left for your cards between the banner and the lines under them (150 px in a 900 px window).
+func _own_tall() -> float:
+	return root.get_viewport_rect().size.y - 750.0
 
 
 ## Cards shrink so that n of them stay side by side.

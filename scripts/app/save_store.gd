@@ -119,7 +119,7 @@ func load_from_menu(d: Dictionary, how: String) -> void:
 
 
 func resume(d: Dictionary, how: String) -> void:
-	if main.title.shown():   # from the title screen: resuming goes through the setup screen
+	if not main.setup.shown():   # from the title or a game: resuming goes through the setup screen
 		main.setup.open()
 	if how == "host":
 		main.online.resume_host(d)

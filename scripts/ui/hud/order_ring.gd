@@ -74,6 +74,12 @@ func _process(_delta: float) -> void:
 	_follow()
 
 
+## The cards beside it moved: placed anew.
+func refit() -> void:
+	_at = Vector2.INF
+	_follow()
+
+
 ## Counters go round the place, kept inside the free part of the window.
 func _follow() -> void:
 	if main.map == null or main.game == null:
@@ -97,6 +103,9 @@ func _follow() -> void:
 	var safe := main.hud.free_rect().grow_individual(-190, -170, -190, -150)
 	if safe.size.x > 0.0 and safe.size.y > 0.0:
 		c = at.clamp(safe.position, safe.end)
+	var foes := main.hud.foes
+	if foes.visible and Rect2(c - Vector2(190, 170), Vector2(380, 320)).intersects(foes.get_rect()):   # no order under their cards
+		c.x = maxf(minf(c.x, foes.position.x - 200.0), safe.position.x)
 	for i in tokens.size():
 		var t := tokens[i]
 		t.size = t.get_combined_minimum_size()

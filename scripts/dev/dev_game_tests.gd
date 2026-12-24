@@ -197,6 +197,7 @@ func lifetest() -> void:
 		if main.game == null:
 			fails.append("tour %d : reprise sans partie" % pass_n)
 			continue
+		await _life_resume_over(saves[0], fails)
 		main.windows.open("rules")
 		main.leave_game("main")   # left with a screen open
 		await main.dev.frames(10)
@@ -206,6 +207,36 @@ func lifetest() -> void:
 		print("lifetest ÉCHEC : ", f)
 	print("lifetest : %d échec(s)" % fails.size())
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
+## Another save resumed over a running game: two human houses, then online on a port nobody can open.
+func _life_resume_over(d: Dictionary, fails: Array) -> void:
+	var two := d.duplicate(true)
+	two.ctrl[GameData.PLAYERS[3]] = "player"
+	two.ctrl[GameData.PLAYERS[4]] = "player"
+	main.save_store.resume(two, "solo")
+	await main.dev.frames(5)
+	if main.game != null or main.setup.step != "house" or not main.setup.shown():
+		fails.append("reprise à plusieurs maisons depuis une partie : pas de choix de maison")
+	var busy := ENetMultiplayerPeer.new()
+	busy.create_server(47123)
+	main.setup.port = "47123"
+	main.save_store.resume(d, "host")
+	await main.dev.frames(5)
+	if main.net_msg == "" or main.setup.step != "join" or not main.resume_data.is_empty():
+		fails.append("reprise en ligne, port pris : raison pas montrée (%s, page %s)" % [main.net_msg, main.setup.step])
+	busy.close()
+	main.net_msg = ""
+	main.player_name = ""
+	main.save_store.resume(d, "host")
+	await main.dev.frames(5)
+	if not main.net.is_online() or not main.ask.is_open("name"):
+		fails.append("reprise en ligne sans nom : nom pas demandé (%s)" % main.net_msg)
+	main.net.leave()
+	main.save_store.resume(d, "solo")
+	await main.dev.frames(30)
+	if main.game == null or main.ask.is_open("name"):
+		fails.append("reprise seul après la table : partie absente")
 
 
 func _resize(to: Vector2i) -> void:
@@ -796,6 +827,9 @@ func _ruletest_holes(check: Callable) -> void:
 	g._strand_army(hm, [])
 	check.call("0 PV : la garnison reste", g.unit(9203).prov == hm.prov and not g.unit(9203).get("stuck", false))
 	var qs := [{"for": "ceste"}, {"for": "framee"}, {"for": ""}, {}]
+	var ns := main.net_sync
+	check.call("en ligne : échange accepté par l'hôte", ns._args_ok("exchange", [o, [["r", 5], ["u", 3]], [["c", 2]]]) and ns._args_ok("exchange", [o, [["r", 5]], []]))
+	check.call("en ligne : échange mal formé refusé", not ns._args_ok("exchange", [o, [["r", "5"]], []]) and not ns._args_ok("exchange", [o, [5], []]) and not ns._args_ok("exchange", [o, [["x", 5]], []]))
 	check.call("en ligne : quêtes secrètes des autres retirées", NetSync.quests_for(qs, {"house": "ceste"}).size() == 3 and NetSync.quests_for(qs, {"mj": true}).size() == 4)
 
 

@@ -121,6 +121,7 @@ func place() -> void:
 	hand.place(Rect2(bench.size.x + 12.0, 0, corner.position.x - bench.size.x - 24.0, v.y))
 	foes.reset_size()
 	foes.position = Vector2(v.x - foes.size.x - EDGE, banners.bottom() + 16.0)
+	ring.refit()
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 110.0)
 	if main.map:

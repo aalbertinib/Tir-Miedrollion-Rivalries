@@ -249,6 +249,13 @@ func _game_steps() -> Array:
 			main.waiting = {}
 			_foe_here()
 			main.orders.attack(_rival())],
+		["contested", func() -> void: _foe_here()],
+		["battle_hero", func() -> void:
+			_foe_here()
+			main.orders.attack(_rival())
+			var b := main.windows.current() as BattleScreen
+			b._hero = _hero().id
+			main.windows.refresh()],
 		["duel", func() -> void:
 			var h := _hero()
 			var foe: Dictionary = main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == _rival())[0]

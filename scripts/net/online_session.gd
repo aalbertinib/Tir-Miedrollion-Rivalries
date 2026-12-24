@@ -107,9 +107,11 @@ func resume_host(d: Dictionary) -> void:
 	main.resume_data = d
 	main.setup.pick_house = ""
 	main.net_msg = main.net.host(main.setup.port.to_int(), {"houses": save_houses(d), "turn": d.turn, "seats": save_seats(d)})
+	main.net_sync.pick_sent = {}
 	if main.net_msg != "":
 		main.resume_data = {}
-	main.net_sync.pick_sent = {}
+		main.setup.go("join")   # says why, and lets the port be changed
+		return
 	main.setup.check()
 
 
