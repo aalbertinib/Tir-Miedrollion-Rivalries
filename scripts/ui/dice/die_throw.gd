@@ -94,9 +94,9 @@ func step(delta: float) -> String:
 
 func _pose(u: float) -> void:
 	if done():
-		var l: Dictionary = _legs[-1]
+		var last: Dictionary = _legs[-1]
 		pos = Vector2.ZERO
-		turn = (Basis(l.axis, l.angle) * (l.turn as Basis)).orthonormalized()
+		turn = (Basis(last.axis, last.angle) * (last.turn as Basis)).orthonormalized()
 		height = form.reach(turn, side)
 		return
 	var l: Dictionary = _legs[_leg]

@@ -1,0 +1,27 @@
+class_name ShortList
+extends ScrollContainer
+## A column as tall as its content, up to a share of the window: beyond that it scrolls.
+
+var col: VBoxContainer
+var _share := 0.5
+var _least := 0.0
+
+
+static func make(share: float, gap := 0, least := 0.0) -> ShortList:
+	var s := ShortList.new()
+	s._share = share
+	s._least = least
+	s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	s.col = VBoxContainer.new()
+	s.col.add_theme_constant_override("separation", gap)
+	s.col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.add_child(s.col)
+	s.col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.col.minimum_size_changed.connect(s.fit)
+	return s
+
+
+## Takes the height of the content now (it follows by itself one layout later).
+func fit() -> void:
+	if is_inside_tree():
+		custom_minimum_size.y = clampf(col.get_combined_minimum_size().y, _least, get_viewport_rect().size.y * _share)

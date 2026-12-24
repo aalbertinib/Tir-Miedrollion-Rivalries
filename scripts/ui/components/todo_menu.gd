@@ -18,8 +18,7 @@ class Todo extends RefCounted:
 
 ## The main screen.
 var main: Main
-var _list: VBoxContainer
-var _scroll: ScrollContainer
+var _list: ShortList
 var _head: Label
 var _foot: HBoxContainer
 
@@ -136,12 +135,8 @@ func open() -> void:
 		return
 	var sheet := Vellum.make(WIDE, 24.0)
 	_head = GameScreen.text(sheet.col, "", "HeadingLabel")
-	_scroll = ScrollContainer.new()
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sheet.col.add_child(_scroll)
-	_list = GameScreen.column(_scroll, 0.0)
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.minimum_size_changed.connect(_fit)
+	_list = ShortList.make(0.5)
+	sheet.col.add_child(_list)
 	var again := CheckBox.new()
 	again.text = "Afficher ce rappel avant la fin du tour"
 	again.tooltip_text = "Rappel avant la fin du tour\nSi des ordres restent possibles, cette liste s'affiche avant de terminer le tour. Se change aussi dans les réglages."
@@ -166,19 +161,14 @@ func refresh() -> void:
 	if main.game.over or not main.my_turn() or main.turns.ai_running:
 		close()
 		return
-	main.clear_children(_list)
+	main.clear_children(_list.col)
 	var todo := items()
 	_head.text = "Ordres encore possibles" if not todo.is_empty() else "Plus rien à jouer ce tour"
 	for t in todo:
-		if _list.get_child_count() > 0:
-			GameScreen.rule(_list)
-		_list.add_child(_row(t))
-	_fit()
-
-
-func _fit() -> void:
-	if is_instance_valid(_scroll) and is_instance_valid(_list):
-		_scroll.custom_minimum_size.y = minf(_list.get_combined_minimum_size().y, main.get_viewport_rect().size.y * 0.5)
+		if _list.col.get_child_count() > 0:
+			GameScreen.rule(_list.col)
+		_list.col.add_child(_row(t))
+	_list.fit()
 
 
 func _row(t: Todo) -> Button:
@@ -196,7 +186,7 @@ func _row(t: Todo) -> Button:
 	h.offset_left = 8.0
 	h.offset_right = -8.0
 	h.add_child(Mark.sign(t.icon, 24.0))
-	var v := GameScreen.column(h, 0.0)
+	var v := GameScreen.column(h, 0)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for spec: Array in [[t.title, "StrongLabel"], [t.detail, "SmallLabel"]]:
