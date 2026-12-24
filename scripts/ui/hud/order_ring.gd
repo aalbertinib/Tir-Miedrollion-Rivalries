@@ -86,7 +86,7 @@ func _follow() -> void:
 		return
 	if stop.visible:
 		stop.size = stop.get_combined_minimum_size()
-		stop.position = Vector2((size.x - stop.size.x) / 2.0, size.y - main.map.banner_bottom - 60.0 - stop.size.y)
+		stop.position = Vector2((size.x - stop.size.x) / 2.0, size.y - main.map.banner_bottom - maxf(116.0, main.map.banner.size.y + 9.0) - stop.size.y)   # clear of a three-line banner
 	var p := place()
 	var at := main.map.to_screen(main.game.provinces[p].pos) if p >= 0 else Vector2.INF
 	if at == _at:

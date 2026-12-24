@@ -18,6 +18,7 @@ var hot := false       # waits for the player's click
 var mark := false      # tied: will roll again
 var rim := UITheme.INK   # house colour: ties the die to its seat
 var _t := 0.0
+var _form := DieCube.new()
 var _rest: Array[Basis] = []       # how each die lies
 var _throws: Array[DieThrow] = []  # empty: nothing moves
 
@@ -72,7 +73,8 @@ func throw_to(v: Variant, hand: Vector2, wait: float, rng: RandomNumberGenerator
 	var spots := _spots()
 	for i in faces.size():
 		var from_hand := hand - spots[i] + Vector2((i - 0.5) * 50.0, rng.randf_range(-20.0, 20.0))
-		_throws.append(DieThrow.make(faces[i], SIDES[i], from_hand, 1.0 if i == 0 else -1.0, _rest[i], wait + i * rng.randf_range(0.03, 0.1), rng))
+		var yaw := deg_to_rad(rng.randf_range(-6.0, 28.0)) * (1.0 if i == 0 else -1.0)   # they come from either side
+		_throws.append(DieThrow.make(_form, faces[i], SIDES[i], from_hand, yaw, wait + i * rng.randf_range(0.03, 0.1), rng, _rest[i]))
 	queue_redraw()
 
 
@@ -101,7 +103,7 @@ func _roll(delta: float) -> void:
 func _lay() -> void:
 	_rest.clear()
 	for i in faces.size():
-		_rest.append(DieThrow.flat(maxi(faces[i], 1), 0.05 if i == 0 else -0.16))
+		_rest.append(_form.flat(maxi(faces[i], 1), 0.05 if i == 0 else -0.16))
 	queue_redraw()
 
 
@@ -127,6 +129,6 @@ func _draw() -> void:
 	for i in faces.size():
 		if i < _throws.size():
 			var th := _throws[i]
-			DieCube.draw(self, spots[i] + th.pos, th.height, th.turn, SIDES[i], rim, th.waiting(), fade)
+			_form.draw(self, spots[i] + th.pos, th.height, th.turn, SIDES[i], rim, th.waiting(), fade)
 		else:
-			DieCube.draw(self, spots[i], SIDES[i] / 2.0, _rest[i], SIDES[i], rim, faces[i] <= 0, fade)
+			_form.draw(self, spots[i], SIDES[i] / 2.0, _rest[i], SIDES[i], rim, faces[i] <= 0, fade)

@@ -127,6 +127,7 @@ var orders := MapOrders.new(self)               # province clicks, marches, atta
 var shortcuts := InputRouter.new(self)          # keys, Escape, right click, Escape menu
 var undo := UndoStack.new(self)                 # solo Ctrl+Z
 var dice := DiceFlow.new(self)                  # game-start turn-order dice
+var fights := FightDice.new(self)               # dice of battles and duels, thrown on screen
 var learn := LearningGame.new(self)             # learning game and its tutorial steps
 var save_store := SaveStore.new(self)           # scripts/app/save_store.gd
 var online := OnlineSession.new(self)           # hosting, joining, seats, players gone
@@ -278,6 +279,7 @@ func _build_overlay() -> void:
 	dice_table.rule_requested.connect(dice.tell_rule)
 	dice_table.busy = ask.is_open
 	overlay_root.add_child(dice_table)
+	fights.build(overlay_root)
 	sheets = Control.new()
 	sheets.set_anchors_preset(Control.PRESET_FULL_RECT)
 	sheets.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -378,6 +380,7 @@ func leave_game(what: String) -> void:
 func clear_overlay() -> void:
 	tutorial.stop(false, true)
 	dice_table.close(false)
+	fights.reset()
 	windows.reset()
 	ask.clear()
 	notifs.reset()
@@ -597,6 +600,7 @@ func build_game_ui() -> void:
 	notifs.build(layer)
 	feedback.seen = {}
 	feedback.cue_top = null
+	fights.reset()
 	map.anim = settings.anim
 	sync_view_offset.call_deferred()
 
@@ -668,6 +672,10 @@ func show_hero(hid: int) -> void:
 func refresh() -> void:
 	if game == null:
 		return
+	if fights.hold():   # dice are thrown: what they changed shows after them (FightDice)
+		save_store.autosave()
+		net_sync.push()
+		return
 	if not game.over and game.cur_pid() != last_cur:
 		_turn_changed()
 	feedback.update()
@@ -721,6 +729,8 @@ func _fill_map() -> void:
 	map.reach = {}
 	map.reach_starts = []
 	map.why = {}
+	map.limits = {}
+	map.reach_solo = false
 	if not turns.ai_running:
 		map.flash = recap.flash() if hud.sheet.recap and my_turn() else {}
 	match mode:
@@ -731,6 +741,7 @@ func _fill_map() -> void:
 				if not game.unit(id).is_empty() and not map.reach_starts.has(game.unit(id).prov):
 					map.reach_starts.append(game.unit(id).prov)
 			map.reach_fac = acting_house
+			map.limits = game.move_limits(acting_house, sel_units.keys())
 			var left: int = game.move_budget_left()
 			orders.banner_base = "Où vont-elles ? %s%s" % [Game.nb(sel_units.size(), "compagnie"), (" (cet ordre peut encore en déplacer %d)" % left) if left > 0 and left < 3 else ""]
 			orders.move_banner()
@@ -739,13 +750,16 @@ func _fill_map() -> void:
 			map.reach = game.hero_reach(h)
 			map.reach_col = UITheme.GOLD
 			map.reach_starts = [h.prov]
-			map.reach_fac = ""
+			map.reach_fac = acting_house
+			map.reach_solo = true
+			map.limits = game.hero_limits(h)
 			orders.banner_base = "Où va %s ? %s" % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
 			orders.move_banner()
 		"mj_place":
 			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler" % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
 		_:
-			map.set_banner("")
+			var still := "" if sel_units.is_empty() or sel_kind == "hero" or not my_turn() or turns.ai_running else game.move_reason(acting_house, sel_units.keys(), -1)
+			map.set_banner("Marche impossible. " + still if still != "" else "", true)
 	map.queue_redraw()
 
 

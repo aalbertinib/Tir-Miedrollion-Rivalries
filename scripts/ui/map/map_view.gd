@@ -15,12 +15,14 @@ var selected := -1
 var reach := {}        # reachable provinces
 var reach_col := UITheme.SUCCESS
 var reach_starts := [] # province of each moving piece (tints and paths)
-var reach_fac := ""    # side that moves ("" = ignore troops, the case of heroes)
+var reach_fac := ""    # side that moves
+var reach_solo := false   # a hero moves: troops do not stop them
+var limits := {}      # province -> what bars or limits the march aimed (game.move_limits, hero_limits)
 var flash := {}        # province -> colour (what the computer has just touched)
 var peek := -1         # province hovered in the log
 var hover := -1
 var _hov_k := {}      # province id -> fade (0..1) of its hover tint
-var why := {}         # hovered province out of reach: game.march_why ({text, blockers}), set by main
+var why := {}         # hovered province out of reach: game.march_refusal ({text, blockers}), set by main
 var alt_i := 0        # which of the hovered province's equal marches is drawn (next_path key)
 var chosen := {}      # Vector2i(from, to) -> march picked by the player, for travel
 var emblems := true    # shape marker per house near the tokens (colour blindness)
@@ -66,7 +68,8 @@ const SEL_ZOOM := 1.7  # minimum zoom when choosing a province or a hero
 const FOLLOW_FILL := 0.75  # share of the view the followed action may take
 
 var board: Control      # frame of the source map (MapData.SIZE), scaled
-var marks: Control      # tokens drawn over the names
+var marks: Control      # tokens drawn under the names
+var signs: Control      # signs of the march aimed, over the names
 var idx_img: Image
 var pal_img: Image
 var pal_tex: ImageTexture
@@ -93,6 +96,7 @@ var banner: PanelContainer
 var banner_label: Label
 var banner_y := 10.0     # height of the banner (under main.gd's top bar)
 var banner_bottom := 80.0   # order prompts: this far from the bottom (above the bottom bar)
+const BANNER_MAX := 960.0   # wider texts wrap
 var _banner_low := false
 
 var zoom := 1.0
@@ -141,6 +145,11 @@ func _ready() -> void:
 	marks.draw.connect(_draw_marks)
 	board.add_child(marks)
 	_add_labels()   # the names stay readable over the tokens
+	signs = Control.new()
+	signs.size = MapData.SIZE
+	signs.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	signs.draw.connect(_draw_limits)
+	board.add_child(signs)
 	_add_overlay()
 	resized.connect(relayout)
 	relayout()
@@ -232,6 +241,7 @@ func _add_overlay() -> void:
 	banner.add_child(banner_label)
 	banner.visible = false
 	add_child(banner)
+	UITheme.keep_fitted(banner, _place_banner)
 	legend = PanelContainer.new()
 	legend.theme_type_variation = "Pill"
 	legend.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -331,6 +341,12 @@ func threat(p: int) -> float:
 ## low: an order prompt, above the bottom bar's hero hub; else under the top bar.
 func set_banner(t: String, low := false) -> void:
 	banner_label.text = t
+	var widest := 0.0
+	for line in t.split("\n"):
+		widest = maxf(widest, banner_label.get_theme_font("font").get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, UITheme.FS_H3 - 1).x)
+	var room := minf(BANNER_MAX, get_viewport_rect().size.x - 80.0)
+	banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if widest > room else TextServer.AUTOWRAP_OFF
+	banner_label.custom_minimum_size.x = room if widest > room else 0.0
 	banner.visible = t != ""
 	_banner_low = low
 	banner.reset_size()
@@ -384,6 +400,8 @@ func relayout() -> void:
 		name_labels[pid][0].scale = Vector2(grow, grow)
 	if marks:
 		marks.queue_redraw()   # the box size follows the zoom
+	if signs:
+		signs.queue_redraw()
 	if banner and banner.visible:
 		_place_banner()
 	_place_legend()
@@ -749,7 +767,7 @@ func _compute_paths() -> void:
 	if reach.is_empty():
 		return
 	for st: Variant in reach_starts:
-		var t: Dictionary = game.march_tree(st, 3, reach_fac, reach_fac == "")
+		var t: Dictionary = game.march_tree(st, 4, reach_fac, reach_solo)
 		_trees[st] = t
 		for p: Variant in t.dist:
 			if p == st or reach.has(p):
@@ -767,7 +785,7 @@ func _paths_to(st: int, p: int) -> Array:
 		return []
 	var key := Vector2i(st, p)
 	if not _best.has(key):
-		_best[key] = _sorted_paths(st, p, _trees[st], reach_fac)
+		_best[key] = _sorted_paths(st, p, _trees[st], "" if reach_solo else reach_fac)
 	return _best[key]
 
 
@@ -814,16 +832,17 @@ func hint() -> String:
 	if not why.is_empty():
 		return "%s hors de portée : %s." % [game.provinces[hover].name, why.text]
 	_compute_paths()
+	var note: String = "%s : %s." % [game.provinces[hover].name, limits[hover].text] if limits.has(hover) else ""
 	var n := _alt_count()
 	if n < 2:
-		return ""
+		return note
 	var vias := []
 	for st: Variant in reach_starts:
 		for path: Variant in _paths_to(st, hover):
 			var via: String = " puis ".join(path.slice(1, path.size() - 1).map(func(q: Variant) -> Variant: return game.provinces[q].name))
 			if not vias.has(via):
 				vias.append(via)
-	return "%d chemins vers %s : par %s · %s : chemin suivant (%d/%d)" % [n, game.provinces[hover].name, " ou par ".join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
+	return ("" if note == "" else note + "\n") + "%d chemins vers %s : par %s · %s : chemin suivant (%d/%d)" % [n, game.provinces[hover].name, " ou par ".join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
 
 
 ## The marches drawn to p become those the figurines walk (travel) when the move is played.
@@ -1065,6 +1084,8 @@ func _draw() -> void:
 			hi = Color(flash[p.id], 0.55)
 		if reach.has(p.id):
 			hi = Color(reach_col, 0.55 if _dist.get(p.id, 1) <= 1 else 0.28)
+		elif not limits.is_empty() and not reach_starts.has(p.id):
+			hi = Color(BG, 0.5)   # out of reach: darker, readable without colours
 		if why.get("blockers", []).has(p.id):
 			hi = Color(UITheme.DANGER, 0.3)
 		var hk: float = 1.0 if (p.id == hover and not anim) else _hov_k.get(p.id, 0.0)
@@ -1086,9 +1107,15 @@ func _draw() -> void:
 		# hatching: the owner has enemies on the spot (contested province)
 		var oc := game.ctrl(p.owner) if p.owner != "" else ""
 		var contested: bool = p.owner != "" and sides.get(p.id, {}).keys().any(func(c: Variant) -> bool: return c != oc)
+		if not limits.is_empty():
+			var w: Dictionary = limits.get(p.id, {})
+			var shut: bool = not w.get("ok", true) and w.near and (scope.is_empty() or scope.has(p.id))
+			pal_img.set_pixel(info.idx, 3, Color(UITheme.DANGER_LINE, 0.55) if shut else Color(0, 0, 0, 0))   # in range but barred
+			continue
 		pal_img.set_pixel(info.idx, 3, Color(INK, 0.3) if contested else Color(0, 0, 0, 0))   # lighter: the stripes no longer outshout names and pieces
 	pal_tex.update(pal_img)
 	marks.queue_redraw()
+	signs.queue_redraw()
 
 
 func _draw_marks() -> void:
@@ -1139,8 +1166,6 @@ func _draw_path() -> void:
 			if path.size() >= 2 and path.any(func(q: Variant) -> bool: return w.has(q)):
 				var r := route(path)
 				_draw_arrow(r.line, r.stops, UITheme.DANGER, 0.6)
-		for b: Variant in why.blockers:
-			_draw_bar(game.provinces[b].pos)
 		return
 	if not reach.has(hover):
 		return
@@ -1157,15 +1182,53 @@ func _draw_path() -> void:
 			_draw_arrow(r.line, r.stops)
 
 
-## Red disc with a cross: troops here stop the march.
-func _draw_bar(c: Vector2) -> void:
-	var col := UITheme.DANGER
-	var ink := Color(BG, 0.9)
-	c += Vector2(-40, -4)   # left of the troops that bar
-	marks.draw_circle(c, 20.0, ink)
-	marks.draw_circle(c, 16.0, col)
-	for d: Variant in [Vector2(1, 1), Vector2(1, -1)]:
-		marks.draw_line(c - d * 8.0, c + d * 8.0, ink, 4.5, true)
+## Signs of the march being aimed (limits): kind -> icon, colour.
+const SIGNS := {"stop": ["shield", UITheme.GOLD], "leave": ["flag_down", UITheme.GOLD], "cut": ["close", UITheme.DANGER],
+	"truce": ["treaty", UITheme.DANGER], "far": ["boots", UITheme.MUTED], "spent": ["hourglass", UITheme.MUTED],
+	"here": ["dot", UITheme.MUTED], "none": ["close", UITheme.MUTED]}
+const SIGN_UP := 34.0   # above the province's token, map pixels
+
+
+## One sign per province in range that the march cannot reach, cross or keep whole; words under the
+## mouse and on what bars the hovered province, on all of them when the map is close enough.
+func _draw_limits() -> void:
+	var words := {}
+	for p: int in limits:
+		var w: Dictionary = limits[p]
+		if not scope.is_empty() and not scope.has(p):
+			continue
+		if p == hover or why.get("blockers", []).has(p):
+			words[p] = true
+		elif w.near:
+			_draw_sign(p, w, _scale() > 1.1 and w.kind != "cut")
+	for p: int in why.get("blockers", []):
+		words[p] = true
+	for p: int in words:   # last: over the others
+		if limits.has(p):
+			_draw_sign(p, limits[p], true)
+
+
+## Dark pill with the icon of the limit w, and its short words. Same size on screen at every zoom;
+## goes above the province's name rather than over it.
+func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
+	var look: Array = SIGNS[w.kind]
+	var k := 1.0 / _scale()
+	var font := UITheme.sans_bold
+	var fs := UITheme.FS_SMALL
+	var wide := font.get_string_size(w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0 if with_words else 0.0
+	var box := Rect2(-(30.0 + wide) / 2.0, -15.0, 30.0 + wide, 30.0)
+	var at: Vector2 = game.provinces[p].pos + Vector2(0, -SIGN_UP - 15.0 * k)
+	var l: Label = name_labels[p][0]
+	var half := Vector2(l.get_minimum_size().x / 2.0, 11.0) * l.scale
+	var name_box := Rect2(l.position + l.pivot_offset - half, half * 2.0)
+	if name_box.intersects(Rect2(at + box.position * k, box.size * k)):
+		at.y = name_box.position.y - 16.0 * k
+	signs.draw_set_transform(at, 0.0, Vector2(k, k))
+	signs.draw_style_box(UITheme.box(Color(BG, 0.94), 15, Vector4.ZERO, look[1], 2), box)
+	signs.draw_texture_rect(Icons.tex(look[0], 18, look[1]), Rect2(box.position + Vector2(6, 6), Vector2(18, 18)), false)
+	if with_words:
+		signs.draw_string(font, Vector2(box.position.x + 28.0, 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
+	signs.draw_set_transform(Vector2.ZERO)
 
 
 ## Arrow along a march: ring at the start, a dot on each province crossed, head on the target.

@@ -587,6 +587,7 @@ func ruletest() -> void:
 	_ruletest_regions(check)
 	_ruletest_tie(check)
 	_ruletest_truce_moves(check)
+	_ruletest_march_limits(check)
 	_ruletest_secret_events(check)
 	_ruletest_exchange(check)
 	_ruletest_cohesion(check)
@@ -657,6 +658,50 @@ func _ruletest_truce_moves(check: Callable) -> void:
 	check.call("alliance : bonus du héros allié", g.hero_bonus(pid, mine, -2, "a").b >= 2)
 	g.truces.clear()
 	check.call("sans alliance : pas de bonus d'un héros étranger", g.hero_bonus(pid, mine, -2, "a").b == 0 or g.hero_bonus(pid, mine, -2, "a").h.fac == pid)
+
+
+## What the map says of a march (move_limits, hero_limits) is what the orders accept, everywhere.
+func _ruletest_march_limits(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 16)
+	var pid: String = g.cur_pid()
+	var o: String = g.order.filter(func(x: String) -> bool: return x != pid)[0]
+	var cap: int = g.capital_of(pid)
+	var kinds := {}
+	var wrong := []
+	for turn in 3:
+		if turn == 1:   # a foreign company next door
+			g._spawn("levee", o, g.provinces[cap].adj[0])
+		elif turn == 2:   # and a truce on the other side
+			g.provinces[g.provinces[cap].adj[1]].owner = o
+			g.truces[g._pair(pid, o)] = {"until": 99, "kind": "truce"}
+		var mine: Array = g.units.filter(func(u: Dictionary) -> bool: return u.fac == pid and u.has("hero")).map(func(u: Dictionary) -> int: return u.id)
+		for ids: Array in [mine.slice(0, 1), mine.slice(0, 2)]:
+			var lim := g.move_limits(pid, ids)
+			var reach := g.unit_reach(pid, ids)
+			for p: Dictionary in g.provinces:
+				var refused: bool = lim.has(p.id) and not lim[p.id].ok
+				if ids.all(func(id: int) -> bool: return g.unit(id).prov == p.id):
+					continue
+				if refused == reach.has(p.id) or (refused and lim[p.id].text == "") or refused == (g.move_reason(pid, ids, p.id) == ""):
+					wrong.append("compagnies %s > %s" % [ids, p.name])
+				if lim.has(p.id):
+					kinds[lim[p.id].kind] = true
+		for h: Dictionary in g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == pid):
+			var lim := g.hero_limits(h)
+			var reach := g.hero_reach(h)
+			for p: Dictionary in g.provinces:
+				if p.id == h.prov:
+					continue
+				var w: Dictionary = lim.get(p.id, {})
+				if (w.is_empty() or w.ok) != reach.has(p.id):
+					wrong.append("%s > %s" % [h.name, p.name])
+				elif reach.has(p.id) and w.is_empty() != g.hero_escort(h.id, p.id).stay.is_empty():
+					wrong.append("%s > %s : suite" % [h.name, p.name])
+				if not w.is_empty():
+					kinds[w.kind] = true
+	check.call("limites de marche : la carte dit ce que la règle refuse %s" % [wrong.slice(0, 5)], wrong.is_empty())
+	check.call("limites de marche : arrêt, trêve, trop loin, suite vus (%s)" % [kinds.keys()], kinds.has_all(["stop", "truce", "far", "leave"]))
 
 
 func _ruletest_secret_events(check: Callable) -> void:
