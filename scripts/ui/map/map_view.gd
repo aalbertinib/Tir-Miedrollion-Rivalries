@@ -81,6 +81,8 @@ const FOLLOW_FILL := 0.75  # share of the view the followed action may take
 const FRAME := 23.0     # frame painted round the map: a phone shows none (carte.gdshader, bare)
 var board: Control      # frame of the source map (MapData.SIZE), scaled
 var marks: Control      # tokens drawn under the names
+var aims: Control       # objectives under the tokens: they move, the tokens are not redrawn for them
+var flashes: Control    # effects over the tokens, redrawn each frame while they last
 var signs: Control      # signs of the march aimed, over the names
 var idx_img: Image
 var pal_img: Image
@@ -163,11 +165,9 @@ func _ready() -> void:
 	board_mat.set_shader_parameter("bare", 1.0 if Platform.mobile() else 0.0)
 	board_rect.material = board_mat
 	board.add_child(board_rect)
-	marks = Control.new()
-	marks.size = MapData.SIZE
-	marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	marks.draw.connect(_draw_marks)
-	board.add_child(marks)
+	aims = _sheet(_draw_aims)
+	marks = _sheet(_draw_marks)
+	flashes = _sheet(_draw_fx)
 	_add_labels()   # the names stay readable over the tokens
 	signs = Control.new()
 	signs.size = MapData.SIZE
@@ -455,7 +455,7 @@ func relayout() -> void:
 		name_labels[pid][0].scale = Vector2(grow, grow)
 	lay_names()
 	if marks:
-		marks.queue_redraw()   # the box size follows the zoom
+		_redraw_marks()   # the box size follows the zoom
 	if signs:
 		signs.queue_redraw()
 	if banner and banner.visible:
@@ -682,12 +682,12 @@ func _animate(delta: float) -> void:
 		_mark_wait -= delta
 		if _mark_wait <= 0.0:
 			_mark_wait = 1.0 / _hz
-			marks.queue_redraw()
+			aims.queue_redraw()
 	if not _fx.is_empty():
 		for e: Variant in _fx:
 			e.t += delta
 		_fx = _fx.filter(func(e: Variant) -> bool: return e.t < e.dur)
-		marks.queue_redraw()
+		flashes.queue_redraw()
 
 
 func _draw_fx() -> void:
@@ -699,13 +699,13 @@ func _draw_fx() -> void:
 		match e.k:
 			"ring":
 				var r: float = lerpf(e.r0, e.r1, ease_u)
-				marks.draw_arc(e.m, r, 0, TAU, 48, Color(e.col, 0.9 * (1.0 - u)), e.w * (1.0 - u * 0.6), true)
+				flashes.draw_arc(e.m, r, 0, TAU, 48, Color(e.col, 0.9 * (1.0 - u)), e.w * (1.0 - u * 0.6), true)
 			"rays":
 				for i in 10:
 					var dir := Vector2.RIGHT.rotated(TAU * i / 10.0 + 0.3)
 					var r0: float = e.r * (0.3 + 0.5 * ease_u)
 					var r1: float = e.r * (0.55 + 0.6 * ease_u)
-					marks.draw_line(e.m + dir * r0, e.m + dir * r1, Color(e.col, 1.0 - u), 4.0, true)
+					flashes.draw_line(e.m + dir * r0, e.m + dir * r1, Color(e.col, 1.0 - u), 4.0, true)
 			"travel":
 				var q := 0.5 - 0.5 * cos(u * PI)
 				var line: Curve2D = e.line
@@ -714,11 +714,11 @@ func _draw_fx() -> void:
 				pos.y -= absf(sin(u * PI * 3.0)) * 8.0   # marching steps
 				for j in 4:   # trail
 					var back: Vector2 = line.sample_baked(maxf(0.0, q - 0.06 * (j + 1)) * n)
-					marks.draw_circle(back, 6.0 - j, Color(e.col, 0.45 - 0.1 * j))
+					flashes.draw_circle(back, 6.0 - j, Color(e.col, 0.45 - 0.1 * j))
 				var s: float = e.s
-				marks.draw_circle(pos + Vector2(0, s * 0.42), s * 0.28, Color(UITheme.BG, 0.35))
+				flashes.draw_circle(pos + Vector2(0, s * 0.42), s * 0.28, Color(UITheme.BG, 0.35))
 				if e.tex:
-					marks.draw_texture_rect(e.tex, Rect2(pos - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, 0.95))
+					flashes.draw_texture_rect(e.tex, Rect2(pos - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, 0.95))
 
 
 ## Phone, a hero carried by the finger: the march to p, or none (the next refresh restores the rest).
@@ -1287,23 +1287,43 @@ func _draw() -> void:
 			continue
 		pal_img.set_pixel(info.idx, 3, Color(INK, 0.3) if contested else Color(0, 0, 0, 0))   # lighter: the stripes no longer outshout names and pieces
 	pal_tex.update(pal_img)
-	marks.queue_redraw()
+	_redraw_marks()
 	signs.queue_redraw()
+
+
+## A layer of the board the size of the map, drawn by paint.
+func _sheet(paint: Callable) -> Control:
+	var c := Control.new()
+	c.size = MapData.SIZE
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.draw.connect(paint)
+	board.add_child(c)
+	return c
+
+
+func _redraw_marks() -> void:
+	aims.queue_redraw()
+	marks.queue_redraw()
+	flashes.queue_redraw()
+
+
+func _draw_aims() -> void:
+	if game == null:
+		return
+	for q: Dictionary in game.quests:
+		if q.kind == "prov" and not q.closed and game.quest_seen(q, viewer):
+			_draw_objective(game.provinces[q.prov].pos, GOLD, "quest", 44.0, 0.0)
+	if game.ether_open(viewer):
+		_draw_objective(game.provinces[game.ether_prov].pos, ETHER, "ether", 52.0, 1.7)
 
 
 func _draw_marks() -> void:
 	if game == null:
 		return
 	var font: Font = _mark_font if _mark_font else ThemeDB.fallback_font
-	for q: Dictionary in game.quests:
-		if q.kind == "prov" and not q.closed and game.quest_seen(q, viewer):
-			_draw_objective(game.provinces[q.prov].pos, GOLD, "quest", 44.0, 0.0)
-	if game.ether_open(viewer):
-		_draw_objective(game.provinces[game.ether_prov].pos, ETHER, "ether", 52.0, 1.7)
 	for p: Dictionary in game.provinces:
 		tokens.draw(marks, p, font)
 	_draw_path()
-	_draw_fx()
 
 
 ## Objective on the map (province quest, Ether Emanation): dashed circle that
@@ -1315,15 +1335,15 @@ func _draw_objective(c: Vector2, col: Color, icon: String, r: float, phase: floa
 	var dashes := 14
 	for i in dashes:
 		var a0 := spin + TAU * i / dashes
-		marks.draw_arc(c, r, a0, a0 + TAU / dashes * 0.55, 6, Color(col, 0.95), 4.0, true)
+		aims.draw_arc(c, r, a0, a0 + TAU / dashes * 0.55, 6, Color(col, 0.95), 4.0, true)
 	var bob := sin(t * 2.2) * 2.0 if anim else 0.0
 	var b := c + Vector2(r * 0.71, -r * 0.71 + bob)   # placed on the circle, top right: stays inside the province
 	if anim:   # halo that breathes around the medallion
-		marks.draw_circle(b, 21.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
-	marks.draw_circle(b, 16.0, BG)
-	marks.draw_arc(b, 16.0, 0, TAU, 32, col, 3.0, true)
+		aims.draw_circle(b, 21.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
+	aims.draw_circle(b, 16.0, BG)
+	aims.draw_arc(b, 16.0, 0, TAU, 32, col, 3.0, true)
 	var tx: Texture2D = Icons.tex(icon, 20, col)
-	marks.draw_texture_rect(tx, Rect2(b - Vector2(10, 10), Vector2(20, 20)), false)
+	aims.draw_texture_rect(tx, Rect2(b - Vector2(10, 10), Vector2(20, 20)), false)
 
 
 ## Ghost path from each starting province to the hovered province, border by border:
