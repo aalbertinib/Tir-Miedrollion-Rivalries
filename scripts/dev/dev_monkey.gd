@@ -9,6 +9,7 @@ extends RefCounted
 const FORBIDDEN := ["Dossier", "Rapport", "Installer", "Télécharger", "Ouvrir", "Rejoindre", "Revenir", "Plein écran", "Vérifier"]
 const KEYS := [KEY_ESCAPE, KEY_TAB, KEY_ENTER, KEY_SPACE, KEY_ALT, KEY_DELETE, KEY_UP, KEY_DOWN]
 const STUCK_MS := 45000
+const ORPHANS := 5
 
 ## The main screen being driven.
 var main: Main
@@ -43,6 +44,11 @@ func monkeytest() -> void:
 	else:
 		_start()
 	await walk(steps)
+	await main.dev.frames(5)
+	var lost := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if lost > ORPHANS:   # controls made, never shown nor freed: memory that only grows
+		bad.append("%d nœuds orphelins" % lost)
+		Node.print_orphan_nodes()
 	for b in bad:
 		print("monkeytest ÉCHEC : ", b)
 	print("monkeytest : graine %d, %d gestes, %d échec(s)" % [rng.seed, steps, bad.size()])
