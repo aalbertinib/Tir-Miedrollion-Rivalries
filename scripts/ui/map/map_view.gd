@@ -1285,6 +1285,7 @@ func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 
 ## Arrow along a march: ring at the start, a dot on each province crossed, head on the target.
 func _draw_arrow(pts: PackedVector2Array, stops: Array, tint := Color(0, 0, 0, 0), alpha := 1.0, w := 1.0) -> void:
+	w /= clampf(zoom, 0.7, 2.2)   # stroke keeps about the same size on screen at every zoom
 	var col := Color(reach_col if tint.a == 0.0 else tint, 0.95 * alpha)
 	var ink := Color(BG, 0.85 * alpha)
 	var head := 26.0 * w
