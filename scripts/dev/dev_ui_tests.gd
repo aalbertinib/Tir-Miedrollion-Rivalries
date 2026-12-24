@@ -299,7 +299,56 @@ func animtest() -> void:
 	_check("animtest : la teinte du survol descend", tint.call() > 0.0 and tint.call() < 1.0, str(tint.call()))
 	m._fade_hover(0.3)
 	_check("animtest : la teinte du survol est retirée", not m._hov_k.has(id))
+	await _dice_throws()
 	_end("animtest")
+
+
+## Thrown dice stop flat on the face they were given, at their place, after hitting the table
+## at least three times; a pair never takes the same path. shot_anim_dice_*.png: one throw.
+func _dice_throws() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var wrong := 0
+	var few := 0
+	var longest := 0.0
+	for n in 600:
+		var th := DieThrow.make(n % 6 + 1, 74.0, Vector2(20, 380), 1.0 if n % 2 else -1.0, Basis.IDENTITY, 0.0, rng)
+		var knocks := 0
+		var t := 0.0
+		while not th.done() and t < 5.0:
+			knocks += int(th.step(1.0 / 60.0) == "knock")
+			t += 1.0 / 60.0
+		longest = maxf(longest, t)
+		few += int(knocks < 3)
+		if (th.turn * DieCube.NORMALS[n % 6]).z < 0.999 or th.pos != Vector2.ZERO or absf(th.height - 37.0) > 0.1:
+			wrong += 1
+	_check("animtest : 600 dés s'arrêtent à plat sur leur face", wrong == 0, str(wrong))
+	_check("animtest : chaque dé rebondit", few == 0, str(few))
+	_check("animtest : un lancer dure moins de 2,5 s", longest < 2.5, "%.2f s" % longest)
+	var rolls := {}
+	var faces := {}
+	for p: String in GameData.PLAYERS:
+		faces[p] = [[5, 6], [3, 4], [1, 2], [4, 4], [6, 1]][faces.size()]
+		rolls[p] = Game._score(faces[p])
+	var src := {"rounds": [{"group": GameData.PLAYERS, "rolls": rolls, "dice": faces}], "wait": true, "order": []}
+	var table := main.dice_table
+	table._rng.seed = 5
+	table.open(GameData.PLAYERS, func() -> Dictionary: return src, "", false, main.game.fname)
+	await main.dev.frames(2)
+	var first: Die = table._dice[GameData.PLAYERS[0]]
+	_check("animtest : les deux dés partent chacun sur leur chemin", first._throws.size() == 2 and first._throws[0]._legs != first._throws[1]._legs)
+	for d: Die in table._dice.values():
+		d.set_process(false)
+	for i in 20:
+		for d: Die in table._dice.values():
+			for k in 9:
+				d._process(1.0 / 60.0)
+		await main.dev.frames(2)
+		main.dev.snap("shot_anim_dice_%02d" % i)
+	_check("animtest : tous les dés sont posés", table._left == 0, str(table._left))
+	table.skip()
+	await main.dev.frames(2)
+	table.close(false)
 
 
 ## Notices and short messages (godot -- --toasttest): clear of the seal, the cards, the sheet

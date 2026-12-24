@@ -33,7 +33,7 @@ var _left := 0                 # dice of the current roll not yet landed
 var _waiting := false          # the player's dice wait for their click
 var _done := false             # result displayed
 var _run_id := 0               # current roll; « Passer » and close invalidate it
-var _rng := RandomNumberGenerator.new()   # animation only: tumbling faces, rotations
+var _rng := RandomNumberGenerator.new()   # animation only: how the dice fly and bounce
 var _online := false
 var _esc_note := false         # online: Escape was pressed before the end, its answer stays
 var _round := -1               # current roll (index in start_rolls)
@@ -117,6 +117,9 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 		var d := Die.new()
 		d.rim = Look.col(pid)
 		d.clicked.connect(_throw_mine)
+		d.picked_up.connect(_sound.bind("dice", 1.0))
+		d.knocked.connect(func(strength: float) -> void: _sound("dice_land", 1.0 + 0.5 * strength))
+		d.landed.connect(_land.bind(pid))
 		add_child(d)
 		_dice[pid] = d
 		var l := Widgets.nowrap(Widgets.label("", "StrongLabel"))
@@ -153,14 +156,8 @@ func skip() -> void:
 	_run_id += 1
 	skip_requested.emit()
 	for pid: Variant in _dice:
-		var d: Die = _dice[pid]
-		if d.has_meta("tw") and d.get_meta("tw") is Tween and d.get_meta("tw").is_valid():
-			d.get_meta("tw").kill()
-		d.set_value(_last_face(pid))
-		d.rotation = 0.0
-		d.scale = Vector2.ONE
-		d.position = _home[pid]
-		d.hot = false
+		_dice[pid].set_value(_last_face(pid))
+		_dice[pid].hot = false
 	_left = 0
 	_show_result()
 
@@ -170,6 +167,8 @@ func close(completed: bool) -> void:
 	if not visible:
 		return
 	_run_id += 1
+	for pid: Variant in _dice:   # nothing keeps rolling under the game
+		_dice[pid].set_value(_dice[pid].faces)
 	visible = false
 	closed.emit(completed)
 
@@ -227,11 +226,10 @@ func _layout() -> void:
 		var c := b.position.x + w / 2.0
 		var d: Die = _dice[pid]
 		_home[pid] = Vector2(c - d.size.x / 2.0, long * 1.12 + 34.0)
-		if not (d.has_meta("tw") and d.get_meta("tw") is Tween and d.get_meta("tw").is_running()):
-			d.position = _home[pid]
+		d.position = _home[pid]
 		var l: Label = _words[pid]
 		l.size = Vector2(w + gap, 30)
-		l.position = Vector2(c - l.size.x / 2.0, _home[pid].y + d.size.y + 14.0)
+		l.position = Vector2(c - l.size.x / 2.0, _home[pid].y + d.size.y + 24.0)
 	_seal.sized(112.0 if GameScreen.is_compact(size) else 140.0)
 	_seal.size = _seal.get_combined_minimum_size()
 	_seal.position = Vector2((size.x - _seal.size.x) / 2.0, size.y - _seal.size.y - 26.0).round()
@@ -292,7 +290,7 @@ func _run() -> void:
 			d.mark = false
 			d.dim = not group.has(pid)
 			if group.has(pid):
-				d.faces = [0, 0]
+				d.set_value([0, 0])
 				_tell(pid, "À vous de lancer" if pid == _mine and _manual else "", true)
 			d.queue_redraw()
 		_left = group.size()
@@ -365,50 +363,31 @@ func _show_pending(group: Array, rolls: Dictionary) -> void:
 		_layout()
 
 
+## The dice leave the hand from the foot of the table; without animations they just show.
 func _throw_die(pid: String, value: Variant, delay: float) -> void:
 	_thrown[pid] = true
-	_dice[pid].mark = false
 	var d: Die = _dice[pid]
-	var home: Vector2 = _home[pid]
-	var dur := 0.95 if _anim() else 0.25
-	var spin := _rng.randf_range(1.5, 2.5) * TAU * (1.0 if _rng.randf() < 0.5 else -1.0)
-	var tilt := deg_to_rad(_rng.randf_range(-14.0, 14.0))
-	var back := Vector2(_rng.randf_range(-40.0, 40.0), 90.0)   # rolls up from the hand
-	var last := [-1.0]
-	var tw := d.create_tween()
-	d.set_meta("tw", tw)
-	tw.tween_interval(delay)
-	tw.tween_callback(func() -> void:
-		if sfx:
-			sfx.play("dice", _rng.randf_range(0.9, 1.1)))
-	tw.tween_method(func(t: float) -> void:
-		var e := 1.0 - pow(1.0 - t, 2.2)
-		d.rotation = spin * (1.0 - e) + tilt * e
-		d.position = home + back * (1.0 - e) + Vector2(0, -42.0 * sin(PI * minf(1.0, t * 1.5)) * (1.0 - t))
-		d.scale = Vector2.ONE * (1.0 + 0.25 * sin(PI * t))
-		if t - last[0] > 0.05 + 0.14 * t and t < 0.9:
-			last[0] = t
-			d.faces = d.faces.map(func(_f: Variant) -> int: return _rng.randi_range(1, 6))
-			d.queue_redraw(), 0.0, 1.0, dur)
-	tw.tween_callback(func() -> void: _land(pid, value))
-
-
-func _land(pid: String, value: Variant) -> void:
-	var d: Die = _dice[pid]
-	d.set_value(value)
-	d.position = _home[pid]
-	d.queue_redraw()
-	_tell(pid, "")
-	if sfx:
-		sfx.play("dice_land", _rng.randf_range(0.95, 1.05))
+	d.mark = false
 	if _anim():
-		var tw := d.create_tween()
-		d.set_meta("tw", tw)
-		d.scale = Vector2.ONE * 1.22
-		tw.tween_property(d, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	else:
-		d.scale = Vector2.ONE
+		var reach := minf(400.0, size.y - _home[pid].y - 60.0)
+		d.throw_to(value, Vector2(d.size.x / 2.0 + _rng.randf_range(-70.0, 70.0), reach), delay, _rng)
+		return
+	var id := _run_id
+	await _pause(0.25)
+	if id == _run_id and is_inside_tree():
+		d.set_value(value)
+		_sound("dice_land", 1.0)
+		_land(pid)
+
+
+func _land(pid: String) -> void:
+	_tell(pid, "")
 	_left = maxi(0, _left - 1)
+
+
+func _sound(what: String, pitch: float) -> void:
+	if sfx and visible:
+		sfx.play(what, pitch * _rng.randf_range(0.93, 1.07))
 
 
 func _show_result() -> void:
