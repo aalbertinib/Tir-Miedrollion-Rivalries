@@ -30,7 +30,7 @@ func open() -> void:
 
 func build() -> void:
 	var small := compact()
-	root.add_child(TitleBackdrop.new(main))
+	root.add_child(MapOnTable.new(main))
 	var v := page(100.0, 0.0, 0)
 	spring(v)
 	var name := line(v, "Tir-Miedrollion", "GameLabel")
@@ -38,7 +38,10 @@ func build() -> void:
 	var sub := line(v, "Rivalries", "ScreenLabel", UITheme.GOLD)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sub.add_theme_constant_override("line_spacing", 0)
-	line(v, "Le trône d'Almyr est vacant. Cinq maisons le veulent.", "LoreLabel")
+	var lore := line(v, "Le trône d'Almyr est vacant. Cinq maisons le veulent.", "LoreLabel")
+	for l: Label in [name, lore]:   # they may cross the edge of the map
+		l.add_theme_constant_override("outline_size", 16 if l == name else 8)
+		l.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.8))
 	var gap := Control.new()
 	gap.custom_minimum_size.y = 20.0 if small else 60.0
 	v.add_child(gap)

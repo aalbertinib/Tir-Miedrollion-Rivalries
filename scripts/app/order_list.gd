@@ -70,7 +70,7 @@ func _attacks(p: int, hid: int) -> Array[Order]:
 	for t: String in foes:
 		var od: Dictionary = g.battle_odds(me, p, main.sel_here(), t, hid)
 		var nm := "Attaquer" if foes.size() == 1 else g.fname(t)   # several: which one
-		out.append(Order.make("attack", "%s %d %%" % [nm, od.win * 10], "%s : %d %% de victoire. Vous pourrez préparer la bataille avant de lancer le dé." % [g.fname(t), od.win * 10],
+		out.append(Order.make("attack", "%s%s%d %%" % [nm, " " if foes.size() == 1 else "\n", od.win * 10], "%s : %d %% de victoire. Vous pourrez préparer la bataille avant de lancer le dé." % [g.fname(t), od.win * 10],
 			main.orders.attack.bind(t, hid), g.battle_reason(me, p, t)))
 	return out
 
