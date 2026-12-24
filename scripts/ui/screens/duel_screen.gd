@@ -123,7 +123,7 @@ func _fill_phone(h: Dictionary, o: Dictionary, foes: Array, ids: Array) -> void:
 	var outs := row(mid, UITheme.SP_1, BoxContainer.ALIGNMENT_CENTER)
 	for t: Array in [["check", od.win1 + od.win2, UITheme.SUCCESS, "Victoire", "il perd 1 ou 2 vies"], ["duel", od.both, UITheme.TEXT, "Égalité", "chacun perd 1 vie"], ["close", od.lose1 + od.lose2, UITheme.DANGER, "Défaite", "vous perdez 1 ou 2 vies"]]:
 		var c := column(outs, -2)
-		c.custom_minimum_size.x = 158.0
+		c.custom_minimum_size.x = 148.0
 		var top := row(c, UITheme.SP_2, BoxContainer.ALIGNMENT_CENTER)
 		top.add_child(Mark.sign(t[0], 22.0, "", t[2]))
 		line(top, "%d %%" % roundi(t[1] * 100.0 / 36.0), "TitleLabel", t[2])
@@ -144,8 +144,9 @@ func _phone_fighter(parent: Node, h: Dictionary, item: String, theirs: bool) -> 
 	var g := main.game
 	var col := column(parent, UITheme.SP_1)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.custom_minimum_size.x = 280.0
-	var m := Mark.figure(Look.hero_tex(h), 250.0, "%s\n%s" % [h.name, GameData.HERO_TYPES[h.type].tal], theirs)
+	var view := root.get_viewport_rect().size   # small phone: the figure gives way before the words
+	col.custom_minimum_size.x = clampf(view.x * 0.24, 200.0, 280.0)
+	var m := Mark.figure(Look.hero_tex(h), clampf(view.y - 264.0, 150.0, 250.0), "%s\n%s" % [h.name, GameData.HERO_TYPES[h.type].tal], theirs)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(m)
 	line(col, h.name if theirs else HeroFigure.short_name(g, h), "HeadingLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
