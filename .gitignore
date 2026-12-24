@@ -46,5 +46,5 @@ build/
 # Python caches (tools/)
 __pycache__/
 
-# Archify working folders (candidate copy is in docs/)
+# Archify working folders
 /.archify/
