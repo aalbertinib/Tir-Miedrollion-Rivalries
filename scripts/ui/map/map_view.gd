@@ -131,6 +131,8 @@ var _pulse_t := 0.0
 ## The pulse redraws the map only PULSE_HZ times per second: otherwise a chosen
 ## province (almost always) makes every frame draw and cancels low_processor_mode.
 const PULSE_HZ := 30.0
+const PHONE_HZ := 12.0   # a phone: fewer whole-screen redraws, less heat and battery
+var _hz := PULSE_HZ
 var _pulse_wait := 0.0
 var covered := false    # a screen lies over the map: its pulses rest
 var _fx: Array = []    # effects in progress: {k, t, dur, …} (see _draw_fx)
@@ -140,6 +142,7 @@ var _mark_font: Font   # digits of the boxes (vector, see _add_labels)
 
 
 func _ready() -> void:
+	_hz = PHONE_HZ if Platform.mobile() else PULSE_HZ
 	tokens = MapTokens.new(self)
 	clip_contents = true
 	focus_mode = Control.FOCUS_CLICK
@@ -657,7 +660,7 @@ func _animate(delta: float) -> void:
 		_pulse_t += delta
 		_pulse_wait -= delta
 		if _pulse_wait <= 0.0:
-			_pulse_wait = 1.0 / PULSE_HZ
+			_pulse_wait = 1.0 / _hz
 			var k := 0.72 + 0.28 * sin(_pulse_t * 3.4)
 			for i: Variant in _hi:
 				if _hi[i][1]:
@@ -678,7 +681,7 @@ func _animate(delta: float) -> void:
 		_mark_t += delta
 		_mark_wait -= delta
 		if _mark_wait <= 0.0:
-			_mark_wait = 1.0 / 30.0
+			_mark_wait = 1.0 / _hz
 			marks.queue_redraw()
 	if not _fx.is_empty():
 		for e: Variant in _fx:

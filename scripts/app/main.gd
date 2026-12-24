@@ -149,6 +149,8 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	get_window().theme = UITheme.build()
 	settings_io = not DevModes.is_dev_run(args)
+	if Platform.mobile():
+		OS.low_processor_usage_mode_sleep_usec = 16667   # idle: 60 loops a second at most, not 145
 	if not settings_io:
 		SaveStore.save_dir = "user://test_saves/"   # tests never fill the player's saves list
 		CrashReport.listen()
