@@ -1,6 +1,6 @@
 # Tir-Miedrollion : Rivalries
 
-_Last verified: 2026-12-23 (structure table and test commands). If something here contradicts reality, reality wins — fix this file._
+_Last verified: 2026-12-24 (structure table and test commands). If something here contradicts reality, reality wins — fix this file._
 
 *Tir-Miedrollion : Rivalries — le trône vacant d'Almyr*: a turn-based strategy game prototype in Godot 4.7 (GDScript),
 French text. **You are a senior Godot 4 / GDScript developer here**; do not explain the engine basics.
@@ -44,9 +44,10 @@ Most work needs no stage: do not invent one.
 | `scripts/ui/kit/` | everything drawn, « La table d'Almyr »: `kit_button.gd` (base of what is pressed), `command_tile`, `wax_seal`, `house_banner`, `dyed_band`, `ribbon`, `unit_card`, `card_slot`, `card_row`, `vellum`, `mark`, `outcome_dice`, `favour_ladder`, `tip_layer` (hover bubbles, Alt names)…; knows nothing of `main` |
 | `scripts/ui/hud/` | what lies on the map: `hud.gd` places `purse`, `herald`, `turn_track`, `rank_banners`, `place_sheet`, `hero_stage` (chosen hero, large on the map), `order_ring`, `company_hand`, `foe_cards`, `hero_bench` (line of heroes, `hero_figure`), `turn_corner`, `halt_notice` |
 | `scripts/ui/screens/`, `scripts/ui/book/` | full screens over the map, one at a time: `game_screen.gd` (base), `ask_sheet` (questions, events), battle, duel, camp, favours, embassy, exchange, quest, lenses, pause, game master, end; the book (`book_page.gd` base): chronicle, realm, accounts, rules, saves, settings, keys, look, credits |
-| `scripts/ui/front/` | before the game: `title_menu`, `setup_screen` (choices; steps `house_page`, `rivals_page`, `join_page`, `table_page`), `dice_table` |
-| `scripts/ui/components/`, `scripts/ui/windows/`, `scripts/ui/map/`, `scripts/ui/theme/`, `scripts/ui/fx/` | `window_manager.gd` (opens a screen by key), `notifications.gd` (events, notices, news), `snackbar.gd` (short messages), `rule_hints.gd` (rule words, rich text), `widgets.gd`; `todo_menu.gd`, `tutorial.gd`, `error_window.gd`; `map_view.gd`, `map_tokens.gd` (heroes and companies drawn on the map); `ui_theme.gd` (`UITheme`: tokens, slate and vellum themes), `look.gd`, `icons.gd`; `fx.gd`, `sfx.gd`, `turn_feedback.gd` (marches, bursts, voices, ribbons) |
-| `scripts/dev/` | `dev_modes.gd` (flag table `MODES`, dispatch), `dev_shots.gd` (`--shot*`), `dev_ui_tests.gd` (windowed tests), `dev_game_tests.gd` (auto/tuto/life/update tests), `dev_net_tests.gd` (`--nettest-*`), `trailer.gd` (`--trailer*` presentation videos) |
+| `scripts/ui/front/` | before the game: `title_menu`, `setup_screen` (choices; steps `house_page`, `rivals_page`, `join_page`, `table_page`) |
+| `scripts/ui/dice/` | dice in relief: `dice_table` (turn order), `fight_throw` (battles, duels), `die`, `die_throw`, `die_form`, `die_cube`, `die_ten` |
+| `scripts/ui/components/`, `scripts/ui/map/`, `scripts/ui/theme/`, `scripts/ui/fx/` | `window_manager.gd` (opens a screen by key), `notifications.gd` (events, notices, news), `snackbar.gd` (short messages), `rule_hints.gd` (rule words, rich text), `widgets.gd`; `todo_menu.gd`, `tutorial.gd`, `error_window.gd`; `map_view.gd`, `map_tokens.gd` (heroes and companies drawn on the map); `ui_theme.gd` (`UITheme`: tokens, slate and vellum themes), `look.gd`, `icons.gd`; `fx.gd`, `sfx.gd`, `turn_feedback.gd` (marches, bursts, voices, ribbons) |
+| `scripts/dev/` | `dev_modes.gd` (flag table `MODES`, dispatch), `dev_shots.gd` (`--shot*`), `dev_ui_tests.gd` (windowed tests), `dev_game_tests.gd` (auto/tuto/life/save/update tests), `dev_rule_tests.gd` (`--ruletest`), `dev_net_tests.gd` (`--nettest-*`), `trailer.gd` (`--trailer*` presentation videos) |
 | `tools/` | Python generators, `bench.gd`, relay notes, trailer scripts, `art/` (banner cloth, wax seals), `refactor/` (split main.gd into components, check no string changed) (ignored by Godot, not exported) |
 | `tests/saves/` | saves written by past versions, read by `--savetest` (not exported; never edit a published one) |
 | `docs/`, `.github/workflows/` | game aid, architecture, audits; CI (load + autotest), release, pages. Releases and the invite page go to the **public** repo `aalbertinib/Tir-Miedrollion-Rivalries-Releases` (var `RELEASES_REPO`, secret `RELEASES_TOKEN`); this code repo is meant to go private. Its README is `docs/releases-repo/README.md` |
@@ -93,7 +94,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 - **Long runs: keep going** until blocked on a decision, before anything destructive, or at a stage
   gate. Checklist in a file. End with **Blocked on me, Changed, Found**.
 - **Short by default.** Lead with the result; no preamble, no recap of a visible change. No flattery. Hold ground.
-- **Read narrowly**: `game.gd` is 2,700 lines, `main.gd` 950, `net.gd` 1,200, `map_view.gd` 1,300 — use offset/limit.
+- **Read narrowly**: `game.gd` is 2,850 lines, `main.gd` 1,000, `net.gd` 1,200, `map_view.gd` 1,300 — use offset/limit.
 - **No hallucination.** Verify against the source or a run; say "unverified" plainly, and where you
   looked. Before claiming done: `.ai_workspace/references/verification.md`.
 - **No secrets or machine-local data in a tracked file** (`.claude/rules/general/secrets-and-privacy.md`).
