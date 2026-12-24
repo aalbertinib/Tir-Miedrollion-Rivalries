@@ -92,6 +92,9 @@ func _bubble(id: int) -> String:
 		by[u.fac] = by.get(u.fac, 0) + 1
 	if not by.is_empty():
 		lines.append("Troupes : " + ", ".join(by.keys().map(func(f: String) -> String: return "%s %s" % [Game.nb(by[f], "compagnie"), "à vous" if f == me else g.fname(f)])) + ".")
+	if main.my_turn():
+		for why: String in g.still_here(me, id):
+			lines.append(why + ".")
 	for q: Dictionary in g.quests:
 		if q.kind == "prov" and not q.closed and q.prov == id and g.quest_seen(q, me):
 			lines.append("Quête%s pour %s." % [" « %s »" % q.title if q.get("title", "") != "" else "", g.quest_who(q.req)])
@@ -107,9 +110,8 @@ func _bubble(id: int) -> String:
 ## Move banner plus what the hovered province says (MapView.hint: why out of reach, other marches).
 func move_banner() -> void:
 	var id: int = main.map.hover
-	main.map.why = {}
-	if id >= 0 and not main.map.reach.has(id) and id != main.sel_prov:
-		main.map.why = main.game.move_why(main.acting_house, main.sel_units.keys(), id) if main.mode == "move" else main.game.hero_why(main.game.hero(main.mode_hero), id)
+	var w: Dictionary = main.map.limits.get(id, {})
+	main.map.why = w if not w.get("ok", true) else {}
 	var h: String = main.map.hint() if main.map.hover >= 0 else ""
 	main.map.set_banner(banner_base + ("\n" + h if h != "" else ""), true)
 
