@@ -154,11 +154,11 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 	sheet.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sheet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.add_child(sheet)
-	line(sheet.col, "%s, annoncée au tour %d, ouverte jusqu'au tour %d" % [g.provinces[q.prov].name, q.ann, Game.quest_end(q)], "MutedLabel")
+	if not tight():
+		line(sheet.col, "%s, annoncée au tour %d, ouverte jusqu'au tour %d" % [g.provinces[q.prov].name, q.ann, Game.quest_end(q)], "MutedLabel")
 	if q.get("text", "") != "":
 		text(sheet.col, q.text, "LoreLabel")
 	sheet.col.add_child(BriefView.make(_gains(q), v.get_viewport_rect().size.x - 330.0))
-	text(sheet.col, "Et au choix :", "StrongLabel")
 	var picks := row(sheet.col, UITheme.SP_3)
 	for w: Array in _rewards(h):
 		var b := PickRow.make(w[2], "", _gain == w[0], func() -> void:
@@ -173,5 +173,5 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 		picks.add_child(b)
 	_confirm(sheet.col, h)
 	phone_tile("target", "Voir sur la carte", show_place.bind(q.prov), "Affiche le lieu sur la carte.")
-	line(_foot, "Coûte 2 actions de héros.", "MutedLabel")
+	line(_foot, "Coûte 2 actions de héros." + (" %s, jusqu'au tour %d." % [g.provinces[q.prov].name, Game.quest_end(q)] if tight() else ""), "MutedLabel")
 	phone_seal(_seal(h))

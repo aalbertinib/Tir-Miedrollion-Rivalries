@@ -357,16 +357,6 @@ func _game_steps() -> Array:
 			main.waiting = {}
 			_foe_here()
 			main.orders.attack(_rival())],
-		["battle_calc", func() -> void:   # the reckoning on its sheet
-			_foe_here()
-			main.orders.attack(_rival())
-			await main.dev.frames(3)
-			(main.windows.current() as BattleScreen).reckon()],
-		["battle_tip", func() -> void:
-			_foe_here()
-			main.orders.attack(_rival())
-			await main.dev.frames(3)
-			_tip(main.windows.current().root, "Calcul")],
 		["contested", func() -> void: _foe_here()],
 		["battle_hero", func() -> void:
 			_foe_here()
@@ -391,6 +381,16 @@ func _game_steps() -> Array:
 			main.orders.attack(_rival())
 			(main.windows.current() as BattleScreen)._hero = _hero().id
 			main.windows.refresh()],
+		["battle_calc", func() -> void:   # the reckoning on its sheet
+			_foe_here()
+			main.orders.attack(_rival())
+			await main.dev.frames(3)
+			(main.windows.current() as BattleScreen).reckon()],
+		["battle_tip", func() -> void:
+			_foe_here()
+			main.orders.attack(_rival())
+			await main.dev.frames(3)
+			_tip(main.windows.current().root, "Calcul")],
 		["duel", _duel],
 		["duel_tip", func() -> void:
 			_duel()
@@ -407,6 +407,10 @@ func _game_steps() -> Array:
 			var h := _hero()
 			main.game.quests.append({"ann": main.game.turn, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": h.type})
 			main.windows.open("quest", h.id)],
+		["quest_picked", func() -> void:
+			main.windows.open("quest", _hero().id)
+			(main.windows.current() as QuestScreen)._gain = "ab"
+			main.windows.refresh()],
 		["camp", _open("armies")], ["camp_free", func() -> void:
 			var h: Dictionary = main.hud.bench.mine()[1]
 			for u: Dictionary in main.game.attached_to(h.id):
