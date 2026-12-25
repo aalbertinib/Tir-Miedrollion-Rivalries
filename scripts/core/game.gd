@@ -1002,6 +1002,10 @@ func count_type(pid: String, t: String) -> int:
 	return n + players[pid].pending.filter(func(pd: Variant) -> bool: return pd.type == t).size()
 
 
+func recruitable_types() -> Array:
+	return GameData.RECRUITABLE.filter(func(t: String) -> bool: return t != "varh" or fired.has(15))
+
+
 func recruit_reason(pid: String, p: int, t: String) -> String:
 	var P: Dictionary = players[pid]
 	if over or cur_pid() != pid:
