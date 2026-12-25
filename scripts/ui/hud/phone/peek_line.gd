@@ -1,7 +1,7 @@
 class_name PeekLine
 extends KitButton
 ## Phone: what is chosen, on one line under it, on the map; a touch or a slide up opens its sheet, a
-## slide aside goes to the next hero or place. While a march is aimed: where it goes and what it costs.
+## slide aside goes to the next hero (of the region when they are several there) or place. While a march is aimed: where it goes and what it costs.
 
 const TALL := 48.0         # under a sheet or at the bottom
 const SLIM := 38.0         # under the hero
@@ -31,6 +31,8 @@ func _slide(way: Vector2) -> void:
 	if way.y != 0.0:
 		if main.hud.sheet_open != (way == Vector2.UP):
 			main.hud.open_sheet(way == Vector2.UP)
+	elif main.hud.turns.count() != "":
+		main.hud.turns.turn(int(-way.x))
 	elif main.sel_kind == "hero":
 		main.orders.next_hero(int(-way.x))
 	else:
@@ -77,7 +79,8 @@ func fill() -> void:
 		if main.hud.sheet_open:
 			_bits.resize(1 if _bits[0][0] == "name" else 2)
 			_bits.append(["word", "Fermer", UITheme.MUTED])
-		_bits.append(["icon", "down" if main.hud.sheet_open else "next", UITheme.MUTED])
+		if main.hud.sheet_open or main.hud.turns.count() == "":   # not beside the arrow to the next hero
+			_bits.append(["icon", "down" if main.hud.sheet_open else "next", UITheme.MUTED])
 	follow()
 
 
@@ -95,6 +98,9 @@ func _hero(h: Dictionary) -> void:
 		return
 	var g := main.game
 	_bits.append(["name", HeroFigure.short_name(g, h) if h.fac == main.acting_house else h.name, UITheme.TEXT])
+	var nth := main.hud.turns.count()
+	if nth != "":
+		_bits.append(["word", nth, UITheme.GOLD])
 	_bits.append(["hearts", [h.pv, g.max_pv(h)], UITheme.TEXT])
 	if h.fac == main.acting_house and not main.hud.sheet_open:   # their companies lie under this line
 		_bits.append(["icon", "helm", UITheme.TEXT])

@@ -900,6 +900,14 @@ func clicktest() -> void:
 	var kept: String = g.provinces[second].owner
 	g._hand_over(second, main.acting_house)
 	main.refresh()
+	var mates := hud.bench.mine().filter(func(h: Dictionary) -> bool: return h.prov == cap)
+	if mates.size() > 1:   # several in the capital
+		main.show_hero(mates[0].id)
+		await main.dev.wait_s(0.5)
+		await _click(hud.turns.after)
+		_check("clicktest flèche : héros suivant de la province", main.sel_hero == mates[1].id)
+		await _click(hud.turns.before)
+		_check("clicktest flèche : héros précédent", main.sel_hero == mates[0].id)
 	await _click(hud.corner.home)
 	_check("Capitale : la vôtre d'abord", main.sel_prov == cap and main.sel_kind == "prov")
 	await _click(hud.corner.home)

@@ -284,6 +284,11 @@ func _game_steps() -> Array:
 			main.go_capital()
 			main.hud.open_recruit()],
 		["hero", func() -> void: main.show_hero(_hero().id)],
+		["heroes_here", func() -> void:   # several heroes in one region
+			for h: Dictionary in main.hud.bench.mine():
+				h.prov = _hero().prov
+			main.show_hero(_hero().id)],
+		["heroes_here_sheet", func() -> void: main.hud.open_sheet(true)],
 		["march", func() -> void:
 			main.go_capital()
 			for u: Dictionary in main.game.units_in(main.sel_prov):

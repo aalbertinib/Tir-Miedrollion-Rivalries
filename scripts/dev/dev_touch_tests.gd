@@ -200,6 +200,7 @@ func _slides() -> void:
 	at = hud.sheet.get_global_rect().get_center()
 	await _pull(at + Vector2(50, 0), at - Vector2(70, 0))
 	_check("touchtest glisser la fiche : fermée", not hud.sheet.visible)
+	await _region_mates()
 	main.windows.open("rules")
 	await main.dev.wait_s(0.5)
 	at = main.get_viewport_rect().size / 2.0
@@ -207,6 +208,36 @@ func _slides() -> void:
 	_check("touchtest glisser le livre : chapitre suivant", main.windows.is_open("saves"))
 	main.windows.close()
 	await main.dev.wait_s(0.3)
+
+
+## Several heroes in one region: arrows and slides go round those only, the sheet stays open.
+func _region_mates() -> void:
+	var hud := main.hud
+	var mine := hud.bench.mine()
+	var was: Array = mine.map(func(h: Dictionary) -> int: return h.prov)
+	main.show_hero(mine[0].id)
+	for h: Dictionary in mine:
+		h.prov = mine[0].prov
+	main.refresh()
+	await main.dev.wait_s(0.6)
+	_check("touchtest héros ensemble : flèches et compte", hud.turns.visible and hud.turns.count() == "1/%d" % mine.size())
+	await _tap(hud.turns.after)
+	_check("touchtest flèche : héros suivant de la province", main.sel_hero == mine[1].id)
+	await _tap(hud.turns.before)
+	_check("touchtest flèche : héros précédent", main.sel_hero == mine[0].id)
+	hud.open_sheet(true)
+	await main.dev.wait_s(0.4)
+	await _tap(hud.turns.after)
+	_check("touchtest flèche, fiche ouverte : fiche du suivant", main.sel_hero == mine[1].id and hud.sheet_open)
+	var at := hud.peek.get_global_rect().get_center()
+	await _pull(at + Vector2(-40, 0), at + Vector2(50, 0))
+	_check("touchtest glisser le nom, fiche ouverte", main.sel_hero == mine[0].id and hud.sheet_open)
+	hud.open_sheet(false)
+	for i in mine.size():
+		mine[i].prov = was[i]
+	main.refresh()
+	if was.count(was[0]) == 1:
+		_check("touchtest héros seul : pas de flèches", not hud.turns.visible)
 
 
 ## A round under the thumb: a hero sent by a lit province then « Voyager », the sheet from the

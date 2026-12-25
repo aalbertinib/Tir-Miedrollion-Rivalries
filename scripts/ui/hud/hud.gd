@@ -33,6 +33,7 @@ var _cmd_last := Vector3.ZERO
 var _cmd_key := []
 var _cmd_fresh := true   # just chosen: shown in place until the camera moves
 var stage: HeroStage
+var turns: HeroTurns      # from one hero of the region to the next
 var corner: TurnCorner
 var halt: HaltNotice
 var pill: RankPill         # phone: Prestige and rank, instead of the banners
@@ -61,6 +62,7 @@ func build(parent: Control) -> void:
 	sheet_open = false
 	layer.add_child(MapShade.new())
 	stage = HeroStage.new(main)
+	turns = HeroTurns.new(main)
 	ring = OrderRing.new(main)
 	hand = CompanyHand.new(main)
 	purse = Purse.new(main)
@@ -72,7 +74,7 @@ func build(parent: Control) -> void:
 	bench = HeroBench.new(main)
 	corner = TurnCorner.new(main)
 	halt = HaltNotice.new(main)
-	for c: Control in [stage, ring, hand, foes, purse, herald, track, banners, bench, corner, sheet, halt]:
+	for c: Control in [stage, ring, hand, turns, foes, purse, herald, track, banners, bench, corner, sheet, halt]:
 		layer.add_child(c)
 	if phone:
 		_build_phone()
@@ -104,6 +106,7 @@ func _build_phone() -> void:
 	for c: Control in [foes, herald, track, banners]:
 		c.visible = false
 	layer.move_child(sheet, -1)
+	layer.move_child(turns, -1)
 	layer.move_child(halt, -1)
 
 
@@ -145,6 +148,13 @@ func open_more(on: bool) -> void:
 	main.map.focus(place_chosen())
 
 
+## Phone: going to hero `hid` leaves the sheet open, on them.
+func keep_sheet(hid: int) -> void:
+	if phone:
+		_sheet_of = ["hero", hid]
+		more.open = false
+
+
 ## What a player holding a phone sees of their Prestige.
 func prestige_mark() -> Control:
 	return pill if phone else banners.by_house.get(main.acting_house)
@@ -165,6 +175,7 @@ func _fill_phone() -> void:
 	bench.fill()
 	ring.fill()
 	peek.fill()
+	turns.fill()
 	var quiet := main.turns.ai_running
 	for c: Control in [purse, pill, bench]:
 		c.visible = not quiet and not (c == bench and hand.recruiting) and not (c == purse and more.visible and small)
@@ -241,6 +252,7 @@ func fill() -> void:
 	ring.fill()
 	corner.fill()
 	bench.fill()
+	turns.fill()
 	place()
 
 
