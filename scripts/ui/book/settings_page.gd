@@ -92,6 +92,8 @@ func _view(v: Node) -> void:
 	_rows.stepper(v, "scale", "Taille de l'interface", "Agrandit ou réduit les textes, les boutons et les cartes.", _applied if _applied != "" else "De 50 à 300 %")
 	if not touch:
 		_rows.option(v, "scale_mode", "Mise à l'échelle", "Adaptée à la fenêtre : l'interface grandit avec elle. Taille réelle : le texte le plus net.")
+	else:
+		_rows.check(v, "sharp", "Image nette", "Dessinée à la définition de l'écran. Décochée : moins de points à dessiner, plus fluide et moins de batterie, mais textes et carte plus flous.")
 	_rows.option(v, "text", "Rendu du texte", "Net : le plus lisible. Doux : contours plus ronds. Écran LCD : pour les écrans classiques. Vectoriel : net à toutes les tailles.")
 	_rows.check(v, "map_cb", "Couleurs pour daltoniens", "Des couleurs faciles à distinguer en cas de daltonisme (palette Okabe-Ito).")
 	_rows.check(v, "emblems", "Symboles des maisons sur la carte", "Rond, carré, triangle… : les maisons se reconnaissent sans la couleur.")
