@@ -180,7 +180,7 @@ func _other_lines(p: Dictionary) -> void:
 			_say("treaty", "%s jusqu'au tour %d" % ["Trêve" if pact.kind == "truce" else "Alliance", pact.until])
 	elif g.players[me].inf.has(f):
 		var ally: String = g.allies.get(f, "")
-		_say("influence", "Votre Influence : palier %d sur 10" % g.players[me].inf[f], false, "Influence\nPalier 3 : une compagnie offerte. Palier 5 : alliance. Palier 10 : ses provinces sont à vous.")
+		_say("influence", "Votre Influence : palier %d sur 10" % g.players[me].inf[f], false, "Influence\n" + InfluenceScreen.tip_of(f))
 		if ally != "":
 			_say("banner", "Alliée de %s" % g.the(ally))
 
