@@ -179,8 +179,8 @@ func steps() -> Array:
 		"todo": "choisissez %s, puis Attaquer, puis le sceau." % kname, "prov": camp,
 		"target": order.bind(camp, "Attaquer"), "wait": func() -> bool: return seen.has("battle") or not main.game.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers")})
 	st.append({"t": "L'Influence", "b": "Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie offerte. Palier 5 : une alliance. Palier 10 : leurs provinces vous reviennent. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.",
-		"todo": "ouvrez « Menu », puis Influence.",
-		"target": at.call(main.hud.corner.menu), "wait": func() -> bool: return main.windows.is_open("inf")})
+		"todo": "ouvrez Influence, en bas à gauche.",
+		"target": at.call(main.hud.screens.tile("inf")), "wait": func() -> bool: return main.windows.is_open("inf")})
 	st.append({"t": "Finir le tour", "b": "Les pièces indiquent vos Actions restantes, 2 par tour. Le sceau termine le tour ; s'il vous reste des ordres possibles, il les rappelle d'abord. %s annule un ordre joué sans dé.\n\nLes autres maisons jouent, puis votre recrue arrive." % Keybinds.first_label("undo"),
 		"todo": "terminez le tour.",
 		"target": at.call(main.hud.corner.seal), "wait": func() -> bool: return main.game.turn > 1})
@@ -208,7 +208,7 @@ func _for_fingers(st: Array, cap: int, camp: int, cname: String, kname: String) 
 		["Vos héros sont à gauche. Chacun joue 1 fois par tour : 2 actions à la suite, sans dépenser vos Actions d'Autorité.", "touchez un de vos héros."],
 		["« Voyager » éclaire les provinces à portée : touchez la destination, puis « Voyager » pour confirmer. Ou tirez le grand portrait du héros jusqu'à elle.\n\nToutes ses compagnies partent avec lui ; seules, elles ne bougent pas.", "envoyez un héros et une compagnie de %s à %s." % [cname, kname]],
 		["Le jeton rouge donne vos chances de victoire. Choisissez ensuite vos compagnies et le héros qui les commande.\n\nLe sceau lance le dé et ne s'annule pas. Ici, la victoire est assurée.", "à %s, touchez le jeton d'attaque, puis le sceau." % kname],
-		["Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie. Palier 5 : une alliance. Palier 10 : leurs provinces. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.", "ouvrez le menu en haut à droite, puis Influence."],
+		["Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie. Palier 5 : une alliance. Palier 10 : leurs provinces. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.", "touchez Influence, à droite de l'écran."],
 		["Les pièces indiquent vos Actions restantes, 2 par tour. Le sceau termine le tour ; s'il reste des ordres possibles, il les rappelle d'abord.\n\nLes autres maisons jouent, puis votre recrue arrive.", "terminez le tour."],
 		["Le menu en haut à droite mène aux règles, aux réglages et aux sauvegardes.\n\nTerminez la leçon pour continuer cette partie sur toute la carte ou revenir à l'écran titre."]]
 	for i in words.size():

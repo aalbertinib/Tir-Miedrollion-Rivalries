@@ -382,6 +382,16 @@ func _thumbs() -> void:
 	_check("touchtest fiche ouverte", hud.sheet.visible)
 	await _tap(hud.peek)
 	_check("touchtest fiche fermée", not hud.sheet.visible)
+	for key: String in ScreenBar.PHONE_SCREENS:
+		await _tap(hud.screens.tile(key))
+		_check("touchtest « %s » en un toucher" % key, main.windows.is_open(key), main.windows.open_key)
+		main.windows.close()
+		await main.dev.wait_s(0.4)
+	if hud.corner.news.is_visible_in_tree():
+		await _tap(hud.corner.news)
+		_check("touchtest Nouvelles en un toucher", main.notifs.is_open())
+		main.notifs.close()
+		await main.dev.wait_s(0.4)
 	if hud.ring.more.visible:
 		await _tap(hud.ring.more)
 		_check("touchtest Plus ouvert", hud.more.visible)

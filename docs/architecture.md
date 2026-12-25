@@ -171,7 +171,7 @@ The only base classes are `GameScreen` (full screens), `BookPage`, `FrontPage` a
 | `quest_sheet` | `QuestSheet` | what a quest of the map asks and brings, opened by its medallion |
 | `ask` | `AskSheet` | questions, choices between orders, events to read, on a vellum sheet |
 | `title`, `setup` | `TitleMenu`, `SetupScreen` | title screen; steps before a game (`house`, `rivals`, `join`, `table`) and the `pick_*` choices, `check()` keeps the reason of the greyed seal |
-| `hud` | `Hud` | what lies on the map: `purse`, `herald`, `track`, `banners`, `sheet` (place), `stage` (chosen hero, large on the map: name, hearts, items), `ring` (orders above it), `hand` (company cards below it, recruits), `foes`, `bench` (line of heroes, places without one), `corner` (seal, Actions, tiles) |
+| `hud` | `Hud` | what lies on the map: `purse`, `herald`, `track`, `banners`, `sheet` (place), `stage` (chosen hero, large on the map: name, hearts, items), `ring` (orders above it), `hand` (company cards below it, recruits), `foes`, `bench` (line of heroes, places without one), `screens` (Armées, Influence, Diplomatie, Royaume in one press; phone: a column with the news), `corner` (seal, Actions, tiles) |
 | `rules_win`, `settings_win`, `keys_win`, `saves_win`, `end_screen`, `exchange_win`, `mj_panel`, `pause` | `RulesPage`, `SettingsPage`, `KeysPage`, `SavesPage`, `EndScreen`, `ExchangeScreen`, `GameMasterScreen`, `PauseScreen` | screens other scripts talk to; the others live only in the manager |
 | `todo_menu`, `err_win` | `TodoMenu`, `ErrorWindow` | « Ordres encore possibles », error report |
 | `order_list`, `explain`, `recap` | `OrderList`, `Explain`, `Recap` | orders of the selection, the sentences behind numbers (as blocks: `Brief`), the others' turn |

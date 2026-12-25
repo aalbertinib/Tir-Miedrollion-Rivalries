@@ -219,4 +219,4 @@ func _tag(ci: CanvasItem, c: Vector2, k: float, dye: Color, icon: String, word: 
 	Paint.icon(ci, r.position + Vector2(12, 11) * k, icon, int(15 * k), ink)
 	ci.draw_string(font, r.position + Vector2(20, 17) * k, word, HORIZONTAL_ALIGNMENT_CENTER, (TAG.x - 22) * k, int(round(17 * k)), ink)
 	if house != "":
-		Look.draw_emblem(ci, house, r.position + Vector2(-5 * k, r.size.y / 2.0), 7.0 * k, dye, UITheme.BG)
+		Look.draw_emblem(ci, house, r.position + Vector2(-5 * k, r.size.y / 2.0), 7.0 * k, dye if UITheme.contrast(dye, UITheme.BG) >= 1.6 else UITheme.IVORY, UITheme.BG)

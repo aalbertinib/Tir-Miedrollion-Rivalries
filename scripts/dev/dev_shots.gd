@@ -400,10 +400,6 @@ func _game_steps() -> Array:
 		["income_tip", func() -> void: _tip(main.hud.purse)],
 		["house_tip", func() -> void: _tip(main.hud.banners)],
 		["turn_tip", func() -> void: _tip(main.hud.track)],
-		["report", func() -> void:
-			main.game.turn = 10
-			main.game.fire_event(10)
-			main.notifs.show_popups()],
 		["quest", func() -> void:
 			var h := _hero()
 			main.game.quests.append({"ann": main.game.turn, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": h.type})
@@ -456,6 +452,10 @@ func _game_steps() -> Array:
 		["mj", func() -> void:
 			main.is_mj = true
 			main.windows.open("mj")],
+		["report", func() -> void:   # after the steps on the map: a source gives one more order
+			main.game.turn = 10
+			main.game.fire_event(10)
+			main.notifs.show_popups()],
 		["chronicle", func() -> void:
 			main.is_mj = false
 			main.windows.open("journal")],

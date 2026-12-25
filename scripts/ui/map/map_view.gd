@@ -12,6 +12,7 @@ signal quest_hovered(prov: int)    # the mouse comes on a medallion (-1: leaves 
 signal cancel_requested           # right click without dragging
 signal home_requested             # Origine or « Capitale » button
 signal mode_changed(m: String)     # map mode key: main saves it
+signal settled                     # a glide of the camera has ended
 
 var game: Game
 var selected := -1
@@ -532,6 +533,7 @@ func _glide(m: Vector2, z1: float, dur: float) -> void:
 		return
 	_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	_tween.tween_method(step, 0.0, 1.0, dur)
+	_tween.tween_callback(settled.emit)
 
 
 ## After a click on the map: zooms in if the view is too far, re-centres

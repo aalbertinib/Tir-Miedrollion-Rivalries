@@ -116,7 +116,8 @@ static func dyed(ci: CanvasItem, a: PackedVector2Array, b: PackedVector2Array, d
 		ci.draw_polygon(PackedVector2Array([a[i], a[i + 1], b[i + 1], b[i]]), PackedColorArray([tone[i], tone[i + 1], tone[i + 1], tone[i]]))
 	if drop > 0.0:
 		rim.append(rim[0])
-		ci.draw_polyline(rim, dye.darkened(0.25), 1.5, true)
+		var dark := UITheme.contrast(dye, UITheme.BG) < 1.6   # lost on the slate: light edge
+		ci.draw_polyline(rim, dye.lightened(0.35) if dark else dye.darkened(0.25), 1.5, true)
 
 
 ## Small round sign on a corner: why something is out of reach, or its state.

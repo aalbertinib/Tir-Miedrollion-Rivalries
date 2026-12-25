@@ -2,21 +2,23 @@ class_name Look
 extends RefCounted
 ## Look of the houses: colour set (sprites of assets/units/<set>/) and
 ## hero appearance. Display only: the rules engine does not depend on it.
-## Available colour sets and their hue (that of the map regions).
+## Available colour sets and their hue (that of the map regions). Any two stay apart on the map,
+## since players choose. The keys are those of saves and of the network: some no longer say the hue.
+## After a change: tools/recolour_units.py.
 const SETS := {
-	"gray": "#686254", "lblue": "#1b736f", "pink": "#a5385f", "blue": "#2a5c90",
-	"orange": "#b4561b", "lgreen": "#66761f", "yellow": "#8a6a10", "violet": "#74284a",
-	"green": "#2f7d3a", "olive": "#6b6126", "dgreen": "#23593d", "red": "#9c2a24", "brown": "#7e5232",
+	"gray": "#686a72", "lblue": "#027883", "pink": "#aa6979", "blue": "#2a5c90",
+	"orange": "#b4561b", "lgreen": "#7e73b4", "yellow": "#8a6a10", "violet": "#5b123d",
+	"green": "#2f7d3a", "olive": "#26297e", "dgreen": "#2d3318", "red": "#9c2a24", "brown": "#442a1e",
 }
 const SET_NAMES := {
-	"gray": "Gris", "lblue": "Cyan", "pink": "Rose", "blue": "Bleu", "orange": "Orange",
-	"lgreen": "Vert clair", "yellow": "Jaune", "violet": "Pourpre", "green": "Vert",
-	"olive": "Olive", "dgreen": "Vert sombre", "red": "Rouge", "brown": "Brun",
+	"gray": "Gris", "lblue": "Cyan", "pink": "Vieux rose", "blue": "Bleu", "orange": "Orange",
+	"lgreen": "Lavande", "yellow": "Jaune", "violet": "Prune", "green": "Vert",
+	"olive": "Bleu nuit", "dgreen": "Vert noir", "red": "Rouge", "brown": "Brun sombre",
 }
 const DEFAULT := {
 	"ceste": "gray", "pertuisane": "lblue", "contus": "pink", "framee": "blue",
-	"bravecoeur": "orange", "danebois": "lgreen", "hautecime": "yellow", "lanceau": "violet",
-	"carmes": "green", "lucerne": "olive", "seurin": "dgreen", "curie": "red", "beuvron": "brown",
+	"bravecoeur": "orange", "danebois": "brown", "hautecime": "lgreen", "lanceau": "yellow",
+	"carmes": "green", "lucerne": "olive", "seurin": "dgreen", "curie": "red", "beuvron": "violet",
 }
 ## Shape marker per house, drawn near its tokens: tells the houses apart
 ## without relying on colour (colour blindness).
