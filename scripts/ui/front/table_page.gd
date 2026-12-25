@@ -198,7 +198,7 @@ func _fill_seat(f: String, spot: Vector2) -> void:
 		s.holder = net.name_of(holder)
 		s.who = s.holder + (" (vous)" if s.mine else "")
 		for k: String in p.get("heroes", []):
-			figures.append(Look.unit_tex(f, "%s_%s" % [k, p.get("genders", {}).get(k, "m")]))
+			figures.append(Look.set_tex(main.setup.set_of(f), "%s_%s" % [k, p.get("genders", {}).get(k, "m")]))
 		var done: bool = not net.resume.is_empty() or p.get("heroes", []).size() == 2
 		ready = done and (holder == 1 or p.get("ready", false))
 		if holder == 1:

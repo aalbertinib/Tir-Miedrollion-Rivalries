@@ -164,7 +164,7 @@ func _fill_phone() -> void:
 	var hang := row(v, UITheme.SP_4)
 	hang.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for f: String in GameData.PLAYERS:
-		var b := _banner(f, 150.0, (150.0 if f == st.pick_house else 130.0) - (24.0 if tight() else 0.0))
+		var b := _banner(f, 150.0, (150.0 if f == st.pick_house else 130.0) - (24.0 if tight() else 0.0) + (26.0 if main.net.is_online() else 0.0))   # room for the holder's name
 		b.crest_px = 30.0 if tight() else 50.0
 		b.top_pad = 3.0 if tight() else 4.0
 		b.name_px = 19 if tight() else UITheme.FS_H2   # clear of the notch
