@@ -379,12 +379,16 @@ func _game_steps() -> Array:
 			(main.windows.current() as BattleScreen)._hero = _hero().id
 			main.windows.refresh()],
 		["battle_calc", func() -> void:   # the reckoning on its sheet
-			_foe_here()
+			if main.game.units_in(_hero().prov).filter(func(u: Dictionary) -> bool: return u.fac == _rival()).is_empty():   # alone (--only)
+				_foe_here()
+			main.select_province(_hero().prov, false)
 			main.orders.attack(_rival())
 			await main.dev.frames(3)
 			(main.windows.current() as BattleScreen).reckon()],
 		["battle_tip", func() -> void:
-			_foe_here()
+			if main.game.units_in(_hero().prov).filter(func(u: Dictionary) -> bool: return u.fac == _rival()).is_empty():   # alone (--only)
+				_foe_here()
+			main.select_province(_hero().prov, false)
 			main.orders.attack(_rival())
 			await main.dev.frames(3)
 			_tip(main.windows.current().root, "Calcul")],
