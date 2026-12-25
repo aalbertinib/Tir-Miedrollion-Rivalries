@@ -194,10 +194,12 @@ func _fill_hero(h: Dictionary) -> void:
 	v.add_child(Mark.hearts(h.pv, g.max_pv(h), 20.0))
 	_say("helm", "Combativité %d" % g.comb(h), false, main.hints.tip("comb"))
 	_say("flag_down", "Commande %s sur %d" % [Game.nb(g.attached_to(h.id).size(), "compagnie"), g.hero_cmd(h)], false, "Commandement\n%s" % GameData.HERO_TYPES[h.type].tal)
-	for i in GameData.ITEM_MAX:
-		var it: String = h.get("items", [])[i] if i < h.get("items", []).size() else ""
-		if it != "":
-			_say(Icons.ITEMS[it], GameData.ITEMS[it].n, false, "%s\n%s" % [GameData.ITEMS[it].n, GameData.ITEMS[it].d])
+	_items(h)
+
+
+func _items(h: Dictionary) -> void:
+	for it: String in h.get("items", []):
+		_say(Icons.ITEMS[it], GameData.ITEMS[it].n, false, "%s\n%s" % [GameData.ITEMS[it].n, GameData.ITEMS[it].d])
 
 
 ## What the hero's next action costs: [short line, whole sentence].
@@ -238,19 +240,26 @@ func _fill_recap() -> void:
 		GameScreen.line(r, main.game.fname(e.house) if e.house != "" else "Événements", "NameLabel").tooltip_text = e.counts
 		for l: Array in e.lines:
 			var entry: Dictionary = l[0]
-			var b := Widgets.btn(str(entry.m) + (" (%d fois)" % l[1] if l[1] > 1 else ""), go.bind(int(entry.p)), "", "%s\nClic : voir le lieu" % entry.m, "RowButton")
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			b.custom_minimum_size.x = _wide() - 48.0
-			b.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
-			if main.recap.about_me(entry):
-				b.add_theme_color_override("font_color", UITheme.INK_DANGER)
-			list.add_child(b)
+			_told(list, entry, str(entry.m) + (" (%d fois)" % l[1] if l[1] > 1 else ""), Vector2(_wide() - 48.0, 0))
 	short.fit()
 	var foot := GameScreen.row(col, UITheme.SP_3, BoxContainer.ALIGNMENT_END)
 	foot.add_child(CommandTile.make("check", "Fermer", func() -> void:
 		recap = false
 		main.refresh(), "Ferme ce résumé. Rouvrez-le depuis la fiche d'une province.").sized(46.0))
+
+
+## One fact of the recap, red when it is about you; a click shows the place.
+func _told(parent: Node, l: Dictionary, words: String, room: Vector2) -> void:
+	var b := Widgets.btn(words, go.bind(int(l.p)), "", "%s\nClic : voir le lieu" % l.m, "RowButton")
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.custom_minimum_size.x = room.x
+	if room.y > 0.0:
+		b.custom_minimum_size.y = room.y
+	b.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
+	if main.recap.about_me(l):
+		b.add_theme_color_override("font_color", UITheme.INK_DANGER)
+	parent.add_child(b)
 
 
 # --- Phone: one sheet at a time, opened from the line at the bottom ------------------------------
@@ -364,8 +373,7 @@ func _phone_hero(h: Dictionary) -> void:
 	if mine and main.my_turn():
 		var cost := hero_cost(h.id)
 		_say("hourglass", cost[0], false, cost[0] + "\n" + cost[1])
-	for it: String in h.get("items", []):
-		_say(Icons.ITEMS[it], GameData.ITEMS[it].n, false, "%s\n%s" % [GameData.ITEMS[it].n, GameData.ITEMS[it].d])
+	_items(h)
 	_foe_link(h.prov)
 
 
@@ -395,14 +403,7 @@ func _phone_recap() -> void:
 	for l: Dictionary in lines.slice(0, 3):
 		var r := GameScreen.row(col, UITheme.SP_2)
 		r.add_child(Mark.of_house(l.f, 30.0) if l.f != "" else Mark.sign("bell", 26.0))
-		var b := Widgets.btn(str(l.m).get_slice(" (", 0), go.bind(int(l.p)), "", "%s\nClic : voir le lieu" % l.m, "RowButton")
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		b.custom_minimum_size = Vector2(INNER - 40.0, UITheme.HIT)
-		b.add_theme_font_size_override("font_size", UITheme.FS_SMALL)
-		if main.recap.about_me(l):
-			b.add_theme_color_override("font_color", UITheme.INK_DANGER)
-		r.add_child(b)
+		_told(r, l, str(l.m).get_slice(" (", 0), Vector2(INNER - 40.0, UITheme.HIT))
 	var foot := GameScreen.row(col, UITheme.SP_3)
 	var play := Widgets.btn("Jouer", func() -> void:
 		recap = false

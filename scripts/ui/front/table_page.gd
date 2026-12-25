@@ -7,6 +7,8 @@ extends FrontPage
 const CHAIRS := [[Vector2(0.5, 0.0), Vector2(0.5, 0.17)], [Vector2(1.0, 0.27), Vector2(0.84, 0.38)], [Vector2(1.0, 0.72), Vector2(0.77, 0.72)],
 	[Vector2(0.0, 0.72), Vector2(0.23, 0.72)], [Vector2(0.0, 0.27), Vector2(0.16, 0.38)]]
 
+const LINK_TIP := "Autre adresse ou serveur relais, si le lien ne fonctionne pas chez vos amis."
+
 var _table: OvalTable
 var _seats: Dictionary[String, TableSeat] = {}
 var _letter: Vellum
@@ -156,12 +158,13 @@ func _fill_phone() -> void:
 		seats.add_child(s)
 		_fill_seat(f, Vector2.ZERO)
 	if net.role == "host":
-		phone_tile("copy", "Copier le lien", func() -> void: main.copy_text(net.link(), "Lien copié : envoyez-le à vos amis."), "Copie le lien d'invitation, à envoyer à vos amis.",
-			"Création du lien : un instant." if net.code == "" else "")
-		phone_tile("link", "Options", _ask_link, "Autre adresse ou serveur relais, si le lien ne fonctionne pas chez vos amis.")
+		phone_tile("copy", "Copier le lien", _copy, "Copie le lien d'invitation, à envoyer à vos amis.", _no_link())
+		phone_tile("link", "Options", _ask_link, LINK_TIP)
 	var say := net.status
 	if say == "":
 		say = "Envoyez le lien à vos amis : il ouvre le jeu et rejoint cette table." if net.role == "host" else "Choisissez une maison et deux héros, puis « Je suis prêt »."
+	if "\n•" in say:   # the long advice: the rest is in « Options »
+		say = say.get_slice("\n", 0) + "\nSur le même Wi-Fi, le lien fonctionne tel quel. Sinon, voyez « Options »."
 	if not net.resume.is_empty():
 		say = "Partie reprise au tour %d. %s" % [net.resume.turn, say]
 	var words := text(root, say, "SmallLabel")
@@ -170,6 +173,7 @@ func _fill_phone() -> void:
 	words.offset_right = root.size.x - 260.0
 	words.offset_top = -112.0
 	words.offset_bottom = -62.0
+	words.grow_vertical = Control.GROW_DIRECTION_BEGIN   # long advice: over the buttons, not under them
 	words.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_seal = WaxSeal.make("", main.start_game)
 	_fill_seal()
@@ -238,13 +242,21 @@ func _fill_letter() -> void:
 	text(_letter.col, say).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if host:
 		var h := row(_mid, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
-		h.add_child(CommandTile.make("copy", "Copier", func() -> void: main.copy_text(net.link(), "Lien copié : envoyez-le à vos amis."), "Copie le lien d'invitation.",
-			"Création du lien : un instant." if net.code == "" else ""))
-		h.add_child(CommandTile.make("link", "Options", _ask_link, "Autre adresse ou serveur relais, si le lien ne fonctionne pas chez vos amis."))
+		h.add_child(CommandTile.make("copy", "Copier", _copy, "Copie le lien d'invitation.", _no_link()))
+		h.add_child(CommandTile.make("link", "Options", _ask_link, LINK_TIP))
 	if net.status != "":
 		var l := text(_mid, net.status, "SmallLabel")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.custom_minimum_size.x = 380.0
+
+
+func _copy() -> void:
+	main.copy_text(main.net.link(), "Lien copié : envoyez-le à vos amis.")
+
+
+## Why the link cannot be copied yet ("": it can).
+func _no_link() -> String:
+	return "Création du lien : un instant." if main.net.code == "" else ""
 
 
 func _fill_seal() -> void:
@@ -337,7 +349,10 @@ func _ask_link() -> void:
 	relay.text = Net.saved_relay()
 	relay.tooltip_text = "Serveur relais\nSeulement si vous ou un ami en avez un (port %d par défaut). Gardé pour les prochaines parties. Laissez vide pour ne pas en utiliser." % Relay.DEFAULT_PORT
 	field(v, "Serveur relais", relay)
-	main.ask.show("link", "Options du lien", "À remplir seulement si le lien ne fonctionne pas chez vos amis.", [Order.make("close", "Fermer", "", Callable()),
+	var why := "À remplir seulement si le lien ne fonctionne pas chez vos amis."
+	if phone():
+		why = "Si le lien ne fonctionne pas : une adresse Tailscale ou ZeroTier, ou votre adresse IP publique, port UDP %d redirigé." % net.port()
+	main.ask.show("link", "Options du lien", why, [Order.make("close", "Fermer", "", Callable()),
 		Order.make("check", "Appliquer", "Crée un nouveau lien avec ces réglages.", func() -> void:
 			var err := net.set_public_addr(addr.text) if addr.text.strip_edges() != "" else ""
 			if err == "" and relay.text.strip_edges() != Net.saved_relay():

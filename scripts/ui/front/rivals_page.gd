@@ -15,7 +15,7 @@ func fill() -> void:
 	hang.alignment = BoxContainer.ALIGNMENT_BEGIN
 	hang.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	var h := tall() * (0.36 if small else 0.52)
-	for f: String in GameData.PLAYERS.filter(func(p: String) -> bool: return p != st.pick_house):
+	for f: String in _rivals():
 		var c := column(hang, UITheme.SP_2)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_child(_banner(f, h, GameData.FACTIONS[f].n))
@@ -40,21 +40,39 @@ func fill() -> void:
 	var lvl := column(foot_row, UITheme.SP_1)
 	lvl.size_flags_vertical = Control.SIZE_SHRINK_END
 	line(lvl, "Niveau de l'ordinateur", "SmallLabel")
-	SetupScreen.ai_level_tiles(row(lvl, UITheme.SP_4), str(st.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void:
-		st.ai_styles[AI.LEVEL_KEY] = k
-		fill())
+	SetupScreen.ai_level_tiles(row(lvl, UITheme.SP_4), _level(), _set_level)
 	var dice := column(foot_row, UITheme.SP_1)
 	dice.size_flags_vertical = Control.SIZE_SHRINK_END
 	line(dice, "Dés de l'ordre du tour", "SmallLabel")
 	var dr := row(dice, UITheme.SP_4)
 	for s: Array in [["manual", "game", "Manuels", "Vous lancez vos deux dés vous-même."], ["auto", "next", "Automatiques", "Les dés sont lancés pour vous."]]:
-		dr.add_child(CommandTile.make(s[1], s[2], func() -> void:
-			main.prefs.set_value("dice", s[0])
-			fill(), s[3]).toggled_on(main.settings.dice == s[0]))
+		dr.add_child(CommandTile.make(s[1], s[2], _set_dice.bind(s[0]), s[3]).toggled_on(main.settings.dice == s[0]))
 	spring(foot_row)
-	var seal := WaxSeal.make("Commencer", main.start_game, "Deux façons de gagner : le plus de Prestige après 20 tours, ou %d capitales." % GameData.CAPITAL_MAJORITY, st.choice_reason())
+	var seal := _seal()
 	seal.house = st.pick_house
 	foot_row.add_child(seal.sized(120.0 if small else 150.0))
+
+
+func _rivals() -> Array:
+	return GameData.PLAYERS.filter(func(p: String) -> bool: return p != main.setup.pick_house)
+
+
+func _level() -> String:
+	return str(main.setup.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT))
+
+
+func _set_level(k: String) -> void:
+	main.setup.ai_styles[AI.LEVEL_KEY] = k
+	fill()
+
+
+func _set_dice(k: String) -> void:
+	main.prefs.set_value("dice", k)
+	fill()
+
+
+func _seal() -> WaxSeal:
+	return WaxSeal.make("Commencer", main.start_game, "Deux façons de gagner : le plus de Prestige après 20 tours, ou %d capitales." % GameData.CAPITAL_MAJORITY, main.setup.choice_reason())
 
 
 func _banner(f: String, h: float, name: String) -> HouseBanner:
@@ -69,13 +87,18 @@ func _banner(f: String, h: float, name: String) -> HouseBanner:
 
 
 func _same() -> void:
+	main.ask.choose("Même style pour toutes", "S'applique à toutes les maisons de l'ordinateur.", _styles(GameData.PLAYERS))
+
+
+## Every style of play, given to those houses.
+func _styles(to: Array) -> Array[Order]:
 	var rows: Array[Order] = []
 	for k: String in [""] + AI.PROFILES.keys():
 		rows.append(Order.make("bot", SetupScreen.ai_style_name(k), "", func() -> void:
-			for f: String in GameData.PLAYERS:
+			for f: String in to:
 				main.setup.ai_styles[f] = k
 			fill()))
-	main.ask.choose("Même style pour toutes", "S'applique à toutes les maisons de l'ordinateur.", rows)
+	return rows
 
 
 # --- Phone -----------------------------------------------------------------------------------
@@ -86,7 +109,7 @@ func _fill_phone() -> void:
 	var v := phone_page("Vos adversaires", LOW_SEAL, UITheme.SP_4, st.go_back)
 	var hang := row(v, UITheme.SP_4)
 	hang.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for f: String in GameData.PLAYERS.filter(func(p: String) -> bool: return p != st.pick_house):
+	for f: String in _rivals():
 		var c := column(hang, UITheme.SP_3)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var b := _banner(f, 108.0 if tight() else 140.0, GameData.FACTIONS[f].n)
@@ -102,14 +125,10 @@ func _fill_phone() -> void:
 		c.add_child(pick)
 	var ask := row(v, UITheme.SP_6)
 	_line_of(ask, "Niveau", AI.LEVELS.keys().filter(func(k: String) -> bool: return not AI.LEVELS[k].get("hidden", false)).map(func(k: String) -> Array: return [k, AI.LEVELS[k].n]),
-		str(st.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void:
-			st.ai_styles[AI.LEVEL_KEY] = k
-			fill())
-	_line_of(ask, "Dés du premier tour", [["manual", "Je les lance"], ["auto", "Automatiques"]], str(main.settings.dice), func(k: String) -> void:
-		main.prefs.set_value("dice", k)
-		fill())
+		_level(), _set_level)
+	_line_of(ask, "Dés du premier tour", [["manual", "Je les lance"], ["auto", "Automatiques"]], str(main.settings.dice), _set_dice)
 	phone_tile("bot", "Même style pour toutes", _same, "Donne le même style de jeu à toutes les maisons.")
-	var seal := WaxSeal.make("Commencer", main.start_game, "Deux façons de gagner : le plus de Prestige après 20 tours, ou %d capitales." % GameData.CAPITAL_MAJORITY, st.choice_reason())
+	var seal := _seal()
 	phone_seal(seal)
 	seal.house = st.pick_house
 
@@ -127,9 +146,4 @@ func _line_of(parent: Node, words: String, choices: Array, cur: String, on_pick:
 
 
 func _style_of(f: String) -> void:
-	var rows: Array[Order] = []
-	for k: String in [""] + AI.PROFILES.keys():
-		rows.append(Order.make("bot", SetupScreen.ai_style_name(k), "", func() -> void:
-			main.setup.ai_styles[f] = k
-			fill()))
-	main.ask.choose("Style de jeu, %s" % GameData.FACTIONS[f].n, "Aléatoire : tiré au sort au début de la partie.", rows)
+	main.ask.choose("Style de jeu, %s" % GameData.FACTIONS[f].n, "Aléatoire : tiré au sort au début de la partie.", _styles([f]))

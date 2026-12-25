@@ -108,15 +108,8 @@ func clear_x() -> float:
 ## Way back and title at the top, buttons (phone_tile) and seal at the bottom, both to the
 ## edges; gives the room between them, which shrinks its content before it cuts any.
 func phone_page(words: String, low := LOW, gap := UITheme.SP_3, back_to := Callable()) -> VBoxContainer:
-	var way := CommandTile.make("prev", "", back_to if back_to.is_valid() else main.windows.close, "", "", "").sized(46.0)
-	way.bare = true
-	way.touch = 6.0
-	way.say("Retour", "Revient à la carte." if not back_to.is_valid() else "Revient à l'écran précédent.")
-	root.add_child(way)
-	way.position = Vector2(EDGE, 10)
-	way.size = way.get_combined_minimum_size()
-	var l := line(root, words, "TitleLabel")
-	l.position = Vector2(EDGE + 62.0, 33.0 - l.get_combined_minimum_size().y / 2.0)
+	var way := bare_tile("prev", "Retour", back_to if back_to.is_valid() else main.windows.close, "Revient à la carte." if not back_to.is_valid() else "Revient à l'écran précédent.")
+	phone_head(way, words, 10.0)
 	note_at = Vector2(0.5, 8.0)
 	var fit := FitBox.new()
 	root.add_child(fit)
@@ -134,6 +127,25 @@ func phone_page(words: String, low := LOW, gap := UITheme.SP_3, back_to := Calla
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return v
+
+
+## Tile without frame nor name under it: way back, cross.
+static func bare_tile(icon: String, name: String, cb: Callable, tip: String) -> CommandTile:
+	var t := CommandTile.make(icon, "", cb).sized(46.0)
+	t.bare = true
+	t.touch = 6.0
+	t.say(name, tip)
+	return t
+
+
+## Way back and title beside it, at the top left; gives the title.
+func phone_head(way: CommandTile, words: String, top: float) -> Label:
+	root.add_child(way)
+	way.position = Vector2(EDGE, top)
+	way.size = way.get_combined_minimum_size()
+	var l := line(root, words, "TitleLabel")
+	l.position = Vector2(EDGE + 62.0, top + 23.0 - l.get_combined_minimum_size().y / 2.0)
+	return l
 
 
 ## Button at the bottom left of a phone_page: icon and words on one line.
@@ -172,6 +184,12 @@ func panel(parent: Node, pad := 14.0, on := false) -> VBoxContainer:
 
 
 # --- Bricks shared by the screens -----------------------------------------------------------
+
+## Back to the map, on place p.
+func show_place(p: int) -> void:
+	main.windows.close()
+	main.select_province(p, true)
+
 
 ## Margins around the whole screen, and a column inside.
 func page(side := 56.0, top := 28.0, gap := UITheme.SP_4) -> VBoxContainer:

@@ -85,6 +85,11 @@ func _page(parent: Node) -> VBoxContainer:
 	return v
 
 
+## Why chapter c cannot be read now ("": it can).
+func _shut(c: String) -> String:
+	return "Disponible pendant une partie." if main.game == null and c in OF_A_GAME else ""
+
+
 func _tabs() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 4)
@@ -93,7 +98,7 @@ func _tabs() -> void:
 	for c: Array in CHAPTERS:
 		var t := BookTab.make(c[0], c[1], c[2], c[0] == chapter)
 		t.say(c[2], c[3], c[4])
-		t.refuse("Disponible pendant une partie." if main.game == null and c[0] in OF_A_GAME else "")
+		t.refuse(_shut(c[0]))
 		t.pressed.connect(main.windows.turn_to.bind(c[0]))
 		h.add_child(t)
 	h.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
@@ -106,19 +111,11 @@ func _tabs() -> void:
 
 ## Phone: title and chapters on a dark band, then one sheet to the edges of the screen.
 func _build_phone() -> void:
-	var way := CommandTile.make("prev", "", main.windows.close).sized(46.0)
-	way.bare = true
-	way.touch = 6.0
-	way.say("Fermer", "Ferme le livre.")
-	root.add_child(way)
-	way.position = Vector2(EDGE, 9)
-	way.size = way.get_combined_minimum_size()
-	_head = line(root, "", "TitleLabel")
-	_head.position = Vector2(EDGE + 62.0, 32.0 - _head.get_combined_minimum_size().y / 2.0)
+	_head = phone_head(bare_tile("prev", "Fermer", main.windows.close, "Ferme le livre."), "", 9.0)
 	var tabs := row(root, UITheme.SP_2)
 	for c: Array in CHAPTERS:
 		var t := CommandTile.make(c[1], c[2], main.windows.turn_to.bind(c[0]), c[3]).laid_flat(true).toggled_on(c[0] == chapter)
-		t.refuse("Disponible pendant une partie." if main.game == null and c[0] in OF_A_GAME else "")
+		t.refuse(_shut(c[0]))
 		tabs.add_child(t)
 	tabs.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	tabs.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -155,7 +152,7 @@ func _build_phone() -> void:
 func _turn(way: Vector2) -> void:
 	var i := order() - int(way.x)
 	while i >= 0 and i < CHAPTERS.size():
-		if main.game != null or not CHAPTERS[i][0] in OF_A_GAME:
+		if _shut(CHAPTERS[i][0]) == "":
 			main.windows.turn_to(CHAPTERS[i][0])
 			return
 		i -= int(way.x)

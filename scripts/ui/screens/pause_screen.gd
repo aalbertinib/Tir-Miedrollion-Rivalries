@@ -3,6 +3,16 @@ extends GameScreen
 ## Escape during a game: every screen as a tile, saving, the lesson, leaving. The seal
 ## goes back to the game.
 
+## Screen -> icon, name, sentence, shortcut.
+const SCREENS := {"inf": ["influence", "Influence", "Vos paliers auprès des maisons neutres et de la Curie.", "p_inf"], "armies": ["flag_down", "Armées", "Vos héros et les compagnies qu'ils commandent.", "p_armies"],
+	"embassy": ["letter", "Diplomatie", "Trêves, alliances, échanges et ventes.", "p_embassy"], "info": ["crown", "Royaume", "Classement, quêtes et événements.", "p_info"],
+	"journal": ["journal", "Chronique", "Tout ce qui s'est passé, tour par tour.", "p_journal"], "stats": ["chart", "Statistiques", "Courbes, combats, territoire.", "p_stats"],
+	"rules": ["rules", "Règles", "Toutes les règles, avec recherche.", "p_rules"], "lens": ["map", "Carte", "Filtres, vues et vitesse des autres maisons.", ""],
+	"keys": ["keys", "Touches", "Raccourcis clavier et souris.", "p_keys"], "settings": ["settings", "Réglages", "Affichage, sons, aide, version.", "p_settings"]}
+
+## On a phone, the others are chapters of the book; "": the news.
+const PHONE_SCREENS := ["armies", "embassy", "inf", "", "info", "lens", "rules", "settings"]
+
 
 func fill() -> void:
 	wipe()
@@ -27,14 +37,11 @@ func fill() -> void:
 	grid.add_theme_constant_override("h_separation", 64)
 	grid.add_theme_constant_override("v_separation", UITheme.SP_5)
 	v.add_child(grid)
-	for s: Array in [["influence", "Influence", "inf", "Vos paliers auprès des maisons neutres et de la Curie.", "p_inf"], ["flag_down", "Armées", "armies", "Vos héros et les compagnies qu'ils commandent.", "p_armies"],
-			["letter", "Diplomatie", "embassy", "Trêves, alliances, échanges et ventes.", "p_embassy"], ["crown", "Royaume", "info", "Classement, quêtes et événements.", "p_info"],
-			["journal", "Chronique", "journal", "Tout ce qui s'est passé, tour par tour.", "p_journal"], ["chart", "Statistiques", "stats", "Courbes, combats, territoire.", "p_stats"],
-			["rules", "Règles", "rules", "Toutes les règles, avec recherche.", "p_rules"], ["map", "Carte", "lens", "Filtres, vues et vitesse des autres maisons.", ""],
-			["keys", "Touches", "keys", "Raccourcis clavier et souris.", "p_keys"], ["settings", "Réglages", "settings", "Affichage, sons, aide, version.", "p_settings"]]:
-		if s[2] == "keys" and Platform.mobile():
+	for key: String in SCREENS:
+		if key == "keys" and Platform.mobile():
 			continue   # no keyboard on a phone
-		var t := CommandTile.make(s[0], s[1], main.windows.open.bind(s[2]), s[3], "", s[4])
+		var s: Array = SCREENS[key]
+		var t := CommandTile.make(s[0], s[1], main.windows.open.bind(key), s[2], "", s[3])
 		grid.add_child(t.sized(64.0 if compact() else 78.0))
 	var low := row(v, UITheme.SP_6, BoxContainer.ALIGNMENT_CENTER)
 	for t in _keep():
@@ -109,11 +116,7 @@ func _fill_phone() -> void:
 	line(head, "Menu", "HeadingLabel")
 	line(head, "Tour %d sur %d, %s" % [g.turn, GameData.MAX_TURN, g.fname(main.acting_house)], "MutedLabel")
 	spring(head)
-	var x := CommandTile.make("close", "", main.windows.close).sized(46.0)
-	x.bare = true
-	x.touch = 6.0
-	x.say("Fermer", "Revient à la carte.")
-	head.add_child(x)
+	head.add_child(bare_tile("close", "Fermer", main.windows.close, "Revient à la carte."))
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", UITheme.SP_2)
@@ -124,9 +127,8 @@ func _fill_phone() -> void:
 		main.notifs.toggle(), "Tout ce qui vous concerne depuis le début de la partie.")
 	news.count = main.hud.corner.news.count
 	var tiles: Array[CommandTile] = []
-	for t: Array in [["flag_down", "Armées", "armies"], ["letter", "Diplomatie", "embassy"], ["influence", "Influence", "inf"], [],
-			["crown", "Royaume", "info"], ["map", "Carte", "lens"], ["rules", "Règles", "rules"], ["settings", "Réglages", "settings"]]:
-		tiles.append(news if t.is_empty() else CommandTile.make(t[0], t[1], main.windows.open.bind(t[2])))
+	for key: String in PHONE_SCREENS:
+		tiles.append(news if key == "" else CommandTile.make(SCREENS[key][0], SCREENS[key][1], main.windows.open.bind(key)))
 	tiles.append_array(_keep())
 	tiles.append(_sounds())
 	for t in tiles:

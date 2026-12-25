@@ -82,7 +82,7 @@ func fill() -> void:
 		e.sealed = true
 		e.under = main.save_store.save_title(d)
 		_list.add_child(e)
-	_list.add_child(TitleEntry.make("banner", "Nouvelle partie", main.setup.open.bind("house"), "Contre l'ordinateur, sur ce PC."))
+	_list.add_child(TitleEntry.make("banner", "Nouvelle partie", main.setup.open.bind("house"), "Contre l'ordinateur, sur %s." % ("cet appareil" if Platform.mobile() else "ce PC")))
 	_list.add_child(TitleEntry.make("link", "Jouer en ligne", main.setup.open.bind("join"), "Ouvrir une table ou rejoindre celle d'un ami."))
 	_list.add_child(TitleEntry.make("tutorial", "Partie d'apprentissage", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine."))
 	if not saves.is_empty():

@@ -7,6 +7,8 @@ extends RefCounted
 
 ## The main screen being driven.
 var main: Main
+const GROUPS := 6          # companies without a hero in « camp_many », each in its place
+var _units: Array = []     # those of the game before « camp_many »
 
 
 func _init(m: Main) -> void:
@@ -95,7 +97,9 @@ func _front_steps() -> Array:
 		["join", func() -> void:
 			main.net_msg = "La connexion avec l'hôte est coupée."
 			main.setup.go("join")],
-		["table", _show_table],
+		["table", _show_table], ["table_advice", func() -> void:   # the box refused: the longest advice
+			main.net._upnp_state = "fail"
+			main.net._refresh_status()],
 		["table_seat", func() -> void: _table()._ask_chair("framee")], ["table_guest", func() -> void: _table()._ask_chair("contus")],
 		["table_pcs", func() -> void: _table()._ask_computers()], ["table_lead", func() -> void: _table()._ask_lead()],
 		["table_letter", func() -> void: _table()._ask_link()], ["table_chat", func() -> void: _table()._open_chat()],
@@ -355,7 +359,29 @@ func _game_steps() -> Array:
 			for u: Dictionary in main.game.attached_to(h.id):
 				u.erase("hero")
 			main.show_hero(h.id)
-			main.windows.open("armies")], ["influence", _open("inf")], ["embassy", _open("embassy")],
+			main.windows.open("armies")],
+		["camp_many", func() -> void:   # as many groups as a long game leaves
+			var g := main.game
+			_units = g.units
+			g.units = g.units.duplicate(true)
+			var mine := g.units.filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == main.acting_house)
+			var kept: Dictionary = main.hud.bench.mine()[0]
+			for i in range(GROUPS + g.hero_cmd(kept)):
+				if i >= mine.size():
+					mine.append(mine[0].duplicate())
+					mine[i].id = 9000 + i
+					g.units.append(mine[i])
+				mine[i].erase("garrison")
+				mine[i].erase("hero")
+				mine[i].prov = kept.prov if i < g.hero_cmd(kept) else i
+				if i < g.hero_cmd(kept):
+					mine[i].hero = kept.id
+			main.show_hero(kept.id)
+			main.windows.open("armies")],
+		["influence", func() -> void:
+			if not _units.is_empty():
+				main.game.units = _units
+			main.windows.open("inf")], ["embassy", _open("embassy")],
 		["exchange", func() -> void: main.windows.open("exch", _rival())],
 		["lens", _open("lens")],
 		["pause", _open("pause")],

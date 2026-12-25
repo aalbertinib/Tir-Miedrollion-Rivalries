@@ -22,9 +22,7 @@ func fill() -> void:
 	for o: Array in SettingsController.OPT.map_mode:
 		var col := column(lenses, UITheme.SP_3)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var pick := func() -> void:
-			main.prefs.set_value("map_mode", o[0])
-			main.windows.refresh()
+		var pick := _choose.bind("map_mode", o[0])
 		var card := LensCard.make(o[0], main.map)
 		card.custom_minimum_size.y = 160.0 if compact() else 250.0
 		card.say(o[1], WORDS[o[0]][1] + "\nClic : appliquer ce filtre.")
@@ -40,25 +38,41 @@ func fill() -> void:
 	var tiles := row(look, UITheme.SP_4)
 	for t: Array in [["target", "Recentrer", "recenter", "Centre la carte sur votre sélection."], ["home", "Capitale", "home", "Centre la carte sur votre capitale, puis sur la suivante."],
 			["map", "Tout voir", "view_all", "Affiche tout le royaume."], ["plus", "Zoom avant", "zoom_in", "Rapproche la carte. Aussi à la molette."], ["minus", "Zoom arrière", "zoom_out", "Éloigne la carte. Aussi à la molette."]]:
-		tiles.add_child(CommandTile.make(t[0], t[1], func() -> void:
-			main.windows.close()
-			main.map.key_action(t[2]), t[3], "", t[2]))
-	tiles.add_child(CommandTile.make("hide", "Carte seule", func() -> void:
-		main.windows.close()
-		main.hud.show_all(false), "Masque l'interface. Un bouton permet de la réafficher.", "", "hide"))
+		tiles.add_child(CommandTile.make(t[0], t[1], _view.bind(t[2]), t[3], "", t[2]))
+	tiles.add_child(CommandTile.make("hide", "Carte seule", _alone, "Masque l'interface. Un bouton permet de la réafficher.", "", "hide"))
 	var pace := column(low, UITheme.SP_3)
 	line(pace, "Vitesse des autres maisons", "HeadingLabel")
 	var choices := row(pace, UITheme.SP_2)
-	for o: Array in SettingsController.OPT.ai_pause:
-		var b := Widgets.btn(o[1], func() -> void:
-			main.prefs.set_value("ai_pause", o[0])
-			main.windows.refresh(), "", "%s\nVitesse des marches et des pauses pendant leur tour." % o[1], "ChipButton")
-		b.toggle_mode = true
-		b.set_pressed_no_signal(is_equal_approx(main.settings.ai_pause, o[0]))
-		choices.add_child(b)
+	_paces(choices)
 	line(pace, "Échap pendant leur tour : accélérer.", "MutedLabel")
 	spring(v)
 	row(v).add_child(back())
+
+
+func _choose(key: String, value: Variant) -> void:
+	main.prefs.set_value(key, value)
+	main.windows.refresh()
+
+
+func _view(what: String) -> void:
+	main.windows.close()
+	main.map.key_action(what)
+
+
+func _alone() -> void:
+	main.windows.close()
+	main.hud.show_all(false)
+
+
+## The paces of the other houses, the one kept pressed.
+func _paces(parent: Node, high := 0.0) -> void:
+	for o: Array in SettingsController.OPT.ai_pause:
+		var b := Widgets.btn(o[1], _choose.bind("ai_pause", o[0]), "", "%s\nVitesse des marches et des pauses pendant leur tour." % o[1], "ChipButton")
+		b.toggle_mode = true
+		b.set_pressed_no_signal(is_equal_approx(main.settings.ai_pause, o[0]))
+		if high > 0.0:
+			b.custom_minimum_size.y = high
+		parent.add_child(b)
 
 
 # --- Phone -----------------------------------------------------------------------------------
@@ -72,9 +86,7 @@ func _fill_phone() -> void:
 	var v := phone_page("Carte", LOW, UITheme.SP_4)
 	var lenses := row(v, UITheme.SP_4)
 	for o: Array in SettingsController.OPT.map_mode:
-		var pick := func() -> void:
-			main.prefs.set_value("map_mode", o[0])
-			main.windows.refresh()
+		var pick := _choose.bind("map_mode", o[0])
 		var col := column(lenses, UITheme.SP_2)
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var card := LensCard.make(o[0], main.map)
@@ -89,17 +101,6 @@ func _fill_phone() -> void:
 		col.add_child(t)
 	var pace := row(v, UITheme.SP_3)
 	line(pace, "Vitesse des autres maisons", "StrongLabel")
-	for o: Array in SettingsController.OPT.ai_pause:
-		var b := Widgets.btn(o[1], func() -> void:
-			main.prefs.set_value("ai_pause", o[0])
-			main.windows.refresh(), "", "%s\nVitesse des marches et des pauses pendant leur tour." % o[1], "ChipButton")
-		b.toggle_mode = true
-		b.custom_minimum_size.y = 46.0
-		b.set_pressed_no_signal(is_equal_approx(main.settings.ai_pause, o[0]))
-		pace.add_child(b)
-	phone_tile("map", "Tout voir", func() -> void:
-		main.windows.close()
-		main.map.key_action("view_all"), "Affiche tout le royaume.")
-	phone_tile("hide", "Carte seule", func() -> void:
-		main.windows.close()
-		main.hud.show_all(false), "Masque l'interface. Un bouton permet de la réafficher.")
+	_paces(pace, 46.0)
+	phone_tile("map", "Tout voir", _view.bind("view_all"), "Affiche tout le royaume.")
+	phone_tile("hide", "Carte seule", _alone, "Masque l'interface. Un bouton permet de la réafficher.")

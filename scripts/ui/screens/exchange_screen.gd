@@ -37,13 +37,41 @@ func fill() -> void:
 	var col := UITheme.SUCCESS if why == "" else UITheme.DANGER
 	verdict.add_child(Mark.sign("check" if why == "" else "close", 24.0, "", col))
 	line(verdict, "%s accepte : votre offre vaut au moins autant que votre demande." % g.fname(arg) if why == "" else why, "StrongLabel", col)
-	var seal := WaxSeal.make("Conclure", _send, "L'échange se fait aussitôt.", why)
+	var seal := _seal(why)
 	seal.house = me
 	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la diplomatie sans rien échanger.\nRaccourci : Échap"),
-		CommandTile.make("undo", "Vider", func() -> void:
-			build()
-			main.windows.refresh(), "Retire tout de l'échange.", "" if not (offer.is_empty() and ask.is_empty()) else "L'échange est vide."),
-		rule_tile("Diplomatie")], seal, "Coûte 1 Action. Sympathie de %s : %+d." % [g.fname(arg), g.sympathy(arg, me)])
+		CommandTile.make("undo", "Vider", _clear, "Retire tout de l'échange.", _nothing()),
+		rule_tile("Diplomatie")], seal, _cost())
+
+
+func _seal(why: String) -> WaxSeal:
+	return WaxSeal.make("Conclure", _send, "L'échange se fait aussitôt.", why)
+
+
+func _cost() -> String:
+	return "Coûte 1 Action. Sympathie de %s : %+d." % [main.game.fname(arg), main.game.sympathy(arg, main.acting_house)]
+
+
+func _clear() -> void:
+	build()
+	main.windows.refresh()
+
+
+## Why there is nothing to clear ("": there is).
+func _nothing() -> String:
+	return "L'échange est vide." if _items(_give).is_empty() and _items(_ask).is_empty() else ""
+
+
+## Companies of house who already on the table.
+func _held(who: String, pick: Dictionary) -> Array:
+	return main.game.units.filter(func(u: Dictionary) -> bool: return u.fac == who and pick.has("u%d" % u.id))
+
+
+func _put_capitals(parent: Node, who: String, pick: Dictionary) -> void:
+	var g := main.game
+	for c: int in g.owned_capitals(who):
+		if pick.has("c%d" % c):
+			_put(parent, "home", "%s et sa région" % g.provinces[c].name, "c%d" % c, g.exchange_value([["c", c]]), pick)
 
 
 func _side(parent: Node, words: String, who: String, to: String, pick: Dictionary) -> void:
@@ -56,12 +84,9 @@ func _side(parent: Node, words: String, who: String, to: String, pick: Dictionar
 	line(head, words, "HeadingLabel")
 	var list := scroll(sheet.col, UITheme.SP_2)
 	_riches(list, who, pick)
-	for u: Dictionary in g.units:
-		if u.fac == who and pick.has("u%d" % u.id):
-			_put(list, "attack", _unit_words(u), "u%d" % u.id, g.exchange_value([["u", u.id]]), pick)
-	for c: int in g.owned_capitals(who):
-		if pick.has("c%d" % c):
-			_put(list, "home", "%s et sa région" % g.provinces[c].name, "c%d" % c, g.exchange_value([["c", c]]), pick)
+	for u: Dictionary in _held(who, pick):
+		_put(list, "attack", _unit_words(u), "u%d" % u.id, g.exchange_value([["u", u.id]]), pick)
+	_put_capitals(list, who, pick)
 	_add(list, "attack", "Ajouter une compagnie", _companies(who, to, pick), pick)
 	_add(list, "home", "Ajouter une capitale", _capitals(who, to, pick), pick)
 	var total := row(sheet.col, UITheme.SP_3, BoxContainer.ALIGNMENT_END)
@@ -184,12 +209,10 @@ func _fill_phone() -> void:
 	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	widen(said, 210.0)
 	_phone_side(sides, "Vous recevez", arg, me, _ask)
-	phone_tile("undo", "Vider", func() -> void:
-		build()
-		main.windows.refresh(), "Retire tout de l'échange.", "" if not (offer.is_empty() and ask.is_empty()) else "L'échange est vide.")
+	phone_tile("undo", "Vider", _clear, "Retire tout de l'échange.", _nothing())
 	phone_rule("Diplomatie")
-	line(_foot, "Coûte 1 Action. Sympathie de %s : %+d." % [g.fname(arg), g.sympathy(arg, me)], "MutedLabel")
-	phone_seal(WaxSeal.make("Conclure", _send, "L'échange se fait aussitôt.", why))
+	line(_foot, _cost(), "MutedLabel")
+	phone_seal(_seal(why))
 
 
 func _phone_side(parent: Node, words: String, who: String, to: String, pick: Dictionary) -> void:
@@ -202,7 +225,7 @@ func _phone_side(parent: Node, words: String, who: String, to: String, pick: Dic
 	line(head, words, "NameLabel")
 	_riches(sheet.col, who, pick)
 	var cards := row(sheet.col, UITheme.SP_2)
-	var held := g.units.filter(func(u: Dictionary) -> bool: return u.fac == who and pick.has("u%d" % u.id))
+	var held := _held(who, pick)
 	var k := clampf((370.0 / (held.size() + 1) - 8.0) / UnitCard.FULL.x, 0.3, 0.64)
 	for u: Dictionary in held:
 		var c := UnitCard.of(g, u, k)
@@ -221,6 +244,4 @@ func _phone_side(parent: Node, words: String, who: String, to: String, pick: Dic
 	add.words = "Ajouter"
 	add.say("Ajouter", "Une compagnie ou une capitale.")
 	cards.add_child(add)
-	for c: int in g.owned_capitals(who):
-		if pick.has("c%d" % c):
-			_put(sheet.col, "home", "%s et sa région" % g.provinces[c].name, "c%d" % c, g.exchange_value([["c", c]]), pick)
+	_put_capitals(sheet.col, who, pick)

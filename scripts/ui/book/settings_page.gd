@@ -25,16 +25,22 @@ func build() -> void:
 
 ## Row of the sections, also on top of KeysPage.
 func section_tiles(on: BookPage, now: String) -> void:
-	var shown := SECTIONS.filter(func(x: Array) -> bool: return x[0] != "keys" or not Platform.mobile())   # no keyboard on a phone
-	on.tiles(on.left, shown, now, func(k: String) -> void:
-		if k == "keys":
-			main.windows.turn_to("keys")
-			return
-		section = k
-		if main.windows.is_open("settings"):
-			main.windows.refresh()
-		else:
-			main.windows.turn_to("settings"))
+	on.tiles(on.left, _sections(), now, _show_section)
+
+
+static func _sections() -> Array:
+	return SECTIONS.filter(func(x: Array) -> bool: return x[0] != "keys" or not Platform.mobile())   # no keyboard on a phone
+
+
+func _show_section(k: String) -> void:
+	if k == "keys":
+		main.windows.turn_to("keys")
+		return
+	section = k
+	if main.windows.is_open("settings"):
+		main.windows.refresh()
+	else:
+		main.windows.turn_to("settings")
 
 
 func fill() -> void:
@@ -59,16 +65,10 @@ func fill() -> void:
 func _fill_phone() -> void:
 	left.size_flags_horizontal = Control.SIZE_FILL
 	left.custom_minimum_size.x = 210.0
-	for s: Array in SECTIONS:
-		if s[0] == "keys" and Platform.mobile():   # no keyboard
-			continue
+	for s: Array in _sections():
 		var t := PickRow.make(s[2], "", s[0] == section, func() -> void:
-			if s[0] == "keys":
-				main.windows.turn_to("keys")
-				return
-			section = s[0]
 			main.sfx.play("select")
-			main.windows.refresh())
+			_show_section(s[0]))
 		t.icon = s[1]
 		t.tall = 46.0
 		t.say(s[2], s[3])

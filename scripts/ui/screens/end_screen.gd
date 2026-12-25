@@ -33,12 +33,10 @@ func fill() -> void:
 	tiles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tiles.size_flags_vertical = Control.SIZE_SHRINK_END
 	tiles.alignment = FlowContainer.ALIGNMENT_END
-	for t: Array in [["journal", "Chronique", main.windows.open.bind("journal"), "Toute la partie, tour par tour."], ["chart", "Statistiques", main.windows.open.bind("stats"), "Courbes de chaque maison, combats, territoire."],
-			["map", "Carte", main.windows.close, "Affiche la carte. Le bouton « Fin de partie » rouvre cet écran."]]:
+	var ways := _next()
+	ways.insert(2, ["map", "Carte", main.windows.close, "Affiche la carte. Le bouton « Fin de partie » rouvre cet écran."])
+	for t in ways:
 		tiles.add_child(CommandTile.make(t[0], t[1], t[2], t[3]))
-	if not main.net.is_online():
-		tiles.add_child(CommandTile.make("banner", "Revanche", main.leave_game.bind("again"), "Lance une nouvelle partie."))
-	tiles.add_child(CommandTile.make("home", "Écran titre", main.leave_game.bind("main"), "Revient à l'écran titre."))
 	var foot_col := column(v, 0)
 	var words := line(foot_col, "%s monte sur le trône d'Almyr" % g.fname(g.winner), "ScreenLabel", Widgets.color_if(g.winner == main.acting_house, UITheme.GOLD_HI))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -55,6 +53,26 @@ func _why() -> String:
 	return "Fin du tour %d. %s" % [g.turn, "Le plus de Prestige l'emporte." if why.begins_with("Fin du tour") else why]
 
 
+## What can be done next, but for the way back to the map: [icon, name, call, sentence].
+func _next() -> Array[Array]:
+	var out: Array[Array] = [["journal", "Chronique", main.windows.open.bind("journal"), "Toute la partie, tour par tour."], ["chart", "Statistiques", main.windows.open.bind("stats"), "Courbes de chaque maison, combats, territoire."]]
+	if not main.net.is_online():
+		out.append(["banner", "Revanche", main.leave_game.bind("again"), "Lance une nouvelle partie."])
+	out.append(["home", "Écran titre", main.leave_game.bind("main"), "Revient à l'écran titre."])
+	return out
+
+
+## Banner of house f with its Prestige.
+func _banner(f: String, wide: float, tall: float) -> HouseBanner:
+	var b := HouseBanner.make(f, wide, tall)
+	b.name_under = main.game.fname(f)
+	b.value = str(main.game.players[f].pr)
+	b.mine = f == main.acting_house
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return b
+
+
 func _banners(parent: Node, ranked: Array) -> void:
 	var g := main.game
 	var small := compact()
@@ -65,16 +83,11 @@ func _banners(parent: Node, ranked: Array) -> void:
 		var f: String = ranked[i]
 		var first := i == 0
 		var tall := (284.0 if small else 510.0) if first else (214.0 if small else 400.0) - i * (12.0 if small else 40.0)
-		var b := HouseBanner.make(f, (170.0 if small else 260.0) if first else (120.0 if small else 160.0), tall)
+		var b := _banner(f, (170.0 if small else 260.0) if first else (120.0 if small else 160.0), tall)
 		b.crest_px = b.breadth * ((0.34 if small else 0.42) if first else (0.3 if small else 0.4))
 		b.top_pad = 14.0 if small else 26.0
-		b.name_under = g.fname(f)
-		b.value = str(g.players[f].pr)
 		b.crown = first
-		b.mine = f == main.acting_house
 		b.say("%s%s" % [g.fname(f), ", vous" if b.mine else ""], "%s au classement.\n%s" % ["Premier" if first else "%dᵉ" % (i + 1), main.explain.house(f).get_slice("\n", 1)])
-		b.focus_mode = Control.FOCUS_NONE
-		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		hung[PLACE[i]] = b
 	for at in PLACE.size():
 		if hung.has(at):
@@ -130,21 +143,13 @@ func _fill_phone(ranked: Array) -> void:
 	var hang := row(r, UITheme.SP_3)
 	for i in ranked.size():
 		var f: String = ranked[i]
-		var b := HouseBanner.make(f, 116.0 if i == 0 else 92.0, minf(350.0, root.get_viewport_rect().size.y - 196.0) - i * (14.0 if tight() else 38.0))
+		var b := _banner(f, 116.0 if i == 0 else 92.0, minf(350.0, root.get_viewport_rect().size.y - 196.0) - i * (14.0 if tight() else 38.0))
 		b.crest_px = b.breadth * 0.42
 		b.top_pad = 14.0
-		b.name_under = g.fname(f)
-		b.value = str(g.players[f].pr)
 		b.crown = i == 0
-		b.mine = f == main.acting_house
 		b.say("%s%s" % [g.fname(f), ", vous" if b.mine else ""], main.explain.house(f).get_slice("\n", 1))
-		b.focus_mode = Control.FOCUS_NONE
-		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		hang.add_child(b)
 	_moments(r)
 	(r.get_child(-1) as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	phone_tile("journal", "Chronique", main.windows.open.bind("journal"), "Toute la partie, tour par tour.")
-	phone_tile("chart", "Statistiques", main.windows.open.bind("stats"), "Courbes de chaque maison, combats, territoire.")
-	if not main.net.is_online():
-		phone_tile("banner", "Revanche", main.leave_game.bind("again"), "Lance une nouvelle partie.")
-	phone_tile("home", "Écran titre", main.leave_game.bind("main"), "Revient à l'écran titre.")
+	for t in _next():
+		phone_tile(t[0], t[1], t[2], t[3])

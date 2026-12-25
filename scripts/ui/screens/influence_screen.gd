@@ -107,26 +107,41 @@ func _ladder(parent: Node, f: String) -> FavourLadder:
 
 # --- What can be done now --------------------------------------------------------------------
 
+## What house f offers now: {what: order of Game, args, cost: in Richesses, why: refusal, steps}.
+func _offers_of(f: String) -> Array[Dictionary]:
+	var g := main.game
+	var me := main.acting_house
+	var out: Array[Dictionary] = []
+	if not g.alive[f]:
+		return out
+	var hid := g.influence_hero(me, f)
+	if hid >= 0:
+		out.append({"what": "influence", "args": [f, hid], "cost": GameData.HERO_INFL_COST, "why": g.influence_reason(me, f, hid), "steps": maxi(1, g.hero_infl_steps(g.hero(hid), f))})
+	if g.allies.get(f, "") == me and g.kind(f) == "neutral":
+		out.append({"what": "levy", "args": [f], "cost": g.infl_cost(me, f), "why": g.levy_reason(me, f)})
+	if f == "curie" and g.players[me].inf[f] >= 5:
+		out.append({"what": "curie_dhuir", "args": [], "cost": 3 * g.infl_cost(me, "curie"), "why": g.curie_reason(me)})
+	return out
+
+
 func _offers(parent: Node) -> void:
 	var g := main.game
 	var me := main.acting_house
 	var list := flow(parent, UITheme.SP_5)
 	for f: String in g.alive:
-		if not g.alive[f]:
-			continue
-		var hid := g.influence_hero(me, f)
-		if hid >= 0:
-			var h := g.hero(hid)
+		for o in _offers_of(f):
+			if o.what != "influence":
+				var tip := "%s recrute pour vous un Clan Dhuir dans sa capitale." % g.fname(f) if o.what == "levy" else "Un Dhuir de la Curie rejoint votre capitale."
+				var box_words := "%s peut vous fournir des troupes." % g.fname(f) if o.what == "levy" else "La Curie peut vous fournir un Dhuir."
+				_favour(list, box_words, CommandTile.make("recruit", "Recruter" if o.what == "levy" else "Dhuir", _do.bind(o.what, o.args), "%s\nCoût : 1 Action et %d Richesses." % [tip, o.cost], o.why))
+				continue
+			var h := g.hero(o.args[1])
 			var box := row(list)
 			box.add_child(Mark.figure(Look.hero_tex(h), 64.0))
-			var to: int = mini(g.players[me].inf[f] + maxi(1, g.hero_infl_steps(h, f)), 10)
+			var to: int = mini(g.players[me].inf[f] + o.steps, 10)
 			var say := line(box, "%s est à %s.\nIl peut atteindre le palier %d." % [h.name, g.provinces[h.prov].name, to], "StrongLabel")
 			say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			box.add_child(CommandTile.make("influence", "Gagner", _do.bind("influence", [f, hid]), "Gagne 1 ou 2 paliers auprès de %s.\nCoût : %d Richesses et 1 action de héros." % [g.the(f), GameData.HERO_INFL_COST], g.influence_reason(me, f, hid)))
-		if g.allies.get(f, "") == me and g.kind(f) == "neutral":
-			_favour(list, "%s peut vous fournir des troupes." % g.fname(f), CommandTile.make("recruit", "Recruter", _do.bind("levy", [f]), "%s recrute pour vous un Clan Dhuir dans sa capitale.\nCoût : 1 Action et %d Richesses." % [g.fname(f), g.infl_cost(me, f)], g.levy_reason(me, f)))
-		if f == "curie" and g.players[me].inf[f] >= 5:
-			_favour(list, "La Curie peut vous fournir un Dhuir.", CommandTile.make("recruit", "Dhuir", _do.bind("curie_dhuir", []), "Un Dhuir de la Curie rejoint votre capitale.\nCoût : 1 Action et %d Richesses." % (3 * g.infl_cost(me, "curie")), g.curie_reason(me)))
+			box.add_child(CommandTile.make("influence", "Gagner", _do.bind(o.what, o.args), "Gagne 1 ou 2 paliers auprès de %s.\nCoût : %d Richesses et 1 action de héros." % [g.the(f), o.cost], o.why))
 	if list.get_child_count() == 0:
 		text(parent, "Envoyez un Diplomate, ou un Champion sans armée, dans la capitale d'une maison neutre pour y gagner de l'Influence.", "BodyLabel")
 
@@ -176,9 +191,7 @@ func _fill_phone() -> void:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.pressed.connect(func() -> void:
 			var rows := acts.duplicate()
-			rows.append(Order.make("target", "Voir sa capitale", "", func() -> void:
-				main.windows.close()
-				main.select_province(g.capital_of(f), true)))
+			rows.append(Order.make("target", "Voir sa capitale", "", func() -> void: show_place(g.capital_of(f))))
 			main.ask.choose(g.fname(f), "Palier %d sur 10." % c.tier, rows))
 		grid.add_child(c)
 	line(v, "Palier 3 : une compagnie.   5 : alliance.   10 : ses provinces sont à vous.", "MutedLabel")
@@ -190,16 +203,12 @@ func _fill_phone() -> void:
 ## What can be done now with house f.
 func _acts(f: String) -> Array[Order]:
 	var g := main.game
-	var me := main.acting_house
 	var out: Array[Order] = []
-	if not g.alive[f]:
-		return out
-	var hid := g.influence_hero(me, f)
-	if hid >= 0:
-		var h := g.hero(hid)
-		out.append(Order.make("influence", "Gagner %s avec %s" % [Game.nb(maxi(1, g.hero_infl_steps(h, f)), "palier"), HeroFigure.short_name(g, h)], "", _do.bind("influence", [f, hid]), g.influence_reason(me, f, hid)))
-	if g.allies.get(f, "") == me and g.kind(f) == "neutral":
-		out.append(Order.make("recruit", "Recruter un Clan Dhuir (%d Richesses)" % g.infl_cost(me, f), "", _do.bind("levy", [f]), g.levy_reason(me, f)))
-	if f == "curie" and g.players[me].inf[f] >= 5:
-		out.append(Order.make("recruit", "Appeler un Dhuir (%d Richesses)" % (3 * g.infl_cost(me, "curie")), "", _do.bind("curie_dhuir", []), g.curie_reason(me)))
+	for o in _offers_of(f):
+		var words := "Recruter un Clan Dhuir (%d Richesses)" % o.cost
+		if o.what == "influence":
+			words = "Gagner %s avec %s" % [Game.nb(o.steps, "palier"), HeroFigure.short_name(g, g.hero(o.args[1]))]
+		elif o.what == "curie_dhuir":
+			words = "Appeler un Dhuir (%d Richesses)" % o.cost
+		out.append(Order.make("influence" if o.what == "influence" else "recruit", words, "", _do.bind(o.what, o.args), o.why))
 	return out

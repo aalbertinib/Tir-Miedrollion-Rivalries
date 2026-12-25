@@ -646,6 +646,11 @@ func fail(reason: String) -> void:
 		closed.emit(reason)
 
 
+## UDP port of the table.
+func port() -> int:
+	return _port
+
+
 func _set_status(t: String) -> void:
 	status = t
 	status_changed.emit()
@@ -698,7 +703,7 @@ func _refresh_status() -> void:
 			else "Votre box n'a pas pu être configurée automatiquement (UPnP)."
 		if _relay_state == "fail":
 			why += " Le serveur relais ne répond pas."
-		var manual := "" if _upnp_state == "cgnat" else " Ou redirigez le port UDP %d de votre box vers ce PC, puis saisissez votre adresse IP publique." % _port
+		var manual := "" if _upnp_state == "cgnat" else " Ou redirigez le port UDP %d de votre box vers %s, puis saisissez votre adresse IP publique." % [_port, "ce téléphone" if Platform.mobile() else "ce PC"]
 		t = "%s\n• Sur le même réseau (même Wi-Fi), le lien fonctionne tel quel.\n• Sinon, utilisez Tailscale ou ZeroTier et saisissez l'adresse qu'il vous donne dans « Options », « Autre adresse ».%s" % [why, manual]
 	_set_status(t + "\nCopiez le lien d'invitation et envoyez-le aux autres joueurs.")
 

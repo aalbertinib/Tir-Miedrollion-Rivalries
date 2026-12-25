@@ -38,15 +38,26 @@ func fill() -> void:
 	_charter(h_row, h, q)
 	var end := column(h_row, UITheme.SP_5)
 	end.alignment = BoxContainer.ALIGNMENT_CENTER
-	var seal := WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", g.quest_reason(main.acting_house, h.id))
+	var seal := _seal(h)
 	seal.house = main.acting_house
 	seal.words(seal.caption, "2 actions de héros")
 	end.add_child(seal.sized(120.0 if compact() else 150.0))
 	var tiles := row(end, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
 	tiles.add_child(CommandTile.make("hourglass", "Plus tard", main.windows.close, "La quête reste ouverte jusqu'au tour %d.\nRaccourci : Échap" % Game.quest_end(q)))
-	tiles.add_child(CommandTile.make("target", "Voir", func() -> void:
-		main.windows.close()
-		main.select_province(q.prov, true), "Affiche le lieu sur la carte."))
+	tiles.add_child(CommandTile.make("target", "Voir", show_place.bind(q.prov), "Affiche le lieu sur la carte."))
+
+
+func _seal(h: Dictionary) -> WaxSeal:
+	return WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", main.game.quest_reason(main.acting_house, h.id))
+
+
+func _name(q: Dictionary) -> String:
+	return q.title if q.get("title", "") != "" else "Une quête à %s" % main.game.provinces[q.prov].name
+
+
+## Rewards hero h can still take.
+func _rewards(h: Dictionary) -> Array:
+	return REWARDS.filter(func(r: Array) -> bool: return r[0] != "ab" or h.get("ab", 0) < GameData.COMPANY_BONUS_MAX)
 
 
 func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
@@ -59,16 +70,14 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 	line(top, "Annoncée au tour %d" % q.ann, "MutedLabel")
 	spring(top)
 	line(top, g.provinces[q.prov].name, "MutedLabel")
-	text(sheet.col, q.title if q.get("title", "") != "" else "Une quête à %s" % g.provinces[q.prov].name, "ScreenLabel")
+	text(sheet.col, _name(q), "ScreenLabel")
 	var story: String = q.get("text", "")
 	if story != "":
 		text(sheet.col, story, "LoreLabel")
 	rule(sheet.col)
 	text(sheet.col, "Récompense pour %s :" % h.name, "StrongLabel")
 	var picks := flow(sheet.col, UITheme.SP_3)
-	for r: Array in REWARDS:
-		if r[0] == "ab" and h.get("ab", 0) >= GameData.COMPANY_BONUS_MAX:
-			continue
+	for r: Array in _rewards(h):
 		var b := Widgets.btn("%s\n%s" % [r[2], r[3]], func() -> void:
 			_gain = r[0]
 			main.windows.refresh(), "", "%s\n%s pour ce héros, jusqu'à la fin de la partie." % [r[2], r[3]], "ChipButton")
@@ -95,8 +104,7 @@ func hugs() -> bool:
 
 func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 	var g := main.game
-	var named: bool = q.get("title", "") != ""
-	var v := phone_page(q.title if named else "Une quête à %s" % g.provinces[q.prov].name, LOW_SEAL)
+	var v := phone_page(_name(q), LOW_SEAL)
 	var r := row(v, UITheme.SP_5)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var who := column(r, UITheme.SP_1)
@@ -117,9 +125,7 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 	var first: bool = q.done.is_empty()
 	text(sheet.col, "%d Prestige%s, un objet si le héros peut le porter, et au choix :" % [3 if first else 2, "" if first else " (%s a déjà réussi)" % g.fname(q.done[0])], "StrongLabel")
 	var picks := row(sheet.col, UITheme.SP_3)
-	for w: Array in REWARDS:
-		if w[0] == "ab" and h.get("ab", 0) >= GameData.COMPANY_BONUS_MAX:
-			continue
+	for w: Array in _rewards(h):
 		var b := PickRow.make(w[2], "", _gain == w[0], func() -> void:
 			_gain = w[0]
 			main.sfx.play("select")
@@ -130,8 +136,6 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 		b.say(w[2], "%s pour ce héros, jusqu'à la fin de la partie." % w[3])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_child(b)
-	phone_tile("target", "Voir sur la carte", func() -> void:
-		main.windows.close()
-		main.select_province(q.prov, true), "Affiche le lieu sur la carte.")
+	phone_tile("target", "Voir sur la carte", show_place.bind(q.prov), "Affiche le lieu sur la carte.")
 	line(_foot, "Coûte 2 actions de héros.", "MutedLabel")
-	phone_seal(WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", g.quest_reason(main.acting_house, h.id)))
+	phone_seal(_seal(h))

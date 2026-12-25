@@ -40,10 +40,8 @@ func fill() -> void:
 	else:
 		for k: String in ["dip", "str", "cha"]:
 			_hero(h, k, 130.0 if small else 190.0)
-	var why := st.choice_reason()
-	var seal := WaxSeal.make("Continuer" if not st.resuming() or main.net.is_online() else "Reprendre", _next, "", why)
+	var seal := _seal()
 	seal.house = st.pick_house
-	seal.say(seal.caption, "Revient à la table." if main.net.is_online() else ("La partie reprend." if st.resuming() else "Ensuite : vos adversaires."))
 	seal.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(seal.sized(112.0 if small else 140.0))
 	var side := row(h, UITheme.SP_3)   # within the band: their names clear of its edge
@@ -52,6 +50,12 @@ func fill() -> void:
 	if main.net.is_online():
 		side.add_child(CommandTile.make("player", "Nom", st.ask_name, "Votre nom à la table."))
 	side.add_child(CommandTile.make("rules", "Règles", main.rules_win.open.bind("Maisons neutres", ""), "Ouvre le livre des règles."))
+
+
+func _seal() -> WaxSeal:
+	var online := main.net.is_online()
+	var again := main.setup.resuming()
+	return WaxSeal.make("Reprendre" if again and not online else "Continuer", _next, "Revient à la table." if online else ("La partie reprend." if again else "Ensuite : vos adversaires."), main.setup.choice_reason())
 
 
 func _resume_turn() -> int:
@@ -72,22 +76,30 @@ func _banners(h: HBoxContainer, most: float) -> void:
 	var w := minf(200.0, (root.get_viewport_rect().size.x - 520.0) / 4.0)
 	for f: String in GameData.PLAYERS:
 		var on := f == st.pick_house
-		var b := HouseBanner.make(f, w * (1.5 if on else 1.0), most * (1.0 if on else 0.7))
+		var b := _banner(f, w * (1.5 if on else 1.0), most * (1.0 if on else 0.7))
 		b.crest_px = b.breadth * (0.42 if on else 0.5)
 		b.top_pad = 14.0 if compact() else 26.0
-		b.dye = Color(Look.SETS[st.set_of(f)])
-		b.name_under = GameData.FACTIONS[f].n
 		b.name_px = UITheme.FS_TITLE - 8 if on else UITheme.FS_H2
-		b.mine = on
-		var home := lands(f)
 		if on and not compact():
+			var home := lands(f)
 			b.notes = ["Capitale : " + home[0], ", ".join(home.slice(1))]
-		b.say(b.name_under, "Capitale : %s. Provinces : %s." % [home[0], ", ".join(home.slice(1))])
-		b.refuse(st.house_reason(f))
-		b.pressed.connect(st.choose_house.bind(f))
-		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		h.add_child(b)
 	h.custom_minimum_size.y = most
+
+
+## Banner of house f: a click takes that house.
+func _banner(f: String, wide: float, high: float) -> HouseBanner:
+	var st := main.setup
+	var b := HouseBanner.make(f, wide, high)
+	b.dye = Color(Look.SETS[st.set_of(f)])
+	b.name_under = GameData.FACTIONS[f].n
+	b.mine = f == st.pick_house
+	var home := lands(f)
+	b.say(b.name_under, "Capitale : %s. Provinces : %s." % [home[0], ", ".join(home.slice(1))])
+	b.refuse(st.house_reason(f))
+	b.pressed.connect(st.choose_house.bind(f))
+	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	return b
 
 
 ## Provinces of a house at the start, its capital first.
@@ -119,16 +131,22 @@ func _swatches(parent: Node, high: float) -> void:
 		h.add_child(d)
 
 
+## Hero of kind k, in the colours chosen; a click takes or leaves them.
+func _pick(parent: Node, k: String, px: float) -> HeroPick:
+	var st := main.setup
+	var b := HeroPick.make(k, st.pick_heroes.has(k), Look.set_tex(st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]), px)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.pressed.connect(st.toggle_hero.bind(k))
+	parent.add_child(b)
+	return b
+
+
 func _hero(parent: Node, k: String, px: float) -> void:
 	var st := main.setup
-	var on := st.pick_heroes.has(k)
 	var h := row(parent, UITheme.SP_1)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var b := HeroPick.make(k, on, Look.set_tex(st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]), px)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.pressed.connect(st.toggle_hero.bind(k))
-	h.add_child(b)
+	var b := _pick(h, k, px)
 	var g := column(b, UITheme.SP_1)   # beside the figure they change
 	g.position = Vector2(px + 14.0, px - 134.0)
 	for s: Array in [["m", "man", "Homme"], ["f", "woman", "Femme"]]:
@@ -143,19 +161,10 @@ func _fill_phone() -> void:
 	var hang := row(v, UITheme.SP_4)
 	hang.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for f: String in GameData.PLAYERS:
-		var on := f == st.pick_house
-		var b := HouseBanner.make(f, 150.0, (150.0 if on else 130.0) - (24.0 if tight() else 0.0))
+		var b := _banner(f, 150.0, (150.0 if f == st.pick_house else 130.0) - (24.0 if tight() else 0.0))
 		b.crest_px = 30.0 if tight() else 50.0
 		b.top_pad = 3.0 if tight() else 4.0
-		b.dye = Color(Look.SETS[st.set_of(f)])
-		b.name_under = GameData.FACTIONS[f].n
 		b.name_px = 19 if tight() else UITheme.FS_H2   # clear of the notch
-		b.mine = on
-		var home := lands(f)
-		b.say(b.name_under, "Capitale : %s. Provinces : %s." % [home[0], ", ".join(home.slice(1))])
-		b.refuse(st.house_reason(f))
-		b.pressed.connect(st.choose_house.bind(f))
-		b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hang.add_child(b)
 	if st.resuming():
@@ -169,7 +178,7 @@ func _fill_phone() -> void:
 		phone_tile("player", "Nom", st.ask_name, "Votre nom à la table.")
 	if st.pick_house != "" and not st.resuming():
 		_swatches(_foot, 46.0)
-	var seal := WaxSeal.make("Continuer" if not st.resuming() or main.net.is_online() else "Reprendre", _next, "Revient à la table." if main.net.is_online() else ("La partie reprend." if st.resuming() else "Ensuite : vos adversaires."), st.choice_reason())
+	var seal := _seal()
 	phone_seal(seal)
 	seal.house = st.pick_house
 
@@ -177,11 +186,8 @@ func _fill_phone() -> void:
 func _phone_hero(parent: Node, k: String) -> void:
 	var st := main.setup
 	var man: bool = st.pick_gender[k] == "m"
-	var b := HeroPick.make(k, st.pick_heroes.has(k), Look.set_tex(st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]), 112.0 if tight() else 136.0)
+	var b := _pick(parent, k, 112.0 if tight() else 136.0)
 	b.card = true
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.pressed.connect(st.toggle_hero.bind(k))
-	parent.add_child(b)
 	var swap := CommandTile.make("man" if man else "woman", "", st.choose_gender.bind(k, "f" if man else "m"), "").sized(40.0)
 	swap.bare = true
 	swap.touch = 6.0
