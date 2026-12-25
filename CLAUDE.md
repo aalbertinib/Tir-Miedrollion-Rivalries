@@ -59,7 +59,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 
 | Purpose | Command |
 |---|---|
-| **Run the tests: use the runner**, one Godot process per mode in parallel (own user dir each, xvfb for windowed ones, per-mode timing, logs in `.test_logs/`, exit 1 on a failure). `quick` (default: autotest, tutotest, lifetest, paneltest, watchtest + the windowed `--*test`), `full` (+ `--shot*` + 3 online scenarios), `net`, or mode names (`animtest`); `-j N` jobs. 4 cores: quick ≈ 2 min (sequential ≈ 5.5), full ≈ 4 min (sequential ≈ 8.5). Run one mode alone only to debug it | `GODOT=<exe> tools/run_tests.sh [quick\|full\|net\|<mode>…] [-j N]` |
+| **Run the tests: use the runner**, one Godot process per mode in parallel (own user dir each, xvfb for windowed ones, per-mode timing, logs in `.test_logs/`, exit 1 on a failure). `quick` (default: autotest, tutotest, lifetest, paneltest, watchtest + the windowed `--*test`), `full` (+ `--shot*` + 3 online scenarios), `net`, or mode names (`animtest`); `-j N` jobs. `net` holds 3 phone cross-play scenarios (`net-cross*`: phone host, phone back mid-game, phone through the relay). 4 cores: quick ≈ 2 min (sequential ≈ 5.5), full ≈ 4 min (sequential ≈ 8.5). Run one mode alone only to debug it | `GODOT=<exe> tools/run_tests.sh [quick\|full\|net\|<mode>…] [-j N]` |
 | After merging several branches into one: every GDScript line each branch added is still there (type annotations ignored); lists the lines gone, exit 1 if any. A line rewritten on purpose shows up too: read the list | `tools/check_merge.py <base> <branch>… [--into <ref>]` |
 | Load headless; script errors print | `godot --headless --path . --quit` |
 | Play | `godot --path .` |

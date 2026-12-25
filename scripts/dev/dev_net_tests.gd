@@ -69,7 +69,7 @@ func nettest(kind: String, addr: String) -> void:
 		print("nettest %s : la partie n'a pas commencé (%s)" % [kind, main.net_msg if main.net_msg != "" else main.net.status])
 		main.get_tree().quit(1)
 		return
-	print("nettest %s : partie lancée au tour %d, je joue %s (MJ %s)" % [kind, main.game.turn, main.acting_house, main.is_mj])
+	print("nettest %s : partie lancée au tour %d, je joue %s (MJ %s)%s" % [kind, main.game.turn, main.acting_house, main.is_mj, " [téléphone]" if Platform.mobile() else ""])
 	if kind != "resume":
 		print("nettest %s : style de l'ordinateur reçu pour Pertuisane : %s%s" % [kind, main.net.ai_style("pertuisane"),
 			(", appliqué : Pertuisane %s, Framée %s" % [main.game.players.pertuisane.ai, main.game.players.framee.ai]) if kind == "host" else ""])

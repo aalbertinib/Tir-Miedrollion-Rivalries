@@ -213,6 +213,11 @@ static func summary(g: Game) -> Dictionary:
 	return out
 
 
+## A game id that names a save file in the saves folder, and nothing else.
+static func id_ok(id: Variant) -> bool:
+	return id is String and id != "" and id.length() <= 64 and id.is_valid_filename() and not id.begins_with(".")
+
+
 ## Client: only the save of the current game is accepted; a host cannot
 ## overwrite the other games of this player.
 func on_save_received(file: String, data: PackedByteArray) -> void:

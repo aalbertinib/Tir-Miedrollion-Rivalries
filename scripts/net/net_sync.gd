@@ -204,20 +204,20 @@ func on_started(cfg: Dictionary) -> void:
 	main.reconnect.stop()
 	main.net_msg = ""
 	main.net.rejoin_key = ""
-	main.is_mj = e.get("mj", false)
-	main.house_control = cfg.get("ctrl", {})
-	main.game_id = cfg.get("id", "")
+	main.is_mj = _typed(e, "mj", false)
+	main.house_control = _typed(cfg, "ctrl", {})
+	main.game_id = str(cfg.get("id", "")) if SaveStore.id_ok(cfg.get("id")) else ""
 	main.paused = false
 	Look.load_state(cfg)
 	var st: Variant = cfg.get("state", {})
-	if not (st is Dictionary and st.get("order") is Array and not st.order.is_empty()):
+	if not (st is Dictionary and st.get("order") is Array and not st.order.is_empty() and Game.state_ok(st)):
 		main.net.fail("Connexion interrompue : les données reçues de l'hôte sont invalides.")
 		return
 	main.game = Game.new()
 	main.game.load_state(st)
-	main.player_house = e.get("house", "")
+	main.player_house = _typed(e, "house", "")
 	main.acting_house = main.player_house if main.player_house != "" else main.game.order[0]
-	main.lead_peer = cfg.get("lead", 1)
+	main.lead_peer = _typed(cfg, "lead", 1)
 	main.last_cur = ""
 	main.waiting = {}
 	waiting_host = false
@@ -238,9 +238,9 @@ func on_started(cfg: Dictionary) -> void:
 
 ## Client: new state from the host. Received messages are added to those not yet shown.
 func on_state(s: Dictionary) -> void:
-	if main.game == null or main.net.role != "client":
+	if main.game == null or main.net.role != "client" or not Game.state_ok(s, main.game.provinces.size()):
 		return
-	waiting_host = s.get("ack", 0) < sent_count
+	waiting_host = int(_typed(s, "ack", 0)) < sent_count
 	var keep: Array = main.game.popups
 	var add: Variant = s.get("logs_add")
 	if add is Array:   # new journal entries, on top of the one already received
@@ -264,21 +264,27 @@ func on_state(s: Dictionary) -> void:
 			_resync = true
 			main.net.send_act("resync", [])
 	main.game.load_state(s)
-	main.game.popups = keep + s.get("popups", [])
-	main.turns.ai_running = s.get("ai_running", false)
-	main.house_control = s.get("ctrl", main.house_control)
-	main.paused = s.get("paused", false)
-	main.waiting = s.get("waiting", {})
-	main.lead_peer = s.get("lead", main.lead_peer)
-	main.seat_names = s.get("names", main.seat_names)
-	main.mj_name = s.get("mj_name", main.mj_name)
+	main.game.popups = keep + _typed(s, "popups", [])
+	main.turns.ai_running = _typed(s, "ai_running", false)
+	main.house_control = _typed(s, "ctrl", main.house_control)
+	main.paused = _typed(s, "paused", false)
+	main.waiting = _typed(s, "waiting", {})
+	main.lead_peer = _typed(s, "lead", main.lead_peer)
+	main.seat_names = _typed(s, "names", main.seat_names)
+	main.mj_name = _typed(s, "mj_name", main.mj_name)
 	if main.map:
-		main.map.flash = s.get("flash", {})
+		main.map.flash = _typed(s, "flash", {})
 	if main.game.over:
 		main.reconnect.forget()
 	if not main.my_turn() and main.mode != "mj_place":
 		main.mode = ""
 	main.refresh()
+
+
+## d[k] when it has the type of def, else def: what the host sends never breaks a typed field.
+static func _typed(d: Dictionary, k: String, def: Variant) -> Variant:
+	var v: Variant = d.get(k, def)
+	return v if typeof(v) == typeof(def) else def
 
 
 ## Host: a player (or the game master) left mid-game. Their house goes to
