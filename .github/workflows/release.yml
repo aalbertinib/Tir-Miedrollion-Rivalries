@@ -1,6 +1,7 @@
 name: Release builds
 
-# Publishing a GitHub release exports Windows, Linux and macOS builds and attaches them.
+# Publishing a GitHub release exports Windows, Linux, macOS and Android builds and attaches them.
+# Android needs 3 secrets (see docs/android-signing.md); without them the .apk is skipped and the zips still go out.
 # With the repository variable RELEASES_REPO (owner/name) and the secret RELEASES_TOKEN
 # (fine-grained, Contents read/write on that repo), the release is copied there (draft until
 # the 3 zips are in) and the game looks for updates there: the code repo can stay private.
@@ -83,26 +84,7 @@ jobs:
       - name: Stamp version
         env:
           TIR_MIEDROLLION_RELAY: ${{ vars.TIR_MIEDROLLION_RELAY || vars.CARINGIE_RELAY }}
-        run: |
-          set -euo pipefail
-          v="${TAG#v}"
-          if ! [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
-            if [ "$PUBLISH" = "true" ]; then
-              echo "::error::Release tag '$TAG' is not a version (expected v1.2.3 or 1.2.3)"; exit 1
-            fi
-            v="0.0.0-dev+${GITHUB_SHA::7}"
-          fi
-          sed -i "s|^config/version=.*|config/version=\"$v\"|" project.godot
-          sed -i "s|^update/repo=.*|update/repo=\"${DEST}\"|" project.godot
-          # Online relay (host:port), from the repository variable TIR_MIEDROLLION_RELAY (CARINGIE_RELAY still read); empty = no relay.
-          relay="${TIR_MIEDROLLION_RELAY:-}"
-          if [[ -n "$relay" && ! "$relay" =~ ^[A-Za-z0-9.:\[\]-]+$ ]]; then
-            echo "::error::TIR_MIEDROLLION_RELAY '$relay' is not host:port"; exit 1
-          fi
-          sed -i "s|^net/relay=.*|net/relay=\"${relay}\"|" project.godot
-          short="${v%%[-+]*}"
-          sed -i "s|^application/short_version=.*|application/short_version=\"$short\"|; s|^application/version=.*|application/version=\"$short\"|" export_presets.cfg
-          grep -E '^(config/version|update/repo|net/relay)=' project.godot
+        run: tools/stamp_version.sh
 
       - name: Import project
         run: godot --headless --path . --import
@@ -176,11 +158,95 @@ jobs:
           name: Tir-Miedrollion-${{ matrix.dir }}
           path: ${{ steps.pkg.outputs.file }}
 
-  # The updater only sees the release once all 3 zips are in.
+  # Signed release .apk. The keystore lives only in the secrets ANDROID_KEYSTORE_BASE64 (file, base64),
+  # ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS (store and key share one password); never in git.
+  android:
+    name: Export Android
+    needs: prepare
+    if: always() && (needs.prepare.result == 'success' || needs.prepare.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HAS_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' }}
+    steps:
+      - name: Check key
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::warning::Android signing secrets missing, no .apk in this release"
+          fi
+
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          ref: ${{ inputs.tag || '' }}
+
+      - uses: ./.github/actions/setup-godot
+        if: env.HAS_KEY == 'true'
+        with:
+          templates: "true"
+
+      - name: Stamp version
+        if: env.HAS_KEY == 'true'
+        env:
+          TIR_MIEDROLLION_RELAY: ${{ vars.TIR_MIEDROLLION_RELAY || vars.CARINGIE_RELAY }}
+        run: tools/stamp_version.sh
+
+      - name: Android SDK and Java paths
+        if: env.HAS_KEY == 'true'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" "platform-tools" >/dev/null
+          java_home="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.7.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$sdk"
+          export/android/java_sdk_path = "$java_home"
+          EOT
+          sed -i 's/^ *//' ~/.config/godot/editor_settings-4.7.tres
+
+      - name: Import project
+        if: env.HAS_KEY == 'true'
+        run: godot --headless --path . --import
+
+      - name: Export signed release
+        if: env.HAS_KEY == 'true'
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          ks="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KS_B64" | base64 -d > "$ks"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$ks"
+          mkdir -p build/android
+          godot --headless --path . --export-release Android build/android/Tir-Miedrollion.apk 2>&1 | tee export.log
+          rm -f "$ks"
+          test -s build/android/Tir-Miedrollion.apk
+          mv build/android/Tir-Miedrollion.apk "build/Tir-Miedrollion-${TAG}-android.apk"
+
+      - name: Upload to release
+        if: env.HAS_KEY == 'true' && env.PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
+        run: gh release upload "$TAG" "build/Tir-Miedrollion-${TAG}-android.apk" --repo "$DEST" --clobber
+
+      - name: Upload artifact
+        if: env.HAS_KEY == 'true' && env.PUBLISH != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tir-Miedrollion-android
+          path: build/Tir-Miedrollion-${{ env.TAG }}-android.apk
+
+  # The updater only sees the release once all 3 zips are in (the .apk is not counted).
   finish:
     name: Publish release
-    needs: export
-    if: (github.event_name == 'release' || inputs.tag != '') && vars.RELEASES_REPO != '' && vars.RELEASES_REPO != github.repository
+    needs: [export, android]
+    if: always() && needs.export.result == 'success' && needs.android.result != 'failure' && (github.event_name == 'release' || inputs.tag != '') && vars.RELEASES_REPO != '' && vars.RELEASES_REPO != github.repository
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
