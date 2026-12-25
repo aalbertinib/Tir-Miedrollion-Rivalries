@@ -10,9 +10,10 @@ ks="$out/tir-miedrollion-release.keystore"
 alias_name="tirmiedrollion"
 [ -e "$ks" ] && { echo "$ks exists, not overwritten"; exit 1; }
 mkdir -p "$out"
-pw="$(openssl rand -base64 24 | tr -d '/+=\n')"
+pw="$(openssl rand -base64 24 | tr -d '/+=\r\n')"
 keytool -genkeypair -keystore "$ks" -alias "$alias_name" -keyalg RSA -keysize 2048 -validity 10000 \
 	-storepass "$pw" -keypass "$pw" -dname "CN=Tir-Miedrollion" >/dev/null
+keytool -list -keystore "$ks" -storepass "$pw" -alias "$alias_name" >/dev/null || { echo "the new key does not open with its password, nothing sent"; exit 1; }
 umask 077
 printf 'alias=%s\npassword=%s\n' "$alias_name" "$pw" > "$out/tir-miedrollion-release.txt"
 gh() { env -u GITHUB_TOKEN -u GH_TOKEN gh "$@"; }
