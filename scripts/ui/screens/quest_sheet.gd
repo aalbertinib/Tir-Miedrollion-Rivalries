@@ -32,7 +32,7 @@ func open(p: int) -> void:
 	var here := _hero_here(p)
 	if here >= 0:
 		answers.append(Order.make("quest", "Quête", "%s peut accomplir cette quête.\nCoût : 2 actions de héros." % g.hero(here).name, main.windows.open.bind("quest", here), g.quest_reason(main.acting_house, here)))
-	main.ask.show("quest", title if title != "" else "Quête à %s" % place, "", answers, Callable(), null, "quest", 540.0, told)
+	main.ask.show("quest", title if title != "" else "Quête à %s" % place, "", answers, Callable(), null, "quest", 760.0 if main.hud.phone else 540.0, told)
 
 
 ## What q brings, then what it asks and who can go.
@@ -48,8 +48,7 @@ func _tell(told: Brief, q: Dictionary) -> void:
 	if q.get("text", "") != "":
 		told.add("lore", q.text)
 	if not over:
-		told.line("Un bonus au choix pour le héros.", "helm")
-		told.line("Envoyez %s sur place et dépensez 2 actions de héros." % g.quest_who(q.req), "quest")
+		told.line("Envoyez %s sur place et dépensez 2 actions de héros. Le héros gagne un bonus au choix." % g.quest_who(q.req), "quest")
 	told.line("%s à %s, jusqu'au tour %d." % ["Quête secrète" if secret else "Quête", g.provinces[q.prov].name, Game.quest_end(q)], "hourglass")
 	if secret:
 		told.line("Vous seul la connaissez.", "lock")

@@ -210,7 +210,7 @@ func duel_brief(hid: int, tid: int, title := "") -> Brief:
 ## What quest q brings to the house that succeeds now.
 func quest_gain(q: Dictionary) -> Brief:
 	var first: bool = q.done.is_empty()
-	var rank := "" if q.get("for", "") != "" else ("Première maison à réussir ; la deuxième en gagne 2. " if first else "%s a déjà réussi. " % main.game.fname(q.done[0]))
+	var rank := "" if q.get("for", "") != "" else ("Première maison ; la deuxième en gagne 2. " if first else "%s a déjà réussi. " % main.game.fname(q.done[0]))
 	return Brief.make().lead("key", "+%d Prestige" % (3 if first else 2), rank + "Un objet en plus, si le héros peut le porter.", {"icon": "prestige", "ink": UITheme.INK_PRESTIGE})
 
 
