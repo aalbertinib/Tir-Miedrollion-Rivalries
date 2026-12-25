@@ -1172,7 +1172,7 @@ func hero_limits(h: Dictionary) -> Dictionary:
 func _company_still(u: Dictionary) -> String:
 	var n: String = GameData.UNITS[u.type].s
 	if u.get("garrison", false):
-		return "compagnie en garnison (%s), à confier à un héros pour l'emmener" % n
+		return "compagnie en garnison (%s), un héros doit la prendre" % n
 	if u.get("stuck", false):
 		return "compagnie immobilisée (%s), un de vos héros doit la rejoindre" % n
 	if not u.has("hero"):
@@ -2523,9 +2523,9 @@ func garrison_reason(pid: String, uid: int) -> String:
 	if u.get("garrison", false):
 		return "Déjà en garnison."
 	if not provinces[u.prov].capital or provinces[u.prov].owner != pid:
-		return "Une garnison ne se place que dans une de vos capitales."
+		return "Seulement dans une de vos capitales."
 	if players[pid].acts < 1 and not garrison_free(pid, u.prov):
-		return "Plus aucune Action d'Autorité, et aucun de vos héros n'est sur place."
+		return "Il faut 1 Action, ou un héros sur place."
 	return ""
 
 
