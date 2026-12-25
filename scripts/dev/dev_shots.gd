@@ -175,7 +175,6 @@ func _show_tie() -> void:
 func _staged_game() -> void:
 	main.resume_data = {}   # house_resume leaves a made-up save
 	main.dice_table.close(false)
-	main.resume_data = {}
 	main.save_store.save_dir = "user://shot_saves/"
 	await main.dev.play()
 	for i in 5:
