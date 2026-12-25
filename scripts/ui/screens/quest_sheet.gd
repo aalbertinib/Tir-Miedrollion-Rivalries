@@ -32,7 +32,7 @@ func open(p: int) -> void:
 	var here := _hero_here(p)
 	if here >= 0:
 		answers.append(Order.make("quest", "Quête", "%s peut accomplir cette quête.\nCoût : 2 actions de héros." % g.hero(here).name, main.windows.open.bind("quest", here), g.quest_reason(main.acting_house, here)))
-	main.ask.show("quest", title if title != "" else "Quête à %s" % place, "", answers, Callable(), null, "quest", 760.0 if main.hud.phone else 540.0, told)
+	main.ask.show("quest", title if title != "" else "Quête à %s" % place, "", answers, Callable(), null, "quest", 760.0 if main.hud.small else 540.0, told)
 
 
 ## What q brings, then what it asks and who can go.
