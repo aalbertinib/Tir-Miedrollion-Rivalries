@@ -407,12 +407,28 @@ func _influence(check: Callable) -> void:
 	check.call("influence : Champion 1 palier à tout niveau", g.hero_infl_steps(dip, f) == 1)
 	var camp: Dictionary = g._spawn("levee", pid, cap_f)
 	g.assign_company(pid, camp.id, dip.id)
+	var other: String = g.order.filter(func(x: String) -> bool: return x != pid)[0]
+	var guard: Dictionary = g.units.filter(func(x: Dictionary) -> bool: return x.fac == "curie")[0]
+	g._gain_palier(other, "curie", 6, "test")
+	check.call("Curie : droit de passage au palier 3", not g._bars(guard, other))
+	var pr0: int = P.pr
 	g._gain_palier(pid, "curie", 10, "test")
+	check.call("Curie : alliance, +3 Prestige", P.pr == pr0 + 3)
+	check.call("Curie : alliée, plus de passage pour les autres", g._bars(guard, other) and not g._bars(guard, pid))
 	var dem: int = g.capital_of("curie")
 	check.call("Curie : palier 10, alliance sans intégration", P.inf.curie == 10 and g.allies.curie == pid and g.alive.curie and g.provinces[dem].owner == "curie" and g.units.any(func(x: Dictionary) -> bool: return x.fac == "curie"))
-	var other: String = g.order.filter(func(x: String) -> bool: return x != pid)[0]
 	g._gain_palier(other, "curie", 10, "test")
 	check.call("Curie : une seule alliance sacrée", g.allies.curie == pid and g.provinces[dem].owner == "curie")
+	P.acts = 3
+	P.r = 50
+	var n0: int = g.units_in(dem).size()
+	var cost: int = g.infl_cost(pid, "curie")
+	check.call("Curie : alliée, recrute un Dhuir à Demetras", g.levy(pid, "curie") and g.units_in(dem).size() == n0 + 1 and g.units[-1].type == "curie" and g.units[-1].fac == "curie" and P.r == 50 - cost and P.acts == 2)
+	P.inf.curie = 7
+	g.allies.curie = other
+	check.call("Curie : alliée d'un autre, ni Dhuir ni recrutement", not g.curie_dhuir(pid) and not g.levy(pid, "curie"))
+	g.allies.curie = pid
+	P.inf.curie = 10
 	check.call("influence : Champion avec armée refusé", g.hero_infl_steps(dip, f) == 0 and g.influence_reason(pid, f, dip.id) != "")
 	dip.type = "str"
 	check.call("influence : Stratège ne peut pas", g.hero_infl_steps(dip, f) == 0)
