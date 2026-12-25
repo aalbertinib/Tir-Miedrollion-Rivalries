@@ -39,7 +39,7 @@ func fill() -> void:
 	line(force, str(_force(h, "arme")), "GameLabel")
 	line(force, "+ un dé chacun", "MutedLabel")
 	line(force, str(_force(o, "armure")), "GameLabel")
-	force.tooltip_text = "Le calcul\n" + main.explain.duel(h.id, _foe)
+	main.explain.duel_brief(h.id, _foe, "Le calcul").hang(force)
 	force.mouse_filter = Control.MOUSE_FILTER_PASS
 	var outs := row(mid, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
 	for i in od.size():
@@ -137,7 +137,7 @@ func _fill_phone(h: Dictionary, o: Dictionary, foes: Array, ids: Array) -> void:
 	var mid := column(r, UITheme.SP_4)
 	mid.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.tooltip_text = "Le calcul\n" + main.explain.duel(h.id, _foe)
+	main.explain.duel_brief(h.id, _foe, "Le calcul").hang(mid)
 	mid.mouse_filter = Control.MOUSE_FILTER_PASS
 	var force := row(mid, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
 	line(force, "%d + dé" % _force(h, "arme"), "GameLabel")

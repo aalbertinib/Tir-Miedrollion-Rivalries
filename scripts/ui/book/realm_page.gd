@@ -48,6 +48,7 @@ func _ranking(parent: Node) -> void:
 		var r := entry(parent, main.explain.house(f), f == main.acting_house, func() -> void:
 			main.windows.close()
 			main.select_province(g.capital_of(f), true))
+		main.explain.house_brief(f).hang(r.get_parent() as Control)
 		r.add_theme_constant_override("separation", int(gap))
 		line(r, str(i + 1), "HeadingLabel").custom_minimum_size.x = 24.0
 		r.add_child(Mark.of_house(f, 34.0 if compact() else 44.0))

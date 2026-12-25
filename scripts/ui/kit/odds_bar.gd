@@ -15,7 +15,7 @@ func _init() -> void:
 func show_odds(od: Dictionary) -> void:
 	var win: int = od.win
 	var lose: int = od.lose
-	_parts = [[win, UITheme.INK_SUCCESS, "Victoire"], [10 - win - lose, UITheme.INK_SOFT, "Statu quo"], [lose, UITheme.INK_DANGER, "Repli"]]
+	_parts = [[win, UITheme.INK_SUCCESS, "Victoire"], [10 - win - lose, UITheme.INK_SOFT, "Statu quo"], [lose, UITheme.INK_DANGER, "Défaite"]]
 	queue_redraw()
 
 

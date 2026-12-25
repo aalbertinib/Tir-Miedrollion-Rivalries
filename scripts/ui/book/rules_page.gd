@@ -97,6 +97,7 @@ func build() -> void:
 		section_btns.append(b)
 	view = RichTextLabel.new()
 	view.theme_type_variation = "NoteRich"
+	view.add_theme_color_override("default_color", UITheme.INK)
 	view.bbcode_enabled = true
 	view.selection_enabled = true
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -148,7 +149,11 @@ func fill() -> void:
 		b.set_pressed_no_signal(i == selected)
 		if (selected >= 0 and i != selected) or (selected < 0 and q != "" and n == 0):
 			continue
-		var lines := Array(_mark(Icons.rich(s.body, 18, true), q).split("\n")).map(_rule_line)
+		var raw := _mark(Icons.rich(s.body, 18, true), q).split("\n")
+		var lines := Array(raw).map(_rule_line)
+		for k in range(1, raw.size()):   # what a rule is for, right under its name
+			if lines[k - 1].begins_with(SPACER) and raw[k] != "" and not raw[k].begins_with("•") and not raw[k].begins_with("[b]"):
+				lines[k] = _essential(raw[k])
 		for k in range(lines.size() - 1, -1, -1):   # no gap at the top or between two subtitles
 			if lines[k].begins_with(SPACER) and (k == 0 or lines[k - 1].contains(SPACER)):
 				lines[k] = lines[k].trim_prefix(SPACER + "\n")
@@ -206,7 +211,7 @@ static func _fold(t: String) -> String:
 	var out := ""
 	for c in low:
 		var k := "àâäáãèéêëìíîïòóôöõùúûüçñÿ".find(c)
-		out += "aaaaaeeeeiiiiooooouuuucny"[k] if k >= 0 else c
+		out += "aaaaaeeeeiiiiooooouuuucny"[k] if k >= 0 else (" " if c == "\u00a0" else c)
 	return out
 
 
@@ -226,11 +231,18 @@ func _rule_line(l: String) -> String:
 		var ic: String = Icons.img(main.hints.RULE_ICONS[nm], 22, UITheme.INK_GOLD) + " " if main.hints.RULE_ICONS.has(nm) else ""
 		var det := "   [i][color=%s]%s[/color][/i]" % [main.hex(UITheme.INK_SOFT), m.get_string(2)] if m.get_string(2) != "" else ""
 		return SPACER + "\n%s[font_size=%d][b]%s[/b][/font_size]%s" % [ic, UITheme.FS_VALUE, nm, det]
+	if l.begins_with("• ") and l.contains("[color=#%s]" % UITheme.INK_DANGER.to_html(false)):   # a limit (Icons.LIMIT)
+		return "%s  %s" % [Icons.img("lock", 16, UITheme.INK_DANGER), l.substr(2)]
 	if l.begins_with("• "):
 		return "[color=%s]•[/color]  %s" % [gold, l.substr(2)]
 	if l.begins_with("    – "):
 		return "        [color=%s]–[/color]  %s" % [gold, l.substr(6)]
 	return l
+
+
+## The band of BriefView, inside the text (still one paragraph: _focus_rule counts them).
+func _essential(l: String) -> String:
+	return "[table=2][cell bg=%s padding=2,0,3,0] [/cell][cell expand=1 bg=%s padding=10,6,10,6]%s[/cell][/table]" % [main.hex(UITheme.INK_GOLD), main.hex(UITheme.VELLUM_MARK), l]
 
 
 ## Rules opened from a term: its line (« • [b]term[/b] : … », otherwise the first one that
@@ -240,7 +252,7 @@ func _focus_rule(body: String) -> Array:
 	var lines := body.split("\n")
 	var bare: Array[String] = []
 	for l in lines:
-		bare.append(_tag.sub(l, "", true).to_lower())
+		bare.append(_tag.sub(l, "", true).to_lower().replace("\u00a0", " "))
 	var want := focus_term.to_lower()
 	var at := -1
 	if FOCUS_LINES.has(focus_term):

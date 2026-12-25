@@ -1,5 +1,6 @@
 id,type,name,file,used_for,origin,made_by,how,licence,version,looks_like
 icon:helm,icon,helm,scripts/ui/theme/icons.gd,Hero fighting skill (Combat),generated,Drawn in code,Vector strokes in the SHAPES table. No close match in Lucide or Feather.,No third party material found,current,
+icon:dice,icon,dice,scripts/ui/theme/icons.gd,Die thrown in a calculation (battle and duel),generated,Drawn in code,Vector strokes in the SHAPES table.,No third party material found,current,
 icon:heart,icon,heart,scripts/ui/theme/icons.gd,Hero health points,generated,Drawn in code,"Vector strokes in the SHAPES table. Looks like the Feather icon ""heart"", so it may be adapted from it.",MIT (Feather) if adapted,current,feather:heart
 icon:shield,icon,shield,scripts/ui/theme/icons.gd,"Defence, Armées window, house without a crest",generated,Drawn in code,"Vector strokes in the SHAPES table. Looks like the Feather icon ""shield"", so it may be adapted from it.",MIT (Feather) if adapted,current,feather:shield
 icon:lock,icon,lock,scripts/ui/theme/icons.gd,Locked seat in the lobby,generated,Drawn in code,"Vector strokes in the SHAPES table. Looks like the Lucide icon ""lock"", so it may be adapted from it.",ISC (Lucide) if adapted,current,lucide:lock

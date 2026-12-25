@@ -202,6 +202,23 @@ func _rival() -> String:
 	return main.game.order.filter(func(f: String) -> bool: return f != main.acting_house)[0]
 
 
+func _duel() -> void:
+	var h := _hero()
+	var foe: Dictionary = main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == _rival())[0]
+	foe.prov = h.prov
+	main.windows.open("duel", h.id)
+
+
+## Bubble of the first control under from that explains itself with a Brief (titled title).
+func _tip(from: Node, title := "") -> void:
+	for c: Control in [from] + from.find_children("*", "Control", true, false):
+		var b := Brief.of(c)
+		if b != null and (title == "" or b.title == title):
+			main.tips.pin(c)
+			return
+	print("no bubble for ", title)
+
+
 func _open(key: String, what: Variant = null) -> Callable:
 	return func() -> void: main.windows.open(key, what)
 
@@ -361,15 +378,36 @@ func _game_steps() -> Array:
 			main.orders.attack(_rival())
 			(main.windows.current() as BattleScreen)._hero = _hero().id
 			main.windows.refresh()],
-		["duel", func() -> void:
-			var h := _hero()
-			var foe: Dictionary = main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == _rival())[0]
-			foe.prov = h.prov
-			main.windows.open("duel", h.id)],
+		["battle_calc", func() -> void:   # the reckoning on its sheet
+			if main.game.units_in(_hero().prov).filter(func(u: Dictionary) -> bool: return u.fac == _rival()).is_empty():   # alone (--only)
+				_foe_here()
+			main.select_province(_hero().prov, false)
+			main.orders.attack(_rival())
+			await main.dev.frames(3)
+			(main.windows.current() as BattleScreen).reckon()],
+		["battle_tip", func() -> void:
+			if main.game.units_in(_hero().prov).filter(func(u: Dictionary) -> bool: return u.fac == _rival()).is_empty():   # alone (--only)
+				_foe_here()
+			main.select_province(_hero().prov, false)
+			main.orders.attack(_rival())
+			await main.dev.frames(3)
+			_tip(main.windows.current().root, "Calcul")],
+		["duel", _duel],
+		["duel_tip", func() -> void:
+			_duel()
+			await main.dev.frames(3)
+			_tip(main.windows.current().root, "Le calcul")],
+		["income_tip", func() -> void: _tip(main.hud.purse)],
+		["house_tip", func() -> void: _tip(main.hud.banners)],
+		["turn_tip", func() -> void: _tip(main.hud.track)],
 		["quest", func() -> void:
 			var h := _hero()
 			main.game.quests.append({"ann": main.game.turn, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": h.type})
 			main.windows.open("quest", h.id)],
+		["quest_picked", func() -> void:
+			main.windows.open("quest", _hero().id)
+			(main.windows.current() as QuestScreen)._gain = "ab"
+			main.windows.refresh()],
 		["quest_mark", func() -> void:   # medallions: beside the heroes of a place, alone
 			main.orders.cancel()
 			var q: Dictionary = main.game.quests.back()
@@ -414,11 +452,22 @@ func _game_steps() -> Array:
 		["mj", func() -> void:
 			main.is_mj = true
 			main.windows.open("mj")],
+		["report", func() -> void:   # after the steps on the map: a source gives one more order
+			main.game.turn = 10
+			main.game.fire_event(10)
+			main.notifs.show_popups()],
 		["chronicle", func() -> void:
 			main.is_mj = false
 			main.windows.open("journal")],
+		["chronicle_battle", func() -> void:
+			main.windows.open("journal")
+			var fights := main.game.logs.filter(func(l: Dictionary) -> bool: return l.k == "battle" and l.has("roll"))
+			if not fights.is_empty():
+				(main.windows.current() as ChroniclePage).picked = fights[0]
+				main.windows.refresh()],
 		["realm", _open("info")], ["accounts", _open("stats")],
 		["rules", _open("rules")],
+		["rules_actions", func() -> void: main.windows.open_rule("Actions d'Autorité")],
 		["rules_battle", func() -> void: main.windows.open_rule("Bataille")],
 		["rules_term", func() -> void: main.windows.open_rule(main.hints.tip_section("palier"), main.hints.tip_name("palier"))],
 		["rules_search", func() -> void:

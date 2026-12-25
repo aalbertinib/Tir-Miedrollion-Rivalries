@@ -166,10 +166,13 @@ func _tell() -> void:
 	head.add_child(Mark.sign(ICONS.get(l.k, "info"), 28.0))
 	text(head, "Tour %d%s" % [l.t, ", à %s" % g.provinces[l.p].name if l.p >= 0 else ""], "HeadingLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if l.p >= 0:
-		right.add_child(MapCrop.make(g.provinces[l.p], 150.0 if compact() else 210.0))
+		right.add_child(MapCrop.make(g.provinces[l.p], 90.0 if tight() else (150.0 if compact() else 210.0)))
 	var body := scroll(right)
-	var told: String = l.d if l.d != "" else l.m
-	body.add_child(main.hints.rich(main.hints.link_terms(Icons.rich(Widgets.lore(told.replace("[", "[lb]")), 18, true))))
+	var fit := func() -> void:   # as wide as the page, known once laid out
+		if is_instance_valid(body) and body.size.x > 1.0:
+			main.clear_children(body)
+			body.add_child(BriefView.make(main.explain.report(l), body.size.x - 4.0, 0.0, main.hints.told))
+	body.resized.connect(fit, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 	_tools()
 
 

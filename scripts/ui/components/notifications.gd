@@ -161,7 +161,7 @@ func show_popups() -> void:
 	answers.append(Order.make("check", "Fermer", "Ferme ce message. Il reste dans les nouvelles.", after))
 	_keep(p)
 	fresh -= 1   # read on its sheet
-	main.ask.show(ICONS.get(p.kind, "letter"), str(p.title), str(p.text), answers, after, null, "event", 540.0)
+	main.ask.show(ICONS.get(p.kind, "letter"), str(p.title), "", answers, after, null, "event", 540.0, main.explain.message(p))
 	main.sfx.play("notify")
 
 
@@ -242,6 +242,7 @@ func _strip(p: Dictionary) -> Vellum:
 		var n := ref.get_ref() as Node
 		if n and not n.is_queued_for_deletion():
 			main.fx.fade_free(n, 0.2)
+	var brief := main.explain.message(p, true)
 	var head := GameScreen.row(s.col, UITheme.SP_2)
 	head.add_child(Mark.sign(ICONS.get(p.kind, "info"), 22.0))
 	var t := GameScreen.text(head, str(p.title), "StrongLabel")
@@ -256,12 +257,14 @@ func _strip(p: Dictionary) -> Vellum:
 	x.pressed.connect(leave)
 	head.add_child(x)
 	var on_link: Array[bool] = [false]   # a rule word took the click: the strip stays
-	var txt := main.hints.rich(main.hints.link_terms(Icons.rich(Widgets.lore(str(p.text).replace("[", "[lb]")), 17, true)))
-	txt.theme_type_variation = "NoteRich"
-	txt.custom_minimum_size.x = WIDE - 34.0
-	txt.mouse_filter = Control.MOUSE_FILTER_PASS
-	txt.meta_clicked.connect(func(_m: Variant) -> void: on_link[0] = true)
+	var txt := BriefView.make(brief, WIDE - 20.0, 8.0, func(bb: String) -> RichTextLabel:
+		var l := main.hints.told(bb)
+		l.meta_clicked.connect(func(_m: Variant) -> void: on_link[0] = true)
+		return l)
 	s.col.add_child(txt)
+	if BriefView.leads(brief):   # the result stands for the title
+		x.reparent(txt.head)
+		head.queue_free()
 	s.tooltip_text = "%s\n%s Clic droit : fermer." % [p.title, "Clic : voir le lieu." if p.prov >= 0 else "Clic : fermer."]
 	var prov: int = p.prov
 	var press := func(ev: InputEvent) -> void:
@@ -355,7 +358,7 @@ func _row(n: Dictionary, is_new: bool) -> void:
 	var v := GameScreen.column(h, 0)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GameScreen.text(v, n.title, "StrongLabel")
-	var txt := main.hints.rich(main.hints.link_terms(Icons.rich(Widgets.lore(str(n.text).replace("[", "[lb]").replace("\n", " ")), 17, true)))
+	var txt := main.hints.told(Icons.rich(Widgets.lore(str(n.text).replace("[", "[lb]").replace("\n", " ")), 17, true))
 	txt.theme_type_variation = "NoteRich"
 	v.add_child(txt)
 	var side := GameScreen.column(h, 0)

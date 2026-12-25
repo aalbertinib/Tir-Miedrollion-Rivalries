@@ -1172,7 +1172,7 @@ func hero_limits(h: Dictionary) -> Dictionary:
 func _company_still(u: Dictionary) -> String:
 	var n: String = GameData.UNITS[u.type].s
 	if u.get("garrison", false):
-		return "compagnie en garnison (%s), à confier à un héros pour l'emmener" % n
+		return "compagnie en garnison (%s), un héros doit la prendre" % n
 	if u.get("stuck", false):
 		return "compagnie immobilisée (%s), un de vos héros doit la rejoindre" % n
 	if not u.has("hero"):
@@ -1373,9 +1373,9 @@ func battle_odds(pid: String, p: int, att_ids: Array, target: String, hid := -2)
 	var Df: int = strength(dfn, "d") + hd.b
 	var n := {}
 	var out := {"A": A, "Df": Df, "n": n, "lose": 0, "draw": 0, "win": 0,
-		"att": att.map(func(u: Variant) -> Variant: return [u.type, stat_of(u, "a")]),   # calculation detail (display)
-		"def": dfn.map(func(u: Variant) -> Variant: return [u.type, stat_of(u, "d")]),
-		"att_hero": [ha.h.get("name", ""), ha.h.get("type", ""), ha.b], "def_hero": [hd.h.get("name", ""), hd.h.get("type", ""), hd.b],
+		"att": att.map(func(u: Variant) -> Variant: return [u.type, stat_of(u, "a"), u.fac]),   # calculation detail (display)
+		"def": dfn.map(func(u: Variant) -> Variant: return [u.type, stat_of(u, "d"), u.fac]),
+		"att_hero": [ha.h.get("name", ""), ha.h.get("type", ""), ha.b, ha.h.get("id", -1)], "def_hero": [hd.h.get("name", ""), hd.h.get("type", ""), hd.b, hd.h.get("id", -1)],
 		"rolls": {},
 		"att_dis": att.filter(func(u: Variant) -> Variant: return coh_of(u) <= 1).size(),
 		"def_dis": dfn.filter(func(u: Variant) -> Variant: return coh_of(u) <= 1).size()}
@@ -2523,9 +2523,9 @@ func garrison_reason(pid: String, uid: int) -> String:
 	if u.get("garrison", false):
 		return "Déjà en garnison."
 	if not provinces[u.prov].capital or provinces[u.prov].owner != pid:
-		return "Une garnison ne se place que dans une de vos capitales."
+		return "Seulement dans une de vos capitales."
 	if players[pid].acts < 1 and not garrison_free(pid, u.prov):
-		return "Plus aucune Action d'Autorité, et aucun de vos héros n'est sur place."
+		return "Il faut 1 Action, ou un héros sur place."
 	return ""
 
 

@@ -5,7 +5,6 @@ extends GameScreen
 
 var _in := {}          # company id -> true: engaged
 var _hero := -1        # hero who declares, -1: none
-var _detail := false   # the calculation is unfolded
 var _zoom := 1.0       # scale of the cards, the same on both sides
 var _share := Vector2.ONE   # width of each side, by its number of cards
 var _lines := 1        # lines of cards: two in a large battle, who commands then stands beside them
@@ -14,7 +13,6 @@ var _lines := 1        # lines of cards: two in a large battle, who commands the
 func build() -> void:
 	_in.clear()
 	_hero = arg.get("hero", -1)
-	_detail = false
 	var here := main.sel_here()
 	for u: Dictionary in _able():
 		if here.is_empty() or here.has(u.id):
@@ -63,9 +61,8 @@ func fill() -> void:
 	var cost := "Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien."
 	var seal := _seal()
 	seal.house = me
-	var calc := CommandTile.make("info", "Calcul", func() -> void:
-		_detail = not _detail
-		fill(), main.explain.battle(od)).toggled_on(_detail)
+	var calc := CommandTile.make("info", "Calcul", reckon)
+	main.explain.battle_brief(od, "Calcul").hang(calc)
 	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal, cost)
 
 
@@ -121,7 +118,10 @@ func _dice(parent: Node, od: Dictionary, face: float) -> void:
 func _hang(f: String, where: Control.LayoutPreset) -> void:
 	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 96.0 if compact() else 128.0)
 	b.top_pad = 12.0 if compact() else 24.0
-	b.say(main.game.house_name(f), main.explain.house(f) if main.game.players.has(f) else "")
+	if main.game.players.has(f):
+		main.explain.house_brief(f).hang(b)
+	else:
+		b.say(main.game.house_name(f))
 	b.focus_mode = Control.FOCUS_NONE
 	root.add_child(b)
 	b.set_anchors_and_offsets_preset(where)
@@ -248,9 +248,15 @@ func _scale_cards(p: int, foe: String) -> void:
 
 # --- Forces and outcomes ---------------------------------------------------------------------
 
+## The whole reckoning, on a sheet.
+func reckon() -> void:
+	var od := main.game.battle_odds(main.acting_house, arg.prov, _in.keys(), arg.foe, _hero)
+	main.ask.show("info", "Le calcul", "", [Order.make("check", "Fermer", "", Callable())], Callable(), null, "", 700.0, main.explain.battle_brief(od))
+
+
 func _forces(parent: Node, od: Dictionary) -> void:
 	var h := row(parent, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
-	h.tooltip_text = "Le calcul\n" + main.explain.battle(od)
+	main.explain.battle_brief(od, "Le calcul").hang(h)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(Mark.sign("attack", 40.0, "", UITheme.GOLD))
 	line(h, str(od.A) if not _in.is_empty() else "0", "GameLabel")
@@ -258,11 +264,6 @@ func _forces(parent: Node, od: Dictionary) -> void:
 	line(h, str(od.Df), "GameLabel")
 	h.add_child(Mark.sign("defense", 40.0, "", UITheme.PRESTIGE))
 	_dice(parent, od, 34.0)
-	if _detail:
-		var box := Vellum.make(760.0, 16.0)
-		box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		text(box.col, main.explain.battle(od), "MutedLabel")
-		parent.add_child(box)
 
 
 func _assault() -> void:
@@ -294,13 +295,7 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_phone_boss(left)
-	var here := _alike(_side_of(me), able)
-	var there := _alike(_side_of(foe), [])
-	var sides := 0.5 if tight() else PHONE_SIDES
-	var share := clampf(sides * here.size() / maxf(here.size() + there.size(), 1.0), sides - 0.42, 0.42)
-	_phone_cards(left, here, able, false, share)
 	_phone_foe(right, od)
-	_phone_cards(right, there, [], true, sides - share)
 	var win: int = od.win if not _in.is_empty() else 0
 	line(mid, "%d %%" % (win * 10), "GameLabel", UITheme.SUCCESS if win >= 5 else UITheme.GOLD_HI if win >= 3 else UITheme.DANGER).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line(mid, "de victoire", "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -314,7 +309,18 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	air.custom_minimum_size.y = 14.0
 	mid.add_child(air)
 	_dice(mid, od, 28.0 if tight() else 34.0)
-	phone_tile("info", "Calcul", func() -> void: main.ask.show("info", "Le calcul", main.explain.battle(od), [Order.make("check", "Fermer", "", Callable())]), "Détaille l'Attaque et la Défense.")
+	var here := _alike(_side_of(me), able)
+	var there := _alike(_side_of(foe), [])
+	var sides := 0.5 if tight() else PHONE_SIDES
+	var share := clampf(sides * here.size() / maxf(here.size() + there.size(), 1.0), sides - 0.42, 0.42)
+	# cards leave the other side its name
+	var wide := root.get_viewport_rect().size.x
+	var free := (root.size.x - clear_x() - EDGE) / PHONE_SHRINK - mid.get_combined_minimum_size().x - 2.0 * UITheme.SP_4
+	var mine := minf(share, (free - right.get_combined_minimum_size().x) / wide)
+	var theirs := minf(sides - share, (free - left.get_combined_minimum_size().x) / wide)
+	_phone_cards(left, here, able, false, mine)
+	_phone_cards(right, there, [], true, theirs)
+	phone_tile("info", "Calcul", reckon, "Détaille l'Attaque et la Défense.")
 	phone_rule("Bataille")
 	line(_foot, "Coût : 1 Action, et 1 Cohésion par compagnie engagée.", "MutedLabel")
 	phone_seal(_seal())
@@ -363,6 +369,9 @@ func _phone_foe(parent: Node, od: Dictionary) -> void:
 
 ## Width of both sides, of the screen; the one with more cards takes from the other.
 const PHONE_SIDES := 0.61
+
+## The page may shrink this far to keep the cards large.
+const PHONE_SHRINK := 0.92
 
 
 ## Cards of a side, one per kind of company in the same state; a touch moves one company in or out.

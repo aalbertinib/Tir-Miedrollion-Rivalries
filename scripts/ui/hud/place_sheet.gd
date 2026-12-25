@@ -83,18 +83,15 @@ func _inputs(key: String) -> int:
 
 
 ## An icon and a sentence; red when it warns.
-func _say(icon: String, t: String, red := false, tip := "") -> Label:
+func _say(icon: String, t: String, red := false, tip := "") -> void:
 	var h := GameScreen.row(col, UITheme.SP_2)
 	var ink: Color = UITheme.INK_DANGER if red else UITheme.INK
 	h.add_child(Mark.sign(icon, 20.0, "", ink))
-	var l := GameScreen.text(h, t, "StrongLabel" if red else "BodyLabel", ink)
-	l.add_theme_font_size_override("font_size", UITheme.FS_NOTE)
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	GameScreen.widen(l, _wide() - 72.0)
+	var bb := Icons.rich(BriefView.safe(t), 18, true)
+	var l := BriefView.sentence(h, "[b]%s[/b]" % bb if red else bb, _wide() - 72.0, UITheme.FS_NOTE, ink)
 	if tip != "":
 		l.tooltip_text = tip
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
-	return l
 
 
 # --- A place ----------------------------------------------------------------------------------
@@ -351,7 +348,7 @@ func _phone_foes() -> void:
 			var od := g.battle_odds(main.acting_house, p, main.sel_here(), f, main.sel_hero if main.sel_kind == "hero" else -1)
 			var bar := OddsBar.new()
 			bar.show_odds(od)
-			bar.tooltip_text = "Vos chances\n" + main.explain.battle(od)
+			main.explain.battle_brief(od, "Vos chances").hang(bar)
 			col.add_child(bar)
 	for h: Dictionary in g.heroes_in(p):
 		if h.fac != main.acting_house:

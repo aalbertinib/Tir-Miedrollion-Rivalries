@@ -63,7 +63,8 @@ func _look_again() -> void:
 	_again -= 1
 	_over = 1.0
 	_tries = 0
-	get_tree().process_frame.connect(queue_sort, CONNECT_ONE_SHOT)
+	if not get_tree().process_frame.is_connected(queue_sort):
+		get_tree().process_frame.connect(queue_sort, CONNECT_ONE_SHOT)
 
 
 ## Part of the page cut off at the bottom, in pixels of the page.

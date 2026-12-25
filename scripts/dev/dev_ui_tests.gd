@@ -1303,6 +1303,129 @@ func _key(k: Key, ctrl := false) -> void:
 
 
 ## A real click (motion, press, release) at the centre of c, or at `at`.
+## « Armées », a card really dragged (a finger on a phone): the rows that can't take it are greyed
+## with their reason and refuse it, the others take it wherever it lands.
+func dragtest() -> void:
+	await main.dev.play()
+	var g := main.game
+	var cap := main.my_capital()
+	var mine: Array = main.hud.bench.mine()
+	var a: Dictionary = mine[0]
+	var b: Dictionary = mine[1]
+	a.prov = cap
+	b.prov = g.provinces[cap].adj[0]
+	for u: Dictionary in g.units_in(cap):
+		if u.fac == main.acting_house:
+			u.erase("hero")
+			u["garrison"] = true
+	var uid: int = g.units_in(cap).filter(func(u: Dictionary) -> bool: return u.fac == main.acting_house)[0].id
+	await _camp_open("g%d" % cap)
+	var acts: int = g.players[main.acting_house].acts
+	var seen := {}
+	await _carry(uid, b.name, func() -> void: seen.merge(_marks()), "camp_drag")
+	_check("camp : pendant le glissement, héros ailleurs grisé, héros sur place éclairé", seen.get(b.name, "?") == "Autre province" and seen.get(a.name, "?") == "" and seen.get("Garnison", "?") == "Déjà ici", str(seen))
+	_check("camp : lâchée sur une ligne grisée, rien ne bouge", g.unit(uid).get("garrison", false) and not g.unit(uid).has("hero"))
+	_check("camp : plus rien de grisé ensuite", _marks().is_empty())
+	await _camp_open("g%d" % cap)
+	await _carry(uid, a.name)
+	_check("camp : lâchée sur le héros présent, il la prend", g.unit(uid).get("hero", -1) == a.id and g.players[main.acting_house].acts == acts)
+	await _camp_open("h%d" % a.id)
+	await _carry(uid, "Garnison")
+	_check("camp : lâchée sur la garnison, elle y retourne", g.unit(uid).get("garrison", false) and not g.unit(uid).has("hero"))
+	while g.attached_to(a.id).size() < g.hero_cmd(a):
+		var u: Dictionary = g._spawn("levee", main.acting_house, cap)
+		u["hero"] = a.id
+	await _camp_open("g%d" % cap)
+	seen.clear()
+	await _carry(uid, a.name, func() -> void: seen.merge(_marks()), "camp_full")
+	_check("camp : héros complet grisé", seen.get(a.name, "?") == "Complet" and not g.unit(uid).has("hero"), str(seen))
+	_end("dragtest")
+
+
+## phone: `who`, the group shown.
+func _camp_open(who: String) -> void:
+	main.windows.close()
+	main.refresh()
+	await main.dev.wait_s(0.4)
+	main.windows.open("armies")
+	(main.windows.current() as CampScreen)._who = who
+	main.windows.refresh()
+	await main.dev.wait_s(0.5)
+
+
+## Row name -> why it is greyed ("": lit), for the marks shown.
+func _marks() -> Dictionary:
+	var out := {}
+	for m: DropMark in main.windows.stage.find_children("*", "DropMark", true, false):
+		if m.is_visible_in_tree():
+			out[_row_name(m.get_parent())] = m.reason
+	return out
+
+
+func _row_name(r: Node) -> String:
+	var said := (r as PickRow).words if r is PickRow else (r.find_children("*", "Label", true, false)[0] as Label).text
+	for h: Dictionary in main.hud.bench.mine():
+		if said.begins_with(HeroFigure.short_name(main.game, h)) or said == h.name:
+			return h.name
+	return "Garnison" if said.begins_with("Garnison") else said
+
+
+## Card of company uid dragged to the row named, `midway` called there before it is dropped.
+func _carry(uid: int, to: String, midway := Callable(), shot := "") -> void:
+	var from: Control = null
+	for c: UnitCard in main.windows.stage.find_children("*", "UnitCard", true, false):
+		if c.has_meta("grab") and c.get_meta("company", -1) == uid:
+			from = c
+	var row: Control = null
+	for m: DropMark in main.windows.stage.find_children("*", "DropMark", true, false):
+		if _row_name(m.get_parent()) == to:
+			row = m.get_parent()
+	if from == null or row == null:
+		_check("camp : carte et ligne « %s » trouvées" % to, false)
+		return
+	var p := from.get_global_rect().get_center()
+	var box := row.get_global_rect()
+	var q := box.position + Vector2(minf(70.0, box.size.x / 2.0), box.size.y / 2.0)   # on the hero's picture
+	var finger := main.windows.current().phone()
+	var touch := main.dev.touch_tests
+	for k in 11:
+		var at := p.lerp(q, k / 10.0)
+		if finger:
+			if k == 0:
+				touch._finger(0, at, true)
+			else:
+				touch._slide(0, at, (q - p) / 10.0)
+		elif k == 0:
+			_mouse(at, true)
+		else:
+			var mv := InputEventMouseMotion.new()
+			mv.position = at
+			mv.global_position = at
+			mv.relative = (q - p) / 10.0
+			mv.button_mask = MOUSE_BUTTON_MASK_LEFT
+			main.get_viewport().push_input(mv)
+		await main.dev.frames(2)
+	if midway.is_valid():
+		midway.call()
+	if shot != "":
+		main.dev.snap("shot_" + shot)
+	if finger:
+		touch._finger(0, q, false)
+	else:
+		_mouse(q, false)
+	await main.dev.frames(4)
+
+
+func _mouse(at: Vector2, down: bool) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = down
+	ev.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	ev.position = at
+	ev.global_position = at
+	main.get_viewport().push_input(ev)
+
+
 func _click(c: Control, button := MOUSE_BUTTON_LEFT, at := Vector2.INF) -> void:
 	var pos := c.get_global_rect().get_center() if at == Vector2.INF else at
 	if at == Vector2.INF and c.get_window() != main.get_window():

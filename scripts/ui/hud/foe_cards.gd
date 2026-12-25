@@ -48,7 +48,7 @@ func fill() -> void:
 		var od := g.battle_odds(main.acting_house, main.sel_prov, main.sel_here(), t, -1)
 		var with: String = od.def_hero[0]
 		var l := _word("Attaque %d, Défense %d%s" % [od.A, od.Df, " avec %s" % with if with != "" and od.def_hero[2] > 0 else ""], "StrongLabel")
-		l.tooltip_text = "Forces en présence\n" + main.explain.battle(od)
+		main.explain.battle_brief(od, "Forces en présence").hang(l)
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 	for h: Dictionary in g.heroes_in(main.sel_prov):
 		if h.fac != main.acting_house:

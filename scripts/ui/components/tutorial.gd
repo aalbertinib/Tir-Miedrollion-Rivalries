@@ -21,9 +21,8 @@ var _done_at := -1.0         # gesture step: moment the gesture was made
 var _auto := true            # step reached by moving forward: the gesture made moves on to the next by itself
 var _card: Vellum
 var _title: Label
-var _body: Label
-var _todo: Label
-var _todo_row: HBoxContainer
+var _body: VBoxContainer     # what to do, then the lesson (BriefView)
+var _room := 0.0             # its width
 var _prog: Label
 var _bar: StepBar
 var _prev: CommandTile
@@ -58,11 +57,7 @@ func _make() -> void:
 	top.add_child(Mark.sign("tutorial", 24.0))
 	_prog = GameScreen.line(top, "", "SectionLabel")
 	_title = GameScreen.text(v, "", "NameLabel" if phone else "TitleLabel")
-	_body = GameScreen.text(v, "")
-	_todo_row = GameScreen.row(v, UITheme.SP_2)
-	_todo_row.add_child(Mark.sign("target", 24.0, "", UITheme.INK_DANGER))
-	_todo = GameScreen.text(_todo_row, "", "StrongLabel", UITheme.INK_DANGER)
-	_todo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_body = GameScreen.column(v)
 	if phone:   # its number beside the title, on one line
 		_title.reparent(top)
 		_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -79,9 +74,9 @@ func _make() -> void:
 			t.sized(40.0)
 		foot.add_child(t)
 	# wrapping texts: width known from the first layout, then the card follows its content
-	for l: Label in ([_body] if phone else [_title, _body]):
-		l.custom_minimum_size.x = _wide - pad * 2.0
-	_todo.custom_minimum_size.x = _wide - pad * 2.0 - 32.0
+	_room = _wide - pad * 2.0
+	if not phone:
+		_title.custom_minimum_size.x = _room
 	UITheme.keep_fitted(_card, _place_card)
 
 
@@ -137,10 +132,7 @@ func go(i: int) -> void:
 	var s: Dictionary = steps[idx]
 	_prog.text = ("%d sur %d" if not _bar.visible else "Leçon, étape %d sur %d") % [idx + 1, steps.size()]
 	_title.text = s.t
-	_body.text = s.b
-	_todo.text = "À vous : " + s.todo if s.has("todo") else ""
-	_todo_row.visible = s.has("todo")
-	_todo.add_theme_color_override("font_color", UITheme.INK_DANGER)
+	_say(s, false)
 	_bar.show_steps(steps.size(), idx, done)
 	_prev.refuse("C'est la première étape." if idx == 0 else "")
 	_word_next(s.has("wait"))
@@ -152,6 +144,19 @@ func go(i: int) -> void:
 	if fx:
 		fx.pop_in(_card, 0.96, 0.18)
 	step_changed.emit(idx)
+
+
+## The gesture asked first, then the lesson.
+func _say(s: Dictionary, well_done: bool) -> void:
+	for c in _body.get_children():
+		_body.remove_child(c)
+		c.queue_free()
+	var b := Brief.make()
+	if s.has("todo"):
+		var ask := "À vous : " + str(s.todo)
+		b.lead("key", "Bien joué." if well_done else ask, "", {"icon": "check" if well_done else "target", "ink": UITheme.INK_SUCCESS if well_done else UITheme.INK_GOLD})
+	b.blocks.append_array(Brief.read(s.b).blocks)
+	_body.add_child(BriefView.make(b, _room))
 
 
 func _word_next(waits: bool) -> void:
@@ -194,8 +199,7 @@ func _process(delta: float) -> void:
 	var s: Dictionary = steps[idx]
 	if s.has("wait") and _done_at < 0.0 and done.has(idx):
 		_done_at = _t
-		_todo.text = "Bien joué."
-		_todo.add_theme_color_override("font_color", UITheme.INK_SUCCESS)
+		_say(s, true)
 		_word_next(false)
 		if sfx and _auto:
 			sfx.play("confirm")
