@@ -193,4 +193,4 @@ func _phone_hero(parent: Node, k: String) -> void:
 	swap.touch = 6.0
 	swap.say("Homme" if man else "Femme", "Touchez pour changer l'apparence de la figurine.")
 	b.add_child(swap)
-	swap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 6)   # on the portrait it changes
+	swap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 6)   # clear of the figure and the words
