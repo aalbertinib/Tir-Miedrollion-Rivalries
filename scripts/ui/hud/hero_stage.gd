@@ -14,6 +14,7 @@ var plate: PanelContainer
 var figure: HeroPiece
 var _row: HBoxContainer
 var region: Label         # the province, on the front of the base
+var _in_capital := false
 var _naming: Array[Control] = []   # name, pencil, field
 var ghost := Vector2.INF  # phone: under the finger that carries the hero
 var _at := Vector2.INF
@@ -30,7 +31,9 @@ func _init(m: Main) -> void:
 	_row = GameScreen.row(plate, UITheme.SP_3)
 	add_child(plate)
 	region = GameScreen.line(self, "", "StrongLabel")
-	region.add_theme_stylebox_override("normal", UITheme.box(UITheme.PLATE, 6, Vector4(10, 0, 10, 0)))
+	region.draw.connect(func() -> void:
+		if _in_capital:
+			Paint.icon(region, Vector2(19, region.size.y / 2.0), "garrison", 18, region.get_theme_color("font_color")))
 
 
 ## True while the hero is staged: yours, chosen, and no journey being aimed.
@@ -68,6 +71,7 @@ func fill() -> void:
 		_rename(nm, h)
 	var nth := main.hud.turns.count()
 	region.text = g.provinces[h.prov].name + ("  " + nth if nth != "" else "")
+	_show_region(g.provinces[h.prov])
 	_row.add_child(Mark.hearts(h.pv, g.max_pv(h), 18.0))
 	var force := GameScreen.row(_row, 4)
 	force.add_child(Mark.sign("helm", 20.0, main.hints.tip("comb")))
@@ -80,6 +84,16 @@ func fill() -> void:
 	_at = Vector2.INF
 	_k = 0.0
 	follow()
+
+
+## Label of the place: a capital keeps the look of its plate on the map.
+func _show_region(p: Dictionary) -> void:
+	_in_capital = p.capital
+	var dye := Look.col(p.owner)
+	region.add_theme_stylebox_override("normal", UITheme.box(dye, 6, Vector4(33, 0, 10, 0), UITheme.GOLD_HI, 2) if _in_capital
+		else UITheme.box(UITheme.PLATE, 6, Vector4(10, 0, 10, 0)))
+	region.add_theme_color_override("font_color", UITheme.ink_on(dye) if _in_capital else UITheme.TEXT)
+	region.queue_redraw()
 
 
 func carry(at: Vector2) -> void:

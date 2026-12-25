@@ -3,14 +3,15 @@
   uv run --no-project --with pillow --with numpy python tools/import_units.py "<GdG units folder>"
 
 Output: assets/units/<colour>/<key>.png (RGBA 55×55) and assets/units/pnj/<key>.png.
-The « olive » colour (Lucerne) does not exist in the archive: it is derived from
-« yellow » by recolouring the pixels that differ between the yellow and red sets.
+The sets listed in recolour_units.py are then recoloured from « yellow ».
 """
 import sys
 from pathlib import Path
 
 import numpy as np
 from PIL import Image
+
+import recolour_units
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets" / "units"
@@ -23,7 +24,6 @@ KEYS = {
     "cha_m": "ChampionM", "cha_f": "ChampionF",
 }
 PNJ = {"rout": "Routiers 00", "freohild": "Freohild Hautecime", "reynalt": "Reynalt Carmes", "veinhild": "Veinhild Lucerne"}
-OLIVE_FACTOR = np.array([152 / 247, 136 / 218, 1.0])  # map yellow -> map olive
 
 
 def find(folder: Path, base: str) -> Path:
@@ -44,15 +44,7 @@ def main() -> None:
         d.mkdir(parents=True, exist_ok=True)
         for k, base in KEYS.items():
             Image.fromarray(load(find(src / s, base))).save(d / f"{k}.png")
-    d = OUT / "olive"
-    d.mkdir(parents=True, exist_ok=True)
-    for k, base in KEYS.items():
-        y = load(find(src / "YELLOW", base))
-        r = load(find(src / "RED", base))
-        team = (np.abs(y[..., :3].astype(int) - r[..., :3].astype(int)).sum(axis=2) > 30) & (y[..., 3] > 0)
-        o = y.copy()
-        o[..., :3][team] = np.clip(y[..., :3][team] * OLIVE_FACTOR, 0, 255).astype(np.uint8)
-        Image.fromarray(o).save(d / f"{k}.png")
+    recolour_units.main()
     d = OUT / "pnj"
     d.mkdir(parents=True, exist_ok=True)
     for k, name in PNJ.items():

@@ -29,7 +29,10 @@ const float FAR = 20.0;            // CORNER of tools/extract_map.py
 const float BAND = 3.0;          // width of the light band along a house edge (map pixels)
 // Saturation of the house colour inside a province: muted so units and names read over it;
 // the edge band keeps the full colour (CK3 / Humankind: the border carries the house).
-const float FILL_SAT = 0.55;
+const float FILL_SAT = 0.75;
+// How much a dark or light house colour darkens or lightens its provinces: hue alone cannot tell 13 apart.
+const float FILL_LIGHT = 0.55;
+const float MID = 0.36;           // lightness of a colour that changes nothing
 
 // The colour col at the lightness l of the terrain (keeps its light and shade).
 vec3 wash(vec3 col, float l) {
@@ -63,7 +66,7 @@ vec3 shade(vec3 c, float l, vec4 t, vec2 px) {
 	}
 	vec3 col = owner(id);
 	vec3 fill = mix(vec3(dot(col, LW)), col, FILL_SAT);
-	vec3 o = mix(mix(c, vec3(l), min(1.0, tint * 1.45)), wash(fill, l), tint);
+	vec3 o = mix(mix(c, vec3(l), min(1.0, tint * 1.45)), wash(fill, l * mix(1.0, dot(col, LW) / MID, FILL_LIGHT)), tint);
 	vec4 hi = texelFetch(pal_tex, ivec2(id, 2), 0);
 	o = mix(o, mix(hi.rgb, wash(hi.rgb, l), 0.5), hi.a);
 	vec4 hatch = texelFetch(pal_tex, ivec2(id, 3), 0);
