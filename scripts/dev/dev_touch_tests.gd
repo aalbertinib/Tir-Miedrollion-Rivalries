@@ -36,6 +36,7 @@ func touchtest() -> void:
 	await _room()
 	await _keyboard()
 	await _closed_away()
+	await _scroll_lists()
 	main.err_win.export_report()
 	_check("touchtest rapport copié", DisplayServer.clipboard_get().length() > 100)
 	print("touchtest : %s" % ("ok" if _bad.is_empty() else "%d échec(s) : %s" % [_bad.size(), ", ".join(_bad)]))
@@ -61,6 +62,26 @@ func _slide(i: int, p: Vector2, by: Vector2) -> void:
 	d.position = _win(p)
 	d.relative = by
 	Input.parse_input_event(d)
+
+
+## A button in a list lets the finger pass up to the list; a slider or a button outside keeps it.
+func _scroll_lists() -> void:
+	var list := ShortList.make(0.5)
+	var inside := Button.new()
+	var tile := CommandTile.new()
+	var slider := HSlider.new()
+	for c: Control in [inside, tile, slider]:
+		list.col.add_child(c)
+	var outside := Button.new()
+	main.add_child(list)
+	main.add_child(outside)
+	await main.dev.frames(2)
+	_check("touchtest bouton de liste laisse passer le doigt", inside.mouse_filter == Control.MOUSE_FILTER_PASS and tile.mouse_filter == Control.MOUSE_FILTER_PASS)
+	_check("touchtest curseur garde son glissement", slider.mouse_filter == Control.MOUSE_FILTER_STOP)
+	_check("touchtest bouton hors liste inchangé", outside.mouse_filter == Control.MOUSE_FILTER_STOP)
+	_check("touchtest zone morte du défilement", list.scroll_deadzone > 0)
+	list.queue_free()
+	outside.queue_free()
 
 
 func _pinch() -> void:
