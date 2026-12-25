@@ -150,5 +150,5 @@ func _version(v: Node) -> void:
 	var f := foot_tiles(v)
 	f.add_child(CommandTile.make("undo", "Rechercher", func() -> void: u.check_latest(), "Cherche une nouvelle version.", "" if on else "Seulement dans la version installée du jeu."))
 	f.add_child(CommandTile.make("feather", "Licences", main.windows.turn_to.bind("licences"), "Auteurs du jeu et licences."))
-	if on and u.failed:
+	if on and u.failed and not Updater.page_only():
 		text(v, "Recherche impossible. Vous pouvez continuer à jouer.", "SmallLabel", UITheme.INK_DANGER)

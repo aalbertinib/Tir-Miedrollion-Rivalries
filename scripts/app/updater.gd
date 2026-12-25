@@ -6,6 +6,7 @@ extends Node
 ## Install: downloads the archive for this system, checks its digest (sha256 given by
 ## GitHub), replaces the game files next to the executable, then relaunches the game.
 ## Protected folder (Program Files…) or unknown system: opens the release page.
+## Phone: the same check, but it only opens the release page (page_only), and a failure stays quiet.
 signal changed
 
 const API := "https://api.github.com/repos/%s/releases/%s"
@@ -44,7 +45,7 @@ func _ready() -> void:
 func status() -> String:
 	if state == "checking":
 		return "Recherche de mises à jour…"
-	if failed:
+	if failed and not page_only():
 		return "Vérification impossible (réseau ou limite GitHub). Nouvel essai automatique."
 	if not offer.is_empty():
 		return "Nouvelle version %s disponible." % offer.v
@@ -55,9 +56,14 @@ func repo() -> String:
 	return str(ProjectSettings.get_setting("tir_miedrollion/update/repo", ""))
 
 
-## True in a game exported for Windows, Linux or macOS, with a repo set.
+## True in an exported game (Windows, Linux, macOS, or a phone for the notice), with a repo set.
 func enabled() -> bool:
-	return OS.has_feature("template") and repo() != "" and _os_suffix() != ""
+	return OS.has_feature("template") and repo() != "" and (_os_suffix() != "" or page_only())
+
+
+## Phone: never downloads; a newer version only opens its page in the browser.
+static func page_only() -> bool:
+	return Platform.mobile()
 
 
 static func _os_suffix() -> String:
@@ -94,7 +100,7 @@ func check_latest(why := "") -> void:
 	failed = not r is Array
 	if failed:
 		changed.emit()
-		_schedule(RETRY_S)
+		_schedule(RECHECK_S if page_only() else RETRY_S)
 		return
 	checked = true
 	var best := pick(r, Version.current(), _os_suffix(), _base(), beta_on())
@@ -104,7 +110,8 @@ func check_latest(why := "") -> void:
 		message = ""
 	changed.emit()
 	# archive not yet published for the highest: we come back for it soon
-	_schedule(RETRY_S if (not best.is_empty() and best.zip == "") or best.get("newer_pending", false) else RECHECK_S)
+	var wait_zip: bool = not page_only() and ((not best.is_empty() and best.zip == "") or best.get("newer_pending", false))
+	_schedule(RETRY_S if wait_zip else RECHECK_S)
 
 
 ## Beta channel: the setting, or this game is itself a pre-release (a tester gets the next RC).
@@ -243,6 +250,9 @@ func _get_json(url: String) -> Variant:
 func install() -> void:
 	if offer.is_empty() or _busy:
 		return
+	if page_only():
+		open_page()
+		return
 	if offer.zip == "" and enabled():
 		# offered right after its release: its archives arrive about a minute
 		# later. We re-read the version before giving up.
@@ -306,6 +316,13 @@ func install() -> void:
 	else:
 		OS.create_process(OS.get_executable_path(), [])
 	get_tree().quit()
+
+
+## The release page of the offered version, in the browser; only an address of this repo.
+func open_page() -> void:
+	var page := str(offer.get("page", ""))
+	if page != "" and page.to_lower().begins_with(_base().to_lower()):
+		OS.shell_open(page)
 
 
 func _by_hand(why: String) -> void:
