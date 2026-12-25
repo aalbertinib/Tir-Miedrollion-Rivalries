@@ -41,7 +41,6 @@ static func _todo(icon: String, title: String, detail: String, tip: String, go: 
 ## Everything still possible, the most useful first.
 func items() -> Array[Todo]:
 	var out: Array[Todo] = []
-	out.append_array(_marches())
 	out.append_array(_places())
 	out.append_array(_heroes())
 	var g := main.game
@@ -50,21 +49,6 @@ func items() -> Array[Todo]:
 	if not near.is_empty():
 		out.append(_todo("influence", "Un héros peut gagner de l'Influence", "auprès de %s" % ", ".join(near.map(func(f: String) -> String: return g.fname(f))),
 			"Ouvre l'écran Influence.\nCoût : %d Richesses." % GameData.HERO_INFL_COST, main.windows.open.bind("inf")))
-	return out
-
-
-func _marches() -> Array[Todo]:
-	var g := main.game
-	var me := main.acting_house
-	var ready := {}   # province -> companies that can march
-	for u: Dictionary in g.units:
-		if g.ctrl(u.fac) == me and g.move_reason(me, [u.id], -1) == "":
-			ready[u.prov] = ready.get(u.prov, []) + [u.id]
-	var out: Array[Todo] = []
-	for p: int in ready:
-		var n: int = ready[p].size()
-		out.append(_todo("move", "%d compagnie%s peu%s marcher" % [n, "s" if n > 1 else "", "vent" if n > 1 else "t"], "depuis %s" % g.provinces[p].name,
-			"Sélectionne ces compagnies : cliquez ensuite sur une province éclairée.", _march.bind(p, ready[p])))
 	return out
 
 
@@ -101,17 +85,9 @@ func _heroes() -> Array[Todo]:
 			continue
 		var quest := g.quest_reason(me, h.id) == ""
 		if quest or g.hero_ready_reason(me, h.id) == "":
-			var cost: String = {"action": "déjà activé", "free": "activation gratuite", "act": "1 Action"}.get(g.hero_cost(me, h.id), "")
+			var cost: String = Game.nb(g.hap, "action") if g.hero_cost(me, h.id) == "action" else "2 actions"
 			out.append(_todo("quest" if quest else "heroes", "%s peut agir" % h.name, "%sà %s, %s" % ["Quête " if quest else "", g.provinces[h.prov].name, cost], "Affiche %s et ses ordres." % h.name, main.show_hero.bind(int(h.id))))
 	return out
-
-
-func _march(p: int, ids: Array) -> void:
-	main.select_province(p, true)
-	main.sel_units.clear()
-	for id: int in ids:
-		main.sel_units[id] = true
-	main.orders.begin_move()
 
 
 func _recruit(p: int) -> void:

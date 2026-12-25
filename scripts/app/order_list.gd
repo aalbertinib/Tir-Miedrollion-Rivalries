@@ -39,11 +39,8 @@ func of_place(p: int) -> Array[Order]:
 	var me := main.acting_house
 	var out: Array[Order] = []
 	var pr: Dictionary = g.provinces[p]
-	var ids: Array = main.sel_units.keys()
 	var here: Array = main.sel_here()
 	var own: bool = g.units_in(p).any(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == me)
-	if own or not ids.is_empty():
-		out.append(_march(ids))
 	var mine := main.hud.hand.own()
 	if mine.size() > 1:
 		var all := main.orders.all_selected(mine)
@@ -54,13 +51,6 @@ func of_place(p: int) -> Array[Order]:
 	elif g.players.has(pr.owner):
 		out.append(Order.make("letter", "Négocier", "Trêve, alliance, échange ou vente avec %s." % g.fname(pr.owner), main.windows.open.bind("embassy")))
 	return out
-
-
-func _march(ids: Array) -> Order:
-	if main.hud.phone and ids.is_empty():   # nothing raised: the companies that can march here, 3 at most
-		ids = main.orders.marchers()
-	return Order.make("move", "Marcher" + (" %d" % ids.size() if not ids.is_empty() else ""), "Déplace les compagnies sélectionnées, 3 au plus par Action. Cliquez ensuite sur une province éclairée.",
-		main.orders.begin_move.bind(ids), main.game.move_reason(main.acting_house, ids, -1))
 
 
 ## One attack per enemy house in province p, with the odds; hid: the hero who would command, -1 none.
@@ -104,15 +94,34 @@ func _of_own_place(pr: Dictionary, here: Array, own: bool) -> Array[Order]:
 	return out
 
 
-## Post the raised card in this capital, or send it back on the road.
+## The selected companies go in garrison, or from the garrison to a hero on the spot.
 func garrison(here: Array) -> Order:
 	var g := main.game
+	var me := main.acting_house
+	var post := "La compagnie sélectionnée reste dans la capitale et la défend, jusqu'à ce qu'un héros vienne la prendre."
 	if here.is_empty():
-		return Order.make("garrison", "Garnison", "La compagnie sélectionnée garde la capitale : elle la défend sans héros, mais ne marche plus.", func() -> void: pass, "Sélectionnez d'abord une compagnie.")
+		return Order.make("garrison", "Garnison", post, func() -> void: pass, "Sélectionnez d'abord une compagnie.")
 	var u := g.unit(here[0])
-	if u.get("garrison", false):
-		return Order.make("garrison", "Lever la\ngarnison", "La compagnie peut de nouveau marcher, sous les ordres d'un héros.\nCoût : 1 Action.", _act("ungarrison", [u.id]), g.garrison_reason(main.acting_house, u.id, false))
-	return Order.make("garrison", "Garnison", "La compagnie sélectionnée garde la capitale : elle la défend sans héros, mais ne marche plus.\nCoût : 1 Action.", _act("garrison", [u.id]), g.garrison_reason(main.acting_house, u.id))
+	if not u.get("garrison", false):
+		return Order.make("garrison", "Garnison", "%s\nCoût : %s." % [post, "gratuit, un héros est sur place" if g.garrison_free(me, u.prov) else "1 Action"],
+			_each("garrison", here, []), g.garrison_reason(me, u.id))
+	var rows: Array[Order] = []
+	for h: Dictionary in g.heroes_in(u.prov):
+		if h.fac == me:
+			rows.append(Order.make("helm", "Sous %s" % h.name, "", _each("assign_company", here, [h.id]), g.assign_reason(me, u.id, h.id)))
+	var ok := rows.any(func(o: Order) -> bool: return o.allowed())
+	var give: Callable = rows[0].play if rows.size() == 1 else main.ask.choose.bind("Confier à un héros", "Quel héros prend la compagnie ?", rows)
+	return Order.make("garrison", "Confier à\nun héros", "La compagnie quitte la garnison et suit ce héros.\nCoût : gratuit.", give,
+		"" if ok else "Aucun de vos héros n'est dans cette capitale." if rows.is_empty() else rows[0].reason)
+
+
+## The same order for each of these companies, as far as the rules allow.
+func _each(method: String, ids: Array, more: Array) -> Callable:
+	return func() -> void:
+		for id: int in ids.duplicate():
+			if not main.act(method, [id] + more):
+				break
+		main.refresh()
 
 
 ## Sale of province p to each computer house.
@@ -132,13 +141,11 @@ func of_hero(h: Dictionary) -> Array[Order]:
 	var me := main.acting_house
 	var hid: int = h.id
 	var out: Array[Order] = []
-	out.append(Order.make("move", "Voyager", "3 provinces au plus, puis 2 s'il repart. Ses compagnies le suivent si elles le peuvent.",
+	out.append(Order.make("move", "Voyager", "3 provinces au plus, puis 2 s'il repart. Ses compagnies le suivent ; des troupes étrangères les arrêtent.",
 		func() -> void:
 			main.mode = "hero_move"
 			main.mode_hero = hid
 			main.refresh(), g.hero_move_reason(me, hid, -1)))
-	if not main.sel_units.is_empty():
-		out.append(_march(main.sel_units.keys()))
 	out.append_array(_attacks(h.prov, hid))
 	out.append(Order.make("quest", "Quête", "Rapporte du Prestige, un bonus au héros et parfois un objet.\nCoût : 2 actions de héros.",
 		main.windows.open.bind("quest", hid), g.quest_reason(me, hid)))
@@ -154,7 +161,7 @@ func of_hero(h: Dictionary) -> Array[Order]:
 		out.append(Order.make("swap", "Donner", "Donne un objet à un autre de vos héros sur place.", main.ask.choose.bind("Donner un objet", "Destinataire : un héros présent avec %s." % h.name, gifts), "" if ok else gifts[0].reason))
 	out.append(Order.make("flag_down", "Armée", "Répartit vos compagnies entre vos héros. Il commande %s sur %d." % [Game.nb(g.attached_to(hid).size(), "compagnie"), g.hero_cmd(h)], main.windows.open.bind("armies")))
 	if g.active_hero == hid and g.hap > 0:
-		out.append(Order.make("check", "Terminer", "Termine son activation, même s'il lui reste une action.", _act("close_orders")))
+		out.append(Order.make("check", "Terminer", "Termine le tour de ce héros, même s'il lui reste une action.", _act("close_orders")))
 	return out
 
 

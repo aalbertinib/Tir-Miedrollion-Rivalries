@@ -103,9 +103,9 @@ dictionaries of built-in types, so it can be copied, saved and sent over the net
 | `turn`, `order`, `cur` | round number (1–20), the 5 playable houses in turn order, index of the house playing now |
 | `provinces`, `regions` | the map: `{id, name, owner, adj, capital, region…}`, built once by `_build_map()` |
 | `units`, `heroes` | companies and heroes as dictionaries (`{id, type, fac, prov, moves, dis…}`) |
-| `players` | per house: `r` (Resources), `pr` (Prestige), `acts` (Authority Actions left), `activ` (hero activations), `inf` (Influence per neutral house)… |
+| `players` | per house: `r` (Resources), `pr` (Prestige), `acts` (Authority Actions left), `inf` (Influence per neutral house)… |
 | `allies`, `alive` | which playing house a neutral house / the Curie is allied to; whether it is still independent |
-| `move_order`, `active_hero`, `hap` | the order currently "open" this turn (a march of up to 3 companies, an activated hero) |
+| `move_order`, `active_hero`, `hap` | the order currently "open" this turn (an activated hero; `move_order` stays empty since armies move with their hero, kept for old saves) |
 | `logs`, `log_seq` | the journal (newest first, capped at `LOG_MAX` = 400) and a running counter for online deltas |
 | `popups` | messages waiting to be shown to a human (events, battle results, end of game) |
 | `over`, `winner`, `win_reason` | end of game |
@@ -152,7 +152,7 @@ sequenceDiagram
 ```
 
 - `begin_round()`: Prestige history, quests every 3 rounds, scripted events (`D.EVENTS`: rounds 5 and 10), neutral houses re-raise a garrison.
-- `begin_turn()`: resets Actions (3) and activations (1), pays income, deploys pending recruits.
+- `begin_turn()`: resets Actions (`GameData.ACTS`) and the heroes who played (`used`), pays income, deploys pending recruits.
 - `end_turn()`: closes the open order, checks the military victory, moves to the next house. After round 20 → `_final_scoring()`.
 
 ## 4. The application (`main.gd`) and its components
@@ -294,7 +294,7 @@ sequenceDiagram
 | `R`, `r` | Resources (money) |
 | `pr` / Prestige | victory points |
 | `acts` / Actions d'Autorité | 3 orders per turn |
-| `activ` | hero activations per turn |
+| `used` | on a hero: has played this turn |
 | `inf` / Influence, `palier` | standing with a neutral house; each step (`palier`) costs R |
 | `dis` | a company is disorganised (after a fight); `resupply` fixes it |
 | Curie | the church faction; `curie_dhuir` raises its troops |

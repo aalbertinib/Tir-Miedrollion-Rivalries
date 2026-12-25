@@ -571,25 +571,29 @@ func tutotest() -> void:
 	for pid: String in GameData.PLAYERS:   # every house gets a camp it can reach on turn 1
 		var tg := Game.new()
 		var k := tg.setup_learning({pid: ["str", "cha"]}, pid, 7)
-		var ids: Array = tg.units.filter(func(u: Dictionary) -> bool: return u.fac == pid).map(func(u: Variant) -> Variant: return u.id)
-		if k < 0 or tg.provinces[k].owner != pid or not tg.unit_reach(pid, ids).has(k):
+		var lead: Dictionary = tg.heroes.filter(func(h: Dictionary) -> bool: return h.fac == pid)[0]
+		if k < 0 or tg.provinces[k].owner != pid or not tg.hero_reach(lead).has(k):
 			bad.append("apprentissage %s : camp %d mal placé ou hors de portée" % [pid, k])
-		elif ids.any(func(id: Variant) -> bool: return tg.move_units(pid, [id], k) and tg.battle_odds(pid, k, [id], "routiers", -1).win != 10):
+		elif tg.own_units(pid).any(func(u: Dictionary) -> bool:
+			u.erase("garrison")
+			u.prov = k
+			u["hero"] = lead.id
+			return tg.battle_odds(pid, k, [u.id], "routiers", -1).win != 10):
 			bad.append("apprentissage %s : une compagnie seule n'est pas sûre de gagner contre les Routiers" % pid)
 	var tag0 := "étape 1"
 	# off script, before the steps ask: march on the Routiers and attack them
 	main.orders.on_province(cap)
-	main.sel_units.clear()
-	var mine: Array = g.units_in(cap).filter(func(u: Variant) -> bool: return u.fac == me).map(func(u: Variant) -> Variant: return u.id)
-	for id: Variant in mine:
-		main.sel_units[id] = true
-	main.orders.begin_move()   # cancelled march: the Action is given back, the tutorial unmoved
+	var first: Dictionary = g.own_units(me)[0]
+	var lead: Dictionary = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)[0]
+	main.mode = "hero_move"   # cancelled journey: nothing spent, the tutorial unmoved
+	main.mode_hero = lead.id
+	main.refresh()
 	main.orders.cancel()
 	await main.dev.frames(2)
-	if main.tutorial.idx != 0 or g.players[me].acts != 3:
-		bad.append("%s : marche annulée → étape %d, %d Actions" % [tag0, main.tutorial.idx + 1, g.players[me].acts])
-	if not main.act("move_units", [mine, camp]):
-		bad.append("%s : marche vers les Routiers refusée (%s)" % [tag0, g.move_reason(me, mine, camp)])
+	if main.tutorial.idx != 0 or g.players[me].acts != GameData.ACTS:
+		bad.append("%s : voyage annulé → étape %d, %d Actions" % [tag0, main.tutorial.idx + 1, g.players[me].acts])
+	if not (main.act("assign_company", [first.id, lead.id]) and main.act("hero_move", [lead.id, camp])):
+		bad.append("%s : voyage vers les Routiers refusé (%s)" % [tag0, g.hero_move_reason(me, lead.id, camp)])
 	main.refresh()
 	main.select_province(camp, true)
 	main.orders.attack("routiers")   # the battle screen: the lesson steps aside
@@ -665,7 +669,7 @@ func tutotest() -> void:
 						var hs: Array = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)
 						if not hs.is_empty():
 							main.show_hero(hs[0].id)
-					"Choisir un lieu":
+					"Choisir une province":
 						main.orders.on_province(cap)
 					"L'Influence":
 						main.windows.open("inf")

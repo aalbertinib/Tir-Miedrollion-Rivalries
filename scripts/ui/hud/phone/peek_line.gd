@@ -68,7 +68,7 @@ func fill() -> void:
 	disabled = main.mode != ""
 	if main.hud.away() or main.hud.hand.recruiting or main.hud.sheet.recap:
 		pass
-	elif main.mode in ["move", "hero_move"]:
+	elif main.mode == "hero_move":
 		_aim()
 	elif main.sel_kind == "hero":
 		_hero(main.game.hero(main.sel_hero))
@@ -136,14 +136,8 @@ func _aim() -> void:
 		_bits.append(["word", "Touchez une province éclairée", UITheme.TEXT])
 		return
 	_bits.append(["name", g.provinces[to].name, UITheme.TEXT])
-	if main.mode == "move":
-		_bits.append(["word", Game.nb(main.sel_units.size(), "compagnie"), UITheme.MUTED])
-	else:
-		var e := g.hero_escort(main.mode_hero, to)
-		_bits.append(["word", "sans son armée" if not e.stay.is_empty() and e.go.is_empty() else "avec %s" % Game.nb(e.go.size(), "compagnie") if not e.go.is_empty() else "seul", UITheme.MUTED])
-		if g.hero_cost(main.acting_house, main.mode_hero) not in ["action", "free"]:
-			_bits.append(["icon", "crown", UITheme.GOLD])
-			_bits.append(["word", "1 Action", UITheme.TEXT])
+	var led := g.hero_escort(main.mode_hero)
+	_bits.append(["word", "avec %s" % Game.nb(led.size(), "compagnie") if not led.is_empty() else "seul", UITheme.MUTED])
 	var lim: Dictionary = main.map.limits.get(to, {})
 	if lim.get("text", "") != "":
 		_bits.append(["word", str(lim.text).left(1).to_upper() + str(lim.text).substr(1), UITheme.GOLD])
