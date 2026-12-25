@@ -1,9 +1,26 @@
 class_name InfluenceScreen
 extends GameScreen
-## The favours of the realm: one ladder of ten tiers per neutral house and the Curie,
-## what each threshold brings, and what your heroes can offer now.
+## The favours of the realm: one row per neutral house, then the Curie. Your tier, those of
+## the rivals, the next gain, and what can be done now, all on the same line.
 
-const STEPS := [[10, "Intégration", "Ses provinces à vous"], [5, "Alliance", "+3 Prestige, troupes"], [3, "Compagnie", "Offerte, à vous"]]
+## What each tier brings. The Curie has its own: it cannot be integrated.
+const GAINS := {3: "une compagnie offerte", 5: "alliance, +3 Prestige", 10: "ses provinces"}
+const CURIE_GAINS := {3: "droit de passage", 5: "ses Dhuirs à acheter", 10: "alliance sacrée"}
+const TIP := "Palier 3 : une compagnie offerte. Palier 5 : alliance, 3 Prestige. Palier 10 : ses provinces sont à vous."
+const CURIE_TIP := "Palier 3 : droit de passage. Paliers 5 à 9 : un Dhuir de la Curie par action, contre des Richesses. Palier 10 : alliance sacrée, ses troupes sont à vos ordres.\nLa Curie ne peut pas être intégrée : Demetras reste indépendante."
+const CURIE_BRIEF := "Palier 3 : passage. 5 à 9 : ses Dhuirs. 10 : alliance sacrée, sans intégration."
+
+
+## What the tiers bring with house f, for a bubble.
+static func tip_of(f: String) -> String:
+	return CURIE_TIP if f == "curie" else TIP
+
+
+## Neutral houses, then the Curie, which stands apart.
+func _houses() -> Array:
+	var out: Array = main.game.alive.keys().filter(func(f: String) -> bool: return f != "curie")
+	out.append("curie")
+	return out
 
 
 func fill() -> void:
@@ -11,106 +28,175 @@ func fill() -> void:
 	if phone():
 		_fill_phone()
 		return
-	var g := main.game
-	var v := page(56.0, 24.0, UITheme.SP_3)
-	title(v, "Influence", "Gagnez des paliers auprès des maisons neutres. Au palier 10, leurs provinces sont à vous.")
-	var sheet := Vellum.make(0.0, 22.0)
+	var v := page(56.0, 20.0, UITheme.SP_3)
+	_head(v)
+	var sheet := Vellum.make(0.0, 8.0 if compact() else 16.0)
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sheet.col.add_theme_constant_override("separation", 0)
 	v.add_child(sheet)
-	var body := row(sheet.col, UITheme.SP_5)
-	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var ladders: Array[FavourLadder] = []
-	var marks := _legend(body)
-	for f: String in g.alive:
-		ladders.append(_ladder(body, f))
-	marks.draw.connect(_draw_marks.bind(marks, ladders))   # a screen laid out again may still draw the old one
-	ladders[0].resized.connect(marks.queue_redraw)
-	rule(sheet.col)
-	_offers(sheet.col)
+	var houses := _houses()
+	for i in houses.size():
+		if i > 0 and houses[i] != "curie":
+			rule(sheet.col)
+		_row_of(sheet.col, houses[i])
 	var f_row := row(v, UITheme.SP_4)
 	f_row.add_child(back())
 	f_row.add_child(CommandTile.make("letter", "Diplomatie", main.windows.open.bind("embassy"), "Trêves, alliances et échanges avec les maisons rivales."))
 	f_row.add_child(rule_tile("Influence", "palier"))
-	spring(f_row)
-	var purse: int = g.players[main.acting_house].r
-	f_row.add_child(Mark.coin(str(purse), 46.0, "Vos Richesses\nGagner de l'Influence coûte %d Richesses." % GameData.HERO_INFL_COST))
 
 
-## Names of the thresholds, level with the ladders (drawn: they follow the ladders' height).
-func _legend(parent: Node) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size.x = 150.0 if compact() else 210.0
-	c.mouse_filter = Control.MOUSE_FILTER_PASS
-	c.tooltip_text = "Les paliers\nPalier 3 : une compagnie offerte. Palier 5 : alliance, 3 Prestige. Palier 10 : ses provinces sont à vous.\nPour la Curie, palier 3 : droit de passage. Palier 5 : un Dhuir de la Curie. Palier 10 : alliance sacrée."
-	parent.add_child(c)
+## Title, whose counters are whose, your purse.
+func _head(parent: Node) -> void:
+	var g := main.game
+	var h := row(parent, UITheme.SP_4)
+	line(h, "Influence", "ScreenLabel")
+	spring(h)
+	var yours := row(h, UITheme.SP_1)
+	var cell := Panel.new()
+	cell.add_theme_stylebox_override("panel", UITheme.box(UITheme.COIN, 4))
+	cell.custom_minimum_size = Vector2(28, 20)
+	cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	yours.add_child(cell)
+	line(yours, "Vous", "StrongLabel")
+	for pid: String in g.order:
+		if pid != main.acting_house:
+			var r := row(h, UITheme.SP_1)
+			r.add_child(Mark.of_house(pid, 28.0))
+			line(r, g.fname(pid), "MutedLabel")
+	h.add_child(_purse(46.0))
+
+
+func _purse(side: float) -> Mark:
+	return Mark.coin(str(main.game.players[main.acting_house].r), side, "Vos Richesses\nGagner de l'Influence coûte %d Richesses." % GameData.HERO_INFL_COST)
+
+
+func _row_of(parent: Node, f: String) -> void:
+	var g := main.game
+	var small := compact()
+	var box := PanelContainer.new()
+	box.add_theme_stylebox_override("panel", UITheme.box(UITheme.VELLUM_MARK if f == "curie" else Color(0, 0, 0, 0), 6, Vector4(4, 0, 10, 0)))
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(box)
+	var r := row(box, UITheme.SP_4)
+	_name_of(r, f, 200.0 if small else 240.0)
+	if not g.alive[f]:
+		return
+	var n := line(r, str(g.players[main.acting_house].inf[f]), "ValueLabel")
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	n.custom_minimum_size.x = 26.0
+	var t := _track(f, 22.0 if small else 26.0)
+	t.tooltip_text = "Les paliers\n%s\n%s" % [tip_of(f), _standing(f)]
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	r.add_child(t)
+	line(_cell(r, 275.0 if small else 310.0), _goal(f), "MutedLabel" if small else "BodyLabel")
+	_buttons(_cell(r, 250.0 if small else 400.0), f)
+
+
+func _cell(parent: Node, w: float) -> HBoxContainer:
+	var c := row(parent, UITheme.SP_2)
+	c.custom_minimum_size.x = w
 	return c
 
 
-func _draw_marks(marks: Control, ladders: Array[FavourLadder]) -> void:
-	if ladders.is_empty() or not is_instance_valid(ladders[0]):
-		return
-	var l := ladders[0]
-	var top := l.global_position.y - marks.global_position.y
-	var step := l.size.y / FavourLadder.TIERS
-	var wide := ladders[-1].global_position.x + ladders[-1].size.x - marks.global_position.x
-	for s: Array in STEPS:
-		var y: float = top + l.size.y - step * (s[0] - 1)
-		marks.draw_line(Vector2(0, y), Vector2(wide, y), Color(UITheme.INK, 0.55), 2.0)
-		Paint.text(marks, Vector2(0, y - 46.0), s[1], UITheme.title_font, UITheme.FS_VALUE if not compact() else UITheme.FS_NOTE, UITheme.INK)
-		Paint.text(marks, Vector2(0, y - 22.0), s[2], UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT)
-
-
-func _ladder(parent: Node, f: String) -> FavourLadder:
+## Crest, name and state of house f; a click shows its capital.
+func _name_of(parent: Node, f: String, w: float) -> void:
 	var g := main.game
-	var me := main.acting_house
-	var up: bool = g.alive[f]
-	var ally: String = g.allies.get(f, "")
-	var col := column(parent, UITheme.SP_1)
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var name := line(col, g.fname(f), "NameLabel")
-	name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var b := Widgets.btn("", show_place.bind(g.capital_of(f)), "", "%s\n%s" % [g.fname(f), "Montre sa capitale, %s, sur la carte." % g.provinces[g.capital_of(f)].name], "RowButton")
+	b.custom_minimum_size = Vector2(w, 50.0)
+	parent.add_child(b)
+	var r := row(b, UITheme.SP_3)
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.offset_left = 6.0
+	r.add_child(Mark.of_house(f, 32.0 if compact() else 40.0))
+	var c := column(r, 0)
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var name := line(c, g.fname(f), "NameLabel")
 	if compact():
 		name.add_theme_font_size_override("font_size", UITheme.FS_NOTE)
-	var l := FavourLadder.new()
-	l.house = f
-	l.me = me
-	l.fallen = not up
-	l.custom_minimum_size = Vector2(60, 200)
-	l.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var lines: Array[String] = [g.fname(f)]
+	line(c, _state(f), "SmallLabel")
+	if not g.alive[f]:
+		r.modulate.a = 0.75
+
+
+func _track(f: String, cell: float) -> FavourTrack:
+	var g := main.game
+	var t := FavourTrack.new()
+	t.house = f
+	t.me = main.acting_house
+	t.cell = cell
 	for pid: String in g.order:
-		l.tiers[pid] = g.players[pid].inf.get(f, 0)
-		if l.tiers[pid] > 0:
-			lines.append("%s : palier %d sur 10." % ["Vous" if pid == me else g.fname(pid), l.tiers[pid]])
-	if lines.size() == 1:
-		lines.append("Aucune maison n'y a d'Influence.")
-	if ally != "":
-		lines.append("Alliée de %s." % ("vous" if ally == me else g.fname(ally)))
-	var hid := g.influence_hero(me, f) if up else -1
-	if hid >= 0 and g.influence_reason(me, f, hid) == "":
-		l.next = mini(l.tiers[me] + maxi(1, g.hero_infl_steps(g.hero(hid), f)), 10)
-	lines.append("Clic : voir sa capitale sur la carte.")
-	if not up:
+		t.tiers[pid] = g.players[pid].inf[f]
+	for o in _offers_of(f):
+		if o.what == "influence" and o.why == "":
+			t.next = mini(t.tiers[t.me] + o.steps, FavourTrack.TIERS)
+	return t
+
+
+# --- What is said of a house ------------------------------------------------------------------
+
+func _state(f: String) -> String:
+	var g := main.game
+	var ally: String = g.allies.get(f, "")
+	if not g.alive[f]:
 		var by: String = g.fallen.get(f, "")
-		lines = [g.fname(f), "Sa capitale est tombée%s." % (", prise par %s" % g.fname(by) if by != "" else "")]
-	l.tooltip_text = "\n".join(lines)
-	l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var down := [Vector2.INF]
-	l.gui_input.connect(func(ev: InputEvent) -> void:
-		var mb := ev as InputEventMouseButton
-		if mb and mb.button_index == MOUSE_BUTTON_LEFT:
-			if mb.pressed:
-				down[0] = mb.position
-			elif down[0].distance_to(mb.position) < 12.0:
-				main.windows.close.call_deferred()
-				main.select_province.call_deferred(g.capital_of(f), true))
-	col.add_child(l)
-	var under := "tombée" if not up else ("votre alliée" if ally == me else ("alliée de %s" % g.fname(ally) if ally != "" else "libre"))
-	line(col, under, "SmallLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return l
+		return "Prise par %s" % g.fname(by) if by != "" else "Tombée"
+	if ally != "":
+		return "Votre alliée" if ally == main.acting_house else "Alliée de %s" % g.fname(ally)
+	return "Ne s'intègre pas" if f == "curie" else "Libre"
+
+
+## Another house is its ally: more tiers bring nothing from 5 on (10 for the Curie).
+func _taken(f: String, tier: int) -> bool:
+	return main.game.allies.get(f, "") not in ["", main.acting_house] and tier >= (10 if f == "curie" else 5)
+
+
+## The next gain, and how far it is.
+func _goal(f: String) -> String:
+	var n: int = main.game.players[main.acting_house].inf[f]
+	var gains: Dictionary = CURIE_GAINS if f == "curie" else GAINS
+	for t: int in gains:
+		if n < t:
+			return "Rien de plus tant qu'elle a un allié" if _taken(f, t) else "Dans %s : %s" % [Game.nb(t - n, "palier"), gains[t]]
+	return "Rien de plus tant qu'elle a un allié" if _taken(f, 10) else "Palier maximal"
+
+
+## Tier of every house that has one.
+func _standing(f: String) -> String:
+	var g := main.game
+	var out: Array[String] = []
+	for pid: String in g.order:
+		var n: int = g.players[pid].inf[f]
+		if n > 0:
+			out.append("%s : palier %d." % ["Vous" if pid == main.acting_house else g.fname(pid), n])
+	return " ".join(out) if not out.is_empty() else "Aucune maison n'y a d'Influence."
+
+
+## Who to send, and where: "" when a hero is there, or when more tiers bring nothing.
+func _errand(f: String) -> String:
+	var g := main.game
+	var n: int = g.players[main.acting_house].inf[f]
+	if not g.alive[f] or n >= 10 or (n >= 3 and _taken(f, 5)) or _offers_of(f).any(func(o: Dictionary) -> bool: return o.what == "influence"):
+		return ""
+	return "Envoyez un héros à %s" % g.provinces[g.capital_of(f)].name
 
 
 # --- What can be done now --------------------------------------------------------------------
+
+## Hero to win tiers with f: one who can now, else one who stands there but has to wait; -1.
+func _envoy(f: String) -> int:
+	var g := main.game
+	var me := main.acting_house
+	var ready := g.influence_hero(me, f)
+	if ready >= 0 or g.players[me].inf[f] >= 10:
+		return ready
+	for h: Dictionary in g.heroes:
+		if h.fac == me and h.prov == g.capital_of(f) and g.hero_infl_steps(h, f) > 0:
+			return h.id
+	return -1
+
 
 ## What house f offers now: {what: order of Game, args, cost: in Richesses, why: refusal, steps}.
 func _offers_of(f: String) -> Array[Dictionary]:
@@ -119,42 +205,41 @@ func _offers_of(f: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not g.alive[f]:
 		return out
-	var hid := g.influence_hero(me, f)
+	var hid := _envoy(f)
 	if hid >= 0:
 		out.append({"what": "influence", "args": [f, hid], "cost": GameData.HERO_INFL_COST, "why": g.influence_reason(me, f, hid), "steps": maxi(1, g.hero_infl_steps(g.hero(hid), f))})
 	if g.allies.get(f, "") == me and g.kind(f) == "neutral":
 		out.append({"what": "levy", "args": [f], "cost": g.infl_cost(me, f), "why": g.levy_reason(me, f)})
-	if f == "curie" and g.players[me].inf[f] >= 5:
+	if f == "curie" and g.players[me].inf[f] >= 5 and g.players[me].inf[f] < 10:
 		out.append({"what": "curie_dhuir", "args": [], "cost": 3 * g.infl_cost(me, "curie"), "why": g.curie_reason(me)})
 	return out
 
 
-func _offers(parent: Node) -> void:
+func _buttons(parent: Node, f: String) -> void:
 	var g := main.game
-	var me := main.acting_house
-	var list := flow(parent, UITheme.SP_5)
-	for f: String in g.alive:
-		for o in _offers_of(f):
-			if o.what != "influence":
-				var tip := "%s recrute pour vous un Clan Dhuir dans sa capitale." % g.fname(f) if o.what == "levy" else "Un Dhuir de la Curie rejoint votre capitale."
-				var box_words := "%s peut vous fournir des troupes." % g.fname(f) if o.what == "levy" else "La Curie peut vous fournir un Dhuir."
-				_favour(list, box_words, CommandTile.make("recruit", "Recruter" if o.what == "levy" else "Dhuir", _do.bind(o.what, o.args), "%s\nCoût : 1 Action et %d Richesses." % [tip, o.cost], o.why))
-				continue
-			var h := g.hero(o.args[1])
-			var box := row(list)
-			box.add_child(Mark.figure(Look.hero_tex(h), 64.0))
-			var to: int = mini(g.players[me].inf[f] + o.steps, 10)
-			var say := line(box, "%s est à %s.\nIl peut atteindre le palier %d." % [h.name, g.provinces[h.prov].name, to], "StrongLabel")
-			say.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			box.add_child(CommandTile.make("influence", "Gagner", _do.bind(o.what, o.args), "Gagne 1 ou 2 paliers auprès de %s.\nCoût : %d Richesses et 1 action de héros." % [g.the(f), o.cost], o.why))
-	if list.get_child_count() == 0:
-		text(parent, "Envoyez un Diplomate, ou un Champion sans armée, dans la capitale d'une maison neutre pour y gagner de l'Influence.", "BodyLabel")
+	var list := _offers_of(f)
+	var brief := compact() and list.size() > 1
+	for o in list:
+		var words := "Recruter un Dhuir"
+		var tip := "%s recrute pour vous un Clan Dhuir dans sa capitale." % g.fname(f) if o.what == "levy" else "Un Dhuir de la Curie rejoint votre capitale."
+		tip += "\nCoût : 1 Action et %d Richesses." % o.cost
+		if o.what == "influence":
+			words = "Gagner %s" % Game.nb(o.steps, "palier")
+			tip = "%s gagne %s auprès de %s.\nCoût : 1 action de héros et %d Richesses." % [g.hero(o.args[1]).name, Game.nb(o.steps, "palier"), g.the(f), o.cost]
+		var b := Widgets.btn(_short(o) if brief else "%s · %d R" % [words, o.cost], _do.bind(o.what, o.args), o.why, words + "\n" + tip, "StrongButton" if o.what == "influence" else "ChipButton")
+		b.add_theme_font_size_override("font_size", UITheme.FS_NOTE)
+		b.custom_minimum_size.y = UITheme.HIT
+		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		parent.add_child(b)
+	var send := _errand(f)
+	if send != "" and list.is_empty():
+		var l := line(parent, send, "MutedLabel")
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		l.tooltip_text = "Gagner de l'Influence\nIl faut un Diplomate, ou un Champion sans armée, dans sa capitale."
 
 
-func _favour(parent: Node, words: String, tile: CommandTile) -> void:
-	var box := row(parent)
-	line(box, words, "StrongLabel")
-	box.add_child(tile)
+static func _short(o: Dictionary) -> String:
+	return "%s · %d R" % ["+%s" % Game.nb(o.steps, "palier") if o.what == "influence" else "Dhuir", o.cost]
 
 
 func _do(method: String, args: Array) -> void:
@@ -170,39 +255,54 @@ func hugs() -> bool:
 
 func _fill_phone() -> void:
 	var g := main.game
-	var me := main.acting_house
-	var v := phone_page("Influence")
+	var v := phone_page("Influence", LOW, UITheme.SP_2)
 	var grid := GridContainer.new()
-	grid.columns = 4
+	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for s: String in ["h_separation", "v_separation"]:
-		grid.add_theme_constant_override(s, UITheme.SP_3)
+		grid.add_theme_constant_override(s, UITheme.SP_2)
 	v.add_child(grid)
-	for f: String in g.alive:
-		var c := FavourCard.new()
+	for f: String in _houses():
+		var c := FavourRow.new()
 		c.house = f
 		c.name_of = g.fname(f)
-		c.tier = g.players[me].inf.get(f, 0)
-		var ally: String = g.allies.get(f, "")
-		var best := ""
-		for pid: String in g.order:
-			if pid != me and g.players[pid].inf.get(f, 0) > maxi(c.tier, 0 if best == "" else g.players[best].inf[f]):
-				best = pid
-		var acts := _acts(f)
-		c.usable = acts.any(func(o: Order) -> bool: return o.allowed())
-		c.under = "Tombée" if not g.alive[f] else "Vous pouvez agir" if c.usable else "Votre alliée" if ally == me else "Alliée de %s" % g.fname(ally) if ally != "" else "%s : palier %d" % [g.fname(best), g.players[best].inf[f]] if best != "" else "Libre"
+		c.tight = tight()
 		c.fallen = not g.alive[f]
-		c.say(g.fname(f), "Palier %d sur 10. Touchez : ce que vous pouvez faire." % c.tier)
+		if c.fallen:
+			c.goal = _state(f)
+			c.brief = c.goal
+		else:
+			c.tier = g.players[main.acting_house].inf[f]
+			c.goal = _goal(f)
+			c.brief = c.goal.replace(" paliers", "").replace(" palier", "")
+			c.extra = _state(f).left(1).to_lower() + _state(f).substr(1)
+			var now := _offers_of(f).filter(func(o: Dictionary) -> bool: return o.why == "")
+			c.act = _short(now[0]) if not now.is_empty() else ""
+			var t := _track(f, 16.0 if tight() else 20.0)
+			t.low = tight()
+			c.hold(t)
+		c.say(g.fname(f), "Touchez : ce que vous pouvez faire.")
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.pressed.connect(func() -> void:
-			var rows := acts.duplicate()
-			rows.append(Order.make("target", "Voir sa capitale", "", func() -> void: show_place(g.capital_of(f))))
-			main.ask.choose(g.fname(f), "Palier %d sur 10." % c.tier, rows))
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		c.pressed.connect(_ask.bind(f))
 		grid.add_child(c)
-	line(v, "Palier 3 : une compagnie.   5 : alliance.   10 : ses provinces sont à vous.", "MutedLabel")
 	phone_tile("letter", "Diplomatie", main.windows.open.bind("embassy"), "Trêves, alliances et échanges avec les maisons rivales.")
 	phone_rule("Influence", "palier")
-	line(_foot, "Gagner un palier : un héros sur place, 1 action et %d Richesses." % GameData.HERO_INFL_COST, "MutedLabel")
+	_foot.add_child(_purse(42.0))
+
+
+## Phone: where things stand with house f, and what can be done.
+func _ask(f: String) -> void:
+	var g := main.game
+	var rows := _acts(f)
+	rows.append(Order.make("target", "Voir sa capitale", "", show_place.bind(g.capital_of(f))))
+	var words := _state(f) + "."
+	if g.alive[f]:
+		words = "%s\n%s" % [_standing(f), CURIE_BRIEF if f == "curie" else TIP]
+		if _errand(f) != "":
+			words += "\n%s : Diplomate, ou Champion sans armée." % _errand(f)
+	main.ask.choose(g.fname(f), words, rows)
 
 
 ## What can be done now with house f.

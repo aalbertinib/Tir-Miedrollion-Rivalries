@@ -12,6 +12,7 @@ extends RefCounted
 const BG := Color("#1b2129")          # the table
 const SURFACE := Color("#232b35")     # large panel on the table
 const CARD := Color("#2b3541")        # small panel, button
+const CURIE_CARD := Color("#35302a")  # card of the Curie, apart from the houses
 const RAISED := Color("#2b3541")      # button at rest
 const RAISED_HI := Color("#3d4b5a")   # button under the mouse
 const SUNKEN := Color("#12171d")      # field, empty gauge, pressed button
