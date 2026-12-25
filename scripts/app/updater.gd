@@ -4,7 +4,9 @@ extends Node
 ## project.godot). Only in an exported game: never from the editor.
 ## It never downgrades: a version is offered only if it is newer.
 ## Install: downloads the archive for this system, checks its digest (sha256 given by
-## GitHub), replaces the game files next to the executable, then relaunches the game.
+## GitHub) and its signature (<archive>.sig, RSA over its sha256, public key UpdateKey.PEM),
+## replaces the game files next to the executable, then relaunches the game. Unsigned or badly
+## signed: nothing is installed, the release page opens.
 ## Protected folder (Program Files…) or unknown system: opens the release page.
 ## Phone: the same check, but it only opens the release page (page_only), and a failure stays quiet.
 signal changed
@@ -18,8 +20,9 @@ const DIR := "user://update/"
 const CLEANUP := DIR + "cleanup.txt"   # old files (.old) to delete at the next launch
 const JOURNAL := DIR + "unpack.txt"    # files being replaced: an unpack cut short is rolled back at launch
 const MAX_ZIP := 512 << 20
+const MAX_SIG := 4096
 
-## Offered version: {"v", "zip" (archive URL), "digest", "page", "why"}; {}: none.
+## Offered version: {"v", "zip" (archive URL), "digest", "sig" (signature URL), "page", "why"}; {}: none.
 var offer := {}
 var state := ""      # "", "checking", "downloading", "installing", "error"
 var message := ""    # last error or step, for the setup screen
@@ -165,17 +168,28 @@ static func pick(releases: Array, current: String, suffix: String, base: String,
 static func _entry(r: Dictionary, v: String, suffix: String, base: String) -> Dictionary:
 	var zip := ""
 	var digest := ""
+	var zip_name := ""
+	var sigs := {}
 	var assets: Variant = r.get("assets", [])
+	var from := (base + "releases/download/").to_lower()
 	for a: Variant in (assets if assets is Array else []):
-		if a is Dictionary and str(a.get("name", "")).ends_with("-%s.zip" % suffix):
-			var url := str(a.get("browser_download_url", ""))
+		if not a is Dictionary:
+			continue
+		var n := str(a.get("name", ""))
+		var url := str(a.get("browser_download_url", ""))
+		if not url.to_lower().begins_with(from):
+			continue   # only files of this repo: otherwise manual install
+		if n.ends_with(".zip.sig"):
+			sigs[n] = url
+		elif n.ends_with("-%s.zip" % suffix):
 			var dg := str(a.get("digest", "")) if a.get("digest") != null else ""
-			# only an archive from this repo, with its digest: otherwise manual install
-			if url.to_lower().begins_with((base + "releases/download/").to_lower()) and _digest_ok(dg):
+			if _digest_ok(dg):
 				zip = url
 				digest = dg
+				zip_name = n
 	var page := str(r.get("html_url", ""))
-	return {"v": v, "zip": zip, "digest": digest, "page": page if page.to_lower().begins_with(base.to_lower()) else ""}
+	return {"v": v, "zip": zip, "digest": digest, "sig": str(sigs.get(zip_name + ".sig", "")) if zip != "" else "",
+		"page": page if page.to_lower().begins_with(base.to_lower()) else ""}
 
 
 ## A specific version (the host's); failing that the latest, if it is at least as
@@ -299,6 +313,11 @@ func install() -> void:
 		DirAccess.remove_absolute(file)
 		_by_hand("Le fichier téléchargé est abîmé : rien n'a été modifié.")
 		return
+	var sig := await _get_sig(str(o.get("sig", "")))
+	if not sig_ok(file, sig, UpdateKey.PEM):
+		DirAccess.remove_absolute(file)
+		_by_hand("La version %s n'a pas la signature du jeu : rien n'a été modifié. Installez-la à la main depuis sa page." % o.v)
+		return
 	state = "installing"
 	message = "Installation de la version %s…" % o.v
 	changed.emit()
@@ -316,6 +335,31 @@ func install() -> void:
 	else:
 		OS.create_process(OS.get_executable_path(), [])
 	get_tree().quit()
+
+
+## The signature file (a few hundred bytes) of an archive of this repo; empty if none.
+func _get_sig(url: String) -> PackedByteArray:
+	if url == "" or not url.to_lower().begins_with((_base() + "releases/download/").to_lower()):
+		return PackedByteArray()
+	var h := HTTPRequest.new()
+	h.timeout = 30.0
+	h.body_size_limit = MAX_SIG
+	add_child(h)
+	var res: Array = [HTTPRequest.RESULT_CANT_CONNECT, 0, [], PackedByteArray()]
+	if h.request(url, ["User-Agent: " + UA]) == OK:
+		res = await h.request_completed
+	h.queue_free()
+	return res[3] if res[0] == HTTPRequest.RESULT_SUCCESS and res[1] == 200 else PackedByteArray()
+
+
+## Is sig the RSA signature (SHA-256, PKCS#1 v1.5, as `openssl dgst -sha256 -sign`) of the file by key pem?
+static func sig_ok(path: String, sig: PackedByteArray, pem: String) -> bool:
+	if sig.is_empty() or sig.size() > MAX_SIG or pem == "" or not FileAccess.file_exists(path):
+		return false
+	var key := CryptoKey.new()
+	if key.load_from_string(pem, true) != OK:
+		return false
+	return Crypto.new().verify(HashingContext.HASH_SHA256, FileAccess.get_sha256(path).hex_decode(), sig, key)
 
 
 ## The release page of the offered version, in the browser; only an address of this repo.

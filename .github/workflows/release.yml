@@ -138,25 +138,48 @@ jobs:
           fi
           echo "file=build/${name}.zip" >> "$GITHUB_OUTPUT"
 
+      # <archive>.sig: RSA signature of its sha256 by the secret UPDATE_SIGNING_KEY (PEM, never in git);
+      # the updater installs nothing unless it matches the public key in scripts/app/update_key.gd.
+      - name: Sign archive
+        env:
+          KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          f="${{ steps.pkg.outputs.file }}"
+          if [ -z "$KEY" ]; then
+            if [ "$PUBLISH" = "true" ]; then echo "::error::secret UPDATE_SIGNING_KEY missing: no release without signed archives"; exit 1; fi
+            echo "::warning::UPDATE_SIGNING_KEY missing, archive not signed (trial build)"; exit 0
+          fi
+          k="$RUNNER_TEMP/update_key.pem"
+          trap 'rm -f "$k"' EXIT
+          (umask 077; printf '%s\n' "$KEY" > "$k")
+          want=$(sed -n '/BEGIN PUBLIC KEY/,/END PUBLIC KEY/p' scripts/app/update_key.gd)
+          have=$(openssl pkey -in "$k" -pubout)
+          [ -n "$want" ] && [ "$want" = "$have" ] || { echo "::error::UPDATE_SIGNING_KEY does not match the public key in scripts/app/update_key.gd"; exit 1; }
+          openssl dgst -sha256 -sign "$k" -out "$f.sig" "$f"
+          openssl dgst -sha256 -verify <(printf '%s\n' "$have") -signature "$f.sig" "$f"
+
       - name: Upload to release
         if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
-        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" --repo "$DEST" --clobber
+        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" "${{ steps.pkg.outputs.file }}.sig" --repo "$DEST" --clobber
 
       # Also on the code repo's own release: builds before the move look for updates here.
       - name: Upload to code repo release
         if: env.PUBLISH == 'true' && env.DEST != github.repository && github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" --clobber
+        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" "${{ steps.pkg.outputs.file }}.sig" --clobber
 
       - name: Upload artifact
         if: env.PUBLISH != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Tir-Miedrollion-${{ matrix.dir }}
-          path: ${{ steps.pkg.outputs.file }}
+          path: |
+            ${{ steps.pkg.outputs.file }}
+            ${{ steps.pkg.outputs.file }}.sig
 
   # Signed release .apk. The keystore lives only in the secrets ANDROID_KEYSTORE_BASE64 (file, base64),
   # ANDROID_KEYSTORE_PASSWORD and ANDROID_KEY_ALIAS (store and key share one password); never in git.
@@ -260,6 +283,8 @@ jobs:
           set -euo pipefail
           n=$(gh release view "$TAG" --repo "$DEST" --json assets --jq '[.assets[] | select(.name | endswith(".zip"))] | length')
           [ "$n" -ge 3 ] || { echo "::error::only $n zips in $DEST $TAG, release left as draft"; exit 1; }
+          s=$(gh release view "$TAG" --repo "$DEST" --json assets --jq '[.assets[] | select(.name | endswith(".zip.sig"))] | length')
+          [ "$s" -ge "$n" ] || { echo "::error::only $s signatures for $n zips in $DEST $TAG, release left as draft"; exit 1; }
           pre=$(gh release view "$TAG" --repo "$DEST" --json isPrerelease --jq .isPrerelease)
           if [ "$pre" = "true" ]; then gh release edit "$TAG" --repo "$DEST" --draft=false
           else gh release edit "$TAG" --repo "$DEST" --draft=false --latest; fi
