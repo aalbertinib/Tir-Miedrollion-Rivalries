@@ -59,21 +59,38 @@ func reset() -> void:
 
 # --- Where they are --------------------------------------------------------------------------
 
+## Phone: under the purse or at the right, lower where the orders come up; the first spot that
+## covers nothing to press, the wider side first.
+func _phone_spot() -> Vector2:
+	var hud := main.hud
+	var org := hud.layer.global_position
+	var left := org + Vector2(Hud.PHONE_EDGE, hud.purse.get_rect().end.y + 8.0)
+	var at := hud.spot() if main.orders.aim < 0 else main.map.to_screen(main.game.provinces[main.orders.aim].pos)
+	if at == Vector2.INF:
+		return left
+	var end := hud.screens.position.x - 8.0 if hud.screens.visible else hud.layer.size.x - Hud.PHONE_EDGE
+	var right := Vector2(org.x + end - phone_wide(), left.y)
+	var taken: Array[Rect2] = []
+	for c: Control in hud.ring.tokens + hud.bench.get_children() + hud.hand.cards + [hud.ring.more, hud.peek, hud.stage.figure]:
+		if c != null and c.is_visible_in_tree():
+			taken.append(c.get_global_rect())
+	var sides: Array[Vector2] = [left, right]
+	if at.x < (Hud.PHONE_EDGE + end) / 2.0:
+		sides.reverse()
+	for from: Vector2 in sides:
+		for down: int in range(0, 91, 10):
+			var r := Rect2(from + Vector2(0, down), toasts.size)
+			if not taken.any(func(t: Rect2) -> bool: return t.intersects(r)):
+				return r.position
+	return sides[0]
+
+
 ## Notices end above the seal; short messages stay clear of the hand of cards.
 func place() -> void:
 	if is_instance_valid(toasts):
 		if main.hud.phone:
-			var under := main.hud.layer.global_position + Vector2(Hud.PHONE_EDGE, main.hud.purse.get_rect().end.y + 8.0)
-			var at := main.hud.spot() if main.orders.aim < 0 else main.map.to_screen(main.game.provinces[main.orders.aim].pos)
-			if at != Vector2.INF:   # on the side the orders leave free, else lower than they are
-				var reach := OrderRing.FAR_PHONE + 45.0
-				var wide := main.hud.layer.size.x
-				if at.x < wide / 2.0 or at.x + reach < wide - Hud.PHONE_EDGE - phone_wide():
-					under.x += wide - 2.0 * Hud.PHONE_EDGE - phone_wide()
-				if absf(at.x - (under.x + phone_wide() / 2.0 - main.hud.layer.global_position.x)) < reach + phone_wide() / 2.0:
-					under.y += 84.0
 			toasts.size = toasts.get_combined_minimum_size()
-			toasts.position = under - (toasts.get_parent() as Control).global_position
+			toasts.position = _phone_spot() - (toasts.get_parent() as Control).global_position
 			toasts.visible = not main.windows.is_open() and not main.hud.sheet.visible and not main.hud.hand.recruiting
 			snack_spot()
 			return
