@@ -952,6 +952,64 @@ func _second_clicks(cap: int) -> void:
 	main.refresh()
 
 
+## The medallion of a quest opens it, not the place under it; an order being given keeps the
+## click; the quest of another house answers nothing. Ends with the place `cap` chosen.
+func _quest_marks(cap: int) -> void:
+	var g := main.game
+	var map := main.map
+	var kept: Array = g.quests
+	var hero: Dictionary = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == main.acting_house)[0]
+	var was: int = hero.prov
+	var far: int = g.provinces.filter(func(p: Dictionary) -> bool: return not p.capital and g.heroes_in(p.id).is_empty() and g.units_in(p.id).is_empty())[0].id
+	var q := {"ann": g.turn, "closed": false, "done": [], "kind": "prov", "prov": far, "req": "any", "title": "Essai", "text": ""}
+	g.quests = [q]
+	main.select_province(cap, false)
+	map.focus(far, MapView.SEL_ZOOM)
+	await main.dev.settle(map, 90)
+	var at := func() -> Vector2: return map.global_position + map.to_screen(map.medal_at(far, MapView.QUEST_R))
+	await _move_to(at.call())
+	await main.dev.frames(2)
+	_check("souris sur une quête : le dit", map.hover_quest == far and map.tooltip_text.begins_with("Quête"), map.tooltip_text)
+	await _click(map, MOUSE_BUTTON_LEFT, at.call())
+	_check("clic sur une quête : elle s'ouvre", main.ask.is_open("quest") and main.sel_prov == cap)
+	await _click(_tile("Fermer"))
+	_check("quête refermée", not main.ask.is_open())
+	await _click(map, MOUSE_BUTTON_LEFT, at.call() - Vector2(MapView.MEDAL + 3.0, 0) * map.view_scale())
+	_check("clic juste à côté de l'icône : le lieu est choisi", not main.ask.is_open() and main.sel_prov == far, str(main.sel_prov))
+	main.select_province(cap, false)
+	map.focus(far, MapView.SEL_ZOOM)
+	await main.dev.settle(map, 90)
+	hero.prov = far
+	main.refresh()
+	await main.dev.frames(3)
+	await _click(map, MOUSE_BUTTON_LEFT, at.call())
+	await _click(_tile("Quête"))
+	_check("héros sur place : la quête mène à son départ", main.windows.is_open("quest"))
+	main.windows.close()
+	hero.prov = was
+	main.mode = "hero_move"
+	main.mode_hero = hero.id
+	main.refresh()
+	await _click(map, MOUSE_BUTTON_LEFT, at.call())
+	_check("voyage en cours : le clic reste au voyage", not main.ask.is_open("quest"))
+	main.ask.clear()
+	main.orders.cancel_mode()
+	hero.prov = was
+	q["for"] = _other_house()
+	main.select_province(cap, false)
+	map.focus(far, MapView.SEL_ZOOM)
+	await main.dev.settle(map, 90)
+	await _click(map, MOUSE_BUTTON_LEFT, at.call())
+	_check("quête secrète d'une autre maison : rien ne la montre", not main.ask.is_open() and map.hover_quest < 0)
+	g.quests = kept
+	main.select_province(cap, true)
+	await main.dev.settle(map, 90)
+
+
+func _other_house() -> String:
+	return main.game.order.filter(func(f: String) -> bool: return f != main.acting_house)[0]
+
+
 ## The camera leaves for another zoom, `by` px aside.
 func _away(zoom: float, by := 300.0) -> void:
 	main.map._stop_tween()
@@ -1007,6 +1065,7 @@ func clicktest() -> void:
 	await _click(hud.stage.figure)
 	_check("clic sur la grande figurine : héros gardé", main.sel_kind == "hero")
 	await _second_clicks(cap)
+	await _quest_marks(cap)
 	await _click(main.map, MOUSE_BUTTON_LEFT, _on_map(cap) + Vector2(-MapTokens.STEP / 2.0, -14.0) * main.map.view_scale())
 	_check("clic sur une figurine de la carte : héros choisi", main.sel_kind == "hero")
 	var second: int = g.provinces.filter(func(p: Dictionary) -> bool: return p.capital and p.owner != main.acting_house)[0].id
@@ -1049,6 +1108,7 @@ func clicktest() -> void:
 	await main.dev.frames(3)
 	await _click(main.map, MOUSE_BUTTON_RIGHT, Vector2(800, 330))
 	_check("clic droit sur la carte : plus rien de choisi", main.sel_prov == -1, str(main.sel_prov))
+	await _capital_plate()
 	main.leave_game("again")
 	await main.dev.frames(3)
 	main.player_name = "Testeur"
@@ -1065,6 +1125,22 @@ func clicktest() -> void:
 		_check("table en ligne : « Copier » répond", main.snackbar.rect().has_area())
 	main.net.leave()
 	_end("clicktest")
+
+
+## Every capital has its plate; the one of the smallest, wider than its province, answers for it.
+func _capital_plate() -> void:
+	var g := main.game
+	var caps := g.provinces.filter(func(p: Dictionary) -> bool: return p.capital)
+	_check("plaques : une par capitale", caps.all(func(p: Dictionary) -> bool: return main.map.tokens.plate_rect(p.id).has_area()))
+	var small: int = caps.filter(func(p: Dictionary) -> bool: return p.name == "Demetras")[0].id
+	main.map.focus(small, 1.5)
+	await main.dev.settle(main.map, 90)
+	var at := main.map.name_rect(small)
+	var tip := at.position + Vector2(8.0, at.size.y / 2.0)
+	_check("plaque : dépasse de sa province", main.map._pick(tip) != small)
+	await _click(main.map, MOUSE_BUTTON_LEFT, main.map.global_position + tip)
+	_check("clic sur une plaque : sa capitale choisie", main.sel_prov == small, str(main.sel_prov))
+	main.orders.cancel()
 
 
 func _march_there_and_back(cap: int) -> void:

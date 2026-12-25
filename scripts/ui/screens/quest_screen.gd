@@ -75,7 +75,7 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 	var story: String = q.get("text", "")
 	if story != "":
 		text(sheet.col, story, "LoreLabel")
-	sheet.col.add_child(BriefView.make(_gains(q), wide - 88.0))
+	sheet.col.add_child(BriefView.make(main.explain.quest_gain(q), wide - 88.0))
 	text(sheet.col, "Et au choix, pour %s :" % h.name, "StrongLabel")
 	var picks := flow(sheet.col, UITheme.SP_3)
 	for r: Array in _rewards(h):
@@ -118,12 +118,6 @@ func _confirm(parent: Node, h: Dictionary) -> void:
 		breathe.call())
 
 
-## What the house gains.
-func _gains(q: Dictionary) -> Brief:
-	var first: bool = q.done.is_empty()
-	return Brief.make().lead("key", "+%d Prestige" % (3 if first else 2), "%s Un objet en plus, si le héros peut le porter." % ("Première maison à réussir." if first else "%s a déjà réussi." % main.game.fname(q.done[0])), {"icon": "prestige", "ink": UITheme.INK_PRESTIGE})
-
-
 func _go() -> void:
 	var hid: int = arg
 	main.windows.close()
@@ -158,7 +152,7 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 		line(sheet.col, "%s, annoncée au tour %d, ouverte jusqu'au tour %d" % [g.provinces[q.prov].name, q.ann, Game.quest_end(q)], "MutedLabel")
 	if q.get("text", "") != "":
 		text(sheet.col, q.text, "LoreLabel")
-	sheet.col.add_child(BriefView.make(_gains(q), v.get_viewport_rect().size.x - 330.0))
+	sheet.col.add_child(BriefView.make(main.explain.quest_gain(q), v.get_viewport_rect().size.x - 330.0))
 	var picks := row(sheet.col, UITheme.SP_3)
 	for w: Array in _rewards(h):
 		var b := PickRow.make(w[2], "", _gain == w[0], func() -> void:

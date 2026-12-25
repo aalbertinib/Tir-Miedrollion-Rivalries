@@ -215,7 +215,7 @@ func _fill_recruits() -> void:
 	_title.text = "Recruter à %s" % g.provinces[p].name
 	_note.text = "Choisissez une compagnie. Elle arrivera au tour %d." % (g.turn + 1)
 	_garrison.visible = g.provinces[p].capital
-	for t: String in GameData.RECRUITABLE:
+	for t: String in g.recruitable_types():
 		var u: Dictionary = GameData.UNITS[t]
 		var c := UnitCard.make(me, t, UnitCard.PIPS, 0.84 if main.hud.phone else 0.74 if main.hud.small else 1.0)
 		var why := g.recruit_reason(me, p, t)

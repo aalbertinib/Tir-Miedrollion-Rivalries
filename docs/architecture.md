@@ -168,6 +168,7 @@ The only base classes are `GameScreen` (full screens), `BookPage`, `FrontPage` a
 | Member of `main` | Component | What it does |
 |---|---|---|
 | `windows` | `WindowManager` | opens, closes and refreshes one full screen by key (`open("inf")`, `open_over`, `close`, `is_open`), its veil, the focus; screens are registered in `Main._register_screens` |
+| `quest_sheet` | `QuestSheet` | what a quest of the map asks and brings, opened by its medallion |
 | `ask` | `AskSheet` | questions, choices between orders, events to read, on a vellum sheet |
 | `title`, `setup` | `TitleMenu`, `SetupScreen` | title screen; steps before a game (`house`, `rivals`, `join`, `table`) and the `pick_*` choices, `check()` keeps the reason of the greyed seal |
 | `hud` | `Hud` | what lies on the map: `purse`, `herald`, `track`, `banners`, `sheet` (place), `stage` (chosen hero, large on the map: name, hearts, items), `ring` (orders above it), `hand` (company cards below it, recruits), `foes`, `bench` (line of heroes, places without one), `corner` (seal, Actions, tiles) |
@@ -235,7 +236,7 @@ A `Control` that draws `assets/map/carte.png` through a recolour shader
 (`assets/map/carte.gdshader`). `provinces.png` is an index image: each province's pixels carry its
 id, and a palette texture gives each id its owner's colour;
 `corners.png` keeps the outline of a march whole where an inner border meets it. Province names are `Label`s with MSDF
-fonts. Units and heroes are drawn in `_draw()`. Signals up: `province_clicked`, `hovered`,
+fonts; a capital's name lies on a plate in its owner's colour, with a castle (`MapTokens.draw_plates`). Units and heroes are drawn in `_draw()`. Signals up: `province_clicked`, `hovered`,
 `cancel_requested`, `home_requested`. `main.gd` sets plain fields down (`selected`, `reach`,
 `flash`, `ready_pid`…).
 

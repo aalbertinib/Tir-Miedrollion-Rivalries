@@ -96,6 +96,7 @@ var updater: Updater               # Node (scripts/app/updater.gd): versions pub
 
 var windows := WindowManager.new(self)          # opens one screen at a time
 var ask := AskSheet.new(self)                   # questions, choices, events to read
+var quest_sheet := QuestSheet.new(self)         # a quest of the map, read from its medallion
 var title := TitleMenu.new(self)                # the screen at launch
 var setup := SetupScreen.new(self)              # house, heroes, rivals; the online table
 var pause := PauseScreen.new(self)              # Escape
@@ -637,6 +638,8 @@ func build_game_ui() -> void:
 	map.province_clicked.connect(orders.on_province)
 	map.hero_clicked.connect(orders.on_hero)
 	map.hovered.connect(orders.on_map_hover)
+	map.quest_clicked.connect(quest_sheet.open)
+	map.quest_hovered.connect(orders.on_quest_hover)
 	map.cancel_requested.connect(orders.cancel)
 	map.home_requested.connect(next_capital)
 	map.mode_changed.connect(func(m: Variant) -> void: prefs.set_value("map_mode", m))
@@ -813,6 +816,7 @@ func _fill_map() -> void:
 	map.ready_pid = acting_house if my_turn() and not turns.ai_running else ""
 	map.viewer = acting_house
 	map.emblems = settings.emblems
+	map.orders_open = mode != ""
 	map.reach = {}
 	map.reach_starts = []
 	map.why = {}

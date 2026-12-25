@@ -75,7 +75,7 @@ func _of_own_place(pr: Dictionary, here: Array, own: bool) -> Array[Order]:
 	var me := main.acting_house
 	var p: int = pr.id
 	var out: Array[Order] = []
-	var whys: Array = GameData.RECRUITABLE.map(func(t: String) -> String: return g.recruit_reason(me, p, t))
+	var whys: Array = g.recruitable_types().map(func(t: String) -> String: return g.recruit_reason(me, p, t))
 	var can: bool = whys.has("")
 	if pr.capital or can:
 		out.append(Order.make("recruit", "Recruter", "Recrute une compagnie ici. Elle arrive au prochain tour.\nCoût : 1 Action, plus le prix de la compagnie.",

@@ -207,6 +207,13 @@ func duel_brief(hid: int, tid: int, title := "") -> Brief:
 	return out.line("Écart de 7 ou plus : il perd 2 points de vie et recule.", "heart")
 
 
+## What quest q brings to the house that succeeds now.
+func quest_gain(q: Dictionary) -> Brief:
+	var first: bool = q.done.is_empty()
+	var rank := "" if q.get("for", "") != "" else ("Première maison à réussir ; la deuxième en gagne 2. " if first else "%s a déjà réussi. " % main.game.fname(q.done[0]))
+	return Brief.make().lead("key", "+%d Prestige" % (3 if first else 2), rank + "Un objet en plus, si le héros peut le porter.", {"icon": "prestige", "ink": UITheme.INK_PRESTIGE})
+
+
 # --- What happened ---------------------------------------------------------------------------
 
 ## A journal entry told: a battle or a duel with its result and its figures, else its text.

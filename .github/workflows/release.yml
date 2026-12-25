@@ -23,6 +23,9 @@ env:
   TAG: ${{ github.event.release.tag_name || inputs.tag || format('dev-{0}', github.sha) }}
   PUBLISH: ${{ github.event_name == 'release' || inputs.tag != '' }}
   DEST: ${{ vars.RELEASES_REPO || github.repository }}
+  # Signatures live in the release notes (hidden <!-- tm-sig … --> lines, read from 0.8.1 on).
+  # 0.8.0 reads only <zip>.sig files: keep them while players may still be on 0.8.0 (docs/update-signing.md).
+  SIG_ASSETS: "true"
 
 jobs:
   prepare:
@@ -163,14 +166,26 @@ jobs:
         if: env.PUBLISH == 'true'
         env:
           GH_TOKEN: ${{ vars.RELEASES_REPO && secrets.RELEASES_TOKEN || github.token }}
-        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" "${{ steps.pkg.outputs.file }}.sig" --repo "$DEST" --clobber
+        run: |
+          f="${{ steps.pkg.outputs.file }}"
+          if [ "$SIG_ASSETS" = "true" ]; then gh release upload "$TAG" "$f" "$f.sig" --repo "$DEST" --clobber
+          else gh release upload "$TAG" "$f" --repo "$DEST" --clobber; fi
 
       # Also on the code repo's own release: builds before the move look for updates here.
       - name: Upload to code repo release
         if: env.PUBLISH == 'true' && env.DEST != github.repository && github.event_name == 'release'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" "${{ steps.pkg.outputs.file }}.sig" --clobber
+        run: gh release upload "$TAG" "${{ steps.pkg.outputs.file }}" --clobber
+
+      # The finish job writes it into the release notes.
+      - name: Keep signature for the notes
+        if: env.PUBLISH == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sig-${{ matrix.dir }}
+          path: ${{ steps.pkg.outputs.file }}.sig
+          if-no-files-found: error
 
       - name: Upload artifact
         if: env.PUBLISH != 'true'
@@ -301,12 +316,32 @@ jobs:
     env:
       GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
     steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sig-*
+          path: sigs
+          merge-multiple: true
+
+      # One hidden line per archive at the end of the notes; earlier tm-sig lines are replaced.
+      - name: Signatures into the notes
+        run: |
+          set -euo pipefail
+          gh release view "$TAG" --repo "$DEST" --json body --jq .body | grep -v '^<!-- tm-sig ' > notes.md || true
+          for f in sigs/*.zip.sig; do
+            printf '<!-- tm-sig %s %s -->\n' "$(basename "${f%.sig}")" "$(base64 -w0 "$f")" >> notes.md
+          done
+          gh release edit "$TAG" --repo "$DEST" --notes-file notes.md
+
       - run: |
           set -euo pipefail
           n=$(gh release view "$TAG" --repo "$DEST" --json assets --jq '[.assets[] | select(.name | endswith(".zip"))] | length')
           [ "$n" -ge 3 ] || { echo "::error::only $n zips in $DEST $TAG, release left as draft"; exit 1; }
-          s=$(gh release view "$TAG" --repo "$DEST" --json assets --jq '[.assets[] | select(.name | endswith(".zip.sig"))] | length')
-          [ "$s" -ge "$n" ] || { echo "::error::only $s signatures for $n zips in $DEST $TAG, release left as draft"; exit 1; }
+          s=$(gh release view "$TAG" --repo "$DEST" --json body --jq .body | grep -c '^<!-- tm-sig ' || true)
+          [ "$s" -ge "$n" ] || { echo "::error::only $s signatures in the notes for $n zips in $DEST $TAG, release left as draft"; exit 1; }
+          if [ "$SIG_ASSETS" = "true" ]; then
+            a=$(gh release view "$TAG" --repo "$DEST" --json assets --jq '[.assets[] | select(.name | endswith(".zip.sig"))] | length')
+            [ "$a" -ge "$n" ] || { echo "::error::only $a .sig files for $n zips in $DEST $TAG (0.8.0 needs them), release left as draft"; exit 1; }
+          fi
           pre=$(gh release view "$TAG" --repo "$DEST" --json isPrerelease --jq .isPrerelease)
           if [ "$pre" = "true" ]; then gh release edit "$TAG" --repo "$DEST" --draft=false
           else gh release edit "$TAG" --repo "$DEST" --draft=false --latest; fi

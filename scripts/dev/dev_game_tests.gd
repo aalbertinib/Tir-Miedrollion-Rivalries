@@ -87,6 +87,11 @@ func unpacktest() -> void:
 		{"name": "T-v9.0.0-linux.zip.sig", "browser_download_url": "https://evil.example/x.sig"}]}
 	var ent := Updater._entry(rl, "9.0.0", "windows", rb)
 	check.call("signature trouvée avec son archive", ent.sig == rb + "releases/download/v9.0.0/T-v9.0.0-windows.zip.sig" and ent.zip.ends_with("-windows.zip"))
+	var b64 := Marshalls.raw_to_base64(cy.sign(HashingContext.HASH_SHA256, FileAccess.get_sha256(zip).hex_decode(), rk))
+	rl["body"] = "Notes.\n<!-- tm-sig T-v9.0.0-linux.zip AAAAAAAAAAAAAAAAAAAA -->\n<!-- tm-sig T-v9.0.0-windows.zip %s -->" % b64
+	ent = Updater._entry(rl, "9.0.0", "windows", rb)
+	check.call("signature lue dans les notes", ent.sig_b64 == b64 and Updater.sig_ok(zip, Marshalls.base64_to_raw(ent.sig_b64), pk))
+	check.call("notes : signature d'une autre archive ignorée", Updater.note_sig(rl.body, "T-v9.0.0-macos.zip") == "")
 	check.call("signature d'une archive absente ignorée", Updater._entry(rl, "9.0.0", "linux", rb).sig == "")
 	_rm_tree(ProjectSettings.globalize_path("user://test_unpack"))
 	for f: Variant in fails:

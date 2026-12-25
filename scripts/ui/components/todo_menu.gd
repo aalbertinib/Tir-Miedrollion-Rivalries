@@ -64,7 +64,7 @@ func _places() -> Array[Todo]:
 			if od.win > 0:   # no face wins it: not a thing left to do
 				out.append(_todo("attack", "Bataille possible à %s" % pr.name, "contre %s, %d %%" % [g.fname(t), od.win * 10], "Affiche %s : choisissez ensuite « Attaquer »." % pr.name, main.select_province.bind(pr.id, true)))
 	for p: int in g.owned_capitals(me):
-		var types: Array = GameData.RECRUITABLE.filter(func(t: String) -> bool: return g.recruit_reason(me, p, t) == "")
+		var types: Array = g.recruitable_types().filter(func(t: String) -> bool: return g.recruit_reason(me, p, t) == "")
 		if not types.is_empty():
 			out.append(_todo("recruit", "Recruter à %s" % g.provinces[p].name, "arrivée au prochain tour",
 				", ".join(types.map(func(t: String) -> String: return "%s %d Richesses" % [GameData.UNITS[t].s, GameData.UNITS[t].c])) + ".", _recruit.bind(p)))

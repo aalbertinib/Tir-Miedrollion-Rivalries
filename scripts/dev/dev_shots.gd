@@ -408,6 +408,15 @@ func _game_steps() -> Array:
 			main.windows.open("quest", _hero().id)
 			(main.windows.current() as QuestScreen)._gain = "ab"
 			main.windows.refresh()],
+		["quest_mark", func() -> void:   # medallions: beside the heroes of a place, alone
+			main.orders.cancel()
+			var q: Dictionary = main.game.quests.back()
+			var bare: int = main.game.provinces.filter(func(p: Dictionary) -> bool: return not p.capital and p.id != q.prov and main.game.heroes_in(p.id).is_empty() and main.game.regions[p.region].provs.has(q.prov) or p.id == 0)[-1].id
+			main.game.quests.append(q.merged({"prov": bare, "title": GameData.QUESTS.values()[0][0][0], "text": GameData.QUESTS.values()[0][0][1]}, true))
+			main.map.focus(q.prov, MapView.SEL_ZOOM)
+			main.refresh()],
+		["quest_sheet", func() -> void: main.quest_sheet.open(main.game.quests.back().prov)],
+		["quest_hero", func() -> void: main.show_hero(_hero().id)],
 		["camp", _open("armies")], ["camp_free", func() -> void:
 			var h: Dictionary = main.hud.bench.mine()[1]
 			for u: Dictionary in main.game.attached_to(h.id):
