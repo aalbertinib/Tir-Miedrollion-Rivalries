@@ -37,6 +37,7 @@ var stage: HeroStage
 var turns: HeroTurns      # from one hero of the region to the next
 var corner: TurnCorner
 var halt: HaltNotice
+var screens: ScreenBar
 var pill: RankPill         # phone: Prestige and rank, instead of the banners
 var peek: PeekLine         # phone: what is chosen, on one line
 var more: MoreOrders       # phone: the orders behind « Plus »
@@ -76,7 +77,8 @@ func build(parent: Control) -> void:
 	bench = HeroBench.new(main)
 	corner = TurnCorner.new(main)
 	halt = HaltNotice.new(main)
-	for c: Control in [veil, stage, ring, hand, turns, foes, purse, herald, track, banners, bench, corner, sheet, halt]:
+	screens = ScreenBar.new(main)
+	for c: Control in [veil, stage, ring, hand, turns, foes, purse, herald, track, banners, bench, corner, screens, sheet, halt]:
 		layer.add_child(c)
 	if phone:
 		_build_phone()
@@ -101,9 +103,10 @@ func _build_phone() -> void:
 	pill = RankPill.new(main)
 	peek = PeekLine.new(main)
 	more = MoreOrders.new(main)
-	for c: Control in [pill, peek, more, corner.menu, corner.news, corner.undo, corner.coins, corner.fast]:
+	for c: Control in [pill, peek, more, corner.menu, corner.undo, corner.coins, corner.fast]:
 		layer.add_child(c)
 	bench.add_child(corner.home)
+	screens.take_news(corner.news)
 	layer.move_child(more, -1)
 	for c: Control in [foes, herald, track, banners]:
 		c.visible = false
@@ -178,6 +181,7 @@ func _fill_phone() -> void:
 	ring.fill()
 	peek.fill()
 	turns.fill()
+	screens.fill()
 	var quiet := main.turns.ai_running
 	for c: Control in [purse, pill, bench]:
 		c.visible = not quiet and not (c == bench and hand.recruiting) and not (c == purse and more.visible and small)
@@ -220,6 +224,8 @@ func _place_phone(v: Vector2) -> void:
 	corner.undo.position = Vector2(corner.coins.position.x - 24.0 - corner.undo.size.x, corner.coins.get_rect().get_center().y - corner.undo.size.y / 2.0)
 	corner.fast.size = corner.fast.get_combined_minimum_size()
 	corner.fast.position = v - corner.fast.size - Vector2(e, 6.0)
+	screens.stand(corner.menu.get_rect(), corner.coins.position.y, corner.news)
+	corner.count_news()
 	hand.place(Rect2(Vector2.ZERO, v))
 	bench.stand(e, v.y - 8.0, _cams)
 	more.reset_size()
@@ -255,6 +261,7 @@ func fill() -> void:
 	corner.fill()
 	bench.fill()
 	turns.fill()
+	screens.fill()
 	place()
 
 
@@ -310,8 +317,12 @@ func place() -> void:
 	corner.reset_size()
 	corner.position = v - corner.size - Vector2(EDGE * (0.4 if small else 1.0), 10)
 	var left := 12.0 if small else EDGE
+	screens.reset_size()
+	if not small:   # beside the line of heroes; small window: above it
+		left += screens.size.x + UITheme.SP_4
 	bench.fit(corner.position.x - 24.0 - left)
 	bench.position = Vector2(bench.seat(v.x, corner.position.x - 24.0, left), v.y - bench.size.y - (8.0 if small else 14.0))
+	screens.position = Vector2(12.0 if small else EDGE, (bench.position.y - 8.0 if small else v.y - 14.0) - screens.size.y)
 	sheet.reset_size()
 	sheet.position = Vector2(12.0 if small else EDGE, herald.position.y + 40.0)
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
@@ -337,7 +348,7 @@ func free_rect() -> Rect2:
 		if hand.recruiting or main.mode != "":
 			return _between(Vector2(from, 64.0), v - Vector2(20.0, hand.tall() + 8.0 if hand.recruiting else 96.0))
 		from = maxf(from, PHONE_EDGE + HeroBench.TILE)
-		var till := v.x - more.position.x + 4.0 if more.visible else 90.0
+		var till := v.x - more.position.x + 4.0 if more.visible else maxf(90.0, v.x - screens.position.x)
 		return _between(Vector2(from, 10.0), v - Vector2(till, 39.0))   # orders above, cards below: the place a little high
 	var left := (sheet.get_minimum_size().x if sheet.visible else 0.0) + EDGE
 	var top := track.size.y + 12.0
@@ -450,6 +461,7 @@ func room_for(p: int) -> Rect2:
 		if not more.visible:   # cards clear of the Actions left
 			till = minf(till, corner.coins.position.x - 18.0 - hand.wide() / 2.0)
 			till = minf(till, pill.position.x - (150.0 if ring.full() else 128.0))
+			till = minf(till, screens.position.x - side)
 		from = maxf(from, minf(purse.get_rect().end.x + (150.0 if ring.full() else 118.0), till))   # the counters at the top clear the purse
 		return Rect2(from, high, maxf(0.0, till - from), maxf(0.0, layer.size.y - under - high))
 	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + ring.radius() + 55.0

@@ -63,13 +63,13 @@ func reset() -> void:
 func place() -> void:
 	if is_instance_valid(toasts):
 		if main.hud.phone:
+			var end := main.hud.screens.position.x - 8.0 if main.hud.screens.visible else main.hud.layer.size.x - Hud.PHONE_EDGE
 			var under := main.hud.layer.global_position + Vector2(Hud.PHONE_EDGE, main.hud.purse.get_rect().end.y + 8.0)
 			var at := main.hud.spot() if main.orders.aim < 0 else main.map.to_screen(main.game.provinces[main.orders.aim].pos)
-			if at != Vector2.INF:   # on the side the orders leave free, else lower than they are
+			if at != Vector2.INF:   # on the side the orders leave free, lower than they are where they still meet
 				var reach := OrderRing.FAR_PHONE + 45.0
-				var wide := main.hud.layer.size.x
-				if at.x < wide / 2.0 or at.x + reach < wide - Hud.PHONE_EDGE - phone_wide():
-					under.x += wide - 2.0 * Hud.PHONE_EDGE - phone_wide()
+				if at.x < (Hud.PHONE_EDGE + end) / 2.0:   # the wider side
+					under.x += end - Hud.PHONE_EDGE - phone_wide()
 				if absf(at.x - (under.x + phone_wide() / 2.0 - main.hud.layer.global_position.x)) < reach + phone_wide() / 2.0:
 					under.y += 84.0
 			toasts.size = toasts.get_combined_minimum_size()
