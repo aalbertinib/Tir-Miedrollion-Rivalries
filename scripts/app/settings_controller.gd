@@ -147,8 +147,12 @@ func apply() -> void:
 ## « Mise à l'échelle »: fit, the 1600×900 base canvas follows the window size;
 ## native, one canvas pixel is one screen pixel (× screen DPI / 96), the
 ## sharpest, and the interface size can go up to 300 % on a large screen.
+## Phone without « Image nette »: drawn at the canvas size, then stretched to the screen.
 func fit_scale() -> void:
 	var w := main.get_window()
+	var mode := Window.CONTENT_SCALE_MODE_VIEWPORT if Platform.mobile() and not main.settings.sharp else Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
+	if w.content_scale_mode != mode:
+		w.content_scale_mode = mode
 	var base := Vector2i(1600, 900)
 	var k := 1.0
 	var least := main.MIN_CANVAS
