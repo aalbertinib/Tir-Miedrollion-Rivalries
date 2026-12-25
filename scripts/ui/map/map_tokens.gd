@@ -1,7 +1,7 @@
 class_name MapTokens
 extends RefCounted
 ## Pieces on the map. A hero is the large figure, with one slot under them per company they
-## can lead (full, or dashed when free). Companies without a hero there are a small tag:
+## can lead (full, or dashed when free). The name of a capital lies on a plate dyed by its owner. Companies without a hero there are a small tag:
 ## tower (garrison) or pennant, and their number.
 
 const HERO := MapView.SPRITE * 1.5    # hero's figure, map pixels
@@ -9,10 +9,13 @@ const STEP := 56.0                    # between two heroes of a province
 const SLOT := Vector2(10, 13)
 const TAG := Vector2(46, 22)
 const TAG_MIN_PX := 21.0              # least height of a tag on the screen
+const PLATE_H := 30.0                 # plate of a capital's name, at the size of the name
+const PLATE_SHIFT := 11.0             # its name stands this far right of its middle: castle on the left
 const ASIDE := 118.0                  # screen pixels: pieces beside the hero staged by the Hud
 
 var map: MapView
 var _tags := {}   # province: rectangles of its tags, map pixels
+var _plates := {}   # capital: rectangle of its plate as drawn, map pixels
 
 
 func _init(m: MapView) -> void:
@@ -47,10 +50,13 @@ func hero_at(m: Vector2, p: int, fac: String) -> int:
 	return -1
 
 
-## Province whose tag of companies is under map point m (a tag may lie over the next province), else p.
+## Province whose tag of companies or capital's plate is under map point m (a tag may lie over the next province), else p.
 func tag_at(m: Vector2, p: int) -> int:
 	for q: int in _tags:
 		if (map.scope.is_empty() or map.scope.has(q)) and _tags[q].any(func(r: Rect2) -> bool: return r.has_point(m)):
+			return q
+	for q: int in _plates:
+		if (map.scope.is_empty() or map.scope.has(q)) and _plates[q].has_point(m):
 			return q
 	return p
 
@@ -72,6 +78,46 @@ func heroes_right(p: int) -> float:
 
 func _slot_k() -> float:
 	return maxf(1.0, 11.0 / (SLOT.y * map.view_scale()))
+
+
+## Top of the heads in capital p when its name at `at` would cover them (INF: it does not).
+func heads_top(p: Dictionary, at: Vector2, l: Label) -> float:
+	var hs := _heroes(p.id)
+	var half := _plate_size(l) / 2.0
+	for i in hs.size():
+		var f := _feet(p, i, hs.size())
+		if Rect2(at - half, half * 2.0).intersects(Rect2(f - Vector2(HERO * 0.25, HERO * 0.75), Vector2(HERO * 0.5, HERO * 0.75))):
+			return f.y - HERO * 0.75
+	return INF
+
+
+func _plate_size(l: Label) -> Vector2:
+	var w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	return Vector2(w + 42.0 + 14.0, PLATE_H) * l.scale
+
+
+## Plate of capital p, points included, map pixels (empty: not a capital, or named under the large hero).
+func plate_rect(p: int) -> Rect2:
+	var l: Label = map.name_labels[p][0]
+	if not map.game.provinces[p].capital or not l.visible:
+		return Rect2()
+	var s := _plate_size(l)
+	return Rect2(l.position + l.size / 2.0 - Vector2(PLATE_SHIFT * l.scale.x, 0) - s / 2.0, s)
+
+
+func draw_plates(ci: CanvasItem) -> void:
+	_plates.clear()
+	for p: Dictionary in map.game.provinces:
+		var r := plate_rect(p.id)
+		if not r.has_area():
+			continue
+		_plates[p.id] = r
+		var k := r.size.y / PLATE_H
+		var dark := map.veiled(p)
+		var dye := Look.col(p.owner)
+		Paint.name_plate(ci, r, dye.lerp(UITheme.BG, dark), UITheme.GOLD_HI.lerp(UITheme.BG, dark * 0.7), k)
+		var sharp := int(ceilf(20.0 * k * map.view_scale() / 8.0)) * 8   # drawn for the screen: clear at every zoom
+		ci.draw_texture_rect(Icons.tex("garrison", sharp, UITheme.ink_on(dye)), Rect2(r.position + Vector2(15, 5) * k, Vector2(20, 20) * k), false)
 
 
 func draw(ci: CanvasItem, p: Dictionary, font: Font) -> void:

@@ -86,6 +86,7 @@ const FOLLOW_FILL := 0.75  # share of the view the followed action may take
 
 var board: Control      # frame of the source map (MapData.SIZE), scaled
 var marks: Control      # tokens drawn under the names
+var plates: Control     # plates of the capitals, under their names
 var aims: Control       # objectives under the tokens: they move, the tokens are not redrawn for them
 var flashes: Control    # effects over the tokens, redrawn each frame while they last
 var signs: Control      # signs of the march aimed, over the names
@@ -175,6 +176,7 @@ func _ready() -> void:
 	aims = _sheet(_draw_aims)
 	marks = _sheet(_draw_marks)
 	flashes = _sheet(_draw_fx)
+	plates = _sheet(func() -> void: if game != null: tokens.draw_plates(plates))
 	_add_labels()   # the names stay readable over the tokens
 	signs = Control.new()
 	signs.size = MapData.SIZE
@@ -554,13 +556,17 @@ func to_screen(m: Vector2) -> Vector2:
 func name_rect(p: int) -> Rect2:
 	if not name_labels.has(p):
 		return Rect2()
+	var plate := tokens.plate_rect(p)
+	if plate.has_area():
+		return Rect2(to_screen(plate.position), plate.size * board.scale.x)
 	var l: Label = name_labels[p][0]
 	var k := l.scale.x * board.scale.x
 	var half := Vector2(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 22.0) * k / 2.0
 	return Rect2(to_screen(l.position + l.size / 2.0) - half, half * 2.0)
 
 
-## Names sit under the heroes of their province, not across the places these lead.
+## Names sit under the heroes of their province, not across the places these lead; the plate of a
+## capital also clears their heads when it lies above.
 func lay_names() -> void:
 	if game == null or name_labels.is_empty():
 		return
@@ -572,13 +578,18 @@ func lay_names() -> void:
 		if name_labels[p.id][1]:
 			name_labels[p.id][1].visible = shown
 		var low := tokens.feet_low(p)
-		var half := 11.0 * l.scale.y
+		var half := (MapTokens.PLATE_H / 2.0 + 1.0 if p.capital else 11.0) * l.scale.y
 		if low > 0.0 and home.y > p.pos.y - 6.0 and home.y - half < low:
 			home.y = low + half
+		elif p.capital:
+			home.y = minf(home.y, tokens.heads_top(p, home, l) - half)
+		if p.capital:
+			home.x += MapTokens.PLATE_SHIFT * l.scale.x   # the plate, sign included, stays centred
 		if l.position != home - l.size / 2.0:
 			l.position = home - l.size / 2.0
 			if name_labels[p.id][1]:
 				name_labels[p.id][1].position = home + Vector2(-30, 12)
+	plates.queue_redraw()
 
 
 ## Rectangle around a province in global (viewport) coordinates, as the tutorial frames it.
@@ -707,6 +718,7 @@ func _animate(delta: float) -> void:
 		_ease_lit(delta)
 		_show_lit()
 		pal_tex.update(pal_img)
+		plates.queue_redraw()
 	# pulse of the chosen province and of the reachable provinces
 	if anim and not covered and not _hi.is_empty() and (selected >= 0 or not reach.is_empty()):
 		_pulse_t += delta
@@ -1387,6 +1399,12 @@ func _draw() -> void:
 	signs.queue_redraw()
 
 
+## How dark province p is shown now (0..1): out of reach of the march aimed, or out of play.
+func veiled(p: Dictionary) -> float:
+	var c: Color = _lit.get(MapData.PROV[p.name].idx, [Color(0, 0, 0, 0)])[0]
+	return c.a if c.v < 0.3 else 0.0
+
+
 ## A layer of the board the size of the map, drawn by paint.
 func _sheet(paint: Callable) -> Control:
 	var c := Control.new()
@@ -1535,6 +1553,8 @@ func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 	var l: Label = name_labels[p][0]
 	var half := Vector2(l.get_minimum_size().x / 2.0, 11.0) * l.scale
 	var name_box := Rect2(l.position + l.pivot_offset - half, half * 2.0)
+	if game.provinces[p].capital:
+		name_box = tokens.plate_rect(p)
 	if name_box.intersects(Rect2(at + box.position * k, box.size * k)):
 		at.y = name_box.position.y - 16.0 * k
 	signs.draw_set_transform(at, 0.0, Vector2(k, k))

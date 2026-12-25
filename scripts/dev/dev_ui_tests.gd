@@ -1103,6 +1103,7 @@ func clicktest() -> void:
 	await main.dev.frames(3)
 	await _click(main.map, MOUSE_BUTTON_RIGHT, Vector2(800, 330))
 	_check("clic droit sur la carte : plus rien de choisi", main.sel_prov == -1, str(main.sel_prov))
+	await _capital_plate()
 	main.leave_game("again")
 	await main.dev.frames(3)
 	main.player_name = "Testeur"
@@ -1119,6 +1120,22 @@ func clicktest() -> void:
 		_check("table en ligne : « Copier » répond", main.snackbar.rect().has_area())
 	main.net.leave()
 	_end("clicktest")
+
+
+## Every capital has its plate; the one of the smallest, wider than its province, answers for it.
+func _capital_plate() -> void:
+	var g := main.game
+	var caps := g.provinces.filter(func(p: Dictionary) -> bool: return p.capital)
+	_check("plaques : une par capitale", caps.all(func(p: Dictionary) -> bool: return main.map.tokens.plate_rect(p.id).has_area()))
+	var small: int = caps.filter(func(p: Dictionary) -> bool: return p.name == "Demetras")[0].id
+	main.map.focus(small, 1.5)
+	await main.dev.settle(main.map, 90)
+	var at := main.map.name_rect(small)
+	var tip := at.position + Vector2(8.0, at.size.y / 2.0)
+	_check("plaque : dépasse de sa province", main.map._pick(tip) != small)
+	await _click(main.map, MOUSE_BUTTON_LEFT, main.map.global_position + tip)
+	_check("clic sur une plaque : sa capitale choisie", main.sel_prov == small, str(main.sel_prov))
+	main.orders.cancel()
 
 
 func _march_there_and_back(cap: int) -> void:
