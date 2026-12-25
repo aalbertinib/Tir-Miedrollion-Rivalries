@@ -1,10 +1,9 @@
 class_name SettingsPage
 extends BookPage
-## Settings, two sections at a time (left and right page). Each one applies at once.
+## Settings, one section on the left page. Each one applies at once.
 
 const SECTIONS := [["view", "eye", "Affichage", "Fenêtre, taille, texte, couleurs."], ["map", "map", "Carte", "Filtre et aspect de la carte."], ["sound", "sound", "Sons", "Effets, musique, voix, animations."],
 	["game", "game", "Partie", "Rythme, dés, notifications."], ["help", "help", "Aide", "Infobulles, noms, leçon."], ["version", "info", "Version", "Mises à jour et licences."], ["keys", "keys", "Touches", "Changer chaque raccourci."]]
-const PAIRS := [["view", "map"], ["sound", "game"], ["help", "version"]]
 
 var section := "view"
 var _rows: SettingRows
@@ -55,10 +54,10 @@ func fill() -> void:
 		_fill_phone()
 		return
 	section_tiles(self, section)
-	var pair: Array = PAIRS.filter(func(p: Array) -> bool: return section in p)[0]
-	call("_" + pair[0], scroll(left, 0))
-	line(right, SECTIONS.filter(func(s: Array) -> bool: return s[0] == pair[1])[0][2], "HeadingLabel")
-	call("_" + pair[1], scroll(right, 0))
+	call("_" + section, scroll(left, 0))
+	var now: Array = SECTIONS.filter(func(x: Array) -> bool: return x[0] == section)[0]
+	line(right, now[2], "HeadingLabel")
+	text(right, now[3], "MutedLabel")
 
 
 ## Phone: the sections in a column, the one chosen beside it on the whole width.
