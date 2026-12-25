@@ -208,9 +208,9 @@ static func readable(c: Color, bg: Color, ratio := 4.5) -> Color:
 	return out
 
 
-## Readable ink on a flat colour c.
+## Readable ink on a flat colour c: ivory as long as it reads.
 static func ink_on(c: Color) -> Color:
-	return INK if contrast(INK, c) >= contrast(IVORY, c) else IVORY
+	return IVORY if contrast(IVORY, c) >= 3.8 else INK
 
 
 # --- Boxes ---------------------------------------------------------------------------------
