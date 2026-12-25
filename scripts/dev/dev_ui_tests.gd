@@ -969,6 +969,11 @@ func _quest_marks(cap: int) -> void:
 	_check("clic sur une quête : elle s'ouvre", main.ask.is_open("quest") and main.sel_prov == cap)
 	await _click(_tile("Fermer"))
 	_check("quête refermée", not main.ask.is_open())
+	await _click(map, MOUSE_BUTTON_LEFT, at.call() - Vector2(MapView.MEDAL + 3.0, 0) * map.view_scale())
+	_check("clic juste à côté de l'icône : le lieu est choisi", not main.ask.is_open() and main.sel_prov == far, str(main.sel_prov))
+	main.select_province(cap, false)
+	map.focus(far, MapView.SEL_ZOOM)
+	await main.dev.settle(map, 90)
 	hero.prov = far
 	main.refresh()
 	await main.dev.frames(3)

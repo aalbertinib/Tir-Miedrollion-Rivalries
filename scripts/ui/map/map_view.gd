@@ -989,7 +989,7 @@ func _quest_under(pos: Vector2) -> int:
 	if tokens.tag_at(m, -1) >= 0 or ready_pid != "" and tokens.hero_at(m, _pick(pos), ready_pid) >= 0:
 		return -1
 	var best := -1
-	var near := maxf(MEDAL + 3.0, UITheme.HIT / 2.0 / _scale())   # wide enough for a finger
+	var near := MEDAL   # the icon alone: around it, the province answers
 	for q: Dictionary in game.quests:
 		if quest_shown(q) and (scope.is_empty() or scope.has(q.prov)):
 			var d := m.distance_to(medal_at(q.prov, QUEST_R))
