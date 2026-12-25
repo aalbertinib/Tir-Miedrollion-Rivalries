@@ -7,6 +7,7 @@ var house := ""
 var value := ""
 var name_under := ""
 var name_px := UITheme.FS_H3   # largest size of the name
+var holder := ""               # player who took this house, in gold under the name
 var notes: Array = []          # small lines under everything
 var crown := false       # in front
 var mine := false        # brass thread along the edge
@@ -64,6 +65,9 @@ func _paint(off: Vector2) -> void:
 	if value != "":
 		var fs := UITheme.FS_H2 if breadth < 100.0 else UITheme.FS_TITLE
 		Paint.text(self, Vector2(r.position.x, y), value, UITheme.title_font, fs, UITheme.IVORY, breadth, HORIZONTAL_ALIGNMENT_CENTER)
+	if holder != "":
+		Paint.text(self, Vector2(r.position.x + 4.0, y + 2.0), holder, UITheme.sans_bold, UITheme.FS_SMALL, UITheme.GOLD_HI, breadth - 8.0, HORIZONTAL_ALIGNMENT_CENTER)
+		y += 26.0
 	for t: String in notes:
 		Paint.text(self, Vector2(r.position.x + 8.0, y + 4.0), t, UITheme.sans, UITheme.FS_NOTE, UITheme.IVORY, breadth - 16.0, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 26.0

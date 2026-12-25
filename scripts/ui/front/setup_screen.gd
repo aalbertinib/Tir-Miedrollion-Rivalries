@@ -134,10 +134,20 @@ func choose_gender(k: String, g: String) -> void:
 
 ## Colour set worn by house f with the choices made: taking another house's set gives it ours.
 func set_of(f: String) -> String:
-	var mine: String = pick_set if pick_set != "" else Look.DEFAULT.get(pick_house, "gray")
-	if f == pick_house:
-		return mine
-	return Look.DEFAULT[pick_house] if pick_house != "" and Look.DEFAULT[f] == mine else Look.DEFAULT[f]
+	var worn := {}   # house -> set chosen by a player (mine, then those of the table)
+	if main.net.is_online():
+		for id: Variant in main.net.lobby:
+			var p: Dictionary = main.net.lobby[id]
+			if id != main.net.my_id() and p.get("house", "") != "":
+				worn[p.house] = p.get("set", "") if p.get("set", "") != "" else Look.DEFAULT[p.house]
+	if pick_house != "":
+		worn[pick_house] = pick_set if pick_set != "" else Look.DEFAULT[pick_house]
+	if worn.has(f):
+		return worn[f]
+	for h: String in worn:
+		if worn[h] == Look.DEFAULT[f]:
+			return Look.DEFAULT[h]
+	return Look.DEFAULT[f]
 
 
 ## Resumed game: only its houses can be chosen, heroes and dyes are already set.
