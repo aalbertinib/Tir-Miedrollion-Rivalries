@@ -522,6 +522,7 @@ func shot_march() -> void:
 	await main.dev.frames(3)
 	print("trop loin : bandeau « %s »" % main.map.banner_label.text)
 	main.dev.snap("shot_march_far")
+	await _shot_journey(by, u, foe)
 	await _shot_limits(by, u, foe)
 	g.units = g.units.filter(func(x: Dictionary) -> bool: return x.fac != foe or (x.prov != by["Haguerue"] and x.prov != by["Rambures"]))
 	main.orders.cancel_mode()
@@ -529,6 +530,47 @@ func shot_march() -> void:
 	await main.get_tree().create_timer(0.45).timeout
 	main.dev.snap("shot_march_travel")
 	main.get_tree().quit()
+
+
+## Marks over every house colour: provinces round Barante dealt out to all houses, a hero and
+## their company, enemies on two sides. shot_marks_*.png: hero only chosen, aimed, company alone.
+func _shot_journey(by: Dictionary, u: Dictionary, foe: String) -> void:
+	var g := main.game
+	var me := main.acting_house
+	var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == me)[0]
+	var was := {}
+	for p: Dictionary in g.provinces:
+		was[p.id] = p.owner
+		p.owner = g.order[p.id % g.order.size()]
+	main.orders.cancel_mode()
+	h.prov = u.prov
+	for x: Dictionary in g.attached_to(h.id):
+		x.prov = u.prov
+	u["hero"] = h.id
+	g._spawn(GameData.UNITS.keys()[0], foe, by["Kaldwyn"])
+	main.map.hover = -1
+	main.show_hero(h.id)
+	await main.dev.frames(50)
+	main.dev.snap("shot_marks_hero_chosen")
+	main.mode = "hero_move"
+	main.mode_hero = h.id
+	main.refresh()
+	await main.dev.frames(20)
+	main.dev.snap("shot_marks_hero_aimed")
+	main.orders.cancel_mode()
+	main.select_province(u.prov, false)
+	main.sel_units = {u.id: true}
+	main.orders.begin_move()
+	await main.dev.frames(50)
+	main.dev.snap("shot_marks_company")
+	main.map.hover = by["Calande"]
+	main.orders.on_map_hover(by["Calande"])
+	main.map.queue_redraw()
+	await main.dev.frames(20)
+	main.dev.snap("shot_marks_barred")
+	main.orders.cancel_mode()
+	for p: Dictionary in g.provinces:
+		p.owner = was[p.id]
 
 
 ## Signs of a march aimed: a hero whose company cannot follow, a truce, a company that cannot march.

@@ -155,7 +155,7 @@ func _ready() -> void:
 	board_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	var idx_tex: Texture2D = load("res://assets/map/provinces.png")
 	idx_img = idx_tex.get_image()
-	pal_img = Image.create(64, 4, false, Image.FORMAT_RGBA8)
+	pal_img = Image.create(64, 5, false, Image.FORMAT_RGBA8)
 	pal_tex = ImageTexture.create_from_image(pal_img)
 	board_mat = look_material(idx_tex, pal_tex)
 	board_rect.material = board_mat
@@ -427,6 +427,8 @@ func relayout() -> void:
 	var s := _scale()
 	board.scale = Vector2(s, s)
 	board.position = size / 2.0 - center * s + _shake_off
+	if board_mat:
+		board_mat.set_shader_parameter("reach_w", clampf(REACH_PX / s, 3.0, 10.0))
 	for l: Variant in small_labels:
 		l.visible = s >= 0.75
 	# names: at least ~13 px on screen when the whole map shows (20 px font × scale), at most 1.6× their size
@@ -646,6 +648,8 @@ func _animate(delta: float) -> void:
 				if _hi[i][1]:
 					var c: Color = _hi[i][0]
 					pal_img.set_pixel(i, 2, Color(c, c.a * k))
+					if _hi[i][2]:
+						pal_img.set_pixel(i, 4, Color(REACH_LINE, 0.4 + 0.6 * k))   # never dull
 			pal_tex.update(pal_img)
 	_fade_hover(delta)
 	if _shake > 0.05:
@@ -1236,9 +1240,9 @@ func _draw() -> void:
 		if flash.has(p.id):
 			hi = Color(flash[p.id], 0.55)
 		if reach.has(p.id):
-			hi = Color(reach_col, 0.55 if _dist.get(p.id, 1) <= 1 else 0.28)
+			hi = Color(1, 1, 1, 0.34 if _dist.get(p.id, 1) <= 1 else 0.22)   # lit, the house colour stays
 		elif not limits.is_empty() and not reach_starts.has(p.id):
-			hi = Color(BG, 0.5)   # out of reach: darker, readable without colours
+			hi = Color(BG, 0.58)   # out of reach: darker, readable without colours
 		if why.get("blockers", []).has(p.id):
 			hi = Color(UITheme.DANGER, 0.3)
 		var hk: float = 1.0 if (p.id == hover and not anim) else _hov_k.get(p.id, 0.0)
@@ -1246,7 +1250,7 @@ func _draw() -> void:
 			var hc := Color(UITheme.DANGER, 0.4) if not why.is_empty() else Color(1, 1, 1, 0.25)
 			hi = Color(hc, hc.a * hk) if hi.a == 0.0 else hi.lerp(hc, hk)
 		if p.id == selected:
-			hi = Color(1, 1, 1, 0.45)
+			hi = Color(1, 1, 1, 0.45 if limits.is_empty() else 0.1)
 		if p.id == peek:
 			hi = Color(GOLD, 0.7)
 		if hi.a == 0.0 and mode != "":
@@ -1256,7 +1260,8 @@ func _draw() -> void:
 		pal_img.set_pixel(info.idx, 0, info.base)
 		pal_img.set_pixel(info.idx, 1, Look.map_col(p.owner))
 		pal_img.set_pixel(info.idx, 2, hi)
-		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id)]
+		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id), reach.has(p.id)]
+		pal_img.set_pixel(info.idx, 4, REACH_LINE if reach.has(p.id) else Color(0, 0, 0, 0))
 		# hatching: the owner has enemies on the spot (contested province)
 		var oc := game.ctrl(p.owner) if p.owner != "" else ""
 		var contested: bool = p.owner != "" and sides.get(p.id, {}).keys().any(func(c: Variant) -> bool: return c != oc)
@@ -1340,6 +1345,10 @@ func _draw_path() -> void:
 			if path.size() >= 2 and path.any(func(q: Variant) -> bool: return w.has(q)):
 				var r := route(path)
 				_draw_arrow(r.line, r.stops, UITheme.DANGER, 0.6)
+				for i in range(1, path.size() - 1):
+					if w.has(path[i]):   # the way is cut here
+						_cross(marks, r.stops[i - 1], 15.0 / _scale())
+						break
 		return
 	if not reach.has(hover):
 		return
@@ -1356,11 +1365,13 @@ func _draw_path() -> void:
 			_draw_arrow(r.line, r.stops)
 
 
-## Signs of the march being aimed (limits): kind -> icon, colour.
-const SIGNS := {"stop": ["shield", UITheme.GOLD], "leave": ["flag_down", UITheme.GOLD], "cut": ["close", UITheme.DANGER],
+## Signs of the march being aimed (limits): kind -> icon, colour. "cut" shows as a bare red cross, "stop" on a red disc.
+const SIGNS := {"stop": ["duel", UITheme.IVORY], "leave": ["flag_down", UITheme.GOLD], "cut": ["close", UITheme.DANGER],
 	"truce": ["treaty", UITheme.DANGER], "far": ["boots", UITheme.MUTED], "spent": ["hourglass", UITheme.MUTED],
 	"here": ["dot", UITheme.MUTED], "none": ["close", UITheme.MUTED]}
 const SIGN_UP := 34.0   # above the province's token, map pixels
+const REACH_PX := 6.5   # outline of where a march can go, on screen
+const REACH_LINE := Color("#fff6d6")   # lighter than any house colour
 
 
 ## One sign per province in range that the march cannot reach, cross or keep whole; words under the
@@ -1383,13 +1394,16 @@ func _draw_limits() -> void:
 
 
 ## Dark pill with the icon of the limit w, and its short words. Same size on screen at every zoom;
-## goes above the province's name rather than over it.
+## goes above the province's name rather than over it. A cross goes with the flag of companies enemies hold back.
 func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 	var look: Array = SIGNS[w.kind]
 	var k := 1.0 / _scale()
 	var font := UITheme.sans_bold
 	var fs := UITheme.FS_SMALL
 	var wide := font.get_string_size(w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0 if with_words else 0.0
+	var held: bool = w.kind == "leave" and w.get("cut", false)
+	if held:
+		wide += 24.0
 	var box := Rect2(-(30.0 + wide) / 2.0, -15.0, 30.0 + wide, 30.0)
 	var at: Vector2 = game.provinces[p].pos + Vector2(0, -SIGN_UP - 15.0 * k)
 	var l: Label = name_labels[p][0]
@@ -1398,11 +1412,27 @@ func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 	if name_box.intersects(Rect2(at + box.position * k, box.size * k)):
 		at.y = name_box.position.y - 16.0 * k
 	signs.draw_set_transform(at, 0.0, Vector2(k, k))
-	signs.draw_style_box(UITheme.box(BG, 15, Vector4.ZERO, look[1], 2), box)
+	if w.kind == "cut" and not with_words:
+		signs.draw_set_transform(Vector2.ZERO)
+		_cross(signs, at, 13.0 * k)
+		return
+	signs.draw_style_box(UITheme.box(UITheme.WAX if w.kind == "stop" else BG, 15, Vector4.ZERO, UITheme.DANGER_LINE if held else look[1], 2), box)
 	signs.draw_texture_rect(Icons.tex(look[0], 18, look[1]), Rect2(box.position + Vector2(6, 6), Vector2(18, 18)), false)
+	if held:
+		signs.draw_set_transform(at + Vector2(box.position.x + 38.0, 0) * k)
+		_cross(signs, Vector2.ZERO, 7.0 * k)
+		signs.draw_set_transform(at, 0.0, Vector2(k, k))
 	if with_words:
-		signs.draw_string(font, Vector2(box.position.x + 28.0, 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
+		signs.draw_string(font, Vector2(box.position.x + (52.0 if held else 28.0), 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
 	signs.draw_set_transform(Vector2.ZERO)
+
+
+## Red cross, light then dark round it: shows on any house colour. r: half its side, map pixels.
+func _cross(on: Control, c: Vector2, r: float) -> void:
+	for layer: Array in [[UITheme.BG, 1.15], [UITheme.IVORY, 0.85], [UITheme.DANGER_LINE, 0.5]]:
+		var over: float = r * 0.12 * (3.0 * float(layer[1]) - 1.5)   # each layer peeps out at the ends too
+		for d: Vector2 in [Vector2(1, 1), Vector2(1, -1)]:
+			on.draw_line(c - d * (r + over), c + d * (r + over), layer[0], r * float(layer[1]), true)
 
 
 ## Arrow along a march: ring at the start, a dot on each province crossed, head on the target.

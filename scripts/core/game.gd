@@ -1196,14 +1196,24 @@ func move_limits(pid: String, ids: Array) -> Dictionary:
 		if not w.is_empty():
 			w["ok"] = false
 			out[p.id] = w
-		elif blocks(p.id, pid) and scans.any(func(s: Array) -> bool: return s[1].dist.get(p.id, 99) < s[1].rng):
-			var by := ", ".join(_foreign(p.id, pid).map(fname))
-			out[p.id] = {"ok": true, "kind": "stop", "text": "les troupes de %s arrêtent la marche ici" % by, "short": "Arrêt : %s" % by, "blockers": [], "near": true}
+		elif _march_ends(p.id, pid, scans):
+			out[p.id] = _stop_limit(p.id, pid)
 	return out
 
 
+## Would these companies go past p, were it not for the troops there?
+func _march_ends(p: int, c: String, scans: Array) -> bool:
+	return blocks(p, c) and scans.any(func(s: Array) -> bool: return s[1].dist.get(p, 99) < s[1].rng)
+
+
+func _stop_limit(p: int, c: String) -> Dictionary:
+	var by := ", ".join(_foreign(p, c).map(fname))
+	return {"ok": true, "kind": "stop", "text": "les troupes de %s arrêtent la marche ici" % by, "short": "Arrêt : %s" % by, "blockers": [], "near": true}
+
+
 ## The same for hero h; kind "leave" ("ok" true): attached companies that cannot follow there.
-## Those that can follow nowhere are told once, on the hero's own province.
+## Those that can follow nowhere are told once, on the hero's own province. "cut": foreign troops hold some back.
+## Kind "stop": the companies can follow there but no farther.
 func hero_limits(h: Dictionary) -> Dictionary:
 	var scan := march_scan(h.prov, hero_range(h), h.fac, true)
 	var fixed := []    # [company, why it stays wherever the hero goes]
@@ -1225,15 +1235,21 @@ func hero_limits(h: Dictionary) -> Dictionary:
 			continue
 		var n := fixed.size()
 		var why := [] if fixed.is_empty() else [fixed[0][1]]
+		var cut := false
 		if p.id != h.prov:
 			for s: Array in scans:
 				var r := march_refusal(s[1], p.id)
 				if not r.is_empty():
 					n += 1
+					cut = cut or r.kind == "cut"
 					if not why.has(r.text):
 						why.append(r.text)
-		if n > 0:
-			out[p.id] = {"ok": true, "kind": "leave", "text": "%s : %s" % ["%d compagnies ne suivent pas" % n if n > 1 else "une compagnie ne suit pas", " ; ".join(why)],
+		if n == fixed.size() and p.id != h.prov and _march_ends(p.id, h.fac, scans):
+			out[p.id] = _stop_limit(p.id, h.fac)
+			if n > 0:
+				out[p.id].text += " ; %s" % why[0]
+		elif n > 0:
+			out[p.id] = {"ok": true, "kind": "leave", "cut": cut, "text": "%s : %s" % ["%d compagnies ne suivent pas" % n if n > 1 else "une compagnie ne suit pas", " ; ".join(why)],
 				"short": "%d restent" % n if n > 1 else "1 reste", "blockers": [], "near": n > fixed.size() or p.id == h.prov}
 	return out
 
