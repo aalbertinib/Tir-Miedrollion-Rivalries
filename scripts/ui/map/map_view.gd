@@ -70,6 +70,7 @@ const ZOOM_MIN := 0.8   # a bit farther than « the whole map »: some air aroun
 const PAN_PAD := 0.45   # margin around the map, as a share of the half-view: an edge province can be centred (even next to the right column)
 ## Margin in use per axis (main.sync_view_offset): only what panels and bars cover, so pinned columns leave no empty band.
 var pan_pad := Vector2(PAN_PAD, PAN_PAD)
+const PAN_EDGE_MOBILE_OFFSET := -0.3
 const PAN_EDGE := 0.2   # past a map edge at the free area's centre, as a share of the half-view
 const DRAG_PX := 6.0   # beyond this, a press becomes a drag
 const KEY_PAN := 900.0 # screen pixels per second
@@ -416,7 +417,7 @@ func _clamp_center() -> void:
 			lo = MapData.SIZE[ax] / 2.0 - pad
 			hi = MapData.SIZE[ax] / 2.0 + pad
 		# any map edge can reach the centre of the free area, a little past it
-		var edge: float = half[ax] * PAN_EDGE
+		var edge: float = half[ax] * (PAN_EDGE_MOBILE_OFFSET if Platform.mobile() else PAN_EDGE)
 		center[ax] = clampf(center[ax], minf(lo, -off[ax] - edge), maxf(hi, MapData.SIZE[ax] - off[ax] + edge))
 
 
