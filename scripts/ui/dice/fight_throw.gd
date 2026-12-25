@@ -15,6 +15,8 @@ var sfx: Sfx
 var _queue: Array[Dictionary] = []   # {title, duel, a, b, na, nb, fa, fb, dice, sum, out, good}
 var _dice: Array[Dictionary] = []    # {form, throw, side, spot, col}
 var _box: VBoxContainer
+var _title: Label
+var _sides: Array[Dictionary] = []   # {banner, words, force}, attacker first
 var _stage: Control                  # the dice are drawn over everything
 var _field: Control                  # keeps their room between the banners
 var _sum: Label
@@ -72,24 +74,22 @@ func _next() -> void:
 
 
 func _lay(f: Dictionary) -> void:
-	if is_instance_valid(_box):
-		_box.queue_free()
-	_box = GameScreen.column(self, UITheme.SP_4)
-	move_child(_box, 0)
-	_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	GameScreen.line(_box, f.title, "TitleLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var line_up := GameScreen.row(_box, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
-	_side(line_up, f.a, f.na, f.fa)
-	_field = Control.new()
+	if not is_instance_valid(_box):
+		_build()
+	_title.text = Platform.words(f.title)
+	for i in 2:
+		var side: Dictionary = _sides[i]
+		(side.banner as HouseBanner).house = f.a if i == 0 else f.b
+		(side.banner as HouseBanner).queue_redraw()
+		(side.words as Label).text = Platform.words(f.na if i == 0 else f.nb)
+		(side.force as Label).text = Platform.words(f.fa if i == 0 else f.fb)
 	_field.custom_minimum_size = Vector2(minf(620.0, size.x * 0.45), 280.0)
-	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	line_up.add_child(_field)
-	_side(line_up, f.b, f.nb, f.fb)
-	_out = GameScreen.line(_box, f.out, "TitleLabel", f.col)
-	_out.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_sum = GameScreen.line(_box, f.sum, "MutedLabel")
-	_sum.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_out.text = Platform.words(f.out)
+	if f.col is Color:
+		_out.add_theme_color_override("font_color", f.col)
+	else:
+		_out.remove_theme_color_override("font_color")
+	_sum.text = Platform.words(f.sum)
 	_tell(false)
 	_dice.clear()
 	var lag := 0.08
@@ -104,17 +104,40 @@ func _lay(f: Dictionary) -> void:
 		sfx.play("dice")
 
 
-func _side(parent: Node, house: String, words: String, force: String) -> void:
+## The stage of every fight, built once: each fight only changes its words and banners.
+func _build() -> void:
+	_box = GameScreen.column(self, UITheme.SP_4)
+	move_child(_box, 0)
+	_box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	_title = GameScreen.line(_box, "", "TitleLabel")
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var line_up := GameScreen.row(_box, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
+	_sides = [_side(line_up)]
+	_field = Control.new()
+	_field.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	line_up.add_child(_field)
+	_sides.append(_side(line_up))
+	_out = GameScreen.line(_box, "", "TitleLabel")
+	_out.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sum = GameScreen.line(_box, "", "MutedLabel")
+	_sum.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+func _side(parent: Node) -> Dictionary:
 	var col := GameScreen.column(parent, UITheme.SP_2)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.custom_minimum_size.x = 230.0
-	var b := HouseBanner.make(house, 120.0, 170.0)
+	var b := HouseBanner.make("", 120.0, 170.0)
 	b.focus_mode = Control.FOCUS_NONE
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(b)
-	GameScreen.line(col, words, "HeadingLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	GameScreen.line(col, force, "StrongLabel", UITheme.GOLD_HI).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var words := GameScreen.line(col, "", "HeadingLabel")
+	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var force := GameScreen.line(col, "", "StrongLabel", UITheme.GOLD_HI)
+	force.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return {"banner": b, "words": words, "force": force}
 
 
 ## hand: where it is thrown from, away from its spot.
