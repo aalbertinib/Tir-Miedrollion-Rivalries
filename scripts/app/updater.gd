@@ -4,7 +4,8 @@ extends Node
 ## project.godot). Only in an exported game: never from the editor.
 ## It never downgrades: a version is offered only if it is newer.
 ## Install: downloads the archive for this system, checks its digest (sha256 given by
-## GitHub) and its signature (<archive>.sig, RSA over its sha256, public key UpdateKey.PEM),
+## GitHub) and its signature (RSA over its sha256, public key UpdateKey.PEM): a hidden line
+## `<!-- tm-sig <archive> <base64> -->` in the release notes, else the asset <archive>.sig (0.8.0),
 ## replaces the game files next to the executable, then relaunches the game. Unsigned or badly
 ## signed: nothing is installed, the release page opens.
 ## Protected folder (Program Files…) or unknown system: opens the release page.
@@ -22,7 +23,8 @@ const JOURNAL := DIR + "unpack.txt"    # files being replaced: an unpack cut sho
 const MAX_ZIP := 512 << 20
 const MAX_SIG := 4096
 
-## Offered version: {"v", "zip" (archive URL), "digest", "sig" (signature URL), "page", "why"}; {}: none.
+## Offered version: {"v", "zip" (archive URL), "digest", "sig_b64" (signature from the notes),
+## "sig" (signature file URL), "page", "why"}; {}: none.
 var offer := {}
 var state := ""      # "", "checking", "downloading", "installing", "error"
 var message := ""    # last error or step, for the setup screen
@@ -189,6 +191,7 @@ static func _entry(r: Dictionary, v: String, suffix: String, base: String) -> Di
 				zip_name = n
 	var page := str(r.get("html_url", ""))
 	return {"v": v, "zip": zip, "digest": digest, "sig": str(sigs.get(zip_name + ".sig", "")) if zip != "" else "",
+		"sig_b64": note_sig(str(r.get("body", "")) if r.get("body") is String else "", zip_name) if zip != "" else "",
 		"page": page if page.to_lower().begins_with(base.to_lower()) else ""}
 
 
@@ -313,7 +316,10 @@ func install() -> void:
 		DirAccess.remove_absolute(file)
 		_by_hand("Le fichier téléchargé est abîmé : rien n'a été modifié.")
 		return
-	var sig := await _get_sig(str(o.get("sig", "")))
+	var b64 := str(o.get("sig_b64", ""))
+	var sig := Marshalls.base64_to_raw(b64)
+	if b64 == "":
+		sig = await _get_sig(str(o.get("sig", "")))
 	if not sig_ok(file, sig, UpdateKey.PEM):
 		DirAccess.remove_absolute(file)
 		_by_hand("La version %s n'a pas la signature du jeu : rien n'a été modifié. Installez-la à la main depuis sa page." % o.v)
@@ -335,6 +341,15 @@ func install() -> void:
 	else:
 		OS.create_process(OS.get_executable_path(), [])
 	get_tree().quit()
+
+
+## The signature of archive name hidden in release notes ("" if none): `<!-- tm-sig <name> <base64> -->`.
+static func note_sig(body: String, name: String) -> String:
+	var re := RegEx.create_from_string("<!--\\s*tm-sig\\s+(\\S+)\\s+([A-Za-z0-9+/=]{16,1024})\\s*-->")
+	for m in re.search_all(body):
+		if m.get_string(1) == name:
+			return m.get_string(2)
+	return ""
 
 
 ## The signature file (a few hundred bytes) of an archive of this repo; empty if none.
