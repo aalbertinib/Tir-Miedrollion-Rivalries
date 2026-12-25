@@ -117,6 +117,9 @@ func _front_steps() -> Array:
 		["front_rules", func() -> void: main.windows.open("rules")],
 		["front_licences", func() -> void: main.windows.open("licences")],
 		["dice", _show_dice], ["dice_tie", _show_tie],
+		["house_resume", func() -> void:
+			main.setup.open()
+			main.online.resume_solo({"turn": 7, "ctrl": {"contus": "player", "framee": "player"}, "state": {"order": ["contus", "framee"]}})],
 	]
 
 
