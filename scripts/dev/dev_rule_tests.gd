@@ -407,6 +407,12 @@ func _influence(check: Callable) -> void:
 	check.call("influence : Champion 1 palier à tout niveau", g.hero_infl_steps(dip, f) == 1)
 	var camp: Dictionary = g._spawn("levee", pid, cap_f)
 	g.assign_company(pid, camp.id, dip.id)
+	g._gain_palier(pid, "curie", 10, "test")
+	var dem: int = g.capital_of("curie")
+	check.call("Curie : palier 10, alliance sans intégration", P.inf.curie == 10 and g.allies.curie == pid and g.alive.curie and g.provinces[dem].owner == "curie" and g.units.any(func(x: Dictionary) -> bool: return x.fac == "curie"))
+	var other: String = g.order.filter(func(x: String) -> bool: return x != pid)[0]
+	g._gain_palier(other, "curie", 10, "test")
+	check.call("Curie : une seule alliance sacrée", g.allies.curie == pid and g.provinces[dem].owner == "curie")
 	check.call("influence : Champion avec armée refusé", g.hero_infl_steps(dip, f) == 0 and g.influence_reason(pid, f, dip.id) != "")
 	dip.type = "str"
 	check.call("influence : Stratège ne peut pas", g.hero_infl_steps(dip, f) == 0)
