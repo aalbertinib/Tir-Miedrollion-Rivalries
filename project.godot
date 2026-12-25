@@ -43,6 +43,7 @@ window/handheld/orientation=4
 [gui]
 
 timers/tooltip_delay_sec=1000000.0
+common/default_scroll_deadzone=12
 
 [rendering]
 
