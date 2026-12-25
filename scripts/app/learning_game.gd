@@ -178,8 +178,8 @@ func steps() -> Array:
 	st.append({"t": "Commander une armée", "b": "Un héros commande 2 compagnies, le Stratège 3. Répartissez-les dans l'écran Armées (%s). Sans compagnie, un héros ne donne aucun bonus en bataille.\n\nUne recrue rejoint un héros sur place s'il a de la place. Une garnison défend sa capitale sans héros." % Keybinds.first_label("p_armies"),
 		"target": cards})
 	st.append({"t": "L'Influence", "b": "Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie offerte. Palier 5 : une alliance. Palier 10 : leurs provinces vous reviennent. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.",
-		"todo": "ouvrez « Menu », puis Influence.",
-		"target": at.call(main.hud.corner.menu), "wait": func() -> bool: return main.windows.is_open("inf")})
+		"todo": "ouvrez Influence, en bas à gauche.",
+		"target": at.call(main.hud.screens.tile("inf")), "wait": func() -> bool: return main.windows.is_open("inf")})
 	st.append({"t": "Finir le tour", "b": "Les pièces indiquent vos Actions restantes. Le sceau termine le tour ; s'il vous reste des ordres possibles, il les rappelle d'abord. %s annule un ordre joué sans dé.\n\nLes autres maisons jouent, puis votre recrue arrive." % Keybinds.first_label("undo"),
 		"todo": "terminez le tour.",
 		"target": at.call(main.hud.corner.seal), "wait": func() -> bool: return main.game.turn > 1})
@@ -207,7 +207,7 @@ func _for_fingers(st: Array, cap: int, camp: int, cname: String, kname: String) 
 		["Le jeton rouge donne vos chances de victoire. Choisissez ensuite vos compagnies et le héros qui les commande.\n\nLe sceau lance le dé et ne s'annule pas. Ici, la victoire est assurée.", "à %s, touchez le jeton d'attaque, puis le sceau." % kname],
 		["Vos héros sont à gauche. Chacun dispose de 2 actions. La première activation du tour est gratuite, la seconde coûte 1 Action.\n\nPour le déplacer : « Voyager », puis une province éclairée. Ou tirez son grand portrait jusqu'à elle.", "touchez un de vos héros."],
 		["Un héros commande 2 compagnies, le Stratège 3. Répartissez-les dans l'écran Armées. Sans compagnie, un héros ne donne aucun bonus en bataille."],
-		["Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie. Palier 5 : une alliance. Palier 10 : leurs provinces. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.", "ouvrez le menu en haut à droite, puis Influence."],
+		["Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie. Palier 5 : une alliance. Palier 10 : leurs provinces. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.", "touchez Influence, à droite de l'écran."],
 		["Les pièces indiquent vos Actions restantes. Le sceau termine le tour ; s'il reste des ordres possibles, il les rappelle d'abord.\n\nLes autres maisons jouent, puis votre recrue arrive.", "terminez le tour."],
 		["Le menu en haut à droite mène aux règles, aux réglages et aux sauvegardes.\n\nTerminez la leçon pour continuer cette partie sur toute la carte ou revenir à l'écran titre."]]
 	for i in words.size():

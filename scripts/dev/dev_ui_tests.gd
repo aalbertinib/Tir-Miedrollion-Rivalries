@@ -1038,6 +1038,11 @@ func clicktest() -> void:
 	_check("Nouvelles ouvertes", main.notifs.is_open())
 	await _click(_tile("Fermer"))
 	_check("Nouvelles fermées", not main.notifs.is_open())
+	for key: String in ScreenBar.SCREENS:
+		await _click(hud.screens.tile(key))
+		_check("en bas à gauche : « %s » en un clic" % key, main.windows.is_open(key), main.windows.open_key)
+		await _click(main.map, MOUSE_BUTTON_RIGHT, Vector2(800, 6))
+		_check("« %s » refermé" % key, not main.windows.is_open(), main.windows.open_key)
 	await _pause_tiles()
 	main.select_province(cap, false)
 	await main.dev.frames(3)

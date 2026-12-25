@@ -59,7 +59,6 @@ func _scatter(gone: Node) -> void:
 	seal.touch = 6.0
 	coins.draw.connect(func() -> void:
 		coins.draw_style_box(UITheme.box(UITheme.PLATE, 13, Vector4.ZERO), Rect2(Vector2(-10, -4), coins.size + Vector2(20, 8))))
-	news.visible = false   # in the menu, which wears the red counter
 	for c: Control in [home, menu, news, undo, coins]:
 		c.get_parent().remove_child(c)
 	remove_child(gone)
@@ -84,14 +83,18 @@ func fill() -> void:
 
 
 func _fill_phone(can: bool) -> void:
-	menu.count = news.count
-	menu.queue_redraw()
 	undo.visible = can
 	seal.visible = not main.hud.away()
 	seal.sub = ""
 	fast.visible = main.turns.ai_running and not main.turns.ai_fast
 	home.hue = UITheme.GOLD if main.sel_kind == "prov" and main.sel_prov >= 0 and main.game.capitals_in_order(main.acting_house).has(main.sel_prov) else Color(0, 0, 0, 0)
 	home.queue_redraw()
+
+
+## Phone: the menu wears the red counter while the column has no room for the news.
+func count_news() -> void:
+	menu.count = "" if news.visible else news.count
+	menu.queue_redraw()
 
 
 func _fill_home() -> void:
