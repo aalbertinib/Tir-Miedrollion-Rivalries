@@ -257,6 +257,27 @@ jobs:
           test -s build/android/Tir-Miedrollion.apk
           mv build/android/Tir-Miedrollion.apk "build/Tir-Miedrollion-${TAG}-android.apk"
 
+      # Signed, version of the tag, not debuggable; prints the certificate fingerprint (public).
+      - name: Check apk
+        if: env.HAS_KEY == 'true'
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          bt="$sdk/build-tools/36.0.0"
+          apk="build/Tir-Miedrollion-${TAG}-android.apk"
+          "$bt/apksigner" verify --print-certs "$apk" | grep -E "^(Signer #1 certificate (DN|SHA-256))" | sed 's/^/  /'
+          "$bt/apksigner" verify "$apk"
+          if "$bt/apksigner" verify --print-certs "$apk" | grep -qi "Android Debug"; then
+            echo "::error::apk is signed with a debug certificate"; exit 1
+          fi
+          "$bt/aapt2" dump badging "$apk" | grep -E "^package:" | tee badging.txt
+          v="${TAG#v}"; short="${v%%[-+]*}"
+          if [ "$PUBLISH" = "true" ]; then grep -q "versionName='$short'" badging.txt || { echo "::error::apk version is not $short"; exit 1; }; fi
+          if "$bt/aapt2" dump badging "$apk" | grep -q "application-debuggable"; then
+            echo "::error::apk is debuggable"; exit 1
+          fi
+          echo "apk ok: signed, not debuggable"
+
       - name: Upload to release
         if: env.HAS_KEY == 'true' && env.PUBLISH == 'true'
         env:
