@@ -173,7 +173,7 @@ The only base classes are `GameScreen` (full screens), `BookPage`, `FrontPage` a
 | `hud` | `Hud` | what lies on the map: `purse`, `herald`, `track`, `banners`, `sheet` (place), `stage` (chosen hero, large on the map: name, hearts, items), `ring` (orders above it), `hand` (company cards below it, recruits), `foes`, `bench` (line of heroes, places without one), `corner` (seal, Actions, tiles) |
 | `rules_win`, `settings_win`, `keys_win`, `saves_win`, `end_screen`, `exchange_win`, `mj_panel`, `pause` | `RulesPage`, `SettingsPage`, `KeysPage`, `SavesPage`, `EndScreen`, `ExchangeScreen`, `GameMasterScreen`, `PauseScreen` | screens other scripts talk to; the others live only in the manager |
 | `todo_menu`, `err_win` | `TodoMenu`, `ErrorWindow` | « Ordres encore possibles », error report |
-| `order_list`, `explain`, `recap` | `OrderList`, `Explain`, `Recap` | orders of the selection, the sentences behind numbers, the others' turn |
+| `order_list`, `explain`, `recap` | `OrderList`, `Explain`, `Recap` | orders of the selection, the sentences behind numbers (as blocks: `Brief`), the others' turn |
 | `notifs` | `Notifications` | events to read, notices, the news; where the short messages (`Snackbar`) sit |
 | `tips` | `TipLayer` | hover bubbles of everything (mouse and keyboard focus, pinned by middle click), Alt names every command |
 | `hints` | `RuleHints` | rule terms on hover and click, rich-text builder that wires them |
