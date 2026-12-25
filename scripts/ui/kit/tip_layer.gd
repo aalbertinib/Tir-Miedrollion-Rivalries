@@ -77,6 +77,8 @@ func _touch_input(ev: InputEvent) -> bool:
 			_down_at = t.position
 		else:
 			_finger = false
+			if not _long and _held >= 0.0:
+				_say_why.call_deferred()
 		return false
 	if ev is InputEventScreenDrag and (ev as InputEventScreenDrag).index == 0:
 		if (ev as InputEventScreenDrag).position.distance_to(_down_at) > STILL_PX:
@@ -89,6 +91,21 @@ func _touch_input(ev: InputEvent) -> bool:
 		_lift_elsewhere(mb)
 		return true
 	return false
+
+
+## Touch: a short tap on a command out of reach says why, as a long press does.
+func _say_why() -> void:
+	var b := get_viewport().gui_get_hovered_control() as KitButton
+	if b and b.disabled and b.reason != "" and not showing():
+		_show(b, _tip_of(b))
+
+
+func _show(c: Control, t: String) -> void:
+	_hide()
+	_on = c
+	_text = t
+	_bubble = _build(c, t)
+	_place(_bubble, _anchor(c))
 
 
 ## Ends the press far from anything, so the control under the finger is not pressed.
@@ -117,11 +134,7 @@ func _touch_process(delta: float) -> void:
 	var t := _tip_of(c) if c else ""
 	if t == "":
 		return
-	_hide()
-	_on = c
-	_text = t
-	_bubble = _build(c, t)
-	_place(_bubble, _anchor(c))
+	_show(c, t)
 	_long = true
 
 

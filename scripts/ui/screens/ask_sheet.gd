@@ -73,16 +73,21 @@ func confirm(icon: String, title: String, body: String, yes: String, cb: Callabl
 
 ## A list of orders to pick from.
 func choose(title: String, body: String, rows: Array[Order]) -> void:
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation", UITheme.SP_2)
+	var view := main.get_viewport_rect().size
+	var twin := GameScreen.is_phone(view) and rows.size() > 4   # a long list in two columns, not off the screen
+	var list := GridContainer.new()
+	list.columns = 2 if twin else 1
+	list.add_theme_constant_override("h_separation", UITheme.SP_2)
+	list.add_theme_constant_override("v_separation", UITheme.SP_2)
 	var held: Array[Vellum] = [null]   # the sheet, known once shown
 	for o in rows:
 		var b := Widgets.btn(o.name, func() -> void: _answer(held[0], o.play), o.reason, o.name + ("\n" + o.body if o.body != "" else ""))
 		b.icon = Icons.tex(o.icon, 22, Color.WHITE)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.y = UITheme.HIT + 4.0
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		list.add_child(b)
-	held[0] = show(rows[0].icon, title, body, [Order.make("close", "Annuler", "Ne change rien.\nRaccourci : Échap", Callable())], Callable(), list)
+	held[0] = show(rows[0].icon, title, body, [Order.make("close", "Annuler", "Ne change rien.\nRaccourci : Échap", Callable())], Callable(), list, "", minf(WIDTH * 1.6, view.x - 40.0) if twin else WIDTH)
 
 
 func is_open(tag := "") -> bool:

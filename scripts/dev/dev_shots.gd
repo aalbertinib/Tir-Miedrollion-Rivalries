@@ -226,6 +226,16 @@ func _phone_steps() -> Array:
 			sheet.call()
 			main.hud.sheet.foe_side = true
 			main.refresh()],
+		["hero_full", func() -> void:   # more orders than the arc holds
+			var h := _hero()
+			var g := main.game
+			main.hud.bench.mine()[1].prov = h.prov
+			g.ether_prov = h.prov
+			g.players[main.acting_house].ether_used = false
+			g.active_hero = h.id
+			g.hap = 1
+			main.hud.sheet_open = false
+			main.show_hero(h.id)],
 		["more", func() -> void:
 			main.show_hero(_hero().id)
 			main.hud.open_more(true)],

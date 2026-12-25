@@ -24,12 +24,27 @@ func _init(m: Main) -> void:
 
 
 func show_orders(rest: Array[Order]) -> void:
-	main.clear_children(_grid)
 	visible = open and not rest.is_empty()
 	if not visible:
+		main.clear_children(_grid)
 		return
 	wide = WIDE if main.hud.layer.size.x > 1100.0 else NARROW
 	rest.sort_custom(func(a: Order, b: Order) -> bool: return a.allowed() and not b.allowed())
+	_fill(rest, 0)
+	var corner := main.hud.corner
+	var room := minf(main.hud.layer.size.y - 160.0, corner.position.y - corner.menu.get_rect().end.y - 14.0)
+	if get_combined_minimum_size().y > room:
+		_grid.columns = 2
+	for brief: int in [1, 2]:   # very small phone: fewer sentences, a tap on a refused order still says why
+		if get_combined_minimum_size().y > room:
+			_fill(rest, brief)
+			_grid.columns = 2
+	reset_size()
+
+
+## brief: 0 every sentence, 1 those of the refused orders, 2 none.
+func _fill(rest: Array[Order], brief: int) -> void:
+	main.clear_children(_grid)
 	var said := {}   # attacks refused for one same reason: said once
 	for o in rest:
 		if o.icon == "attack" and not o.allowed():
@@ -38,15 +53,13 @@ func show_orders(rest: Array[Order]) -> void:
 			said[o.reason] = true
 			if rest.filter(func(a: Order) -> bool: return a.icon == "attack" and a.reason == o.reason).size() > 1:
 				o = Order.make("attack", "Attaquer", o.body, o.play, o.reason)
-		_grid.add_child(OrderRow.make(o, func() -> void:
+		var row := OrderRow.make(o, func() -> void:
 			open = false
 			o.play.call()
-			main.refresh()))
+			main.refresh(), brief)
+		_grid.add_child(row)
 	_grid.add_child(OrderRow.make(Order.make("rules", "Règles des ordres", "", Callable()), main.windows.open_rule.bind("Actions d'Autorité", "")))
 	_grid.columns = 1
-	if get_combined_minimum_size().y > main.hud.layer.size.y - 160.0:
-		_grid.columns = 2
-	reset_size()
 
 
 ## One order: icon, name, and one sentence under it (why not, or what it does).
@@ -54,10 +67,12 @@ class OrderRow extends KitButton:
 	var order: Order
 	var _under := ""
 
-	static func make(o: Order, cb: Callable) -> OrderRow:
+	static func make(o: Order, cb: Callable, brief := 0) -> OrderRow:
 		var r := OrderRow.new()
 		r.order = o
 		r._under = o.reason if o.reason != "" else o.body.get_slice("\n", 0).get_slice(". ", 0).trim_suffix(".") + ("." if o.body != "" else "")
+		if brief == 2 or brief == 1 and o.allowed():
+			r._under = ""
 		r.pressed.connect(cb)
 		r.say(o.label().replace("\n", " "), o.body)
 		r.refuse(o.reason)
