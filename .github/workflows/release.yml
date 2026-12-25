@@ -221,8 +221,13 @@ jobs:
         run: |
           set -euo pipefail
           ks="$RUNNER_TEMP/release.keystore"
-          printf '%s' "$KS_B64" | base64 -d > "$ks"
+          printf '%s' "$KS_B64" | tr -d ' \r\n' | base64 -d > "$ks"
           export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$ks"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(printf '%s' "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" | tr -d '\r\n')"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_USER="$(printf '%s' "$GODOT_ANDROID_KEYSTORE_RELEASE_USER" | tr -d '\r\n')"
+          # Fails here, with the reason and no secret printed, when the key does not open
+          keytool -list -keystore "$ks" -storepass "$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD" -alias "$GODOT_ANDROID_KEYSTORE_RELEASE_USER" > keytool.log 2>&1 \
+            || { echo "::error::keytool cannot open the key: $(sed 's/'"$GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD"'/***/g' keytool.log | head -3 | tr '\n' ' ') size=$(stat -c %s "$ks")"; exit 1; }
           mkdir -p build/android
           godot --headless --path . --export-release Android build/android/Tir-Miedrollion.apk 2>&1 | tee export.log
           rm -f "$ks"
