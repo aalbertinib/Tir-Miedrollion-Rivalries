@@ -144,12 +144,12 @@ func _fill_phone() -> void:
 	hang.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for f: String in GameData.PLAYERS:
 		var on := f == st.pick_house
-		var b := HouseBanner.make(f, 150.0, (146.0 if on else 124.0) - (36.0 if tight() else 0.0))
-		b.crest_px = 34.0 if tight() else 50.0
-		b.top_pad = 4.0
+		var b := HouseBanner.make(f, 150.0, (150.0 if on else 130.0) - (24.0 if tight() else 0.0))
+		b.crest_px = 30.0 if tight() else 50.0
+		b.top_pad = 3.0 if tight() else 4.0
 		b.dye = Color(Look.SETS[st.set_of(f)])
 		b.name_under = GameData.FACTIONS[f].n
-		b.name_px = UITheme.FS_H2
+		b.name_px = 19 if tight() else UITheme.FS_H2   # clear of the notch
 		b.mine = on
 		var home := lands(f)
 		b.say(b.name_under, "Capitale : %s. Provinces : %s." % [home[0], ", ".join(home.slice(1))])

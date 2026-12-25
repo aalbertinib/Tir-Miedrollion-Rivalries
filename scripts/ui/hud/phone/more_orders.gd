@@ -30,7 +30,14 @@ func show_orders(rest: Array[Order]) -> void:
 		return
 	wide = WIDE if main.hud.layer.size.x > 1100.0 else NARROW
 	rest.sort_custom(func(a: Order, b: Order) -> bool: return a.allowed() and not b.allowed())
+	var said := {}   # attacks refused for one same reason: said once
 	for o in rest:
+		if o.icon == "attack" and not o.allowed():
+			if said.has(o.reason):
+				continue
+			said[o.reason] = true
+			if rest.filter(func(a: Order) -> bool: return a.icon == "attack" and a.reason == o.reason).size() > 1:
+				o = Order.make("attack", "Attaquer", o.body, o.play, o.reason)
 		_grid.add_child(OrderRow.make(o, func() -> void:
 			open = false
 			o.play.call()

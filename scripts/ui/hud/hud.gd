@@ -213,7 +213,7 @@ func _place_phone(v: Vector2) -> void:
 	more.position = Vector2(v.x - e - more.size.x, maxf(corner.menu.get_rect().end.y + 6.0, corner.position.y - 8.0 - more.size.y))
 	sheet.reset_size()
 	var top := purse.position.y + Purse.PILL + 10.0
-	var k := clampf((v.y - PeekLine.TALL - 16.0 - top) / maxf(sheet.size.y, 1.0), 0.6, 1.0)
+	var k := clampf((v.y - PeekLine.TALL - 16.0 - top) / maxf(sheet.size.y, 1.0), 0.55, 1.0)
 	sheet.scale = Vector2.ONE * k
 	sheet.position = Vector2(e + HeroBench.TILE + 12.0, top)
 	halt.reset_size()

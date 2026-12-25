@@ -89,10 +89,10 @@ func _fill_phone() -> void:
 	for f: String in GameData.PLAYERS.filter(func(p: String) -> bool: return p != st.pick_house):
 		var c := column(hang, UITheme.SP_3)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var b := _banner(f, 92.0 if tight() else 124.0, GameData.FACTIONS[f].n)
-		b.crest_px = 34.0 if tight() else 50.0
-		b.top_pad = 4.0
-		b.name_px = UITheme.FS_H2
+		var b := _banner(f, 108.0 if tight() else 140.0, GameData.FACTIONS[f].n)
+		b.crest_px = 30.0 if tight() else 50.0
+		b.top_pad = 3.0 if tight() else 4.0
+		b.name_px = 19 if tight() else UITheme.FS_H2   # clear of the notch
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_child(b)
 		var cur := str(st.ai_styles.get(f, ""))
