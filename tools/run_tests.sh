@@ -52,8 +52,8 @@ run_one() {
 		# a 2400 × 1080 phone at 400 dpi, played on a computer (Platform: --mobile); the shots add a notch and a gesture bar
 		phone-touch) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --touchtest ;;
 		phone-shot) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --camera=20,484,74,74 --shot ;;
-		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --shot ;;
-		phone-tuto) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --shot-tuto ;;
+		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --shot ;;
+		phone-tuto) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --shot-tuto ;;
 		phone-play) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps 20 --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --playtest --turns=5 ;;
 		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;
 	esac >"$OUT/$m.log" 2>&1

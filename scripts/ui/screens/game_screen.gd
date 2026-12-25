@@ -62,8 +62,11 @@ func phone() -> bool:
 	return is_phone(main.get_viewport_rect().size)
 
 
+const PHONE := 700.0   # canvas height under which the layout is a phone's; below any PC canvas (Main.MIN_CANVAS)
+
+
 static func is_phone(view: Vector2) -> bool:
-	return view.y < 640.0
+	return view.y < PHONE
 
 
 ## Empties the screen before it is laid out again (WindowManager.refresh keeps the focus

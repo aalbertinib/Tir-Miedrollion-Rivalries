@@ -5,6 +5,8 @@ extends RefCounted
 
 const SETTINGS_FILE := "user://settings.cfg"
 
+const TOUCH_SCALE := "touch_scale"   # in the file: its scale was written since Platform.SCALE
+
 const MUSIC_DIR := "res://assets/musics/"   # every track in it is the game's playlist
 
 ## Choices offered by Settings: [value, label].
@@ -53,6 +55,12 @@ func read(from: Dictionary) -> void:
 	main.player_name = str(main.settings.player_name).strip_edges().left(20)
 
 
+## 100 % in a phone's file of the first test builds was their default, not a choice.
+static func drop_old_scale(from: Dictionary) -> void:
+	if not from.has(TOUCH_SCALE) and from.get("scale") == 1.0:
+		from.erase("scale")
+
+
 ## Reads settings.cfg (and its shortcuts) into main.settings, then applies them.
 func load_file() -> void:
 	var cf := ConfigFile.new()
@@ -60,6 +68,8 @@ func load_file() -> void:
 		var from := {}
 		for k in cf.get_section_keys("ui"):
 			from[k] = cf.get_value("ui", k)
+		if Platform.mobile():
+			drop_old_scale(from)
 		read(from)
 		if not from.has("sound_volume") and from.has("volume"):
 			main.settings.sound_volume = float(from.volume)   # setting from before the music
@@ -69,7 +79,7 @@ func load_file() -> void:
 			keys[id] = cf.get_value("keys", id, [])
 	Keybinds.install(keys)
 	apply()
-	if main.settings_io and DisplayServer.get_name() != "headless" and not main.settings.fullscreen:
+	if main.settings_io and DisplayServer.get_name() != "headless" and not Platform.mobile() and not main.settings.fullscreen:   # Android: would bring the status bar back
 		main.get_window().mode = Window.MODE_MAXIMIZED
 
 
@@ -80,6 +90,8 @@ func save_file() -> void:
 	var cf := ConfigFile.new()
 	for k: Variant in main.settings:
 		cf.set_value("ui", k, main.settings[k])
+	if Platform.mobile():
+		cf.set_value("ui", TOUCH_SCALE, true)
 	var keys := Keybinds.changed()
 	for id: Variant in keys:
 		cf.set_value("keys", id, keys[id])
@@ -152,11 +164,12 @@ func fit_scale() -> void:
 	var c1 := main.get_viewport_rect().size * w.content_scale_factor   # canvas at 100 %
 	var cap := minf(c1.x / least.x, c1.y / least.y)
 	var f := minf(main.settings.scale * k, maxf(cap, 0.5))
-	if Platform.mobile() and GameScreen.is_phone(c1):   # a phone keeps its own layout, however small the text
-		f = maxf(f, c1.y / 636.0)
+	if Platform.mobile() and GameScreen.is_phone(c1 / k):   # a phone keeps its own layout, however small the text
+		f = maxf(f, c1.y / (GameScreen.PHONE - 4.0))
 	if absf(w.content_scale_factor - f) > 0.005:
 		w.content_scale_factor = f
-	main.settings_win.show_scale(roundi(main.settings.scale * k * 100), roundi(f * 100))
+	var one := k if Platform.mobile() else 1.0   # a phone counts from its own 100 %
+	main.settings_win.show_scale(roundi(main.settings.scale * k / one * 100), roundi(f / one * 100))
 
 
 ## One setting changed by the player: kept, applied and saved, with its side effects.

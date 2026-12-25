@@ -78,7 +78,7 @@ func _fill_phone() -> void:
 
 ## The interface size really applied (SettingsController.fit_scale).
 func show_scale(wanted: int, applied: int) -> void:
-	var t := "Limitée à %d %% pour tenir dans cette fenêtre." % applied if absi(wanted - applied) > 1 else ""
+	var t := "Limitée à %d %% pour tenir %s." % [applied, "sur cet écran" if Platform.mobile() else "dans cette fenêtre"] if absi(wanted - applied) > 1 else ""
 	if t != _applied:
 		_applied = t
 		if is_open():

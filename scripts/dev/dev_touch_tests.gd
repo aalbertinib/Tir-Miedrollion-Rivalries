@@ -26,6 +26,7 @@ func touchtest() -> void:
 	await main.dev.play()
 	_check("touchtest bulles au doigt", main.tips.touch)
 	await _pinch()
+	await _past_edges()
 	await _hold_and_tap()
 	await _back()
 	await _thumbs()
@@ -155,6 +156,32 @@ func _pull(a: Vector2, b: Vector2) -> void:
 		await main.dev.frames(1)
 	_finger(0, b, false)
 	await main.dev.wait_s(0.5)
+
+
+## The finger brings each map edge near the middle of the screen; it stays there once let go.
+func _past_edges() -> void:
+	var m: MapView = main.map
+	var c := m.get_global_rect().get_center()
+	for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.DOWN, Vector2.UP]:
+		main.orders.cancel()
+		m.reset_view()
+		await main.dev.frames(5)
+		for i in 9:
+			await _pull(c - way * 180.0, c + way * 180.0)
+		main.refresh()
+		await main.dev.frames(5)
+		var box := Rect2(m.to_screen(Vector2.ZERO), MapData.SIZE * m.view_scale())
+		var free := m.size / 2.0 + m.view_offset
+		var gap := 0.0
+		match way:
+			Vector2.RIGHT: gap = absf(box.position.x - free.x)
+			Vector2.LEFT: gap = absf(box.end.x - free.x)
+			Vector2.DOWN: gap = absf(box.position.y - free.y)
+			Vector2.UP: gap = absf(box.end.y - free.y)
+		_check("touchtest bord de la carte au milieu %s" % way, gap < 60.0, "%d px du milieu" % gap)
+		main.dev.snap("shot_touch_edge_%d_%d" % [way.x, way.y])
+	m.reset_view()
+	await main.dev.frames(5)
 
 
 ## Slides: the name under the hero (next hero, sheet), the sheet, the book.

@@ -70,7 +70,7 @@ var away := {}            # host: houses taken over by the computer when their p
 # --- Player settings -------------------------------------------------------------------------
 
 ## Player settings (SettingsController.SETTINGS_FILE); default values here.
-var settings := {"fullscreen": false, "scale": 1.0,
+var settings := {"fullscreen": false, "scale": Platform.first_scale(),
 	"ai_pause": 0.7, "toast": 9.0, "confirm_end": true, "emblems": true, "map_cb": false, "first_steps": true,
 	"scale_mode": "native", "text": "net", "tip_delay": 0.5, "sound_volume": 0.7, "mute": false, "music_volume": 0.5, "mute_music": false,
 	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "beta": false, "map_mode": "", "cmd_follow": "fade", "names": false, "player_name": ""}.merged(MapView.LOOK_DEFAULT)

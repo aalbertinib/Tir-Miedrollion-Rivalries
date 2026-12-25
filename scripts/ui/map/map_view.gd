@@ -401,7 +401,7 @@ func _scale() -> float:
 	return _fit() * zoom
 
 
-## Phone: the map always covers the whole screen, edge to edge.
+## Phone: a map in the middle of the screen always covers it whole.
 func zoom_min() -> float:
 	if not Platform.mobile() or size.x <= 0.0:
 		return ZOOM_MIN
@@ -414,16 +414,19 @@ func _clamp_center() -> void:
 	var half := size / (2.0 * s)
 	if Platform.mobile():   # past an edge only as far as the free area is off centre: what shows beyond lies under the interface
 		var off_m := (view_offset - view_offset.clamp(Vector2(-40, -40), Vector2(40, 40))) / s   # a few pixels: not worth an empty strip
+		var by_hand := _dragging or _pinch != Vector3.ZERO or _glide_v != Vector2.ZERO
 		for ax in 2:
 			var lo_m: float = FRAME + half[ax] - maxf(0.0, off_m[ax])
 			var hi_m: float = MapData.SIZE[ax] - FRAME - half[ax] + maxf(0.0, -off_m[ax])
+			if by_hand:   # the finger brings any map edge to the centre of the free area
+				lo_m = minf(lo_m, FRAME - view_offset[ax] / s)
+				hi_m = maxf(hi_m, MapData.SIZE[ax] - FRAME - view_offset[ax] / s)
 			if held >= 0:
 				var at_m: float = game.provinces[held].pos[ax]
 				lo_m = minf(lo_m, at_m - (held_in.position[ax] - size[ax] / 2.0) / s)
 				hi_m = maxf(hi_m, at_m - (held_in.end[ax] - size[ax] / 2.0) / s)
-			else:   # let go: stays where it is, never farther out
-				lo_m = minf(lo_m, _was[ax])
-				hi_m = maxf(hi_m, _was[ax])
+			lo_m = minf(lo_m, _was[ax])   # let go: stays where it is, never farther out
+			hi_m = maxf(hi_m, _was[ax])
 			center[ax] = clampf(center[ax], minf(lo_m, MapData.SIZE[ax] / 2.0), maxf(hi_m, MapData.SIZE[ax] / 2.0))
 		_was = center
 		return

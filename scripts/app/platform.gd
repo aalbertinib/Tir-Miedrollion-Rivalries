@@ -8,6 +8,8 @@ extends RefCounted
 const MM_PER_PX := 0.13
 ## Smallest canvas the touch layout is drawn for.
 const MIN_CANVAS := Vector2(960, 430)
+## « Taille de l'interface » of a first launch.
+const SCALE := 0.8
 
 static var _mobile := -1
 static var _dpi := -1.0
@@ -29,6 +31,14 @@ static func dpi(screen: int) -> float:
 	if _dpi > 0.0:
 		return _dpi
 	return float(DisplayServer.screen_get_dpi(screen))
+
+
+## Interface size of a first launch, `--ui=N` first (tests).
+static func first_scale() -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--ui="):
+			return a.get_slice("=", 1).to_float()
+	return SCALE if mobile() else 1.0
 
 
 ## Canvas factor that gives MM_PER_PX on this screen (1 where the density is unknown).

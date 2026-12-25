@@ -103,6 +103,9 @@ func cfgtest() -> void:
 	check.call("nom gardé par la remise à zéro", main.settings.player_name == "Zoé")
 	main.prefs.read({"tip_delay": 1, "map_mode": "threat"})
 	check.call("bons réglages lus", main.settings.tip_delay == 1.0 and main.settings.map_mode == "threat")
+	for old: Array in [[{"scale": 1.0}, false], [{"scale": 1.25}, true], [{"scale": 1.0, "touch_scale": true}, true]]:
+		SettingsController.drop_old_scale(old[0])
+		check.call("taille d'un ancien fichier de téléphone %s" % old[0], old[0].has("scale") == old[1])
 	for f: Variant in fails:
 		print("cfgtest ÉCHEC : ", f)
 	print("cfgtest : %d échec(s)" % fails.size())
