@@ -7,6 +7,8 @@ extends Control
 signal province_clicked(id: int)
 signal hero_clicked(id: int)       # figure of a hero of ready_pid
 signal hovered(id: int)            # hovered province (-1: none)
+signal quest_clicked(prov: int)    # medallion of a quest
+signal quest_hovered(prov: int)    # the mouse comes on a medallion (-1: leaves it)
 signal cancel_requested           # right click without dragging
 signal home_requested             # Origine or « Capitale » button
 signal mode_changed(m: String)     # map mode key: main saves it
@@ -25,6 +27,8 @@ var limits := {}      # province -> what bars or limits the march aimed (game.mo
 var flash := {}        # province -> colour (what the computer has just touched)
 var peek := -1         # province hovered in the log
 var hover := -1
+var hover_quest := -1  # province whose quest medallion is under the mouse (-1: none)
+var orders_open := false   # a click answers an order being given: medallions do not take it
 var _hov_k := {}      # province id -> fade (0..1) of its hover tint
 var why := {}         # hovered province out of reach: game.march_refusal ({text, blockers}), set by main
 var alt_i := 0        # which of the hovered province's equal marches is drawn (next_path key)
@@ -63,6 +67,8 @@ var BG: Color = UITheme.BG
 const INK := UITheme.INK
 const GOLD := UITheme.GOLD
 var ETHER: Color = UITheme.ETHER
+const MEDAL := 16.0    # radius of an objective's medallion, map pixels
+const QUEST_R := 44.0  # radius of a quest's dashed circle
 const SPRITE := 55.0   # sprite size, in map pixels
 const BURST_QUEUE := 2.0   # maximum wait (s) of a burst behind the previous ones; beyond that, rays only
 const ZOOM_MAX := 4.5
@@ -719,7 +725,7 @@ func _animate(delta: float) -> void:
 		_shake_off = Vector2.ZERO
 		relayout()
 	# objectives (quests, Ether): they rotate and float, redrawn at ~30 frames/s
-	if anim and not covered and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Dictionary) -> bool: return q.kind == "prov" and not q.closed and game.quest_seen(q, viewer))):
+	if anim and not covered and game != null and (game.ether_open(viewer) or game.quests.any(quest_shown)):
 		_mark_t += delta
 		_mark_wait -= delta
 		if _mark_wait <= 0.0:
@@ -931,10 +937,13 @@ func _gui_input(ev: InputEvent) -> void:
 			if ev.button_index == MOUSE_BUTTON_LEFT:
 				var id := _pick(ev.position)
 				var who := tokens.hero_at(_to_map(ev.position), id, ready_pid) if ready_pid != "" and (reach.is_empty() or soft) else -1
+				var quest := _quest_under(ev.position)
 				if who < 0 and (reach.is_empty() or soft):
 					id = tokens.tag_at(_to_map(ev.position), id)
 				if who >= 0:
 					hero_clicked.emit(who)
+				elif quest >= 0:
+					quest_clicked.emit(quest)
 				elif id >= 0:
 					ripple(_to_map(ev.position), UITheme.GOLD_HI)
 					province_clicked.emit(id)
@@ -964,11 +973,40 @@ func _gui_input(ev: InputEvent) -> void:
 			if not _dragging:
 				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if id >= 0 else Control.CURSOR_ARROW
 			queue_redraw()
+		_hover_quest(-1 if _dragging or Platform.mobile() else _quest_under(ev.position))
 	elif ev is InputEventMagnifyGesture:
 		_zoom_at(ev.position, zoom * ev.factor)
 	elif ev is InputEventPanGesture:
 		center += ev.delta * 20.0 / _scale()
 		relayout()
+
+
+## Quest whose medallion is under view point pos (its province, -1: none). Pieces drawn there come first.
+func _quest_under(pos: Vector2) -> int:
+	if game == null or orders_open:
+		return -1
+	var m := _to_map(pos)
+	if tokens.tag_at(m, -1) >= 0 or ready_pid != "" and tokens.hero_at(m, _pick(pos), ready_pid) >= 0:
+		return -1
+	var best := -1
+	var near := MEDAL   # the icon alone: around it, the province answers
+	for q: Dictionary in game.quests:
+		if quest_shown(q) and (scope.is_empty() or scope.has(q.prov)):
+			var d := m.distance_to(medal_at(q.prov, QUEST_R))
+			if d <= near:
+				near = d
+				best = q.prov
+	return best
+
+
+func _hover_quest(p: int) -> void:
+	if p == hover_quest:
+		return
+	hover_quest = p
+	if not _dragging:
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if p >= 0 or hover >= 0 else Control.CURSOR_ARROW
+	quest_hovered.emit(p)
+	aims.queue_redraw()
 
 
 # --- Reach and path -----------------------------------------------------------
@@ -1365,14 +1403,19 @@ func _redraw_marks() -> void:
 	flashes.queue_redraw()
 
 
+## A province quest the viewer may know of, still open.
+func quest_shown(q: Dictionary) -> bool:
+	return q.kind == "prov" and not q.closed and game.quest_seen(q, viewer)
+
+
 func _draw_aims() -> void:
 	if game == null:
 		return
 	for q: Dictionary in game.quests:
-		if q.kind == "prov" and not q.closed and game.quest_seen(q, viewer):
-			_draw_objective(game.provinces[q.prov].pos, GOLD, "quest", 44.0, 0.0)
+		if quest_shown(q):
+			_draw_objective(q.prov, GOLD, "quest", QUEST_R, 0.0, q.prov == hover_quest)
 	if game.ether_open(viewer):
-		_draw_objective(game.provinces[game.ether_prov].pos, ETHER, "ether", 52.0, 1.7)
+		_draw_objective(game.ether_prov, ETHER, "ether", 52.0, 1.7)
 
 
 func _draw_marks() -> void:
@@ -1384,10 +1427,17 @@ func _draw_marks() -> void:
 	_draw_path()
 
 
+## Middle of the medallion of an objective in province p, whose circle has radius r: on the
+## circle, top right, or beside the heroes standing there.
+func medal_at(p: int, r: float) -> Vector2:
+	return game.provinces[p].pos + Vector2(maxf(r * 0.71, tokens.heroes_right(p) + MEDAL), -r * 0.71)
+
+
 ## Objective on the map (province quest, Ether Emanation): dashed circle that
 ## rotates slowly, and above it a medallion with its icon, which floats. Nothing moves
-## without animations. phase: offsets neighbouring objectives so they do not beat together.
-func _draw_objective(c: Vector2, col: Color, icon: String, r: float, phase: float) -> void:
+## without animations. lit: under the mouse. phase: offsets neighbouring objectives so they do not beat together.
+func _draw_objective(p: int, col: Color, icon: String, r: float, phase: float, lit := false) -> void:
+	var c: Vector2 = game.provinces[p].pos
 	var t := _mark_t + phase
 	var spin := t * 0.35 if anim else 0.0
 	var dashes := 14
@@ -1395,13 +1445,16 @@ func _draw_objective(c: Vector2, col: Color, icon: String, r: float, phase: floa
 		var a0 := spin + TAU * i / dashes
 		aims.draw_arc(c, r, a0, a0 + TAU / dashes * 0.55, 6, Color(col, 0.95), 4.0, true)
 	var bob := sin(t * 2.2) * 2.0 if anim else 0.0
-	var b := c + Vector2(r * 0.71, -r * 0.71 + bob)   # placed on the circle, top right: stays inside the province
-	if anim:   # halo that breathes around the medallion
+	var b := medal_at(p, r) + Vector2(0, bob)
+	var k := 1.2 if lit else 1.0
+	if lit:
+		aims.draw_circle(b, 26.0, Color(col, 0.35))
+	elif anim:   # halo that breathes around the medallion
 		aims.draw_circle(b, 21.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
-	aims.draw_circle(b, 16.0, BG)
-	aims.draw_arc(b, 16.0, 0, TAU, 32, col, 3.0, true)
+	aims.draw_circle(b, MEDAL * k, BG)
+	aims.draw_arc(b, MEDAL * k, 0, TAU, 32, col, 3.0, true)
 	var tx: Texture2D = Icons.tex(icon, 20, col)
-	aims.draw_texture_rect(tx, Rect2(b - Vector2(10, 10), Vector2(20, 20)), false)
+	aims.draw_texture_rect(tx, Rect2(b - Vector2(10, 10) * k, Vector2(20, 20) * k), false)
 
 
 ## Ghost path from each starting province to the hovered province, border by border:
