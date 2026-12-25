@@ -639,6 +639,7 @@ func build_game_ui() -> void:
 	map.hovered.connect(orders.on_map_hover)
 	map.cancel_requested.connect(orders.cancel)
 	map.home_requested.connect(next_capital)
+	map.settled.connect(notifs.place)   # beside where the hero or place has come to
 	map.mode_changed.connect(func(m: Variant) -> void: prefs.set_value("map_mode", m))
 	add_child(map)
 	map.set_mode(settings.map_mode)
