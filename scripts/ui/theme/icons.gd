@@ -93,6 +93,7 @@ const SHAPES := {
 	"woman": '<circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/>',
 	"heart_line": '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
 	"defense": '<path d="M4 3h16v10c0 4-4 7-8 8-4-1-8-4-8-8z"/>',
+	"dice": '<path d="M12 2l9 7-3.500 11h-11L3 9z"/><path d="M12 2l-4.500 9h9zM3 9l4.500 2M21 9l-4.500 2M7.500 11L12 20l4.500-9"/>',
 	"plus": '<path d="M12 5v14M5 12h14"/>',
 	"select_all": '<path d="M8 3h12v14"/><rect x="4" y="7" width="12" height="14" rx="1.500"/><path d="M7 14l2.500 2.500L13.500 12"/>',
 	"minus": '<path d="M5 12h14"/>',
@@ -116,6 +117,12 @@ const SHAPES := {
 ## Game resources in a text: icon and colour of each (amounts spotted by rich()).
 const RES := {"R": ["coin", UITheme.RICHES], "Prestige": ["prestige", UITheme.PRESTIGE], "palier": ["influence_fill", UITheme.INFLUENCE]}
 static var _res_re: RegEx
+## What counts in a sentence besides resources: amounts (« 1 action », « +1 Cohésion », « 60 % »)
+## and what limits or forbids.
+const AMOUNT := "(?<![\\p{L}\\w/#=+−-])[+−-]?\\d+\\s(?:actions? de héros|Actions? d'Autorité|[Aa]ctions?|compagnies?|provinces?|capitales?|Cohésion|Combativité|points? de vie|PV|%)(?![\\p{L}])"
+const LIMIT := "(?<![\\p{L}])(?:[Ii]mpossible|[Uu]ne seule fois|ne s'annule(?:nt)? pas)(?![\\p{L}])"
+static var _strong_re: RegEx
+static var _tag_re: RegEx
 
 
 ## Texture of icon `name`, square, `px` pixels displayed, drawn in `col`.
@@ -161,14 +168,50 @@ static func res(key: String, text: String, px := 18, on_vellum := false) -> Stri
 ## « +2 Prestige », « 2 paliers », « un palier d'Influence ». Display only.
 static func rich(t: String, px := 18, on_vellum := false) -> String:
 	if _res_re == null:
-		_res_re = RegEx.create_from_string("(?<![\\w/#=])((?:[+−-]?\\d+)\\s?R\\b|(?:[+−-]?\\d+|un)\\s+Prestige\\b|(?:[+−-]?\\d+|un)\\s+paliers?(?: d'Influence)?\\b)")
+		_res_re = RegEx.create_from_string("(?<![\\w/#=])((?:[+−-]?\\d+)\\s?R(?:ichesses?)?\\b|(?:[+−-]?\\d+|un)\\s+Prestige\\b|(?:[+−-]?\\d+|un)\\s+paliers?(?: d'Influence)?\\b)")
 	var out := ""
 	var at := 0
 	for m in _res_re.search_all(t):
 		var s := m.get_string(1)
-		var key := "R" if s.ends_with("R") else ("Prestige" if s.contains("Prestige") else "palier")
+		var key := "R" if s.contains("R") else ("Prestige" if s.contains("Prestige") else "palier")
 		out += t.substr(at, m.get_start(1) - at) + res(key, s, px, on_vellum)
 		at = m.get_end(1)
+	return _strong(out + t.substr(at), on_vellum)
+
+
+## Bold on amounts and limits, outside tags and what is already marked.
+static func _strong(bb: String, on_vellum: bool) -> String:
+	if _strong_re == null:
+		_strong_re = RegEx.create_from_string("(%s)|(%s)" % [AMOUNT, LIMIT])
+		_tag_re = RegEx.create_from_string("\\[img[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
+	var danger: Color = UITheme.ROLES.vellum.danger if on_vellum else UITheme.ROLES.slate.danger
+	var out := ""
+	var at := 0
+	var depth := 0
+	for m in _tag_re.search_all(bb):
+		var chunk := bb.substr(at, m.get_start() - at)
+		out += _strong_chunk(chunk, danger) if depth == 0 else chunk
+		var tag := m.get_string()
+		if tag in ["[b]", "[i]"] or tag.begins_with("[url"):
+			depth += 1
+		elif tag in ["[/b]", "[/i]", "[/url]"]:
+			depth = maxi(depth - 1, 0)
+		out += tag
+		at = m.get_end()
+	return out + (_strong_chunk(bb.substr(at), danger) if depth == 0 else bb.substr(at))
+
+
+static func _strong_chunk(t: String, danger: Color) -> String:
+	var out := ""
+	var at := 0
+	for m in _strong_re.search_all(t):
+		var s := m.get_string()
+		out += t.substr(at, m.get_start() - at)
+		if m.get_string(2) != "":
+			out += "[color=#%s][b]%s[/b][/color]" % [danger.to_html(false), s]
+		else:
+			out += "[b]%s[/b]" % s.replace(" ", "\u00a0")
+		at = m.get_end()
 	return out + t.substr(at)
 
 

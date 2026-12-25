@@ -90,13 +90,15 @@ func fill() -> void:
 	coin.queue_redraw()
 	var n := g.income(main.acting_house)
 	_income.text = "+%d" % n if small else "+%d par tour" % n
-	coin.tooltip_text = main.explain.income()
-	_income.tooltip_text = coin.tooltip_text
+	var gains := main.explain.income_brief()
+	gains.hang(coin)
+	gains.hang(_income)
 	var caps := g.capitals_for_victory(main.acting_house)
 	_caps.text = "%d/%d" % [caps, GameData.CAPITAL_MAJORITY] if small else "%s sur %d" % [Game.nb(caps, "capitale"), GameData.CAPITAL_MAJORITY]
-	_caps.tooltip_text = main.explain.capitals()
+	var held := main.explain.capitals_brief()
+	held.hang(_caps)
+	held.hang(_keep)
 	var red := main.explain.capital_threat()
 	_keep.icon = "warn" if red else "garrison"
 	_keep.tint = UITheme.DANGER if red else UITheme.TEXT
-	_keep.tooltip_text = _caps.tooltip_text + ("\nAttention : il manque 2 capitales ou moins à une maison pour la victoire militaire." if red else "")
 	_keep.queue_redraw()

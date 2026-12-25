@@ -37,7 +37,7 @@ func fill() -> void:
 		b.value = str(pr)
 		b.mine = f == main.acting_house
 		_long[f] = 112.0 + 62.0 * clampf(pr / top, 0.0, 1.0)
-		b.tooltip_text = main.explain.house(f)
+		main.explain.house_brief(f).hang(b)
 		b.queue_redraw()
 
 

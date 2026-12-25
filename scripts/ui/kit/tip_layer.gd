@@ -8,6 +8,7 @@ extends Control
 
 const PIN_MAX := 3
 const WIDTH := 330.0
+const WIDE := 520.0        # two sides next to each other
 const GAP := 10.0
 const KEY_LINE := "Raccourci : "
 
@@ -204,6 +205,9 @@ func _build(c: Control, t: String) -> Vellum:
 	var v := Vellum.make(0.0, 16.0)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.col.add_theme_constant_override("separation", 6)
+	var brief := Brief.of(c) if c.get_meta("reason", "") == "" else null
+	if brief:
+		return _told(v, brief)
 	var lines := t.split("\n")
 	var keys := Keybinds.text(c.get_meta("key"), " ou ") if c.has_meta("key") else ""
 	var head := HBoxContainer.new()
@@ -221,16 +225,44 @@ func _build(c: Control, t: String) -> Vellum:
 		no.custom_minimum_size.x = WIDTH - 62.0
 		why.add_child(no)
 		v.col.add_child(why)
+	var body := Brief.make()
 	for i in range(1, lines.size()):
 		if lines[i].begins_with(KEY_LINE):
 			keys = lines[i].trim_prefix(KEY_LINE)
 		elif lines[i].strip_edges() != "":
-			var l := Widgets.label(lines[i], "BodyLabel" if not lines[i].begins_with("Clic") else "MutedLabel")
-			l.add_theme_font_size_override("font_size", UITheme.FS_NOTE)
-			l.custom_minimum_size.x = _wide(lines[i], UITheme.sans, UITheme.FS_NOTE, WIDTH - 32.0)
-			v.col.add_child(l)
+			if lines[i].begins_with("Clic") or lines[i].begins_with("Toucher"):
+				body.add("click", lines[i])
+			else:
+				body.blocks.append_array(Brief.read(lines[i]).blocks)
+	if not body.blocks.is_empty():
+		var most := 0.0
+		for b in body.blocks:
+			most = maxf(most, _wide(b.said, UITheme.sans_bold, UITheme.FS_NOTE, WIDTH - 60.0) + 28.0)
+		v.col.add_child(BriefView.make(body, most))
 	if keys != "":
 		v.col.add_child(KeyCap.make(keys))
+	v.set_meta("head", head)
+	add_child(v)
+	v.reset_size()
+	return v
+
+
+## A bubble with figures: the Brief hung on its control.
+func _told(v: Vellum, b: Brief) -> Vellum:
+	var sides := b.blocks.any(func(o: Dictionary) -> bool: return o.kind == "total")
+	var wide := minf(WIDE if sides else WIDTH, get_viewport_rect().size.x - 60.0) - 32.0
+	var view := BriefView.make(b, wide, 14.0)
+	if BriefView.leads(b):
+		v.set_meta("head", view.head)
+		v.set_meta("band", true)
+	else:
+		var head := HBoxContainer.new()
+		v.col.add_child(head)
+		var title := Widgets.label(b.title, "NameLabel")
+		title.custom_minimum_size.x = _wide(b.title, UITheme.title_font, UITheme.FS_H3, wide - 60.0)
+		head.add_child(title)
+		v.set_meta("head", head)
+	v.col.add_child(view)
 	add_child(v)
 	v.reset_size()
 	return v
@@ -269,9 +301,8 @@ func focus_quietly(c: Control) -> void:
 
 # --- Pinned bubbles --------------------------------------------------------------------
 
-## Keeps the bubble of what is under the mouse on screen; false if there is nothing to keep.
-func pin() -> bool:
-	var c := _source()
+## Keeps the bubble of c (else what is under the mouse) on screen; false if there is nothing to keep.
+func pin(c := _source()) -> bool:
 	if c == null:
 		return false
 	_pinned = _pinned.filter(func(p: Vellum) -> bool: return is_instance_valid(p))
@@ -282,10 +313,15 @@ func pin() -> bool:
 	var x := Button.new()
 	x.theme_type_variation = "BareButton"
 	x.icon = Icons.tex("close", 18, Color.WHITE)
+	if v.has_meta("band"):   # white on the coloured band, inside its width
+		for s: String in ["normal", "hover", "pressed", "focus", "hover_pressed"]:
+			x.add_theme_color_override("icon_%s_color" % s, UITheme.IVORY)
+		for l: Control in (v.get_meta("head") as Control).get_child(1).get_children():
+			l.custom_minimum_size.x -= UITheme.HIT + UITheme.SP_3
 	x.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
 	x.tooltip_text = "Fermer\nFerme cette infobulle.\nRaccourci : Échap"
 	x.pressed.connect(func() -> void: _pinned.erase(v); v.queue_free())
-	v.col.get_child(0).add_child(x)
+	(v.get_meta("head") as Control).add_child(x)
 	_place(v, _anchor(c))
 	_pinned.append(v)
 	return true

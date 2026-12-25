@@ -5,7 +5,6 @@ extends GameScreen
 
 var _in := {}          # company id -> true: engaged
 var _hero := -1        # hero who declares, -1: none
-var _detail := false   # the calculation is unfolded
 var _zoom := 1.0       # scale of the cards, the same on both sides
 var _share := Vector2.ONE   # width of each side, by its number of cards
 var _lines := 1        # lines of cards: two in a large battle, who commands then stands beside them
@@ -14,7 +13,6 @@ var _lines := 1        # lines of cards: two in a large battle, who commands the
 func build() -> void:
 	_in.clear()
 	_hero = arg.get("hero", -1)
-	_detail = false
 	var here := main.sel_here()
 	for u: Dictionary in _able():
 		if here.is_empty() or here.has(u.id):
@@ -63,9 +61,8 @@ func fill() -> void:
 	var cost := "Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien."
 	var seal := _seal()
 	seal.house = me
-	var calc := CommandTile.make("info", "Calcul", func() -> void:
-		_detail = not _detail
-		fill(), main.explain.battle(od)).toggled_on(_detail)
+	var calc := CommandTile.make("info", "Calcul", reckon)
+	main.explain.battle_brief(od, "Calcul").hang(calc)
 	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal, cost)
 
 
@@ -121,7 +118,10 @@ func _dice(parent: Node, od: Dictionary, face: float) -> void:
 func _hang(f: String, where: Control.LayoutPreset) -> void:
 	var b := HouseBanner.make(f, 84.0 if compact() else 104.0, 96.0 if compact() else 128.0)
 	b.top_pad = 12.0 if compact() else 24.0
-	b.say(main.game.house_name(f), main.explain.house(f) if main.game.players.has(f) else "")
+	if main.game.players.has(f):
+		main.explain.house_brief(f).hang(b)
+	else:
+		b.say(main.game.house_name(f))
 	b.focus_mode = Control.FOCUS_NONE
 	root.add_child(b)
 	b.set_anchors_and_offsets_preset(where)
@@ -248,9 +248,15 @@ func _scale_cards(p: int, foe: String) -> void:
 
 # --- Forces and outcomes ---------------------------------------------------------------------
 
+## The whole reckoning, on a sheet.
+func reckon() -> void:
+	var od := main.game.battle_odds(main.acting_house, arg.prov, _in.keys(), arg.foe, _hero)
+	main.ask.show("info", "Le calcul", "", [Order.make("check", "Fermer", "", Callable())], Callable(), null, "", 700.0, main.explain.battle_brief(od))
+
+
 func _forces(parent: Node, od: Dictionary) -> void:
 	var h := row(parent, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
-	h.tooltip_text = "Le calcul\n" + main.explain.battle(od)
+	main.explain.battle_brief(od, "Le calcul").hang(h)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(Mark.sign("attack", 40.0, "", UITheme.GOLD))
 	line(h, str(od.A) if not _in.is_empty() else "0", "GameLabel")
@@ -258,11 +264,6 @@ func _forces(parent: Node, od: Dictionary) -> void:
 	line(h, str(od.Df), "GameLabel")
 	h.add_child(Mark.sign("defense", 40.0, "", UITheme.PRESTIGE))
 	_dice(parent, od, 34.0)
-	if _detail:
-		var box := Vellum.make(760.0, 16.0)
-		box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		text(box.col, main.explain.battle(od), "MutedLabel")
-		parent.add_child(box)
 
 
 func _assault() -> void:
@@ -314,7 +315,7 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	air.custom_minimum_size.y = 14.0
 	mid.add_child(air)
 	_dice(mid, od, 28.0 if tight() else 34.0)
-	phone_tile("info", "Calcul", func() -> void: main.ask.show("info", "Le calcul", main.explain.battle(od), [Order.make("check", "Fermer", "", Callable())]), "Détaille l'Attaque et la Défense.")
+	phone_tile("info", "Calcul", reckon, "Détaille l'Attaque et la Défense.")
 	phone_rule("Bataille")
 	line(_foot, "Coût : 1 Action, et 1 Cohésion par compagnie engagée.", "MutedLabel")
 	phone_seal(_seal())

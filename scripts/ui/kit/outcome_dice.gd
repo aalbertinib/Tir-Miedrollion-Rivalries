@@ -4,7 +4,7 @@ extends Control
 ## faces in ten make each outcome.
 
 const KINDS := {
-	"lose": {"icon": "close", "word": "repli", "col": UITheme.DANGER},
+	"lose": {"icon": "close", "word": "défaite", "col": UITheme.DANGER},
 	"draw": {"icon": "minus", "word": "statu quo", "col": UITheme.GOLD_HI},
 	"win": {"icon": "check", "word": "victoire", "col": UITheme.SUCCESS}}
 

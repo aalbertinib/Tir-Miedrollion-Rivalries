@@ -89,9 +89,19 @@ const OUTCOMES := {
 }
 
 const EVENTS := {
-	5: ["Les Routiers", "« Privées d'employeur, d'anciennes bandes de mercenaires reprennent les armes et ravagent les campagnes. » Une compagnie de Routiers apparaît chez chaque maison, dans une province sans troupes."],
-	10: ["Émanation d'Éther", "Une source d'Éther jaillit dans une province. Un héros sur place peut y puiser pour 1 action de héros : 3 R, ou 2 paliers d'Influence auprès d'une maison neutre. Une seule fois par maison."],
-	15: ["Varhliges", "Les moniales-guerrières de Varrh prennent les armes. Chaque maison peut recruter 1 compagnie de Varhliges (6 R, Attaque 4, Défense 3)."],
+	5: ["Les Routiers", "« Privées d'employeur, d'anciennes bandes de mercenaires reprennent les armes et ravagent les campagnes. » Une compagnie de Routiers apparaît chez chaque maison, dans une province sans troupes.", [
+		["key", "attack", "Des Routiers chez chaque maison", "Une compagnie de Routiers apparaît dans une province sans troupes."],
+		["line", "coin", "Une province où se trouve un ennemi ne rapporte rien."],
+		["lore", "« Privées d'employeur, d'anciennes bandes de mercenaires reprennent les armes et ravagent les campagnes. »"]]],
+	10: ["Émanation d'Éther", "Une source d'Éther jaillit dans une province. Un héros sur place peut y puiser pour 1 action de héros : 3 R, ou 2 paliers d'Influence auprès d'une maison neutre. Une seule fois par maison.", [
+		["key", "plus", "3 R, ou 2 paliers d'Influence", "Pour un héros sur place, contre 1 action de héros."],
+		["line", "ether", "Une source d'Éther jaillit dans une province."],
+		["line", "influence", "L'Influence se gagne auprès d'une maison neutre."],
+		["warn", "warn", "Une seule fois par maison."]]],
+	15: ["Varhliges", "Les moniales-guerrières de Varrh prennent les armes. Chaque maison peut recruter 1 compagnie de Varhliges (6 R, Attaque 4, Défense 3).", [
+		["key", "recruit", "Recrutez 1 compagnie de Varhliges", "6 R, Attaque 4, Défense 3."],
+		["line", "", "Les moniales-guerrières de Varrh prennent les armes."],
+		["warn", "warn", "Une seule compagnie par maison."]]],
 }
 
 ## Events taken out on 23/12 (meeting): move an entry into EVENTS to bring it back.

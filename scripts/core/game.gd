@@ -1567,9 +1567,9 @@ func battle_odds(pid: String, p: int, att_ids: Array, target: String, hid := -2)
 	var Df: int = strength(dfn, "d") + hd.b
 	var n := {}
 	var out := {"A": A, "Df": Df, "n": n, "lose": 0, "draw": 0, "win": 0,
-		"att": att.map(func(u: Variant) -> Variant: return [u.type, stat_of(u, "a")]),   # calculation detail (display)
-		"def": dfn.map(func(u: Variant) -> Variant: return [u.type, stat_of(u, "d")]),
-		"att_hero": [ha.h.get("name", ""), ha.h.get("type", ""), ha.b], "def_hero": [hd.h.get("name", ""), hd.h.get("type", ""), hd.b],
+		"att": att.map(func(u: Variant) -> Variant: return [u.type, stat_of(u, "a"), u.fac]),   # calculation detail (display)
+		"def": dfn.map(func(u: Variant) -> Variant: return [u.type, stat_of(u, "d"), u.fac]),
+		"att_hero": [ha.h.get("name", ""), ha.h.get("type", ""), ha.b, ha.h.get("id", -1)], "def_hero": [hd.h.get("name", ""), hd.h.get("type", ""), hd.b, hd.h.get("id", -1)],
 		"rolls": {},
 		"att_dis": att.filter(func(u: Variant) -> Variant: return coh_of(u) <= 1).size(),
 		"def_dis": dfn.filter(func(u: Variant) -> Variant: return coh_of(u) <= 1).size()}

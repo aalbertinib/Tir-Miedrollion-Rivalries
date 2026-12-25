@@ -88,6 +88,11 @@ func rich(t: String) -> RichTextLabel:
 	return r
 
 
+## A sentence of a Brief on a sheet: rich text with its rule words as links.
+func told(bb: String) -> RichTextLabel:
+	return rich(link_terms(bb))
+
+
 ## Tooltip-only words ([url=tip:key], no underline): the label shows their tooltip while the mouse is over one.
 func wire_tips(r: RichTextLabel) -> void:
 	r.meta_hover_started.connect(func(m: Variant) -> void:

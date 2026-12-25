@@ -39,7 +39,7 @@ func _x(t: int) -> float:
 
 
 func _tip() -> void:
-	tooltip_text = main.explain.turn(_at if _at > 0 else main.game.turn)
+	main.explain.turn_brief(_at if _at > 0 else main.game.turn).hang(self)
 
 
 func _gui_input(ev: InputEvent) -> void:

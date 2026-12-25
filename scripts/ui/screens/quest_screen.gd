@@ -74,8 +74,8 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 	var story: String = q.get("text", "")
 	if story != "":
 		text(sheet.col, story, "LoreLabel")
-	rule(sheet.col)
-	text(sheet.col, "Récompense pour %s :" % h.name, "StrongLabel")
+	sheet.col.add_child(BriefView.make(_gains(q), wide - 88.0))
+	text(sheet.col, "Et au choix, pour %s :" % h.name, "StrongLabel")
 	var picks := flow(sheet.col, UITheme.SP_3)
 	for r: Array in _rewards(h):
 		var b := Widgets.btn("%s\n%s" % [r[2], r[3]], func() -> void:
@@ -85,8 +85,12 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 		b.toggle_mode = true
 		b.button_pressed = _gain == r[0]
 		picks.add_child(b)
+
+
+## What the house gains.
+func _gains(q: Dictionary) -> Brief:
 	var first: bool = q.done.is_empty()
-	text(sheet.col, "Et %d Prestige%s, plus un objet si le héros peut le porter." % [3 if first else 2, " (première maison à réussir)" if first else " (%s a déjà réussi)" % g.fname(q.done[0])], "StrongLabel")
+	return Brief.make().lead("key", "+%d Prestige" % (3 if first else 2), "%s Un objet en plus, si le héros peut le porter." % ("Première maison à réussir." if first else "%s a déjà réussi." % main.game.fname(q.done[0])), {"icon": "prestige", "ink": UITheme.INK_PRESTIGE})
 
 
 func _go() -> void:
@@ -122,8 +126,8 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 	line(sheet.col, "%s, annoncée au tour %d, ouverte jusqu'au tour %d" % [g.provinces[q.prov].name, q.ann, Game.quest_end(q)], "MutedLabel")
 	if q.get("text", "") != "":
 		text(sheet.col, q.text, "LoreLabel")
-	var first: bool = q.done.is_empty()
-	text(sheet.col, "%d Prestige%s, un objet si le héros peut le porter, et au choix :" % [3 if first else 2, "" if first else " (%s a déjà réussi)" % g.fname(q.done[0])], "StrongLabel")
+	sheet.col.add_child(BriefView.make(_gains(q), v.get_viewport_rect().size.x - 330.0))
+	text(sheet.col, "Et au choix :", "StrongLabel")
 	var picks := row(sheet.col, UITheme.SP_3)
 	for w: Array in _rewards(h):
 		var b := PickRow.make(w[2], "", _gain == w[0], func() -> void:

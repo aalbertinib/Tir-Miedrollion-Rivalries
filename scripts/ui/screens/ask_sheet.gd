@@ -37,19 +37,20 @@ func lay(sheet: Vellum, back := Callable(), tag := "", place := Callable(), dark
 
 
 ## A question or a message with its answers, left to right. extra: a control between the
-## text and the tiles.
-func show(icon: String, title: String, body: String, answers: Array[Order], back := Callable(), extra: Control = null, tag := "", width := WIDTH) -> Vellum:
+## text and the tiles. brief: the text already in blocks (a result stands for the title).
+func show(icon: String, title: String, body: String, answers: Array[Order], back := Callable(), extra: Control = null, tag := "", width := WIDTH, brief: Brief = null) -> Vellum:
 	var sheet := Vellum.make(width, 28.0)
+	if brief == null and body != "":
+		brief = Brief.read(body)
 	var head := GameScreen.row(sheet.col)
+	head.visible = not BriefView.leads(brief)
 	if icon != "":
 		head.add_child(Mark.sign(icon, 30.0))
 	var t := GameScreen.text(head, title, "HeadingLabel")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GameScreen.widen(t, width - 120.0)
-	if body != "":
-		var txt := main.hints.rich(main.hints.link_terms(Icons.rich(Widgets.lore(body.replace("[", "[lb]")), 18, true)))
-		GameScreen.widen(txt, width - 56.0)
-		sheet.col.add_child(txt)
+	if brief:
+		sheet.col.add_child(BriefView.make(brief, width - 56.0, 26.0, main.hints.told))
 	if extra:
 		sheet.col.add_child(extra)
 	var foot := BookPage.foot_tiles(sheet.col)
