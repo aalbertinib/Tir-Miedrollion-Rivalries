@@ -10,8 +10,10 @@ const SCREENS := {"inf": ["influence", "Influence", "Vos paliers auprès des mai
 	"rules": ["rules", "Règles", "Toutes les règles, avec recherche.", "p_rules"], "lens": ["map", "Carte", "Filtres, vues et vitesse des autres maisons.", ""],
 	"keys": ["keys", "Touches", "Raccourcis clavier et souris.", "p_keys"], "settings": ["settings", "Réglages", "Affichage, sons, aide, version.", "p_settings"]}
 
-## On a phone, the others are chapters of the book; "": the news.
-const PHONE_SCREENS := ["armies", "embassy", "inf", "", "info", "lens", "rules", "settings"]
+## Phone: title -> its row of four. The other screens are chapters of the book; "news", "save",
+## "saves", "help" (lesson or game master) and "sounds" are not screens.
+const PHONE_GROUPS := {"Votre maison": ["armies", "embassy", "inf", "news"], "Royaume et règles": ["info", "lens", "rules", "help"],
+	"Partie et réglages": ["save", "saves", "settings", "sounds"]}
 
 
 func fill() -> void:
@@ -111,30 +113,29 @@ func _fill_phone() -> void:
 			main.windows.close())
 	var fit := FitBox.new()
 	side.add_child(fit)
-	var v := column(fit, UITheme.SP_3)
+	var v := column(fit, UITheme.SP_2 if tight() else UITheme.SP_4)
 	var head := row(v)
 	line(head, "Menu", "HeadingLabel")
 	line(head, "Tour %d sur %d, %s" % [g.turn, GameData.MAX_TURN, g.fname(main.acting_house)], "MutedLabel")
 	spring(head)
 	head.add_child(bare_tile("close", "Fermer", main.windows.close, "Revient à la carte."))
-	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.add_theme_constant_override("h_separation", UITheme.SP_2)
-	grid.add_theme_constant_override("v_separation", UITheme.SP_3)
-	v.add_child(grid)
-	var news := CommandTile.make("bell", "Nouvelles", func() -> void:
-		main.windows.close()
-		main.notifs.toggle(), "Tout ce qui vous concerne depuis le début de la partie.")
-	news.count = main.hud.corner.news.count
-	var tiles: Array[CommandTile] = []
-	for key: String in PHONE_SCREENS:
-		tiles.append(news if key == "" else CommandTile.make(SCREENS[key][0], SCREENS[key][1], main.windows.open.bind(key)))
-	tiles.append_array(_keep())
-	tiles.append(_sounds())
-	for t in tiles:
-		t.sized(54.0)
-		t.custom_minimum_size.x = 102.0
-		grid.add_child(t)
+	var keep := _keep()
+	var extra := {"news": _news(), "save": keep[0], "saves": keep[1], "help": keep[2], "sounds": _sounds()}
+	var small := tight()
+	for words: String in PHONE_GROUPS:
+		var group := column(v, UITheme.SP_1 if small else UITheme.SP_2)
+		var top := row(group, UITheme.SP_2)
+		line(top, words, "SectionLabel")
+		var bar := HSeparator.new()
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(bar)
+		var tiles := row(group, UITheme.SP_2)
+		for key: String in PHONE_GROUPS[words]:
+			var t: CommandTile = extra[key] if extra.has(key) else CommandTile.make(SCREENS[key][0], SCREENS[key][1], main.windows.open.bind(key))
+			t.sized(46.0 if small else 54.0)
+			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			t.custom_minimum_size.x = 102.0
+			tiles.add_child(t)
 	spring(v)
 	var low := row(v, UITheme.SP_3)
 	for t: Array in [["home", "Écran titre", "main"], ["quit", "Quitter le jeu", "quit"]]:
@@ -143,3 +144,11 @@ func _fill_phone() -> void:
 		b.custom_minimum_size.y = 46.0
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		low.add_child(b)
+
+
+func _news() -> CommandTile:
+	var t := CommandTile.make("bell", "Nouvelles", func() -> void:
+		main.windows.close()
+		main.notifs.toggle(), "Tout ce qui vous concerne depuis le début de la partie.")
+	t.count = main.hud.corner.news.count
+	return t
