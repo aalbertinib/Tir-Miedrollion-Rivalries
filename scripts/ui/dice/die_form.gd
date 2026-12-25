@@ -94,6 +94,43 @@ static func _flat(v: Vector3) -> Vector2:
 ## Wider and paler as the die goes up.
 static func _shadow(ci: CanvasItem, hull: PackedVector2Array, up: float, fade: float) -> void:
 	var ink := Color(0, 0, 0, 0.17 / (1.0 + up * 0.9) * (1.0 - fade))
-	for i in 3:
-		for p in Geometry2D.offset_polygon(hull, (i - 0.5) * (3.0 + 5.0 * up), Geometry2D.JOIN_ROUND):
-			ci.draw_colored_polygon(p, ink)
+	for ring in shadow_rings(hull, up):
+		ci.draw_colored_polygon(ring, ink)
+
+
+## The three rings of the soft shadow round a convex hull, no polygon clipping: outward each
+## corner moves along its normal, inward towards the middle (short corner edges would cross).
+static func shadow_rings(hull: PackedVector2Array, up: float) -> Array[PackedVector2Array]:
+	var rings: Array[PackedVector2Array] = []
+	var pts := PackedVector2Array()
+	for q in hull:
+		if pts.is_empty() or pts[-1].distance_squared_to(q) > 0.25:
+			pts.append(q)
+	if pts.size() > 1 and pts[0].distance_squared_to(pts[-1]) <= 0.25:
+		pts.remove_at(pts.size() - 1)
+	var n := pts.size()
+	if n < 3:
+		return rings
+	var mid := Vector2.ZERO
+	for q in pts:
+		mid += q
+	mid /= n
+	var near := INF
+	var out := PackedVector2Array()
+	out.resize(n)
+	for i in n:
+		var a := pts[i] - pts[i - 1]
+		var b := pts[(i + 1) % n] - pts[i]
+		var v := (a.orthogonal().normalized() + b.orthogonal().normalized()).normalized()
+		if v == Vector2.ZERO:
+			v = (pts[i] - mid).normalized()
+		out[i] = v if v.dot(pts[i] - mid) >= 0.0 else -v
+		near = minf(near, pts[i].distance_to(mid))
+	for k in 3:
+		var d := maxf((k - 0.5) * (3.0 + 5.0 * up), -0.3 * near)
+		var ring := PackedVector2Array()
+		ring.resize(n)
+		for i in n:
+			ring[i] = pts[i] + (out[i] * d if d >= 0.0 else (pts[i] - mid).normalized() * d)
+		rings.append(ring)
+	return rings
