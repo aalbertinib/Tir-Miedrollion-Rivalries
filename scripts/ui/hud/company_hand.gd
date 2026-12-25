@@ -301,6 +301,10 @@ func _lay_around() -> void:
 	if all.size() > 1 and not staged:
 		step = minf(step, (_widest() - one.x) / (all.size() - 1))
 	var top := at + Vector2(0, HeroStage.CARDS_Y * main.hud.reach()) - position
+	var bar := main.hud.screens
+	if main.hud.small and not main.hud.phone and bar.visible and position.y + top.y + LIFT + one.y > bar.position.y:   # beside the row of screens
+		var edge := position.x + top.x - (step * (all.size() - 1) + one.x) / 2.0
+		top.x += clampf(bar.get_rect().end.x + 14.0 - edge, 0.0, one.x * 1.5)
 	for i in all.size():
 		var from := i - (all.size() - 1) / 2.0
 		all[i].size = one
