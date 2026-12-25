@@ -189,11 +189,14 @@ func _fill_seat(f: String, spot: Vector2) -> void:
 	var figures: Array[Texture2D] = []
 	var ready := false
 	s.mine = holder != 0 and holder == net.my_id()
+	s.dye = Color(Look.SETS[main.setup.set_of(f)])
+	s.holder = ""
 	s.pale = false
 	s.tone = UITheme.MUTED
 	if holder != 0:
 		var p: Dictionary = net.lobby[holder]
-		s.who = "Vous" if s.mine else net.name_of(holder)
+		s.holder = net.name_of(holder)
+		s.who = s.holder + (" (vous)" if s.mine else "")
 		for k: String in p.get("heroes", []):
 			figures.append(Look.unit_tex(f, "%s_%s" % [k, p.get("genders", {}).get(k, "m")]))
 		var done: bool = not net.resume.is_empty() or p.get("heroes", []).size() == 2

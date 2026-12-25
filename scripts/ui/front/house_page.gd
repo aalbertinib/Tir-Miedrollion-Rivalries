@@ -94,6 +94,9 @@ func _banner(f: String, wide: float, high: float) -> HouseBanner:
 	b.dye = Color(Look.SETS[st.set_of(f)])
 	b.name_under = GameData.FACTIONS[f].n
 	b.mine = f == st.pick_house
+	if main.net.is_online():
+		var who := main.net.peer_of(f) if not b.mine else main.net.my_id()
+		b.holder = main.player_name if b.mine else (main.net.name_of(who) if who != 0 else "")
 	var home := lands(f)
 	b.say(b.name_under, "Capitale : %s. Provinces : %s." % [home[0], ", ".join(home.slice(1))])
 	b.refuse(st.house_reason(f))
