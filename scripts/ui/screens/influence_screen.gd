@@ -3,7 +3,23 @@ extends GameScreen
 ## The favours of the realm: one ladder of ten tiers per neutral house and the Curie,
 ## what each threshold brings, and what your heroes can offer now.
 
+## [tier, name, gain]. The Curie has its own: it cannot be integrated.
 const STEPS := [[10, "Intégration", "Ses provinces à vous"], [5, "Alliance", "+3 Prestige, troupes"], [3, "Compagnie", "Offerte, à vous"]]
+const CURIE_STEPS := [[10, "Alliance sacrée", "Troupes à vos ordres"], [5, "Dhuirs", "À acheter, 5 à 9"], [3, "Passage", "Marches libres"]]
+const TIP := "Palier 3 : une compagnie offerte. Palier 5 : alliance, 3 Prestige. Palier 10 : ses provinces sont à vous."
+const CURIE_TIP := "Palier 3 : droit de passage. Paliers 5 à 9 : un Dhuir de la Curie par action, contre des Richesses. Palier 10 : alliance sacrée, ses troupes sont à vos ordres.\nLa Curie ne peut pas être intégrée : Demetras reste indépendante."
+
+
+## What the tiers bring with house f, for a bubble.
+static func tip_of(f: String) -> String:
+	return CURIE_TIP if f == "curie" else TIP
+
+
+## Neutral houses, then the Curie, which stands apart.
+func _houses() -> Array:
+	var out: Array = main.game.alive.keys().filter(func(f: String) -> bool: return f != "curie")
+	out.append("curie")
+	return out
 
 
 func fill() -> void:
@@ -13,18 +29,24 @@ func fill() -> void:
 		return
 	var g := main.game
 	var v := page(56.0, 24.0, UITheme.SP_3)
-	title(v, "Influence", "Gagnez des paliers auprès des maisons neutres. Au palier 10, leurs provinces sont à vous.")
+	title(v, "Influence", "Gagnez des paliers auprès des maisons neutres. Au palier 10, leurs provinces sont à vous. La Curie, elle, reste indépendante.")
 	var sheet := Vellum.make(0.0, 22.0)
 	sheet.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(sheet)
 	var body := row(sheet.col, UITheme.SP_5)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var ladders: Array[FavourLadder] = []
-	var marks := _legend(body)
-	for f: String in g.alive:
+	var marks := _legend(body, "Les paliers\n" + TIP)
+	for f: String in _houses():
+		if f == "curie":
+			body.add_child(VSeparator.new())
 		ladders.append(_ladder(body, f))
-	marks.draw.connect(_draw_marks.bind(marks, ladders))   # a screen laid out again may still draw the old one
+	var curie: FavourLadder = ladders.pop_back()
+	var curie_marks := _legend(body, "Les paliers de la Curie\n" + CURIE_TIP)
+	marks.draw.connect(_draw_marks.bind(marks, ladders, STEPS))   # a screen laid out again may still draw the old one
+	curie_marks.draw.connect(_draw_marks.bind(curie_marks, [curie] as Array[FavourLadder], CURIE_STEPS))
 	ladders[0].resized.connect(marks.queue_redraw)
+	curie.resized.connect(curie_marks.queue_redraw)
 	rule(sheet.col)
 	_offers(sheet.col)
 	var f_row := row(v, UITheme.SP_4)
@@ -37,25 +59,27 @@ func fill() -> void:
 
 
 ## Names of the thresholds, level with the ladders (drawn: they follow the ladders' height).
-func _legend(parent: Node) -> Control:
+func _legend(parent: Node, tip: String) -> Control:
 	var c := Control.new()
 	c.custom_minimum_size.x = 150.0 if compact() else 210.0
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
-	c.tooltip_text = "Les paliers\nPalier 3 : une compagnie offerte. Palier 5 : alliance, 3 Prestige. Palier 10 : ses provinces sont à vous.\nPour la Curie, palier 3 : droit de passage. Palier 5 : un Dhuir de la Curie. Palier 10 : alliance sacrée."
+	c.tooltip_text = tip
 	parent.add_child(c)
 	return c
 
 
-func _draw_marks(marks: Control, ladders: Array[FavourLadder]) -> void:
+func _draw_marks(marks: Control, ladders: Array[FavourLadder], steps: Array) -> void:
 	if ladders.is_empty() or not is_instance_valid(ladders[0]):
 		return
 	var l := ladders[0]
 	var top := l.global_position.y - marks.global_position.y
 	var step := l.size.y / FavourLadder.TIERS
-	var wide := ladders[-1].global_position.x + ladders[-1].size.x - marks.global_position.x
-	for s: Array in STEPS:
+	var before := l.global_position.x < marks.global_position.x   # names on the right of their ladder
+	var from := l.global_position.x + l.size.x - marks.global_position.x if before else 0.0
+	var wide := marks.size.x if before else (ladders[-1].global_position.x + ladders[-1].size.x - marks.global_position.x)
+	for s: Array in steps:
 		var y: float = top + l.size.y - step * (s[0] - 1)
-		marks.draw_line(Vector2(0, y), Vector2(wide, y), Color(UITheme.INK, 0.55), 2.0)
+		marks.draw_line(Vector2(from, y), Vector2(wide, y), Color(UITheme.INK, 0.55), 2.0)
 		Paint.text(marks, Vector2(0, y - 46.0), s[1], UITheme.title_font, UITheme.FS_VALUE if not compact() else UITheme.FS_NOTE, UITheme.INK)
 		Paint.text(marks, Vector2(0, y - 22.0), s[2], UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT)
 
@@ -133,7 +157,7 @@ func _offers(parent: Node) -> void:
 	var g := main.game
 	var me := main.acting_house
 	var list := flow(parent, UITheme.SP_5)
-	for f: String in g.alive:
+	for f: String in _houses():
 		for o in _offers_of(f):
 			if o.what != "influence":
 				var tip := "%s recrute pour vous un Clan Dhuir dans sa capitale." % g.fname(f) if o.what == "levy" else "Un Dhuir de la Curie rejoint votre capitale."
@@ -178,7 +202,7 @@ func _fill_phone() -> void:
 	for s: String in ["h_separation", "v_separation"]:
 		grid.add_theme_constant_override(s, UITheme.SP_3)
 	v.add_child(grid)
-	for f: String in g.alive:
+	for f: String in _houses():
 		var c := FavourCard.new()
 		c.house = f
 		c.name_of = g.fname(f)
@@ -197,9 +221,11 @@ func _fill_phone() -> void:
 		c.pressed.connect(func() -> void:
 			var rows := acts.duplicate()
 			rows.append(Order.make("target", "Voir sa capitale", "", func() -> void: show_place(g.capital_of(f))))
-			main.ask.choose(g.fname(f), "Palier %d sur 10." % c.tier, rows))
+			main.ask.choose(g.fname(f), "Palier %d sur 10.\n%s" % [c.tier, tip_of(f)], rows))
 		grid.add_child(c)
-	line(v, "Palier 3 : une compagnie.   5 : alliance.   10 : ses provinces sont à vous.", "MutedLabel")
+	var gains := row(v, UITheme.SP_5)
+	line(gains, "Maisons neutres · 3 : compagnie.  5 : alliance.  10 : ses provinces.", "MutedLabel")
+	line(gains, "La Curie · 3 : passage.  5 à 9 : Dhuirs.  10 : alliance sacrée, sans intégration.", "MutedLabel")
 	phone_tile("letter", "Diplomatie", main.windows.open.bind("embassy"), "Trêves, alliances et échanges avec les maisons rivales.")
 	phone_rule("Influence", "palier")
 	line(_foot, "Gagner un palier : un héros sur place, 1 action et %d Richesses." % GameData.HERO_INFL_COST, "MutedLabel")
