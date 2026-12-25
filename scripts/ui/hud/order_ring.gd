@@ -17,6 +17,7 @@ const FIRST := ["travel", "attack", "quest", "influence", "recruit", "duel", "et
 const LONG := 88.0                   # a name this wide would touch the next one
 const STEP := deg_to_rad(33.2)       # between two counters
 const SPREAD := deg_to_rad(222.0)    # widest arc
+const SPREAD_WIDE := deg_to_rad(200.0)   # the same over a wide hand
 
 var main: Main
 var tokens: Array[CommandTile] = []
@@ -63,7 +64,13 @@ func radius() -> float:
 		return FAR_PHONE
 	var small := main.hud.small
 	var wide := tokens.any(func(t: CommandTile) -> bool: return small and t.get_combined_minimum_size().x > LONG or (small or tokens.size() > 6) and t.caption.contains("\n"))
-	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
+	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / spread()) * (1.1 if wide else 1.0)
+
+
+## Computer: a hand of 4 cards or more comes up beside the arc, whose ends stay above it.
+func spread() -> float:
+	var wide: bool = not main.hud.phone and main.sel_kind == "hero" and main.game.hero_cmd(main.game.hero(main.sel_hero)) >= 4
+	return SPREAD_WIDE if wide else SPREAD
 
 
 ## Phone: the arc holds all it can.
@@ -240,7 +247,7 @@ func _follow() -> void:
 	if p < 0:
 		return
 	var k := main.hud.reach()
-	var step := minf(STEP if not main.hud.phone else STEP_FULL if full() else STEP_MANY if main.hud.more.open and main.sel_kind == "hero" and arc.size() < 5 else STEP_PHONE, SPREAD / maxf(1.0, arc.size() - 1))
+	var step := minf(STEP if not main.hud.phone else STEP_FULL if full() else STEP_MANY if main.hud.more.open and main.sel_kind == "hero" and arc.size() < 5 else STEP_PHONE, spread() / maxf(1.0, arc.size() - 1))
 	for i in arc.size():
 		var t: CommandTile = arc[i]
 		t.size = t.get_combined_minimum_size()
