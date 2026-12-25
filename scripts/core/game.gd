@@ -1049,8 +1049,8 @@ func blocks(p: int, c: String) -> bool:
 func _bars(u: Dictionary, c: String) -> bool:
 	if ctrl(u.fac) == c:
 		return false
-	if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3:
-		return false  # Curie tier 3: its troops can be crossed
+	if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3 and allies.curie == "":
+		return false  # Curie tier 3, while it has no ally: its troops can be crossed
 	return not is_pact(c, ctrl(u.fac))  # temporary alliance: right of passage
 
 
@@ -1607,11 +1607,12 @@ func _gain_palier(pid: String, f: String, steps: int, how: String) -> void:
 			if n == 10 and (allies[f] == "" or allies[f] == pid):
 				_integrate(pid, f)
 		else:
-			if n == 3:
+			if n == 3 and allies[f] == "":
 				_note(pid, "La Curie reconnaît votre foi : ses troupes n'arrêtent plus vos marches.")
 			if n == 10 and allies[f] == "":
 				allies[f] = pid
-				_note(pid, "Alliance sacrée avec la Curie : ses troupes sont à vos ordres.")
+				_gain_pr(pid, 3, "Alliances")
+				_note(pid, "Alliance sacrée avec la Curie : vous commandez ses troupes (+3 Prestige).")
 
 
 func _note(pid: String, t: String) -> void:
@@ -1641,12 +1642,12 @@ func _integrate(pid: String, f: String) -> void:
 	_note(pid, "%s rejoint votre maison : ses provinces et leurs revenus sont à vous." % fname(f))
 
 
-## Ally: paying 1 tier = the house levies 1 company in its capital.
+## Ally: for the price of 1 tier, the house (or the Curie) levies 1 Dhuir in its capital.
 func levy_reason(pid: String, f: String) -> String:
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
-	if allies.get(f, "") != pid or kind(f) != "neutral":
-		return "Vous n'êtes pas l'allié de cette maison."
+	if allies.get(f, "") != pid or kind(f) not in ["neutral", "curie"]:
+		return "Vous n'êtes pas son allié."
 	if players[pid].acts < 1:
 		return "Plus aucune Action d'Autorité."
 	var cap := capital_of(f)
@@ -1662,8 +1663,8 @@ func levy(pid: String, f: String) -> bool:
 		return false
 	_spend_act(pid)
 	players[pid].r -= infl_cost(pid, f)
-	_spawn("dhuir", f, capital_of(f))
-	log_msg("%s fait recruter un Clan Dhuir par %s." % [fname(pid), fname(f)], pid, capital_of(f), "recruit")
+	_spawn("curie" if f == "curie" else "dhuir", f, capital_of(f))
+	log_msg("%s fait recruter un %s par %s." % [fname(pid), "Dhuir" if f == "curie" else "Clan Dhuir", the(f)], pid, capital_of(f), "recruit")
 	return true
 
 
@@ -1673,6 +1674,8 @@ func curie_reason(pid: String) -> String:
 		return "Ce n'est pas votre tour."
 	if not alive.get("curie", false):
 		return "La Curie est tombée."
+	if allies.curie not in ["", pid]:
+		return "La Curie est l'alliée de %s." % fname(allies.curie)
 	var P: Dictionary = players[pid]
 	if P.inf.curie < 5:
 		return "Il faut le palier 5 auprès de la Curie."

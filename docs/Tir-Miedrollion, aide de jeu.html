@@ -1114,12 +1114,14 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
               <tr><th><span class="tt" tabindex="0" data-tip-t="Palier d'Influence" data-tip="Votre progression auprès d'une maison neutre ou de la Curie, de 0 à 10. Un héros la fait monter pour 2 R.">Palier</span></th><th>Gain</th></tr>
               <tr><td class="n">3</td><td>Droit de passage : ses troupes n'arrêtent plus vos marches.</td></tr>
               <tr><td class="n">5–9</td><td>Contre 1 action et le prix de 3 paliers : 1 Dhuir de la Curie.</td></tr>
-              <tr><td class="n">10</td><td>Alliance sacrée : ses troupes sont à vos ordres.</td></tr>
+              <tr><td class="n">10</td><td>Alliance sacrée : +3 Prestige et vous commandez ses troupes.</td></tr>
             </table></div>
             <ul class="note">
               <li>La Curie ne tient que Demetras, sa capitale, et ne peut pas être intégrée. Aulps, Montbrun, Loyère et Carcans forment une maison neutre à part, le Beuvron.</li>
               <li>Un Dhuir de la Curie arrive dans une de vos capitales sans ennemi et reste définitivement à vous. Vous pouvez en demander un à chaque action, du palier 5 au palier 9.</li>
               <li>Un seul joueur peut conclure l'alliance sacrée. Demetras reste indépendante et ne lui rapporte rien.</li>
+              <li>Contre 1 action et le prix d'un palier, votre alliée la Curie recrute un Dhuir de la Curie à Demetras, si aucun ennemi n'y est. Il reste à elle, mais vous le commandez.</li>
+              <li>Tant que l'alliance sacrée dure, les autres joueurs gardent leurs paliers auprès de la Curie, mais n'ont plus ni droit de passage ni Dhuirs.</li>
                           </ul>
           </div>
         </div>
@@ -1148,7 +1150,7 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
           <tr><td>Prendre Demetras pour la première fois</td><td class="n">+5</td></tr>
           <tr><td>Quête de province : première / deuxième maison</td><td class="n">+3 / +2</td></tr>
           <tr><td>Quête de duel : première maison</td><td class="n">+2</td></tr>
-          <tr><td>S'allier à une maison neutre</td><td class="n">+3</td></tr>
+          <tr><td>S'allier à une maison neutre ou à la Curie</td><td class="n">+3</td></tr>
           <tr><td>Voir une alliée conquise par un autre joueur</td><td class="n">−3</td></tr>
         </table></div>
         <p class="note">Reprendre une capitale que vous avez déjà conquise ne rapporte rien. En cas d'égalité à la fin du tour 20, le nombre d'alliances départage, puis le nombre de capitales.</p></div>
@@ -1703,7 +1705,7 @@ function renderReg(){
     <p class="msg" id="msgR" aria-live="polite"></p>`;
   $("cPrestige").innerHTML=`
     <div class="card-h"><h3>${I("laurel")}Prestige</h3><span class="big">${G.pr}</span></div>
-    <div class="qbtns">${PRS.map(([n,v],i)=>`<button class="qb${v<0?" neg":""}" data-act="pr" data-i="${i}" data-tip-t="${n}" data-tip="${["Gagnez une bataille : +2, une fois par bataille.","Conquérez une province capitale pour la première fois.","Conquérez Demetras, capitale de la Curie, pour la première fois.","Premier joueur à réussir la quête de province.","Deuxième joueur à réussir la quête de province.","Premier joueur à gagner la quête de duel.","Concluez une alliance (palier 5) avec une maison neutre.","Une maison qui était votre alliée est conquise par un autre joueur."][i]}"><b>${v>0?"+":""}${v}</b>${n}</button>`).join("")}</div>
+    <div class="qbtns">${PRS.map(([n,v],i)=>`<button class="qb${v<0?" neg":""}" data-act="pr" data-i="${i}" data-tip-t="${n}" data-tip="${["Gagnez une bataille : +2, une fois par bataille.","Conquérez une province capitale pour la première fois.","Conquérez Demetras, capitale de la Curie, pour la première fois.","Premier joueur à réussir la quête de province.","Deuxième joueur à réussir la quête de province.","Premier joueur à gagner la quête de duel.","Concluez une alliance avec une maison neutre (palier 5) ou la Curie (palier 10).","Une maison qui était votre alliée est conquise par un autre joueur."][i]}"><b>${v>0?"+":""}${v}</b>${n}</button>`).join("")}</div>
     <div class="btns"><button class="btn" data-act="prc" data-v="-1" aria-label="Retirer 1 Prestige">−1</button><button class="btn" data-act="prc" data-v="1" aria-label="Ajouter 1 Prestige">+1</button></div>
     <p class="note">Chaque gain compte une seule fois : une capitale reprise ne rapporte rien de plus.</p>`;
   $("cInfluence").innerHTML=`
@@ -1717,7 +1719,7 @@ function renderReg(){
       <span class="inf-a">
         <button class="btn" data-act="inf" data-f="${f.id}" ${n>=10?'aria-disabled="true"':""}${has("dip")&&G.dipAt===f.id?' data-tip-t="Remise du Diplomate" data-tip="Votre Diplomate est sur place : chaque palier coûte 1 R de moins."':""}>+1 · ${c} R</button>
         <button class="btn" data-act="infs" data-f="${f.id}" ${n<=0?'aria-disabled="true"':""} aria-label="Dépenser 1 palier" data-tip-t="Dépenser 1 palier" data-tip="${f.curie?"Palier dépensé auprès de la Curie, sans remboursement.":"Allié : 1 palier dépensé, la maison recrute 1 compagnie dans sa capitale. Alliance rompue à 2 ou moins."}">−1</button>
-        ${f.curie&&n>=5?`<button class="btn" data-act="curie" data-tip-t="Soutien militaire de la Curie" data-tip="Dépense 3 paliers : 1 Dhuir de la Curie apparaît dans votre capitale, si aucun ennemi n'y est. Il vous appartient définitivement.">Dhuir · −3</button>`:""}
+        ${f.curie&&n>=5&&n<10?`<button class="btn" data-act="curie" data-tip-t="Soutien militaire de la Curie" data-tip="Contre 1 action et le prix de 3 paliers : 1 Dhuir de la Curie arrive dans une de vos capitales sans ennemi. Il vous appartient définitivement. Vos paliers ne baissent pas.">Dhuir · ${3*c} R</button>`:""}
       </span></div>`}).join("")}</div>
     <p class="note">Alliance exclusive : un seul joueur par faction. Vérifiez à la table avant de compter une alliance et ses +3 Prestige.</p>
     <p class="msg" id="msgI" aria-live="polite"></p>`;
@@ -1772,7 +1774,8 @@ function regAct(a,b){
       G.r-=c;G.inf[f]=n+1;if(!fac.curie&&[3,5,10].includes(n+1))after=()=>palierNotice(fac,n+1);
       return `Influence ${fac.n} : palier ${n+1} (−${c} R)`}
     case "infs":{const n=G.inf[f]||0;G.inf[f]=n-1;if(n-1<=2&&tOn()&&T.holders[f]===UID)after=()=>releaseAlliance(f);return `Influence ${fac.n} : 1 palier dépensé (${n-1})${!fac.curie&&n-1<=2&&n>=3?", attention à l'alliance":""}`}
-    case "curie":{const n=G.inf.curie||0;if(n<5)return false;G.inf.curie=n-3;addUnit("curie",false);return `Curie : 3 paliers dépensés, 1 Dhuir de la Curie reçu (palier ${n-3})`}
+    case "curie":{const n=G.inf.curie||0,c=3*nextCost(n,"curie");if(n<5||n>9)return false;if(G.r<c){msg("msgI",`Il manque ${c-G.r} R pour un Dhuir de la Curie.`);return false}
+      G.r-=c;addUnit("curie",false);return `Curie : 1 Dhuir de la Curie reçu (−${c} R)`}
     case "toggle":if(!u)return false;setCo(u,co(u)<=1?5:co(u)-1);return `${UNITS[u.type].n}${u.loc?" ("+u.loc+")":""} : Cohésion ${co(u)}/5`;
     case "supply":if(!u)return false;if(G.r<2){msg("msgA","Il manque des Richesses : 2 R par compagnie.");return false}
       G.r-=2;setCo(u,co(u)+1);return `Ravitaillement : ${UNITS[u.type].n}${u.loc?" ("+u.loc+")":""} (−2 R)`;
