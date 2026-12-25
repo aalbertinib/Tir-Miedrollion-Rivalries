@@ -1044,6 +1044,7 @@ func clicktest() -> void:
 	await _click(_tile("Fermer"))
 	_check("Nouvelles fermées", not main.notifs.is_open())
 	await _pause_tiles()
+	await _mute_buttons()
 	main.select_province(cap, false)
 	await main.dev.frames(3)
 	await _click(main.map, MOUSE_BUTTON_RIGHT, Vector2(800, 330))
@@ -1088,6 +1089,27 @@ func _march_there_and_back(cap: int) -> void:
 	_check("clic sur la destination : la compagnie y est", g.unit(id).prov == near[0], g.provinces[g.unit(id).prov].name)
 	await _click(main.hud.corner.undo)
 	_check("Annuler : la compagnie revient", main.game.unit(id).prov == cap)
+
+
+## Settings, « Sons »: each button mutes its own sound and gives back the volume chosen.
+func _mute_buttons() -> void:
+	main.settings.sound_volume = 0.4
+	main.settings.music_volume = 0.3
+	main.prefs.apply()
+	main.settings_win.section = "sound"
+	main.windows.open("settings")
+	await main.dev.wait_s(0.5)
+	for c: Array in [["mute", [0.0, 0.3]], ["mute", [0.4, 0.3]], ["mute_music", [0.4, 0.0]], ["mute_music", [0.4, 0.3]]]:
+		var t: Array = main.windows.current().root.find_children("*", "CommandTile", true, false).filter(func(x: CommandTile) -> bool: return x.get_meta("key", "") == c[0] and not x.is_queued_for_deletion())
+		_check("réglages : un bouton « %s »" % c[0], t.size() == 1)
+		if t.size() != 1:
+			break
+		await _click(t[0])
+		await main.dev.frames(5)
+		var got := [main.sfx.sound_volume, main.sfx.music_volume]
+		_check("réglages : « %s » ne change que son volume" % c[0], is_equal_approx(got[0], c[1][0]) and is_equal_approx(got[1], c[1][1]), str(got))
+	main.windows.close()
+	await main.dev.wait_s(0.3)
 
 
 ## Each tile of the pause opens its screen, a right click brings the map back.

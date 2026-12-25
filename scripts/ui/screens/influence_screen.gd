@@ -95,10 +95,15 @@ func _ladder(parent: Node, f: String) -> FavourLadder:
 		lines = [g.fname(f), "Sa capitale est tombée%s." % (", prise par %s" % g.fname(by) if by != "" else "")]
 	l.tooltip_text = "\n".join(lines)
 	l.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var down := [Vector2.INF]
 	l.gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			main.windows.close.call_deferred()
-			main.select_province.call_deferred(g.capital_of(f), true))
+		var mb := ev as InputEventMouseButton
+		if mb and mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				down[0] = mb.position
+			elif down[0].distance_to(mb.position) < 12.0:
+				main.windows.close.call_deferred()
+				main.select_province.call_deferred(g.capital_of(f), true))
 	col.add_child(l)
 	var under := "tombée" if not up else ("votre alliée" if ally == me else ("alliée de %s" % g.fname(ally) if ally != "" else "libre"))
 	line(col, under, "SmallLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

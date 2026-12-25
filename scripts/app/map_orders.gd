@@ -44,7 +44,7 @@ func on_province(id: int) -> void:
 
 
 ## Phone: a lit province touched is aimed at (its march is drawn, « Voyager » or a second touch confirms); a dark one
-## gives up the journey and is chosen instead. True when the touch is dealt with.
+## is left to _go. True when the touch is dealt with.
 func _aim_at(id: int) -> bool:
 	if main.map.reach.has(id):
 		if id == aim:   # touched again: go
@@ -57,8 +57,6 @@ func _aim_at(id: int) -> bool:
 		main.sfx.play("select")
 		main.refresh()
 		return true
-	if main.mode == "hero_move":
-		cancel_mode()
 	return false
 
 
@@ -70,10 +68,14 @@ func confirm_aim() -> void:
 		_go(id)
 
 
-## The march to id, or why not; without a march being aimed, chooses id.
+## The march to id, or why not (the order stays open until cancelled); without a march being aimed, chooses id.
 func _go(id: int) -> void:
 	if main.mode == "hero_move" and main.map.reach.has(id):
 		_do_hero_move(id)
+		return
+	if main.mode == "hero_move" and id == main.game.hero(main.mode_hero).prov:
+		main.sfx.play("error")
+		main.snack("%s est déjà à %s. Choisissez une province éclairée." % [main.game.hero(main.mode_hero).name, main.game.provinces[id].name], "warn")
 		return
 	if main.mode == "hero_move" and id != main.sel_prov and id >= 0:
 		# out of range: we say so, the order stays open

@@ -36,6 +36,7 @@ func touchtest() -> void:
 	await _room()
 	await _keyboard()
 	await _closed_away()
+	await _scroll_lists()
 	main.err_win.export_report()
 	_check("touchtest rapport copié", DisplayServer.clipboard_get().length() > 100)
 	print("touchtest : %s" % ("ok" if _bad.is_empty() else "%d échec(s) : %s" % [_bad.size(), ", ".join(_bad)]))
@@ -61,6 +62,26 @@ func _slide(i: int, p: Vector2, by: Vector2) -> void:
 	d.position = _win(p)
 	d.relative = by
 	Input.parse_input_event(d)
+
+
+## A button in a list lets the finger pass up to the list; a slider or a button outside keeps it.
+func _scroll_lists() -> void:
+	var list := ShortList.make(0.5)
+	var inside := Button.new()
+	var tile := CommandTile.new()
+	var slider := HSlider.new()
+	for c: Control in [inside, tile, slider]:
+		list.col.add_child(c)
+	var outside := Button.new()
+	main.add_child(list)
+	main.add_child(outside)
+	await main.dev.frames(2)
+	_check("touchtest bouton de liste laisse passer le doigt", inside.mouse_filter == Control.MOUSE_FILTER_PASS and tile.mouse_filter == Control.MOUSE_FILTER_PASS)
+	_check("touchtest curseur garde son glissement", slider.mouse_filter == Control.MOUSE_FILTER_STOP)
+	_check("touchtest bouton hors liste inchangé", outside.mouse_filter == Control.MOUSE_FILTER_STOP)
+	_check("touchtest zone morte du défilement", list.scroll_deadzone > 0)
+	list.queue_free()
+	outside.queue_free()
 
 
 func _pinch() -> void:
@@ -309,6 +330,7 @@ func _thumbs() -> void:
 	if not travel.is_empty():
 		await _tap(travel[0])
 		_check("touchtest Voyager : choix de la province", main.mode == "hero_move")
+		await _refused(h, to)
 		main.orders.cancel()
 		main.show_hero(h.id)
 		await main.dev.wait_s(0.6)
@@ -350,6 +372,36 @@ func _thumbs() -> void:
 	_check("touchtest recrue choisie, rien de payé", main.game.players[main.acting_house].acts == acts)
 	await _tap(hud.hand._hire)
 	_check("touchtest recrue engagée", main.game.players[main.acting_house].acts == acts - 1)
+
+
+## A province out of reach touched while aiming: the hero stays chosen, the journey and its aim too.
+func _refused(h: Dictionary, to: int) -> void:
+	var g := main.game
+	var free := main.hud.free_rect().grow(-20.0)
+	var far := -1
+	for p: Dictionary in g.provinces:
+		var at := main.map.screen_rect(p.id).get_center()
+		if p.id != h.prov and not main.map.reach.has(p.id) and free.has_point(at) and main.map._pick(at - main.map.global_position) == p.id:
+			far = p.id
+			break
+	_check("touchtest province hors de portée en vue", far >= 0)
+	if far < 0:
+		return
+	await _tap_at(main.map.screen_rect(far).get_center())
+	_check("touchtest hors de portée : déplacement gardé", main.mode == "hero_move" and main.sel_kind == "hero" and main.sel_hero == h.id and main.sel_prov == h.prov)
+	main.orders.on_province(to)
+	main.orders.on_province(far)
+	_check("touchtest hors de portée : province visée gardée", main.orders.aim == to and main.mode == "hero_move")
+	main.orders.on_province(h.prov)
+	_check("touchtest province du héros : déplacement gardé", main.mode == "hero_move" and main.sel_kind == "hero")
+	main.orders.cancel()
+	main.orders.on_province(far)
+	_check("touchtest après Annuler : province choisie", main.sel_kind == "prov" and main.sel_prov == far)
+	main.show_hero(h.id)
+	await main.dev.frames(3)
+	main.mode_hero = h.id
+	main.mode = "hero_move"
+	main.refresh()
 
 
 ## On every phone, whatever is open, some map stays free for what is touched (Hud.free_rect),

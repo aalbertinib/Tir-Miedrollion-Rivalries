@@ -107,8 +107,8 @@ func _map(v: Node) -> void:
 
 
 func _sound(v: Node) -> void:
-	_rows.slider(v, "sound_volume", "Effets sonores", "Effets et voix. Couper : %s." % Keybinds.first_label("mute"))
-	_rows.slider(v, "music_volume", "Musique", "Musique de fond. Couper : %s." % Keybinds.first_label("mute_music"))
+	_rows.volume(v, "sound_volume", "Effets sonores", "Effets et voix.", main.prefs.sounds_muted(), "Coupés", ["sound", "mute"], main.prefs.toggle_mute, "mute")
+	_rows.volume(v, "music_volume", "Musique", "Musique de fond.", main.prefs.music_muted(), "Coupée", ["music", "music_off"], main.prefs.toggle_music, "mute_music")
 	_rows.check(v, "voices", "Voix entre les tours", "Une courte réplique, de temps en temps, au début d'un tour. En ligne, tout le monde entend la même.")
 	_rows.check(v, "anim", "Animations", "Marches, batailles et mouvements de l'interface.", "Désactivées : tout est instantané.")
 	_rows.check(v, "follow_sel", "Centrer la carte sur la sélection", "Sélectionner une province ou un héros rapproche et centre la carte.")
