@@ -64,7 +64,7 @@ func _paint(_off: Vector2) -> void:
 	var r := Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s))
 	var light := 1.0 + 0.18 * maxf(_lift, glow) + 0.12 * minf(_lift, 0.0)
 	draw_texture_rect(tex, Rect2(r.position + Vector2(0, 6), r.size), false, Color(0, 0, 0, 0.35))
-	draw_texture_rect(tex, r, false, Color(light, light, light, 0.85 if disabled else 1.0))
+	draw_texture_rect(tex, r, false, Color(light, light, light))
 	if house != "":
 		var px := s * 0.42
 		Paint.crest(self, c + Vector2(1.5, 1.5), house, px, Color(1, 0.85, 0.8, 0.28))
