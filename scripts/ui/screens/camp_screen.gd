@@ -266,7 +266,7 @@ func _fill_phone() -> void:
 			groups.append({"key": "g%d" % p, "name": "Garnison", "list": posted, "icon": "garrison", "say": "À %s. Défend sans héros, ne marche pas." % g.provinces[p].name})
 	var loose := _loose()
 	for p: int in loose:
-		groups.append({"key": "l%d" % p, "name": "Sans héros", "list": loose[p], "icon": "man", "say": "À %s. Attend un héros pour marcher." % g.provinces[p].name})
+		groups.append({"key": "l%d" % p, "name": "Sans héros", "list": loose[p], "icon": "hourglass", "say": "À %s. Attend un héros pour marcher." % g.provinces[p].name})
 	if groups.is_empty():
 		text(v, "Vous n'avez plus ni héros ni compagnie.", "MutedLabel")
 		return

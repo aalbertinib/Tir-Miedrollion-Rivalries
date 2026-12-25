@@ -186,7 +186,7 @@ func _add_company(u: Dictionary) -> void:
 		c.state_red = true
 		state = "Immobilisée : un de vos héros doit venir la chercher."
 	elif u.get("hero", -1) < 0:
-		c.state_icon = "man"
+		c.state_icon = "hourglass"
 		state = "Sans héros : ne marche pas." if u.fac == main.acting_house else "Fournie par %s, votre alliée." % g.the(u.fac)
 	else:
 		state = "Sous %s." % g.hero(u.hero).get("name", "un héros")
