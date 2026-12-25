@@ -77,7 +77,7 @@ func _sounds() -> CommandTile:
 	var off := main.prefs.sounds_muted()
 	return CommandTile.make("mute" if off else "sound", "Sons", func() -> void:
 		main.prefs.toggle_mute()
-		main.windows.refresh(), "Rétablit les sons." if off else "Coupe les sons. La musique a sa propre touche.", "", "mute")
+		main.windows.refresh(), "Rétablit les sons." if off else "Coupe les sons. La musique se coupe dans les réglages.", "", "mute")
 
 
 # --- Phone -----------------------------------------------------------------------------------

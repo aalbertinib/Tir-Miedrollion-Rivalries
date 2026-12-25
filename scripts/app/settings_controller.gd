@@ -208,7 +208,7 @@ func reset() -> void:
 	main.windows.refresh.call_deferred()
 
 
-## Sounds and music muted separately: pause screen,
+## Sounds and music muted separately: settings page, pause screen (sounds),
 ## M and Shift+M keys. Restoring gives back the chosen volume (70 % if it was 0).
 func sounds_muted() -> bool:
 	return main.settings.mute or main.settings.sound_volume <= 0.001
@@ -246,8 +246,7 @@ func toggle_mute() -> void:
 	apply()
 	save_file()
 	main.sfx.play("confirm")
-	if is_instance_valid(main.snackbar):
-		main.snack("Sons coupés (%s pour les rétablir)" % Keybinds.first_label("mute") if sounds_muted() else "Sons rétablis")
+	_tell_muted("Sons coupés" + _way_back("mute", "les") if sounds_muted() else "Sons rétablis")
 
 
 ## Shift+M: music off or back on.
@@ -261,5 +260,16 @@ func toggle_music() -> void:
 	apply()
 	save_file()
 	main.sfx.play("confirm")
-	if is_instance_valid(main.snackbar):
-		main.snack("Musique coupée (%s pour la rétablir)" % Keybinds.first_label("mute_music") if music_muted() else "Musique rétablie")
+	_tell_muted("Musique coupée" + _way_back("mute_music", "la") if music_muted() else "Musique rétablie")
+
+
+static func _way_back(key: String, them: String) -> String:
+	return "" if Platform.mobile() else " (%s pour %s rétablir)" % [Keybinds.first_label(key), them]
+
+
+## The settings page shows it itself; elsewhere, a short message.
+func _tell_muted(words: String) -> void:
+	if main.windows.is_open("settings"):
+		main.windows.refresh.call_deferred()
+	elif is_instance_valid(main.snackbar):
+		main.snack(words)
