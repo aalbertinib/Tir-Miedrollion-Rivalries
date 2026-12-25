@@ -69,8 +69,6 @@ const ZOOM_MAX := 4.5
 const ZOOM_MIN := 0.8   # a bit farther than « the whole map »: some air around
 const PAN_PAD := 0.45   # margin around the map, as a share of the half-view: an edge province can be centred (even next to the right column)
 ## Margin in use per axis (main.sync_view_offset): only what panels and bars cover, so pinned columns leave no empty band.
-var held := -1          # phone: place chosen, which can always come into `held_in`, even near an edge of the map
-var held_in := Rect2()
 var pan_pad := Vector2(PAN_PAD, PAN_PAD)
 const PAN_EDGE := 0.2   # past a map edge at the free area's centre, as a share of the half-view
 const DRAG_PX := 6.0   # beyond this, a press becomes a drag
@@ -78,7 +76,6 @@ const KEY_PAN := 900.0 # screen pixels per second
 const SEL_ZOOM := 1.7  # minimum zoom when choosing a province or a hero
 const FOLLOW_FILL := 0.75  # share of the view the followed action may take
 
-const FRAME := 23.0     # frame painted round the map: a phone shows none (carte.gdshader, bare)
 var board: Control      # frame of the source map (MapData.SIZE), scaled
 var marks: Control      # tokens drawn under the names
 var aims: Control       # objectives under the tokens: they move, the tokens are not redrawn for them
@@ -121,7 +118,6 @@ var _press_btn := 0
 var _dragging := false
 var _glide_v := Vector2.ZERO   # phone: speed the map keeps when the finger leaves it, px/s
 var _slid_ms := 0
-var _was := MapData.SIZE / 2.0   # centre at the last layout
 var _fingers := {}           # touch index -> position
 var _pinch := Vector3.ZERO   # last middle (x, y) and spread (z) of two fingers
 var _dist := {}        # reachable province -> fewest steps from a start
@@ -162,7 +158,6 @@ func _ready() -> void:
 	pal_img = Image.create(64, 4, false, Image.FORMAT_RGBA8)
 	pal_tex = ImageTexture.create_from_image(pal_img)
 	board_mat = look_material(idx_tex, pal_tex)
-	board_mat.set_shader_parameter("bare", 1.0 if Platform.mobile() else 0.0)
 	board_rect.material = board_mat
 	board.add_child(board_rect)
 	aims = _sheet(_draw_aims)
@@ -405,31 +400,13 @@ func _scale() -> float:
 func zoom_min() -> float:
 	if not Platform.mobile() or size.x <= 0.0:
 		return ZOOM_MIN
-	return maxf(ZOOM_MIN, maxf(size.x / (MapData.SIZE.x - 2.0 * FRAME), size.y / (MapData.SIZE.y - 2.0 * FRAME)) / _fit())
+	return maxf(ZOOM_MIN, maxf(size.x / MapData.SIZE.x, size.y / MapData.SIZE.y) / _fit())
 
 
 func _clamp_center() -> void:
 	zoom = maxf(zoom, zoom_min())
 	var s := _scale()
 	var half := size / (2.0 * s)
-	if Platform.mobile():   # past an edge only as far as the free area is off centre: what shows beyond lies under the interface
-		var off_m := (view_offset - view_offset.clamp(Vector2(-40, -40), Vector2(40, 40))) / s   # a few pixels: not worth an empty strip
-		var by_hand := _dragging or _pinch != Vector3.ZERO or _glide_v != Vector2.ZERO
-		for ax in 2:
-			var lo_m: float = FRAME + half[ax] - maxf(0.0, off_m[ax])
-			var hi_m: float = MapData.SIZE[ax] - FRAME - half[ax] + maxf(0.0, -off_m[ax])
-			if by_hand:   # the finger brings any map edge to the centre of the free area
-				lo_m = minf(lo_m, FRAME - view_offset[ax] / s)
-				hi_m = maxf(hi_m, MapData.SIZE[ax] - FRAME - view_offset[ax] / s)
-			if held >= 0:
-				var at_m: float = game.provinces[held].pos[ax]
-				lo_m = minf(lo_m, at_m - (held_in.position[ax] - size[ax] / 2.0) / s)
-				hi_m = maxf(hi_m, at_m - (held_in.end[ax] - size[ax] / 2.0) / s)
-			lo_m = minf(lo_m, _was[ax])   # let go: stays where it is, never farther out
-			hi_m = maxf(hi_m, _was[ax])
-			center[ax] = clampf(center[ax], minf(lo_m, MapData.SIZE[ax] / 2.0), maxf(hi_m, MapData.SIZE[ax] / 2.0))
-		_was = center
-		return
 	var off := view_offset / s
 	for ax in 2:
 		var pad: float = half[ax] * pan_pad[ax]

@@ -158,7 +158,8 @@ func _pull(a: Vector2, b: Vector2) -> void:
 	await main.dev.wait_s(0.5)
 
 
-## The finger brings each map edge near the middle of the screen; it stays there once let go.
+## The finger brings each map edge a little past the middle of the screen, as on a computer; it
+## stays there once let go.
 func _past_edges() -> void:
 	var m: MapView = main.map
 	var c := m.get_global_rect().get_center()
@@ -171,14 +172,14 @@ func _past_edges() -> void:
 		main.refresh()
 		await main.dev.frames(5)
 		var box := Rect2(m.to_screen(Vector2.ZERO), MapData.SIZE * m.view_scale())
-		var free := m.size / 2.0 + m.view_offset
+		var free := m.size / 2.0 + m.view_offset + way * m.size / 2.0 * MapView.PAN_EDGE
 		var gap := 0.0
 		match way:
 			Vector2.RIGHT: gap = absf(box.position.x - free.x)
 			Vector2.LEFT: gap = absf(box.end.x - free.x)
 			Vector2.DOWN: gap = absf(box.position.y - free.y)
 			Vector2.UP: gap = absf(box.end.y - free.y)
-		_check("touchtest bord de la carte au milieu %s" % way, gap < 60.0, "%d px du milieu" % gap)
+		_check("touchtest bord de la carte au milieu %s" % way, gap < 30.0, "%d px de la limite" % gap)
 		main.dev.snap("shot_touch_edge_%d_%d" % [way.x, way.y])
 	m.reset_view()
 	await main.dev.frames(5)
