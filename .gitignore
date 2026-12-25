@@ -48,3 +48,7 @@ __pycache__/
 
 # Archify working folders
 /.archify/
+
+# Gradle build template (installed by CI only)
+/android/build/
+/android/.build_version

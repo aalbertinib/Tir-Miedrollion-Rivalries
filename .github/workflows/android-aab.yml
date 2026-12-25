@@ -1,0 +1,79 @@
+name: Android Play bundle
+
+# Signed .aab for Google Play (artifact only, nothing is published). Needs the 3 secrets of docs/android-signing.md.
+# Runs on a push to this branch or by hand.
+on:
+  push:
+    branches: [claude/project-thread-5c2t70]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  aab:
+    name: Export .aab
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG: v0.8.0
+      DEST: ${{ vars.RELEASES_REPO || github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          templates: "true"
+
+      - name: Stamp version
+        run: tools/stamp_version.sh
+
+      - name: Android SDK and Java paths
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" "platforms;android-36" "platform-tools" >/dev/null
+          java_home="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.7.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$sdk"
+          export/android/java_sdk_path = "$java_home"
+          EOT
+          sed -i 's/^ *//' ~/.config/godot/editor_settings-4.7.tres
+
+      - name: Install the Gradle build template
+        run: |
+          set -euo pipefail
+          mkdir -p android/build
+          unzip -oq ~/.local/share/godot/export_templates/4.7.1.stable/android_source.zip -d android/build
+          printf '4.7.1.stable' > android/.build_version
+          touch android/build/.gdignore
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Export signed bundle
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          GODOT_ANDROID_KEYSTORE_RELEASE_USER: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          [ -n "$KS_B64" ] || { echo "::error::Android signing secrets missing"; exit 1; }
+          ks="$RUNNER_TEMP/release.keystore"
+          printf '%s' "$KS_B64" | base64 -d > "$ks"
+          export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$ks"
+          mkdir -p build/android
+          godot --headless --path . --export-release "Android Play" build/android/Tir-Miedrollion.aab 2>&1 | tee export.log
+          rm -f "$ks"
+          test -s build/android/Tir-Miedrollion.aab
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tir-Miedrollion-play-aab
+          path: build/android/Tir-Miedrollion.aab
+          retention-days: 14

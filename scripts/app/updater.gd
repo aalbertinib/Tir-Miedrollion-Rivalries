@@ -56,9 +56,9 @@ func repo() -> String:
 	return str(ProjectSettings.get_setting("tir_miedrollion/update/repo", ""))
 
 
-## True in an exported game (Windows, Linux, macOS, or a phone for the notice), with a repo set.
+## True in an exported game (Windows, Linux, macOS, or a phone for the notice), with a repo set; never in the Play build.
 func enabled() -> bool:
-	return OS.has_feature("template") and repo() != "" and (_os_suffix() != "" or page_only())
+	return OS.has_feature("template") and not OS.has_feature("play") and repo() != "" and (_os_suffix() != "" or page_only())
 
 
 ## Phone: never downloads; a newer version only opens its page in the browser.
