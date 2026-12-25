@@ -27,7 +27,7 @@ func _end(test: String) -> void:
 
 # --- Camera ----------------------------------------------------------------------------------
 
-const FOLLOW_SEED := 23   # game of --followtest: its round has marches, conquests and quiet orders
+const FOLLOW_SEED := 8   # game of --followtest: its round has marches, conquests and quiet orders
 const FOLLOW_SLACK := 1500   # ms: one frame lost at each wait of a round
 
 

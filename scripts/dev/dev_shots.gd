@@ -179,7 +179,7 @@ func _staged_game() -> void:
 		await main.dev.my_turn()
 	var g := main.game
 	var me := main.acting_house
-	g.players[me].acts = 3
+	g.players[me].acts = GameData.ACTS
 	g.players[me].r = 14
 	var h := _hero()
 	h.pv = 2

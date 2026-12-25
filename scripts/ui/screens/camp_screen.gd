@@ -27,7 +27,7 @@ func fill() -> void:
 	for p: int in g.owned_capitals(me):
 		var posted := _posted(p)
 		if not posted.is_empty() or g.units_in(p).any(func(u: Dictionary) -> bool: return u.fac == me):
-			_box(list, "Garnison de %s" % g.provinces[p].name, "Reste ici et défend la capitale. Pour emmener une compagnie, glissez-la vers un héros présent ici.", posted, "garnison", _to_garrison.bind(p))
+			_box(list, "Garnison, à %s" % g.provinces[p].name, "Reste ici et défend la capitale. Pour emmener une compagnie, glissez-la vers un héros présent ici.", posted, "garnison", _to_garrison.bind(p))
 	var loose := _loose()
 	for p: int in loose:
 		var stuck: bool = loose[p].any(func(u: Dictionary) -> bool: return u.get("stuck", false))
