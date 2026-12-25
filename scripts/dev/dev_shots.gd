@@ -173,6 +173,7 @@ func _show_tie() -> void:
 
 ## A game some turns old, a hero hurt and laden, an enemy company next door, a quest open.
 func _staged_game() -> void:
+	main.resume_data = {}   # house_resume leaves a made-up save
 	main.dice_table.close(false)
 	main.save_store.save_dir = "user://shot_saves/"
 	await main.dev.play()
