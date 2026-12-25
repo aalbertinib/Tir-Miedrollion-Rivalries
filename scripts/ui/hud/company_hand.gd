@@ -37,7 +37,7 @@ func _init(m: Main) -> void:
 	_tools = GameScreen.column(self, UITheme.SP_3)
 	_garrison = CheckBox.new()
 	_garrison.text = "En garnison"
-	_garrison.tooltip_text = "En garnison\nLa compagnie restera dans la capitale pour la défendre. Un héros sur place pourra la prendre gratuitement."
+	_garrison.tooltip_text = "En garnison\nLa recrue défend la capitale. Un héros sur place peut la prendre."
 	_garrison.focus_mode = Control.FOCUS_NONE
 	_tools.add_child(_garrison)
 	_leave = CommandTile.make("close", "Renoncer", stop_recruiting, "Revient à la carte sans recruter.\nRaccourci : Échap").sized(46.0)
