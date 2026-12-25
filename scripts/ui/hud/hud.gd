@@ -167,7 +167,7 @@ func _fill_phone() -> void:
 	peek.fill()
 	var quiet := main.turns.ai_running
 	for c: Control in [purse, pill, bench]:
-		c.visible = not quiet and not (c == bench and hand.recruiting)
+		c.visible = not quiet and not (c == bench and hand.recruiting) and not (c == purse and more.visible and small)
 	if hand.recruiting:
 		corner.seal.visible = false
 		corner.coins.visible = false
@@ -435,7 +435,7 @@ func room_for(p: int) -> Rect2:
 		var till := (more.position.x if more.visible else layer.size.x - PHONE_EDGE) - side
 		if not more.visible:   # cards clear of the Actions left
 			till = minf(till, corner.coins.position.x - 18.0 - hand.wide() / 2.0)
-			till = minf(till, pill.position.x - 118.0)
+			till = minf(till, pill.position.x - 128.0)
 		from = maxf(from, minf(purse.get_rect().end.x + 118.0, till))   # the counters at the top clear the purse
 		return Rect2(from, high, maxf(0.0, till - from), maxf(0.0, layer.size.y - under - high))
 	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + ring.radius() + 55.0

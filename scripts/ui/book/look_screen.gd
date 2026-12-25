@@ -29,7 +29,7 @@ func build() -> void:
 	MapView.set_look(_mat, main.settings)
 	pic.material = _mat
 	h.add_child(pic)
-	_side = Vellum.make(420.0, 26.0)
+	_side = Vellum.make(420.0, 16.0 if phone() else 26.0)
 	_side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(_side)
 
@@ -38,10 +38,16 @@ func fill() -> void:
 	if _rows.dragging:
 		return
 	main.clear_children(_side.col)
-	line(_side.col, "Aspect de la carte", "HeadingLabel")
+	var head := row(_side.col)
+	line(head, "Aspect de la carte", "HeadingLabel")
 	_rows.map_look(_side.col, [_mat])
 	MapView.set_look(_mat, main.settings)
-	_side.col.add_child(CommandTile.make("undo", "Retour", main.windows.close, "Revient aux réglages.\nRaccourci : Échap"))
+	var way := CommandTile.make("undo", "Retour", main.windows.close, "Revient aux réglages.\nRaccourci : Échap")
+	if phone():   # on the line of the title
+		spring(head)
+		head.add_child(way.sized(40.0))
+	else:
+		_side.col.add_child(way)
 
 
 ## Colours of the current owners, or those of the start when no game runs.

@@ -4,7 +4,7 @@ extends PanelContainer
 ## reason. Opened by « Plus », closed by an order, by « Fermer » or by a new choice.
 
 const WIDE := 300.0
-const NARROW := 226.0      # small phone: the hero keeps their place beside it
+const NARROW := 218.0      # small phone: the hero keeps their place beside it
 
 var main: Main
 var open := false

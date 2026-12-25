@@ -130,7 +130,7 @@ func _fill_phone(ranked: Array) -> void:
 	var hang := row(r, UITheme.SP_3)
 	for i in ranked.size():
 		var f: String = ranked[i]
-		var b := HouseBanner.make(f, 116.0 if i == 0 else 92.0, 350.0 - i * 38.0)
+		var b := HouseBanner.make(f, 116.0 if i == 0 else 92.0, minf(350.0, root.get_viewport_rect().size.y - 196.0) - i * (14.0 if tight() else 38.0))
 		b.crest_px = b.breadth * 0.42
 		b.top_pad = 14.0
 		b.name_under = g.fname(f)

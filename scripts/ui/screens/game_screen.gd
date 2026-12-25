@@ -53,6 +53,11 @@ static func is_compact(view: Vector2) -> bool:
 
 
 ## Phone in landscape: so little height that a screen scrolls and its foot stays pinned.
+## A phone lower than most: pages leave out what they can.
+func tight() -> bool:
+	return phone() and root.get_viewport_rect().size.y < 480.0
+
+
 func phone() -> bool:
 	return is_phone(main.get_viewport_rect().size)
 

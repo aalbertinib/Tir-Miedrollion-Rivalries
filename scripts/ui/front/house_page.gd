@@ -139,13 +139,13 @@ func _hero(parent: Node, k: String, px: float) -> void:
 
 func _fill_phone() -> void:
 	var st := main.setup
-	var v := phone_page("Reprendre au tour %d" % _resume_turn() if st.resuming() else "Votre maison et deux héros", LOW_SEAL, UITheme.SP_4, st.go_back)
+	var v := phone_page("Reprendre au tour %d" % _resume_turn() if st.resuming() else "Votre maison et deux héros", LOW_SEAL, UITheme.SP_3 if tight() else UITheme.SP_4, st.go_back)
 	var hang := row(v, UITheme.SP_4)
 	hang.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for f: String in GameData.PLAYERS:
 		var on := f == st.pick_house
-		var b := HouseBanner.make(f, 150.0, 146.0 if on else 124.0)
-		b.crest_px = 50.0
+		var b := HouseBanner.make(f, 150.0, (146.0 if on else 124.0) - (36.0 if tight() else 0.0))
+		b.crest_px = 34.0 if tight() else 50.0
 		b.top_pad = 4.0
 		b.dye = Color(Look.SETS[st.set_of(f)])
 		b.name_under = GameData.FACTIONS[f].n
@@ -177,7 +177,7 @@ func _fill_phone() -> void:
 func _phone_hero(parent: Node, k: String) -> void:
 	var st := main.setup
 	var man: bool = st.pick_gender[k] == "m"
-	var b := HeroPick.make(k, st.pick_heroes.has(k), Look.set_tex(st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]), 136.0)
+	var b := HeroPick.make(k, st.pick_heroes.has(k), Look.set_tex(st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]), 112.0 if tight() else 136.0)
 	b.card = true
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(st.toggle_hero.bind(k))
@@ -187,4 +187,4 @@ func _phone_hero(parent: Node, k: String) -> void:
 	swap.touch = 6.0
 	swap.say("Homme" if man else "Femme", "Touchez pour changer l'apparence de la figurine.")
 	b.add_child(swap)
-	swap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 8)
+	swap.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 6)   # on the portrait it changes

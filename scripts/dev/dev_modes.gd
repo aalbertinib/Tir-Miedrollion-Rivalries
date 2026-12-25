@@ -160,6 +160,10 @@ func snap(name: String) -> void:
 	main.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OS.get_user_data_dir(), name])
 
 
+## Least shrink of a phone page: its smallest text stays near 12 sp (1.9 mm).
+const LEAST_K := 0.86
+
+
 ## What is laid out wrong now: commands and texts past the edges of the screen, words cut
 ## without a bubble, commands lying on each other.
 func misfits() -> Array[String]:
@@ -224,8 +228,8 @@ func scrolls() -> Array[String]:
 		if f.is_visible_in_tree() and not _covered(f):
 			if f.cut() > 2.0:
 				out.append("coupé : page ×%.2f, %d px cachés" % [f.k, int(f.cut())])
-			elif f.k < 0.999:
-				print("  page réduite ×%.2f : besoin %s, place %s" % [f.k, (f.get_child(0) as Control).get_combined_minimum_size(), f.size])
+			elif f.k < LEAST_K:
+				out.append("trop petit : page ×%.2f, besoin %s, place %s" % [f.k, (f.get_child(0) as Control).get_combined_minimum_size(), f.size])
 	return out
 
 

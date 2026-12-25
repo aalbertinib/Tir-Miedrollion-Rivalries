@@ -80,7 +80,7 @@ func _same() -> void:
 
 # --- Phone -----------------------------------------------------------------------------------
 
-## Four rivals side by side with their style, then level and dice, each on its line.
+## Four rivals side by side with their style, then level and dice.
 func _fill_phone() -> void:
 	var st := main.setup
 	var v := phone_page("Vos adversaires", LOW_SEAL, UITheme.SP_4, st.go_back)
@@ -89,8 +89,8 @@ func _fill_phone() -> void:
 	for f: String in GameData.PLAYERS.filter(func(p: String) -> bool: return p != st.pick_house):
 		var c := column(hang, UITheme.SP_3)
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var b := _banner(f, 124.0, GameData.FACTIONS[f].n)
-		b.crest_px = 50.0
+		var b := _banner(f, 92.0 if tight() else 124.0, GameData.FACTIONS[f].n)
+		b.crest_px = 34.0 if tight() else 50.0
 		b.top_pad = 4.0
 		b.name_px = UITheme.FS_H2
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -100,11 +100,12 @@ func _fill_phone() -> void:
 		pick.icon = Icons.tex("bot", 20, Color.WHITE)
 		pick.custom_minimum_size.y = 46.0
 		c.add_child(pick)
-	_line_of(v, "Niveau", AI.LEVELS.keys().filter(func(k: String) -> bool: return not AI.LEVELS[k].get("hidden", false)).map(func(k: String) -> Array: return [k, AI.LEVELS[k].n]),
+	var ask := row(v, UITheme.SP_6)
+	_line_of(ask, "Niveau", AI.LEVELS.keys().filter(func(k: String) -> bool: return not AI.LEVELS[k].get("hidden", false)).map(func(k: String) -> Array: return [k, AI.LEVELS[k].n]),
 		str(st.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void:
 			st.ai_styles[AI.LEVEL_KEY] = k
 			fill())
-	_line_of(v, "Dés de l'ordre du tour", [["manual", "Je les lance"], ["auto", "Automatiques"]], str(main.settings.dice), func(k: String) -> void:
+	_line_of(ask, "Dés du premier tour", [["manual", "Je les lance"], ["auto", "Automatiques"]], str(main.settings.dice), func(k: String) -> void:
 		main.prefs.set_value("dice", k)
 		fill())
 	phone_tile("bot", "Même style pour toutes", _same, "Donne le même style de jeu à toutes les maisons.")
@@ -116,12 +117,12 @@ func _fill_phone() -> void:
 ## A name, then its choices as chips; the one kept is pressed.
 func _line_of(parent: Node, words: String, choices: Array, cur: String, on_pick: Callable) -> void:
 	var h := row(parent, UITheme.SP_2)
-	line(h, words, "StrongLabel").custom_minimum_size.x = 210.0
+	line(h, words, "StrongLabel")
 	for c: Array in choices:
 		var b := Widgets.btn(str(c[1]), on_pick.bind(c[0]), "", str(c[1]), "ChipButton")
 		b.toggle_mode = true
 		b.button_pressed = c[0] == cur
-		b.custom_minimum_size = Vector2(120, 46)
+		b.custom_minimum_size = Vector2(100, 46)
 		h.add_child(b)
 
 

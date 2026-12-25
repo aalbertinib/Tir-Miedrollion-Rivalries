@@ -98,6 +98,7 @@ func _fill_home() -> void:
 	var g := main.game
 	var caps := g.capitals_in_order(main.acting_house)
 	home.refuse("" if not caps.is_empty() else "Vous ne possédez plus aucune capitale.")
+	home.visible = not (main.hud.phone and home.disabled)   # phone: nothing on the map that does nothing
 	var body := "Montre votre capitale. Si elle est perdue : la dernière que vous avez prise."
 	if not caps.is_empty():
 		body = "Montre %s%s." % [g.provinces[caps[0]].name, "" if caps[0] == g.capital_of(main.acting_house) else ", votre dernière prise"]

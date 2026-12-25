@@ -39,8 +39,8 @@ func _get_minimum_size() -> Vector2:
 func _place() -> void:
 	if card:
 		_words.text = str(TELLS[profile]).replace("Gagne de l'Influence sans", "Influence sans")   # two lines
-		_words.position = Vector2(figure + 4.0, 54.0)
-		_words.size = Vector2(size.x - figure - 14.0, 60.0)
+		_words.position = Vector2(figure - 2.0, 50.0)
+		_words.size = Vector2(size.x - figure - 8.0, size.y - 54.0)
 		return
 	_words.position = Vector2(0, figure + 36.0)
 	_words.size = Vector2(size.x - 12.0, 50.0)
@@ -68,8 +68,8 @@ func _paint_card(off: Vector2) -> void:
 	draw_style_box(UITheme.box(UITheme.CARD if chosen else UITheme.SURFACE, UITheme.R_CARD, Vector4.ZERO, UITheme.GOLD if chosen else UITheme.BORDER, 3 if chosen else 1), Rect2(Vector2.ZERO, size))
 	draw_texture_rect(tex, Rect2(Vector2(0, size.y - figure - 4.0) + off, Vector2(figure, figure)), false, Color(1, 1, 1, 1.0 if chosen else 0.65))
 	var d: Dictionary = GameData.HERO_TYPES[profile]
-	Paint.text(self, Vector2(figure + 4.0, 14.0), d.n, UITheme.title_font, UITheme.FS_H2, UITheme.GOLD_HI if chosen else UITheme.TEXT)
+	Paint.text(self, Vector2(figure - 2.0, 12.0), d.n, UITheme.title_font, UITheme.FS_H2, UITheme.GOLD_HI if chosen else UITheme.TEXT)
 	for i in 3:
-		Paint.icon(self, Vector2(figure + 14.0 + i * 22.0, size.y - 24.0), "attack", 18, UITheme.GOLD if i < d.c else Color(UITheme.MUTED, 0.45))
+		Paint.icon(self, Vector2(figure + 18.0 + Paint.width(d.n, UITheme.title_font, UITheme.FS_H2) + i * 20.0, 32.0), "attack", 18, UITheme.GOLD if i < d.c else Color(UITheme.MUTED, 0.45))
 	if chosen:
 		Paint.badge(self, Vector2(size.x - 8.0, 8.0), "check", UITheme.GOLD, UITheme.INK, 14.0)

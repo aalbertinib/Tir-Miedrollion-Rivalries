@@ -6,7 +6,7 @@ extends RefCounted
 const MODAL_KINDS := ["event", "end"]
 const WIDE := 380.0
 const MOST := 3            # notices on screen at once
-const PHONE_WIDE := 300.0  # phone: two short lines under the purse, two notices at most
+const PHONE_WIDE := 300.0  # phone (270 on a very small one): two short lines under the purse, two notices at most
 const KEPT := 200
 const ICONS := {"battle": "attack", "conquest": "flag_down", "duel": "duel", "quest": "quest", "influence": "influence", "event": "warn", "end": "crown"}
 
@@ -17,6 +17,11 @@ var entries: Array = []    # most recent first: {t, title, text, kind, prov}
 var fresh := 0             # how many came since the news were last read
 var toasts: VBoxContainer
 var _list: ShortList       # rows of the open news
+
+
+## Width of a notice on a phone.
+func phone_wide() -> float:
+	return 270.0 if main.get_viewport_rect().size.y < 480.0 else PHONE_WIDE
 
 
 func _init(m: Main) -> void:
@@ -63,9 +68,9 @@ func place() -> void:
 			if at != Vector2.INF:   # on the side the orders leave free, else lower than they are
 				var reach := OrderRing.FAR_PHONE + 45.0
 				var wide := main.hud.layer.size.x
-				if at.x < wide / 2.0 or at.x + reach < wide - Hud.PHONE_EDGE - PHONE_WIDE:
-					under.x += wide - 2.0 * Hud.PHONE_EDGE - PHONE_WIDE
-				if absf(at.x - (under.x + PHONE_WIDE / 2.0 - main.hud.layer.global_position.x)) < reach + PHONE_WIDE / 2.0:
+				if at.x < wide / 2.0 or at.x + reach < wide - Hud.PHONE_EDGE - phone_wide():
+					under.x += wide - 2.0 * Hud.PHONE_EDGE - phone_wide()
+				if absf(at.x - (under.x + phone_wide() / 2.0 - main.hud.layer.global_position.x)) < reach + phone_wide() / 2.0:
 					under.y += 84.0
 			toasts.size = toasts.get_combined_minimum_size()
 			toasts.position = under - (toasts.get_parent() as Control).global_position
@@ -98,9 +103,9 @@ func snack_spot() -> void:
 	main.snackbar.middle = scr.note_at.x if scr != null else 0.5
 	if over_hand and main.hud.phone and not main.hud.hand.recruiting:   # between the purse and the rank, clear of the hero
 		main.snackbar.top = main.hud.layer.global_position.y + Hud.PHONE_TOP + (0.0 if main.my_turn() else 52.0)   # under whose turn it is
-		if main.hud.spot() != Vector2.INF and main.orders.aim < 0 and is_instance_valid(toasts):   # orders are out: with the notices, beside them
+		if main.hud.spot() != Vector2.INF and main.orders.aim < 0 and is_instance_valid(toasts) and not main.hud.sheet.visible:   # orders are out: with the notices, beside them
 			var box := toasts.get_global_rect()
-			main.snackbar.middle = (box.position.x + PHONE_WIDE / 2.0) / main.get_viewport_rect().size.x
+			main.snackbar.middle = (box.position.x + phone_wide() / 2.0) / main.get_viewport_rect().size.x
 			main.snackbar.top = box.position.y + (box.size.y + 8.0 if toasts.visible and toasts.get_child_count() > 0 else 0.0)
 		if main.hud.halt.visible:   # nor on what waits for an answer
 			main.snackbar.top = main.hud.layer.global_position.y + main.hud.halt.get_rect().end.y + 8.0
@@ -188,6 +193,7 @@ func toast(p: Dictionary) -> void:
 ## drops it, a touch shows the place.
 func _pill(p: Dictionary) -> KitButton:
 	var b := NoticePill.make(ICONS.get(p.kind, "info"), kind_color(p.kind), str(p.title), str(p.text))
+	b.custom_minimum_size.x = phone_wide()
 	var gone := func() -> void:
 		if is_instance_valid(b) and not b.is_queued_for_deletion():
 			main.fx.fade_free(b, 0.2)

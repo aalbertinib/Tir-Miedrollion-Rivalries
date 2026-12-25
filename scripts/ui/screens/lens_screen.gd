@@ -7,6 +7,9 @@ const WORDS := {
 	"inf": ["influence", "Vos paliers auprès des maisons neutres. En rouge, une maison rivale vous devance."],
 	"threat": ["warn", "Vos provinces menacées par un voisin, de l'ambre au rouge."]}
 
+## The same on a phone, on two short lines.
+const SHORT := {"": "Qui possède quoi.", "inf": "Vos paliers. En rouge, un rival vous devance.", "threat": "Vos provinces menacées, de l'ambre au rouge."}
+
 
 func fill() -> void:
 	wipe()
@@ -81,7 +84,7 @@ func _fill_phone() -> void:
 		col.add_child(card)
 		var t := PickRow.make(o[1], "", main.settings.map_mode == o[0], pick)
 		t.icon = WORDS[o[0]][0]
-		t.under = WORDS[o[0]][1]
+		t.under = SHORT[o[0]]
 		t.tall = 78.0
 		col.add_child(t)
 	var pace := row(v, UITheme.SP_3)

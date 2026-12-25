@@ -2149,7 +2149,8 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 	_sync_attachments()
 	var txt := "\n".join(lines.filter(func(s: Variant) -> bool: return s != ""))
 	# journal line: who and the outcome; the dice and the gap stay in its detail
-	log_msg("Duel à %s : %s contre %s. %s" % [provinces[where].name, h.name, o.name, lines[1].get_slice(" : ", 1)], pid, where, "duel", txt,
+	var fell: String = lines[1].get_slice(" : ", 1)
+	log_msg("Duel à %s : %s contre %s. %s" % [provinces[where].name, h.name, o.name, fell.left(1).to_upper() + fell.substr(1)], pid, where, "duel", txt,
 		{"dice": [da, db], "a": pid, "b": ctrl(o.fac), "na": h.name, "nb": o.name, "fa": ca, "fb": cb, "out": lines[1], "win": 0 if gap <= 3 else (1 if ta > tb else -1)})
 	if involves_human(pid, o.fac):
 		popup("Duel", txt, "duel", where, humans_among([pid, o.fac]))

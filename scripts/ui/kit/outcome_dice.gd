@@ -31,7 +31,7 @@ func _draw() -> void:
 		for shown: int in _odds.get("rolls", {}).get(k, []):
 			var r := Rect2(x, 0, face, face)
 			draw_style_box(UITheme.box(UITheme.CARD, 6, Vector4.ZERO, col, 2), r)
-			Paint.text(self, r.position + Vector2(0, 1), str(shown), UITheme.title_font, UITheme.FS_VALUE, UITheme.TEXT, face, HORIZONTAL_ALIGNMENT_CENTER)
+			Paint.text(self, r.position + Vector2(0, 1), str(shown), UITheme.title_font, UITheme.FS_VALUE if face > 30.0 else UITheme.FS_SMALL, UITheme.TEXT, face, HORIZONTAL_ALIGNMENT_CENTER)
 			if face >= 40.0:
 				Paint.icon(self, r.position + Vector2(face / 2.0, face - 9.0), spec.icon, 13, col)
 			x += face + gap

@@ -34,8 +34,10 @@ func build() -> void:
 	var v := page(100.0, 0.0, 0)
 	spring(v)
 	var name := line(v, "Tir-Miedrollion", "GameLabel")
-	name.add_theme_font_size_override("font_size", 72 if small else 98)
+	name.add_theme_font_size_override("font_size", 50 if phone() else 72 if small else 98)
 	var sub := line(v, "Rivalries", "ScreenLabel", UITheme.GOLD)
+	if phone():
+		sub.add_theme_font_size_override("font_size", 36)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sub.add_theme_constant_override("line_spacing", 0)
 	var lore := line(v, "Le trône d'Almyr est vacant. Cinq maisons le veulent.", "LoreLabel")
@@ -43,7 +45,7 @@ func build() -> void:
 		l.add_theme_constant_override("outline_size", 16 if l == name else 8)
 		l.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.8))
 	var gap := Control.new()
-	gap.custom_minimum_size.y = 20.0 if small else 60.0
+	gap.custom_minimum_size.y = 0.0 if phone() else 20.0 if small else 60.0
 	v.add_child(gap)
 	_list = column(v, 2)
 	_list.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

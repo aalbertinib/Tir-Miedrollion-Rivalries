@@ -126,6 +126,7 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 			main.windows.refresh())
 		b.icon = w[1]
 		b.under = w[3]
+		b.tall = 78.0   # two lines under the name
 		b.say(w[2], "%s pour ce héros, jusqu'à la fin de la partie." % w[3])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_child(b)

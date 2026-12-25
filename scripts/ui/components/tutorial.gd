@@ -30,13 +30,25 @@ var _prev: CommandTile
 var _next: CommandTile
 const PAD := 24.0
 var _wide := 460.0           # width of the card
+var _phone := false
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
+	_make()
+
+
+## The card, laid out for the screen it lies on: made again when that turns into a phone's or back.
+func _make() -> void:
 	var phone := GameScreen.is_phone(get_viewport_rect().size)
+	if _card and phone == _phone:
+		return
+	_phone = phone
+	if _card:
+		remove_child(_card)
+		_card.queue_free()
 	var pad := 14.0 if phone else PAD
 	_wide = 400.0 if phone else 460.0
 	_card = Vellum.make(_wide, pad)
@@ -51,7 +63,12 @@ func _ready() -> void:
 	_todo_row.add_child(Mark.sign("target", 24.0, "", UITheme.INK_DANGER))
 	_todo = GameScreen.text(_todo_row, "", "StrongLabel", UITheme.INK_DANGER)
 	_todo.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if phone:   # its number beside the title, on one line
+		_title.reparent(top)
+		_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.move_child(_title, 1)
 	_bar = StepBar.new()
+	_bar.visible = not phone   # the number says it
 	v.add_child(_bar)
 	var foot := GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
 	_prev = CommandTile.make("prev", "Précédent", func() -> void: go(idx - 1), "Revient à l'étape précédente.")
@@ -59,10 +76,10 @@ func _ready() -> void:
 	for t: CommandTile in [_prev, _next, CommandTile.make("exit", "Quitter", stop.bind(false), "Ferme la leçon. Elle se reprend depuis l'écran de pause.")]:
 		t.focus_mode = Control.FOCUS_NONE
 		if phone:
-			t.sized(46.0)
+			t.sized(40.0)
 		foot.add_child(t)
 	# wrapping texts: width known from the first layout, then the card follows its content
-	for l: Label in [_title, _body]:
+	for l: Label in ([_body] if phone else [_title, _body]):
 		l.custom_minimum_size.x = _wide - pad * 2.0
 	_todo.custom_minimum_size.x = _wide - pad * 2.0 - 32.0
 	UITheme.keep_fitted(_card, _place_card)
@@ -91,6 +108,7 @@ func first_open() -> int:
 
 
 func start(at := 0) -> void:
+	_make()
 	if steps.is_empty():
 		return
 	visible = true
@@ -117,7 +135,7 @@ func go(i: int) -> void:
 	idx = clampi(i, 0, steps.size() - 1)
 	_done_at = -1.0
 	var s: Dictionary = steps[idx]
-	_prog.text = "Leçon, étape %d sur %d" % [idx + 1, steps.size()]
+	_prog.text = ("%d sur %d" if not _bar.visible else "Leçon, étape %d sur %d") % [idx + 1, steps.size()]
 	_title.text = s.t
 	_body.text = s.b
 	_todo.text = "À vous : " + s.todo if s.has("todo") else ""

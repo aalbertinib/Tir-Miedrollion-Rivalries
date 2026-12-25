@@ -43,7 +43,7 @@ func fill() -> void:
 		if not able.has(id):
 			_in.erase(id)
 	var od := g.battle_odds(me, p, _in.keys(), foe, _hero)
-	if phone():
+	if phone() or Platform.mobile():   # a tablet too: all in sight, no scroll
 		_fill_phone(able, od)
 		return
 	_hang(me, Control.PRESET_TOP_LEFT)
@@ -275,10 +275,11 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	var theirs := g.units_in(arg.prov).filter(func(u: Dictionary) -> bool: return g.ctrl(u.fac) == foe)
 	var here := _alike(ours, able)
 	var there := _alike(theirs, [])
-	var share := clampf(PHONE_SIDES * _columns(here) / (_columns(here) + _columns(there)), PHONE_SIDES - 0.42, 0.42)
+	var sides := 0.5 if tight() else PHONE_SIDES
+	var share := clampf(sides * here.size() / maxf(here.size() + there.size(), 1.0), sides - 0.42, 0.42)
 	_phone_cards(left, here, able, false, share)
 	_phone_foe(right, od)
-	_phone_cards(right, there, [], true, PHONE_SIDES - share)
+	_phone_cards(right, there, [], true, sides - share)
 	var win: int = od.win if not _in.is_empty() else 0
 	line(mid, "%d %%" % (win * 10), "GameLabel", UITheme.SUCCESS if win >= 5 else UITheme.GOLD_HI if win >= 3 else UITheme.DANGER).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line(mid, "de victoire", "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -289,7 +290,7 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	line(force, str(od.Df), "HeadingLabel")
 	force.add_child(Mark.sign("defense", 22.0, "", UITheme.PRESTIGE))
 	var out := OutcomeDice.new()
-	out.face = 34.0
+	out.face = 28.0 if tight() else 34.0
 	out.gap = 3.0
 	out.show_odds(od if not _in.is_empty() else {})
 	out.tooltip_text = "Un dé de 1 à 10\nIl s'ajoute à l'écart entre l'Attaque et la Défense. Rouge : vous reculez. Doré : statu quo. Vert : vous gagnez."
@@ -349,7 +350,7 @@ func _phone_foe(parent: Node, od: Dictionary) -> void:
 
 
 ## Width of both sides, of the screen; the one with more cards takes from the other.
-const PHONE_SIDES := 0.64
+const PHONE_SIDES := 0.61
 
 
 ## Cards of a side, one per kind of company in the same state; a touch moves one company in or out.
@@ -363,18 +364,25 @@ func _alike(units: Array, able: Array) -> Dictionary:
 	return groups
 
 
-func _columns(groups: Dictionary) -> int:
-	var n := groups.size()
-	return maxi(1, n if n <= 4 else ceili(n / 2.0))
+## Cards a line and their scale: one line or two, whichever shows them larger.
+func _phone_grid(n: int, share: float) -> Vector2:
+	var view := root.get_viewport_rect().size
+	var best := Vector2(1, 0)
+	for lines: int in [1, 2]:
+		var per := ceili(maxf(n, 1.0) / lines)
+		var high: float = (view.y - HEAD - LOW_SEAL - 104.0) / lines - 18.0 * (lines - 1)
+		var k := minf((view.x * share / per - 8.0) / UnitCard.FULL.x, high / UnitCard.FULL.y)
+		if k > best.y + 0.02:
+			best = Vector2(per, k)
+	return Vector2(best.x, clampf(best.y, 0.36, 0.92 if phone() else 1.2))
 
 
 func _phone_cards(parent: Node, groups: Dictionary, able: Array, theirs: bool, share: float) -> void:
 	var g := main.game
-	var n := groups.size()
-	var per := _columns(groups)
-	var k := clampf((root.get_viewport_rect().size.x * share / per - 8.0) / UnitCard.FULL.x, 0.36, 0.92 if per == n else 0.6)
+	var fit := _phone_grid(groups.size(), share)
+	var k := fit.y
 	var grid := GridContainer.new()
-	grid.columns = per
+	grid.columns = int(fit.x)
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 18)
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_END if theirs else Control.SIZE_SHRINK_BEGIN

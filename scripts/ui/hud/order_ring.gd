@@ -6,6 +6,7 @@ const FAR := 225.0                   # counters' centres
 const FAR_SMALL := 194.0             # the same in a small window: names keep clear of the next counter
 const FAR_PHONE := 164.0
 const STEP_PHONE := deg_to_rad(34.0)
+const STEP_MANY := deg_to_rad(28.0)   # phone, a hero beside the open « Plus »
 const BIG := 60.0                    # phone: the order that matters most, at the top of the arc, then the others
 const SIDE := 50.0
 const AT_HAND := 5                   # phone: orders in sight, the others behind « Plus »
@@ -217,7 +218,7 @@ func _follow() -> void:
 	if p < 0:
 		return
 	var k := main.hud.reach()
-	var step := minf(STEP_PHONE if main.hud.phone else STEP, SPREAD / maxf(1.0, arc.size() - 1))
+	var step := minf(STEP if not main.hud.phone else STEP_MANY if main.hud.more.open and main.sel_kind == "hero" and arc.size() < 5 else STEP_PHONE, SPREAD / maxf(1.0, arc.size() - 1))
 	for i in arc.size():
 		var t: CommandTile = arc[i]
 		t.size = t.get_combined_minimum_size()

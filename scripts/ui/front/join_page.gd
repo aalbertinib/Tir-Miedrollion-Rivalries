@@ -11,7 +11,7 @@ var _back_row: Control
 func build() -> void:
 	var st := main.setup
 	var tall_room := not phone()
-	var v := page(56.0, 34.0, UITheme.SP_3 if compact() else UITheme.SP_5) if tall_room else phone_page("Jouer en ligne", EDGE, UITheme.SP_4, st.go_back)
+	var v := page(56.0, 34.0, UITheme.SP_3 if compact() else UITheme.SP_5) if tall_room else phone_page("Jouer en ligne", EDGE, UITheme.SP_3, st.go_back)
 	if tall_room:
 		title(v, "Jouer en ligne", "Indiquez votre nom, puis ouvrez une table ou rejoignez celle d'un ami.")
 	var name := _edit(main.player_name, "Obligatoire", func(t: String) -> void:
@@ -36,23 +36,34 @@ func build() -> void:
 	var tell := text(pr, "Ouvert automatiquement si votre box le permet.", "SmallLabel")
 	tell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tell.size_flags_vertical = Control.SIZE_SHRINK_END
-	spring(mine.col)
-	_open_tile = CommandTile.make("table", "Ouvrir", main.online.host, "Ouvre une table sur ce PC.")
-	row(mine.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END).add_child(_open_tile)
+	_open_tile = CommandTile.make("table", "Ouvrir", main.online.host, "Ouvre une table sur cet appareil." if Platform.mobile() else "Ouvre une table sur ce PC.")
+	if tall_room:
+		spring(mine.col)
+		row(mine.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END).add_child(_open_tile)
+	else:   # the act beside its field
+		pr.add_child(_open_tile.sized(46.0))
 	var theirs := _sheet(h, "letter", "Rejoindre une table", "Collez le lien reçu, ou cliquez dessus dans votre messagerie.")
 	var link := _edit(st.address, "tir-miedrollion://join/…", func(t: String) -> void:
 		st.address = t
 		fill())
 	link.text_submitted.connect(func(_t: String) -> void: main.online.join())
-	field(theirs.col, "Lien d'invitation", link)
-	spring(theirs.col)
-	var jr := row(theirs.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	var jr: HBoxContainer
+	if tall_room:
+		field(theirs.col, "Lien d'invitation", link)
+		spring(theirs.col)
+		jr = row(theirs.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	else:
+		jr = row(theirs.col)
+		field(jr, "Lien d'invitation", link)
 	jr.add_child(CommandTile.make("copy", "Coller", func() -> void:
 		link.text = DisplayServer.clipboard_get().strip_edges()
 		st.address = link.text
 		fill(), "Colle le lien depuis le presse-papiers."))
 	_join_tile = CommandTile.make("next", "Rejoindre", main.online.join, "Rejoint la table de l'hôte.")
 	jr.add_child(_join_tile)
+	if not tall_room:
+		for b: CommandTile in jr.get_children().filter(func(c: Node) -> bool: return c is CommandTile):
+			b.sized(46.0)
 	_back_row = _return_row(v)
 	_trouble = column(v)
 	if not tall_room:

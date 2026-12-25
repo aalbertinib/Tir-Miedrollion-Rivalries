@@ -12,7 +12,7 @@ var _uid := -1     # phone: company touched
 
 func fill() -> void:
 	wipe()
-	if phone():
+	if phone() or Platform.mobile():   # a tablet too: all in sight, no scroll
 		_fill_phone()
 		return
 	var g := main.game
@@ -253,8 +253,13 @@ func _fill_phone() -> void:
 		at = maxi(0, groups.find_custom(func(e: Dictionary) -> bool: return main.sel_kind == "hero" and e.key == "h%d" % main.sel_hero))
 	var r := row(v, UITheme.SP_5)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var list := column(r, UITheme.SP_2)
-	list.custom_minimum_size.x = 270.0
+	var high := root.get_viewport_rect().size.y - HEAD - LOW - 24.0
+	var two := high / groups.size() < 46.0   # too many for one line of rows
+	var list := GridContainer.new()
+	list.columns = 2 if two else 1
+	list.add_theme_constant_override("h_separation", 8)
+	list.add_theme_constant_override("v_separation", 8)
+	r.add_child(list)
 	for e in groups:
 		var n: int = e.list.size()
 		var t := PickRow.make(e.name, "%d/%d" % [n, e.room] if e.has("room") else str(n), e == groups[at], func() -> void:
@@ -262,9 +267,10 @@ func _fill_phone() -> void:
 			_uid = -1
 			main.sfx.play("select")
 			main.windows.refresh())
-		t.tall = clampf(390.0 / groups.size() - 8.0, 48.0, 62.0)
+		t.custom_minimum_size.x = 175.0 if two else 270.0
+		t.tall = clampf(high / ceili(float(groups.size()) / list.columns) - 8.0, 38.0, 62.0)
 		t.icon = e.get("icon", "")
-		t.under = "" if t.tall < 58.0 else str(e.say).get_slice(",", 0).get_slice(".", 0)
+		t.under = "" if two or t.tall < 58.0 else str(e.say).get_slice(",", 0).get_slice(".", 0)
 		if t.under == "" and not e.has("hero"):   # no room for two lines: the icon says what, the words where
 			t.words = main.game.provinces[e.list[0].prov].name
 		if e.has("hero"):
@@ -286,15 +292,12 @@ func _phone_group(parent: Node, e: Dictionary) -> void:
 	var col := panel(parent, 18.0)
 	(col.get_parent() as Control).size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	(col.get_parent() as Control).size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var near: Array = _near(e.hero) if _uid < 0 and main.my_turn() and e.has("hero") else []
 	var head := row(col, UITheme.SP_3)
 	line(head, e.name, "HeadingLabel")
 	if e.has("hero"):
 		head.add_child(Mark.hearts(e.hero.pv, g.max_pv(e.hero), 20.0))
 	line(head, e.say, "MutedLabel")
-	if e.has("hero"):
-		spring(head)
-		for it: String in e.hero.get("items", []):
-			head.add_child(_phone_thing(e.hero, it))
 	var body := row(col, UITheme.SP_5)
 	var cards := row(body, UITheme.SP_3)
 	var room: int = e.get("room", 0)
@@ -302,10 +305,10 @@ func _phone_group(parent: Node, e: Dictionary) -> void:
 		_uid = -1
 	var stacks: Array = CompanyHand.alike(g, e.list, {_uid: true}) if e.list.size() > CompanyHand.MANY else e.list.map(func(u: Dictionary) -> Array: return [u])
 	var n := maxi(stacks.size(), room)
-	var near: Array = _near(e.hero) if _uid < 0 and main.my_turn() and e.has("hero") else []
-	var k := clampf((420.0 / maxf(n, 1.0) - 12.0) / UnitCard.FULL.x, 0.45, 0.9)
+	var wide := root.get_viewport_rect().size.x
+	var k := clampf((maxf(420.0, wide * 0.42) / maxf(n, 1.0) - 12.0) / UnitCard.FULL.x, 0.45, 0.9 if phone() else 1.4)
 	if not near.is_empty():   # both on one line
-		k = clampf(((root.get_viewport_rect().size.x - 400.0) / (n + near.size()) - 12.0) / UnitCard.FULL.x, 0.4, 0.8)
+		k = clampf(((wide - 400.0) / (n + near.size()) - 12.0) / UnitCard.FULL.x, 0.4, 0.8 if phone() else 1.3)
 	for same: Array in stacks:
 		var u: Dictionary = same[0]
 		var id: int = u.id
@@ -326,6 +329,14 @@ func _phone_group(parent: Node, e: Dictionary) -> void:
 	var side := column(body, UITheme.SP_2)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
+	if e.has("hero") and _uid < 0:   # items beside the cards, or at the top when others stand there
+		if not near.is_empty():
+			spring(head)
+		for it: String in e.hero.get("items", []):
+			var b := _phone_thing(e.hero, it)
+			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			b.custom_minimum_size.y = UITheme.HIT
+			(side if near.is_empty() else head).add_child(b)
 	if not near.is_empty():
 		_phone_near(side, near, e.hero, k)
 		return
