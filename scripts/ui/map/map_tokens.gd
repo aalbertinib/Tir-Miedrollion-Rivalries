@@ -143,6 +143,10 @@ func _draw_tags(ci: CanvasItem, p: Dictionary, heroes: int, font: Font) -> void:
 	for f: String in groups:
 		var grp: Dictionary = groups[f]
 		_tags[p.id].append(Rect2(at - TAG * k / 2.0, TAG * k))
+		if f == "routiers":
+			var feet := at - Vector2(0, TAG.y * k / 2.0 + 2.0 * k)
+			base(ci, feet, HERO * 0.3 * k, Look.col(f))
+			figure(ci, Look.unit_tex(f, "rout"), feet, HERO * 0.75 * k)
 		_tag(ci, at, k, Look.col(f), "garrison" if grp.kept == grp.n else "flag_down", str(grp.n) + ("*" if grp.worn else ""), font, f if map.emblems else "")
 		at.y += (TAG.y + 4.0) * k
 	if coming > 0:
