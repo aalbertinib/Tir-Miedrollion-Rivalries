@@ -87,6 +87,7 @@
       <a class="btn primary" id="open" href="#">Ouvrir dans Tir-Miedrollion : Rivalries</a>
       <a class="btn" id="get" href="#">Télécharger le jeu</a>
     </div>
+    <p class="note" id="android" hidden>Sur Android : téléchargez et installez le fichier <b>.apk</b> de la dernière version (autorisez l'installation depuis votre navigateur), lancez le jeu, puis collez le code ci-dessous dans « Jouer en ligne » → « Rejoindre ». Le lien ne s'ouvre pas tout seul sur Android.</p>
     <p class="note">Le jeu ne s'ouvre pas ? Installez-le et lancez-le une fois, puis revenez sur ce lien. Ou copiez le code et collez-le dans « Jouer en ligne » → « Rejoindre ».</p>
     <div class="code">
       <input id="code" readonly aria-label="Code d'invitation">
@@ -128,7 +129,12 @@
       if (navigator.clipboard) navigator.clipboard.writeText(code).then(done, function () { input.select(); });
       else { input.select(); document.execCommand("copy"); done(); }
     });
-    // ouvre le jeu tout de suite ; le bouton reste si le navigateur l'a bloqué
+    // ouvre le jeu tout de suite (sauf sur Android, où le lien ne l'ouvre pas) ; le bouton reste si le navigateur l'a bloqué
+    if (/Android/i.test(navigator.userAgent)) {
+      document.getElementById("android").hidden = false;
+      document.getElementById("status").textContent = "Copiez le code ci-dessous, puis collez-le dans le jeu.";
+      return;
+    }
     setTimeout(function () { location.href = app; }, 150);
     setTimeout(function () {
       document.getElementById("status").textContent = "Le jeu ne s'est pas ouvert ? Cliquez sur « Ouvrir dans Tir-Miedrollion : Rivalries ».";
