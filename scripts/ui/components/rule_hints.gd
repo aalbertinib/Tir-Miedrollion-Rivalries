@@ -13,7 +13,7 @@ const HINTS := {
 	"pr": ["Victoire au Prestige", "Prestige"],
 	"cap": ["Victoire militaire", "Provinces et conquête"],
 	"acts": ["Actions d'Autorité", "Actions d'Autorité"],
-	"activ": ["Activation de héros", "Héros"],
+	"activ": ["Tour des héros", "Héros"],
 	"dis": ["Cohésion", "Bataille"],
 	"att": ["Attaque", "Troupes"],
 	"def": ["Défense", "Troupes"],
@@ -21,7 +21,6 @@ const HINTS := {
 	"pv": ["Points de Vie", "Héros"],
 	"bonus": ["Bonus de quête", "Quêtes"],
 	"palier": ["Palier d'Influence", "Influence"],
-	"move": ["Déplacer", "Actions d'Autorité"],
 	"battle": ["Bataille", "Bataille"],
 	"supply": ["Ravitailler", "Actions d'Autorité"],
 	"recruit": ["Recruter", "Actions d'Autorité"],
@@ -36,11 +35,8 @@ const TERM_WORDS := {
 	"Action d'Autorité": "acts", "Actions d'Autorité": "acts", "Richesses": "r", "Ravitailler": "supply",
 }
 
-## Tooltip-only notes that are not rule terms: key of a [url=tip:key] -> text.
-const TIP_NOTES := {"moves": "Déplacements effectués ce tour, sur 2"}
-
 ## Readings of the prototype, where the aid does not decide (keep in line with the code).
-const PROTO := {"t": "Dans ce prototype", "sub": "précisions", "body": "• [b]Jet de bataille[/b] : un total inférieur à 2 compte comme 2 ; supérieur à 10, comme 10.\n• [b]Retraite[/b] : le camp vaincu recule automatiquement vers une province voisine.\n• [b]Héros à 0 PV[/b] : il rentre à sa capitale et retrouve tous ses PV.\n• [b]Activation de héros[/b] : 1 gratuite par tour, puis 1 seconde contre 1 Action d'Autorité. La première action d'un héros l'active automatiquement.\n• [b]Actions de héros[/b] : un héros fait chaque action (Influence, duel, quête, Éther) 1 fois par tour au plus ; seuls les déplacements se répètent. Deux héros peuvent chacun gagner de l'Influence le même tour. Le Défi du Champion compte comme son duel du tour.\n• [b]Maisons sans joueur[/b] : l'ordinateur les joue."}
+const PROTO := {"t": "Dans ce prototype", "sub": "précisions", "body": "• [b]Jet de bataille[/b] : un total inférieur à 2 compte comme 2 ; supérieur à 10, comme 10.\n• [b]Retraite[/b] : le camp vaincu, héros compris, recule automatiquement vers une province voisine.\n• [b]Héros à 0 PV[/b] : il rentre à sa capitale et retrouve tous ses PV.\n• [b]Tour des héros[/b] : chaque héros joue 1 fois par tour, 2 actions à la suite. Donner un ordre à un autre héros ou dépenser une Action d'Autorité termine son tour.\n• [b]Actions de héros[/b] : un héros fait chaque action (Influence, duel, quête, Éther) 1 fois par tour au plus ; seuls les déplacements se répètent. Deux héros peuvent chacun gagner de l'Influence le même tour. Le Défi du Champion compte comme son duel du tour.\n• [b]Maisons sans joueur[/b] : l'ordinateur les joue."}
 
 ## Rules menu themes, in display order; a section not listed here goes to the last one.
 const RULE_GROUPS := [
@@ -60,7 +56,7 @@ const RULE_ICONS := {
 	"Événements": "ether", "Diplomatie": "chat", "Mise en place": "play", "Lexique": "journal",
 	"Choix de cette version": "info", "Dans ce prototype": "game",
 	"Début de tour": "hourglass", "Revenus": "coin", "Fin de tour": "end_turn",
-	"Recruter": "recruit", "Déplacer": "move", "Ravitailler": "supply", "Duel": "duel",
+	"Recruter": "recruit", "Ravitailler": "supply", "Duel": "duel",
 }
 
 ## The main screen.
@@ -101,9 +97,9 @@ func wire_tips(r: RichTextLabel) -> void:
 			r.remove_meta("tip0"))
 
 
-## Tooltip of a tip: link: a rule term, or one of TIP_NOTES.
+## Tooltip of a tip: link: a rule term.
 func tip_text(key: String) -> String:
-	return TIP_NOTES.get(key, tip(key).get_slice("\n\nClic", 0))
+	return tip(key).get_slice("\n\nClic", 0)
 
 
 ## Rules sections of the game aid plus PROTO, in RULE_GROUPS order.

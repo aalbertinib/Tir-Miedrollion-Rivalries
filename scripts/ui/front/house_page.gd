@@ -28,15 +28,14 @@ func fill() -> void:
 	sb.expand_margin_right = 60.0
 	sb.content_margin_left = 0.0
 	sb.content_margin_right = 0.0
-	sb.expand_margin_top = -(130.0 if small else 190.0)   # the figures stand on its edge
+	sb.expand_margin_top = -(0.0 if st.resuming() else (130.0 if small else 190.0))   # the figures stand on its edge
 	band.add_theme_stylebox_override("panel", sb)
 	v.add_child(band)
 	var h := row(band, UITheme.SP_5)
 	if st.resuming():
 		var l := text(h, "Les héros et les couleurs sont ceux de la sauvegarde.", "MutedLabel")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.custom_minimum_size.y = 200.0
-		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.size_flags_vertical = Control.SIZE_SHRINK_END
 	else:
 		for k: String in ["dip", "str", "cha"]:
 			_hero(h, k, 130.0 if small else 190.0)
@@ -46,6 +45,8 @@ func fill() -> void:
 	h.add_child(seal.sized(112.0 if small else 140.0))
 	var side := row(h, UITheme.SP_3)   # within the band: their names clear of its edge
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
+	if st.resuming():   # the line rises just above the buttons, text and labels all below it
+		band.resized.connect(func() -> void: sb.expand_margin_top = -maxf(0.0, band.size.y - side.size.y - 26.0))
 	side.add_child(CommandTile.make("prev", "Table" if main.net.is_online() else "Retour", st.go_back, "Revient à l'écran précédent.\nRaccourci : Échap"))
 	if main.net.is_online():
 		side.add_child(CommandTile.make("player", "Nom", st.ask_name, "Votre nom à la table."))

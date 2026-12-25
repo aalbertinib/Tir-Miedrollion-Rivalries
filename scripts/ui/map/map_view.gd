@@ -19,11 +19,11 @@ var reach := {}        # reachable provinces
 var reach_col := UITheme.SUCCESS
 var reach_starts := [] # province of each moving piece (tints and paths)
 var reach_fac := ""    # side that moves
-var reach_solo := false   # a hero moves: troops do not stop them
+var reach_solo := false   # a hero without companies moves: troops do not stop them
 var soft := false     # reach only shows where the chosen hero could go: figures still answer
 var aimed := -1       # phone: destination touched, its march stays drawn (-1: none)
 var marked: Array = []   # ids of the heroes ringed: chosen on the phone, or whose march is aimed (the start)
-var limits := {}      # province -> what bars or limits the march aimed (game.move_limits, hero_limits)
+var limits := {}      # province -> what bars or limits the march aimed (game.hero_limits)
 var flash := {}        # province -> colour (what the computer has just touched)
 var peek := -1         # province hovered in the log
 var hover := -1
@@ -1510,15 +1510,15 @@ func _draw_path() -> void:
 
 
 ## Signs of the march being aimed (limits): kind -> icon, colour. "cut" shows as a bare red cross, "stop" on a red disc.
-const SIGNS := {"stop": ["duel", UITheme.IVORY], "leave": ["flag_down", UITheme.GOLD], "cut": ["close", UITheme.DANGER],
+const SIGNS := {"stop": ["duel", UITheme.IVORY], "cut": ["close", UITheme.DANGER],
 	"truce": ["treaty", UITheme.DANGER], "far": ["boots", UITheme.MUTED], "spent": ["hourglass", UITheme.MUTED],
-	"here": ["dot", UITheme.MUTED], "none": ["close", UITheme.MUTED]}
+	"none": ["close", UITheme.MUTED]}
 const SIGN_UP := 34.0   # above the province's token, map pixels
 const REACH_PX := 6.5   # outline of where a march can go, on screen
 const REACH_LINE := Color("#fff6d6")   # lighter than any house colour
 
 
-## One sign per province in range that the march cannot reach, cross or keep whole; words under the
+## One sign per province in range that the march cannot reach or cross; words under the
 ## mouse and on what bars the hovered province, on all of them when the map is close enough.
 func _draw_limits() -> void:
 	var words := {}
@@ -1538,16 +1538,13 @@ func _draw_limits() -> void:
 
 
 ## Dark pill with the icon of the limit w, and its short words. Same size on screen at every zoom;
-## goes above the province's name rather than over it. A cross goes with the flag of companies enemies hold back.
+## goes above the province's name rather than over it.
 func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 	var look: Array = SIGNS[w.kind]
 	var k := 1.0 / _scale()
 	var font := UITheme.sans_bold
 	var fs := UITheme.FS_SMALL
 	var wide := font.get_string_size(w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0 if with_words else 0.0
-	var held: bool = w.kind == "leave" and w.get("cut", false)
-	if held:
-		wide += 24.0
 	var box := Rect2(-(30.0 + wide) / 2.0, -15.0, 30.0 + wide, 30.0)
 	var at: Vector2 = game.provinces[p].pos + Vector2(0, -SIGN_UP - 15.0 * k)
 	var l: Label = name_labels[p][0]
@@ -1562,14 +1559,10 @@ func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 		signs.draw_set_transform(Vector2.ZERO)
 		_cross(signs, at, 13.0 * k)
 		return
-	signs.draw_style_box(UITheme.box(UITheme.WAX if w.kind == "stop" else BG, 15, Vector4.ZERO, UITheme.DANGER_LINE if held else look[1], 2), box)
+	signs.draw_style_box(UITheme.box(UITheme.WAX if w.kind == "stop" else BG, 15, Vector4.ZERO, look[1], 2), box)
 	signs.draw_texture_rect(Icons.tex(look[0], 18, look[1]), Rect2(box.position + Vector2(6, 6), Vector2(18, 18)), false)
-	if held:
-		signs.draw_set_transform(at + Vector2(box.position.x + 38.0, 0) * k)
-		_cross(signs, Vector2.ZERO, 7.0 * k)
-		signs.draw_set_transform(at, 0.0, Vector2(k, k))
 	if with_words:
-		signs.draw_string(font, Vector2(box.position.x + (52.0 if held else 28.0), 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
+		signs.draw_string(font, Vector2(box.position.x + 28.0, 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
 	signs.draw_set_transform(Vector2.ZERO)
 
 

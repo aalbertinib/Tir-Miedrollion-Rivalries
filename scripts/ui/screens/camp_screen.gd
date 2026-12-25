@@ -18,7 +18,7 @@ func fill() -> void:
 	var g := main.game
 	var me := main.acting_house
 	var v := page(56.0, 24.0, UITheme.SP_3)
-	title(v, "Armées", "Glissez une compagnie d'un héros à l'autre. Sans héros, elle ne marche pas.")
+	title(v, "Armées", "Glissez une compagnie vers un héros ou une garnison de la même province : c'est gratuit. Elle se déplace avec son héros, jamais seule.")
 	var list := scroll(v, UITheme.SP_3)
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for h: Dictionary in g.heroes:
@@ -27,7 +27,7 @@ func fill() -> void:
 	for p: int in g.owned_capitals(me):
 		var posted := _posted(p)
 		if not posted.is_empty() or g.units_in(p).any(func(u: Dictionary) -> bool: return u.fac == me):
-			_box(list, "Garnison de %s" % g.provinces[p].name, "Défend la capitale sans héros, mais ne marche pas. Y entrer ou en sortir coûte 1 Action.", posted, "garnison", _to_garrison.bind(p))
+			_box(list, "Garnison, à %s" % g.provinces[p].name, "Reste ici et défend la capitale. Pour emmener une compagnie, glissez-la vers un héros présent ici.", posted, "garnison", _to_garrison.bind(p))
 	var loose := _loose()
 	for p: int in loose:
 		var stuck: bool = loose[p].any(func(u: Dictionary) -> bool: return u.get("stuck", false))
@@ -163,7 +163,7 @@ func _card(u: Dictionary) -> UnitCard:
 	var c := UnitCard.of(g, u, _zoom())
 	if not _warn(c, u) and u.get("garrison", false):
 		c.state_icon = "garrison"
-	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d, Cohésion %d sur %d. À %s.\nGlissez-la vers un héros, ou cliquez pour choisir." % [c.attack, c.defence, c.cohesion, UnitCard.PIPS, g.provinces[u.prov].name])
+	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d, Cohésion %d sur %d. À %s.\nGlissez-la vers un héros de la même province, ou cliquez pour choisir." % [c.attack, c.defence, c.cohesion, UnitCard.PIPS, g.provinces[u.prov].name])
 	c.pressed.connect(_ask_place.bind(id))
 	c.set_drag_forwarding(func(_at: Vector2) -> Variant:
 		if not main.my_turn():
@@ -206,7 +206,7 @@ func _to_hero(uid: int, hid: int) -> Order:
 func _to_garrison(uid: int, p: int) -> Order:
 	var u := main.game.unit(uid)
 	var why := main.game.garrison_reason(main.acting_house, uid) if u.get("prov", -1) == p else "La compagnie doit se trouver à %s." % main.game.provinces[p].name
-	return _place("garrison", "En garnison à %s (1 Action)" % main.game.provinces[p].name, "garrison", [uid], why)
+	return _place("garrison", "En garnison à %s%s" % [main.game.provinces[p].name, "" if main.game.garrison_free(main.acting_house, p) else " (1 Action)"], "garrison", [uid], why)
 
 
 func _place(icon: String, name: String, method: String, args: Array, why: String) -> Order:
@@ -235,11 +235,10 @@ func _places(uid: int) -> Array[Order]:
 	for h: Dictionary in g.heroes:
 		if h.fac == me and u.get("hero", NONE) != h.id:
 			rows.append(_to_hero(uid, h.id))
-	if u.get("garrison", false):
-		rows.append(_place("move", "Lever la garnison (1 Action)", "ungarrison", [uid], g.garrison_reason(me, uid, false)))
-	elif g.provinces[u.prov].capital:
-		rows.append(_to_garrison(uid, u.prov))
-	if u.has("hero"):
+	if g.provinces[u.prov].capital and g.provinces[u.prov].owner == me and u.fac == me:
+		if not u.get("garrison", false):
+			rows.append(_to_garrison(uid, u.prov))
+	elif u.has("hero"):
 		rows.append(_place("close", "Sans héros", "detach_company", [uid], g.detach_reason(me, uid)))
 	return rows
 
@@ -263,10 +262,10 @@ func _fill_phone() -> void:
 	for p: int in g.owned_capitals(me):
 		var posted := _posted(p)
 		if not posted.is_empty():
-			groups.append({"key": "g%d" % p, "name": "Garnison", "list": posted, "icon": "garrison", "say": "À %s. Défend sans héros, ne marche pas." % g.provinces[p].name})
+			groups.append({"key": "g%d" % p, "name": "Garnison", "list": posted, "icon": "garrison", "say": "À %s. Défend la capitale." % g.provinces[p].name})
 	var loose := _loose()
 	for p: int in loose:
-		groups.append({"key": "l%d" % p, "name": "Sans héros", "list": loose[p], "icon": "hourglass", "say": "À %s. Attend un héros pour marcher." % g.provinces[p].name})
+		groups.append({"key": "l%d" % p, "name": "Sans héros", "list": loose[p], "icon": "hourglass", "say": "À %s. Attend un héros pour partir." % g.provinces[p].name})
 	if groups.is_empty():
 		text(v, "Vous n'avez plus ni héros ni compagnie.", "MutedLabel")
 		return
@@ -348,7 +347,7 @@ func _phone_group(parent: Node, e: Dictionary, left: float) -> void:
 			main.windows.refresh())
 		cards.add_child(c)
 	for i in maxi(0, room - e.list.size()):
-		var slot := CardSlot.make(k, main.snack.bind("Choisissez une compagnie d'un autre groupe, puis ce héros.", "info"))
+		var slot := CardSlot.make(k, main.snack.bind("Choisissez une compagnie de la garnison ou d'un autre héros de la même province, puis ce héros.", "info"))
 		cards.add_child(slot)
 	var side := column(body, UITheme.SP_2)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL

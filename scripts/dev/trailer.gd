@@ -384,19 +384,15 @@ func _sync() -> void:
 ## free reachable province (or -1), the move mode left open.
 func _move_preview(hold: float, label: String) -> int:
 	var game := m.game
-	var from := -1
-	for u: Dictionary in game.units:
-		if game.ctrl(u.fac) == m.acting_house and game.move_reason(m.acting_house, [u.id], -1) == "":
-			from = u.prov
-			break
-	if from < 0:
+	var armies: Array = game.heroes.filter(func(h: Dictionary) -> bool: return h.fac == m.acting_house and game.hero_move_reason(m.acting_house, h.id, -1) == "")
+	if armies.is_empty():
 		return -1
-	m.select_province(from, true)
-	m.sel_units.clear()
-	for u: Variant in game.units_in(from):
-		if game.ctrl(u.fac) == m.acting_house and m.sel_units.size() < 2 and game.move_reason(m.acting_house, [u.id], -1) == "":
-			m.sel_units[u.id] = true
-	m.orders.begin_move()
+	armies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return game.attached_to(a.id).size() > game.attached_to(b.id).size())
+	var from: int = armies[0].prov
+	m.show_hero(armies[0].id)
+	m.mode = "hero_move"
+	m.mode_hero = armies[0].id
+	m.refresh()
 	m.map._compute_paths()
 	var far := -1
 	for p: Variant in m.map._dist:
