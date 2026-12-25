@@ -49,7 +49,7 @@ func fill() -> void:
 
 func _seal(h: Dictionary) -> WaxSeal:
 	var why := main.game.quest_reason(main.acting_house, h.id)
-	return WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", why if why != "" or _gain != "" else "Choisissez d'abord une récompense.")
+	return WaxSeal.make("Partir en quête", _go, "Utilise les 2 actions du héros. Une quête accomplie ne s'annule pas.", why if why != "" or _gain != "" else "Choisissez d'abord une récompense.")
 
 
 func _name(q: Dictionary) -> String:

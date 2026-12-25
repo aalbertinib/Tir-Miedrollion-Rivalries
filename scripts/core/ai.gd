@@ -18,14 +18,14 @@ const PROFILES := {
 }
 
 ## slip: chance to stop the turn before each order; plan: armies gather on one target and wait
-## for each other; odds: added to the style's threshold; second: buys a 2nd hero activation;
+## for each other; odds: added to the style's threshold;
 ## care: items, potions, resupply before attacking, defence of threatened capitals; lead: aims at
 ## the Prestige leader; trade: buys spare garrison companies from other computer houses.
 ## hidden: kept out of the pickers (Difficile wins no more often than Normal in simulations).
 const LEVELS := {
-	"facile": {"n": "Facile", "slip": 0.1, "plan": false, "odds": -1, "second": false, "care": false, "lead": false, "trade": false},
-	"normal": {"n": "Normal", "slip": 0.0, "plan": false, "odds": 0, "second": false, "care": true, "lead": false, "trade": false},
-	"difficile": {"n": "Difficile", "hidden": true, "slip": 0.0, "plan": false, "odds": -2, "second": true, "care": true, "lead": true, "trade": true},
+	"facile": {"n": "Facile", "slip": 0.1, "plan": false, "odds": -1, "care": false, "lead": false, "trade": false},
+	"normal": {"n": "Normal", "slip": 0.0, "plan": false, "odds": 0, "care": true, "lead": false, "trade": false},
+	"difficile": {"n": "Difficile", "hidden": true, "slip": 0.0, "plan": false, "odds": -2, "care": true, "lead": true, "trade": true},
 }
 const LEVEL_DEFAULT := "normal"
 ## Key of the level in the styles dictionary given to assign() (setup screen, online lobby).
@@ -79,18 +79,18 @@ static func step(game: Game, pid: String) -> bool:
 	if game.over or game.cur_pid() != pid:
 		return false
 	var P: Dictionary = game.players[pid]
-	if P.acts <= 0 and P.activ <= 0:
+	if P.acts <= 0 and game.heroes_left(pid) <= 0 and game.hap <= 0:
 		return false
 	if lvl(game, pid).slip > 0.0 and game.rng.randf() < lvl(game, pid).slip:
 		return false
 	_note_envoys(game, pid)
 	_near = {}
-	if _try_assign(game, pid) or _try_care(game, pid) or _try_challenge(game, pid) or _try_hero(game, pid, false):
+	if _try_assign(game, pid) or _try_care(game, pid) or _try_challenge(game, pid) or _try_hero(game, pid):
 		return true
-	if P.acts <= 0:
-		return false
-	return _try_battle(game, pid) or _try_ungarrison(game, pid) or _try_recruit(game, pid) or _try_move(game, pid) \
-		or _try_resupply(game, pid) or _try_hero(game, pid, true) or _try_levy(game, pid) or _try_trade(game, pid) \
+	if P.acts <= 0:   # heroes may be left
+		return _try_move(game, pid)
+	return _try_battle(game, pid) or _try_move(game, pid) or _try_recruit(game, pid) \
+		or _try_resupply(game, pid) or _try_levy(game, pid) or _try_trade(game, pid) \
 		or _try_garrison(game, pid)
 
 
@@ -134,11 +134,14 @@ static func _room(game: Game, h: Dictionary) -> int:
 
 # --- Free orders -----------------------------------------------------------------
 
-## Companies without a hero go under a hero of the house in their province (free).
+## Companies without a hero go under a hero of the house in their province (free), and those in
+## garrison beyond what their capital needs.
 static func _try_assign(game: Game, pid: String) -> bool:
 	var did := false
 	for u: Variant in game.own_units(pid):
-		if u.has("hero") or u.get("garrison", false) or u.fac != pid:
+		if u.has("hero") or u.fac != pid:
+			continue
+		if u.get("garrison", false) and (_garr_missing(game, pid, u.prov) >= 0 or not _hostile_near(game, pid, u.prov).is_empty()):
 			continue
 		for h: Variant in game.heroes_in(u.prov):
 			if h.fac == pid and not _is_envoy(h) and game.assign_company(pid, u.id, h.id):
@@ -203,14 +206,7 @@ static func _duel_ok(game: Game, pid: String, h: Dictionary, o: Dictionary) -> b
 
 ## One hero activation spent on the best job: a quest, Influence, a duel, the Ether, or a walk
 ## (envoys to a neutral capital, leaderless heroes to companies waiting for them).
-## paid: the 2nd activation, for 1 Action (better levels, only for a job worth it).
-static func _try_hero(game: Game, pid: String, paid: bool) -> bool:
-	var P: Dictionary = game.players[pid]
-	if paid:
-		if not (lvl(game, pid).second or prof(game, pid).envoys >= 2) or P.activ > 0 or P.traded or P.acts < 1:
-			return false
-	elif P.activ <= 0:
-		return false
+static func _try_hero(game: Game, pid: String) -> bool:
 	var best := {}
 	var best_s := 0.0
 	for h: Variant in _heroes(game, pid):
@@ -220,7 +216,7 @@ static func _try_hero(game: Game, pid: String, paid: bool) -> bool:
 		if not job.is_empty() and job.s > best_s:
 			best_s = job.s
 			best = job
-	if best.is_empty() or (paid and best_s < 7.0):
+	if best.is_empty():
 		return false
 	return _do_job(game, pid, best)
 
@@ -242,7 +238,7 @@ static func _job(game: Game, pid: String, h: Dictionary) -> Dictionary:
 			if _duel_ok(game, pid, h, o) and game.duel_reason(pid, h.id, o.id, false) == "":
 				return {"h": h, "k": "duel", "o": o, "s": 5.0}
 	if lead and not _is_envoy(h):
-		return {}   # an army leader travels with its army (marches), never alone
+		return {}   # an army leader travels with its army (_try_move)
 	var goal := _walk_goal(game, pid, h)
 	if goal < 0 or goal == h.prov:
 		return {}
@@ -492,9 +488,9 @@ static func _armies(game: Game, pid: String) -> Array:
 	return out
 
 
-## Field companies of pid in p that can march now, grouped by leading hero (≤ 3 per order).
+## Field companies of pid in p under their heroes.
 static func _movable(game: Game, pid: String, p: int) -> Array:
-	return game.own_units(pid).filter(func(u: Variant) -> bool: return u.prov == p and u.has("hero") and game.unit_range(u) > 0 and not u.get("stuck", false))
+	return game.own_units(pid).filter(func(u: Variant) -> bool: return u.prov == p and u.has("hero") and not u.get("stuck", false))
 
 
 ## Strength-based odds shortcut: (attack − defence) of my companies + hero against the hostiles of p.
@@ -515,60 +511,38 @@ static func _try_move(game: Game, pid: String) -> bool:
 	var plan: bool = lvl(game, pid).plan
 	var threat := _threatened(game, pid) if lvl(game, pid).care else -1
 	var target := _target(game, pid) if plan else -1
-	var armies := _armies(game, pid)
-	armies.sort_custom(func(a: Variant, b: Variant) -> bool: return _movable(game, pid, a).size() > _movable(game, pid, b).size())
-	for p: Variant in armies:
-		var here := _movable(game, pid, p)
-		if here.is_empty():
-			continue
-		if not game.battle_targets(pid, p).is_empty() and _edge(game, pid, here, p) >= -2:
+	var armies := _heroes(game, pid).filter(func(h: Dictionary) -> bool: return not game.travels_alone(h) and game.hero_move_reason(pid, h.id, -1) == "")
+	armies.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return game.attached_to(a.id).size() > game.attached_to(b.id).size())
+	for h: Dictionary in armies:
+		var p: int = h.prov
+		var moving := game.hero_escort(h.id)
+		if not game.battle_targets(pid, p).is_empty() and _edge(game, pid, _movable(game, pid, p), p) >= -2:
 			continue   # stay to fight (or to be reinforced)
 		var goal := threat if threat >= 0 and _dm(game, threat).get(p, 99) <= 3 and p != threat else (target if plan else _target(game, pid, p))
-		var q := _army_quest(game, pid, p)
+		var q := _army_quest(game, pid, h)
 		if q >= 0 and threat < 0:
 			goal = q
-		var refill := _refill_goal(game, pid, p)
+		var refill := _refill_goal(game, pid, h)
 		if refill >= 0 and threat < 0 and q < 0:
 			goal = refill
 		if goal < 0 or goal == p:
 			continue
-		var ids := _order_ids(here)
-		if game.provinces[p].capital and game.provinces[p].owner == pid and _home_guard(game, pid, p) - ids.size() < 1 and not _hostile_near(game, pid, p).is_empty() and threat != goal:
+		if game.provinces[p].capital and game.provinces[p].owner == pid and _home_guard(game, pid, p) - moving.size() < 1 and not _hostile_near(game, pid, p).is_empty() and threat != goal:
 			continue   # the last defenders of a threatened capital stay
-		var dest := _prey(game, pid, ids, p)
+		var dest := _prey(game, pid, h, moving)
 		if dest < 0:
-			dest = _step_dest(game, pid, ids, p, goal, plan)
-		if dest >= 0 and game.move_units(pid, ids, dest):
-			game.close_orders()
+			dest = _step_dest(game, pid, h, moving, goal, plan)
+		if dest >= 0 and game.hero_move(pid, h.id, dest):
 			return true
 	return false
 
 
-## Companies of one march order: those of the hero with the most companies here, then others, 3 at most.
-static func _order_ids(here: Array) -> Array:
-	var by_hero := {}
-	for u: Variant in here:
-		by_hero[u.hero] = by_hero.get(u.hero, []) + [u]
-	var groups: Array = by_hero.values()
-	groups.sort_custom(func(a: Array, b: Array) -> bool: return a.size() > b.size())
-	var ids: Array = []
-	for g: Array in groups:
-		if ids.size() + g.size() > 3:
-			continue
-		for u: Variant in g:
-			ids.append(u.id)
-	if ids.is_empty():
-		for u: Variant in groups[0].slice(0, 3):
-			ids.append(u.id)
-	return ids
-
-
 ## Best province to march to towards goal; into hostile troops only with enough strength
 ## (with plan: the whole stack here and what is already there).
-static func _step_dest(game: Game, pid: String, ids: Array, p: int, goal: int, plan: bool) -> int:
+static func _step_dest(game: Game, pid: String, h: Dictionary, moving: Array, goal: int, plan: bool) -> int:
+	var p: int = h.prov
 	var to_goal: Dictionary = _dm(game, goal)
-	var reach: Dictionary = game.unit_reach(pid, ids)
-	var moving: Array = ids.map(func(id: Variant) -> Dictionary: return game.unit(id))
+	var reach: Dictionary = game.hero_reach(h)
 	var stack: Array = _movable(game, pid, p) if plan else moving
 	var best := -1
 	var best_d: int = to_goal.get(p, 99)
@@ -581,7 +555,7 @@ static func _step_dest(game: Game, pid: String, ids: Array, p: int, goal: int, p
 			var need := _edge_need(game, pid) if plan else -2
 			if _edge(game, pid, stack + there, d) < need:
 				continue
-			if plan and stack.size() > ids.size() and game.players[pid].acts < 3:
+			if plan and stack.size() > moving.size() and game.players[pid].acts < GameData.ACTS:
 				continue   # the rest of the stack could not follow and fight this turn
 		best_d = dd
 		best = d
@@ -589,13 +563,12 @@ static func _step_dest(game: Game, pid: String, ids: Array, p: int, goal: int, p
 
 
 ## A province within this march where hostile field troops (not a neutral capital) can be beaten.
-static func _prey(game: Game, pid: String, ids: Array, p: int) -> int:
-	var moving: Array = ids.map(func(id: Variant) -> Dictionary: return game.unit(id))
+static func _prey(game: Game, pid: String, h: Dictionary, moving: Array) -> int:
 	var best := -1
 	var best_e := _edge_need(game, pid)
-	for d: Variant in game.unit_reach(pid, ids):
+	for d: Variant in game.hero_reach(h):
 		var hostile: Array = game.hostile_in(d, pid)
-		if d == p or hostile.is_empty() or game.at_truce(pid, game.ctrl(hostile[0].fac)) or not _may_attack(game, pid, game.ctrl(hostile[0].fac)):
+		if d == h.prov or hostile.is_empty() or game.at_truce(pid, game.ctrl(hostile[0].fac)) or not _may_attack(game, pid, game.ctrl(hostile[0].fac)):
 			continue
 		if game.provinces[d].capital and not game.players.has(game.ctrl(game.provinces[d].owner)):
 			continue
@@ -606,13 +579,10 @@ static func _prey(game: Game, pid: String, ids: Array, p: int) -> int:
 	return best
 
 
-## Nearest province (3 or less) with companies waiting for a hero, when the heroes here have room.
-static func _refill_goal(game: Game, pid: String, p: int) -> int:
-	var room := 0
-	for h: Variant in game.heroes_in(p):
-		if h.fac == pid and not _is_envoy(h):
-			room += _room(game, h)
-	if room <= 0:
+## Nearest province (3 or less) with companies waiting for a hero, when this hero has room.
+static func _refill_goal(game: Game, pid: String, h: Dictionary) -> int:
+	var p: int = h.prov
+	if _room(game, h) <= 0:
 		return -1
 	var dist: Dictionary = _dm(game, p)
 	var best := -1
@@ -625,14 +595,11 @@ static func _refill_goal(game: Game, pid: String, p: int) -> int:
 
 
 ## A quest the army's hero fits within one march, when nothing more urgent waits.
-static func _army_quest(game: Game, pid: String, p: int) -> int:
-	for h: Variant in game.heroes_in(p):
-		if h.fac != pid or game.attached_to(h.id).is_empty() or "quest" in h.get("did", []):
-			continue
-		var q := _quest_goal(game, pid, h, 3)
-		if q >= 0 and game.hostile_in(q, pid).is_empty():
-			return q
-	return -1
+static func _army_quest(game: Game, pid: String, h: Dictionary) -> int:
+	if "quest" in h.get("did", []):
+		return -1
+	var q := _quest_goal(game, pid, h, 3)
+	return q if q >= 0 and game.hostile_in(q, pid).is_empty() else -1
 
 
 ## Own capital an enemy army next door could take (-1: none).
@@ -647,14 +614,14 @@ static func _threatened(game: Game, pid: String) -> int:
 	return -1
 
 
-## Player-house field companies one march (2 provinces) or less from p.
+## Player-house field companies one march (3 provinces) or less from p.
 static func _hostile_near(game: Game, pid: String, p: int) -> Array:
 	if _near.has(p):
 		return _near[p]
 	var out: Array = []
 	var dist: Dictionary = _dm(game, p)
 	for n: Variant in dist:
-		if dist[n] > 2:
+		if dist[n] > 3:
 			continue
 		for u: Variant in game.hostile_in(n, pid):
 			if game.players.has(game.ctrl(u.fac)) and not u.get("garrison", false) and not game.at_truce(pid, game.ctrl(u.fac)):
@@ -744,25 +711,11 @@ static func _garr_types(spare: int) -> Array:
 
 ## A company with no hero cannot march: in a capital it goes into garrison when no hero will take it.
 static func _try_garrison(game: Game, pid: String) -> bool:
-	if game.players[pid].acts < 1 or _free_slots(game, pid) >= 0:
+	if _free_slots(game, pid) >= 0:
 		return false
 	for u: Variant in game.own_units(pid):
 		if u.fac == pid and not u.has("hero") and not u.get("garrison", false) and game.garrison_reason(pid, u.id) == "":
 			return game.garrison(pid, u.id)
-	return false
-
-
-## A garrison company beside a hero with room goes back to the field, while the capital keeps one.
-static func _try_ungarrison(game: Game, pid: String) -> bool:
-	if game.players[pid].acts < 2:
-		return false
-	for u: Variant in game.own_units(pid):
-		if not u.get("garrison", false) or u.fac != pid:
-			continue
-		if _garr_missing(game, pid, u.prov) >= 0 or not _hostile_near(game, pid, u.prov).is_empty():
-			continue
-		if _hero_room_at(game, pid, u.prov) and game.garrison_reason(pid, u.id, false) == "":
-			return game.ungarrison(pid, u.id)
 	return false
 
 

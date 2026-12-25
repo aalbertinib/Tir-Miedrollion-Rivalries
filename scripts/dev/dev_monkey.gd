@@ -155,7 +155,7 @@ func _gesture(i: int) -> void:
 			return
 	if x < 0.75 and main.map != null:
 		var p := rng.randi_range(0, main.game.provinces.size() - 1)
-		if main.mode in ["move", "hero_move"] and not main.map.reach.is_empty() and rng.randf() < 0.8:
+		if main.mode == "hero_move" and not main.map.reach.is_empty() and rng.randf() < 0.8:
 			p = main.map.reach.keys()[rng.randi_range(0, main.map.reach.size() - 1)]
 		_say(i, "carte %s" % main.game.provinces[p].name)
 		await _click_at(main.map.to_screen(main.game.provinces[p].pos) + main.map.global_position, MOUSE_BUTTON_LEFT)

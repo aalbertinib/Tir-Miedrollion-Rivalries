@@ -7,6 +7,8 @@ extends Control
 signal province_clicked(id: int)
 signal hero_clicked(id: int)       # figure of a hero of ready_pid
 signal hovered(id: int)            # hovered province (-1: none)
+signal quest_clicked(prov: int)    # medallion of a quest
+signal quest_hovered(prov: int)    # the mouse comes on a medallion (-1: leaves it)
 signal cancel_requested           # right click without dragging
 signal home_requested             # Origine or « Capitale » button
 signal mode_changed(m: String)     # map mode key: main saves it
@@ -17,14 +19,16 @@ var reach := {}        # reachable provinces
 var reach_col := UITheme.SUCCESS
 var reach_starts := [] # province of each moving piece (tints and paths)
 var reach_fac := ""    # side that moves
-var reach_solo := false   # a hero moves: troops do not stop them
+var reach_solo := false   # a hero without companies moves: troops do not stop them
 var soft := false     # reach only shows where the chosen hero could go: figures still answer
 var aimed := -1       # phone: destination touched, its march stays drawn (-1: none)
 var marked: Array = []   # ids of the heroes ringed: chosen on the phone, or whose march is aimed (the start)
-var limits := {}      # province -> what bars or limits the march aimed (game.move_limits, hero_limits)
+var limits := {}      # province -> what bars or limits the march aimed (game.hero_limits)
 var flash := {}        # province -> colour (what the computer has just touched)
 var peek := -1         # province hovered in the log
 var hover := -1
+var hover_quest := -1  # province whose quest medallion is under the mouse (-1: none)
+var orders_open := false   # a click answers an order being given: medallions do not take it
 var _hov_k := {}      # province id -> fade (0..1) of its hover tint
 var why := {}         # hovered province out of reach: game.march_refusal ({text, blockers}), set by main
 var alt_i := 0        # which of the hovered province's equal marches is drawn (next_path key)
@@ -63,6 +67,8 @@ var BG: Color = UITheme.BG
 const INK := UITheme.INK
 const GOLD := UITheme.GOLD
 var ETHER: Color = UITheme.ETHER
+const MEDAL := 16.0    # radius of an objective's medallion, map pixels
+const QUEST_R := 44.0  # radius of a quest's dashed circle
 const SPRITE := 55.0   # sprite size, in map pixels
 const BURST_QUEUE := 2.0   # maximum wait (s) of a burst behind the previous ones; beyond that, rays only
 const ZOOM_MAX := 4.5
@@ -80,6 +86,7 @@ const FOLLOW_FILL := 0.75  # share of the view the followed action may take
 
 var board: Control      # frame of the source map (MapData.SIZE), scaled
 var marks: Control      # tokens drawn under the names
+var plates: Control     # plates of the capitals, under their names
 var aims: Control       # objectives under the tokens: they move, the tokens are not redrawn for them
 var flashes: Control    # effects over the tokens, redrawn each frame while they last
 var signs: Control      # signs of the march aimed, over the names
@@ -169,6 +176,7 @@ func _ready() -> void:
 	aims = _sheet(_draw_aims)
 	marks = _sheet(_draw_marks)
 	flashes = _sheet(_draw_fx)
+	plates = _sheet(func() -> void: if game != null: tokens.draw_plates(plates))
 	_add_labels()   # the names stay readable over the tokens
 	signs = Control.new()
 	signs.size = MapData.SIZE
@@ -548,13 +556,17 @@ func to_screen(m: Vector2) -> Vector2:
 func name_rect(p: int) -> Rect2:
 	if not name_labels.has(p):
 		return Rect2()
+	var plate := tokens.plate_rect(p)
+	if plate.has_area():
+		return Rect2(to_screen(plate.position), plate.size * board.scale.x)
 	var l: Label = name_labels[p][0]
 	var k := l.scale.x * board.scale.x
 	var half := Vector2(l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x, 22.0) * k / 2.0
 	return Rect2(to_screen(l.position + l.size / 2.0) - half, half * 2.0)
 
 
-## Names sit under the heroes of their province, not across the places these lead.
+## Names sit under the heroes of their province, not across the places these lead; the plate of a
+## capital also clears their heads when it lies above.
 func lay_names() -> void:
 	if game == null or name_labels.is_empty():
 		return
@@ -566,13 +578,18 @@ func lay_names() -> void:
 		if name_labels[p.id][1]:
 			name_labels[p.id][1].visible = shown
 		var low := tokens.feet_low(p)
-		var half := 11.0 * l.scale.y
+		var half := (MapTokens.PLATE_H / 2.0 + 1.0 if p.capital else 11.0) * l.scale.y
 		if low > 0.0 and home.y > p.pos.y - 6.0 and home.y - half < low:
 			home.y = low + half
+		elif p.capital:
+			home.y = minf(home.y, tokens.heads_top(p, home, l) - half)
+		if p.capital:
+			home.x += MapTokens.PLATE_SHIFT * l.scale.x   # the plate, sign included, stays centred
 		if l.position != home - l.size / 2.0:
 			l.position = home - l.size / 2.0
 			if name_labels[p.id][1]:
 				name_labels[p.id][1].position = home + Vector2(-30, 12)
+	plates.queue_redraw()
 
 
 ## Rectangle around a province in global (viewport) coordinates, as the tutorial frames it.
@@ -701,6 +718,7 @@ func _animate(delta: float) -> void:
 		_ease_lit(delta)
 		_show_lit()
 		pal_tex.update(pal_img)
+		plates.queue_redraw()
 	# pulse of the chosen province and of the reachable provinces
 	if anim and not covered and not _hi.is_empty() and (selected >= 0 or not reach.is_empty()):
 		_pulse_t += delta
@@ -719,7 +737,7 @@ func _animate(delta: float) -> void:
 		_shake_off = Vector2.ZERO
 		relayout()
 	# objectives (quests, Ether): they rotate and float, redrawn at ~30 frames/s
-	if anim and not covered and game != null and (game.ether_open(viewer) or game.quests.any(func(q: Dictionary) -> bool: return q.kind == "prov" and not q.closed and game.quest_seen(q, viewer))):
+	if anim and not covered and game != null and (game.ether_open(viewer) or game.quests.any(quest_shown)):
 		_mark_t += delta
 		_mark_wait -= delta
 		if _mark_wait <= 0.0:
@@ -931,10 +949,13 @@ func _gui_input(ev: InputEvent) -> void:
 			if ev.button_index == MOUSE_BUTTON_LEFT:
 				var id := _pick(ev.position)
 				var who := tokens.hero_at(_to_map(ev.position), id, ready_pid) if ready_pid != "" and (reach.is_empty() or soft) else -1
+				var quest := _quest_under(ev.position)
 				if who < 0 and (reach.is_empty() or soft):
 					id = tokens.tag_at(_to_map(ev.position), id)
 				if who >= 0:
 					hero_clicked.emit(who)
+				elif quest >= 0:
+					quest_clicked.emit(quest)
 				elif id >= 0:
 					ripple(_to_map(ev.position), UITheme.GOLD_HI)
 					province_clicked.emit(id)
@@ -964,11 +985,40 @@ func _gui_input(ev: InputEvent) -> void:
 			if not _dragging:
 				mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if id >= 0 else Control.CURSOR_ARROW
 			queue_redraw()
+		_hover_quest(-1 if _dragging or Platform.mobile() else _quest_under(ev.position))
 	elif ev is InputEventMagnifyGesture:
 		_zoom_at(ev.position, zoom * ev.factor)
 	elif ev is InputEventPanGesture:
 		center += ev.delta * 20.0 / _scale()
 		relayout()
+
+
+## Quest whose medallion is under view point pos (its province, -1: none). Pieces drawn there come first.
+func _quest_under(pos: Vector2) -> int:
+	if game == null or orders_open:
+		return -1
+	var m := _to_map(pos)
+	if tokens.tag_at(m, -1) >= 0 or ready_pid != "" and tokens.hero_at(m, _pick(pos), ready_pid) >= 0:
+		return -1
+	var best := -1
+	var near := MEDAL   # the icon alone: around it, the province answers
+	for q: Dictionary in game.quests:
+		if quest_shown(q) and (scope.is_empty() or scope.has(q.prov)):
+			var d := m.distance_to(medal_at(q.prov, QUEST_R))
+			if d <= near:
+				near = d
+				best = q.prov
+	return best
+
+
+func _hover_quest(p: int) -> void:
+	if p == hover_quest:
+		return
+	hover_quest = p
+	if not _dragging:
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if p >= 0 or hover >= 0 else Control.CURSOR_ARROW
+	quest_hovered.emit(p)
+	aims.queue_redraw()
 
 
 # --- Reach and path -----------------------------------------------------------
@@ -1349,6 +1399,12 @@ func _draw() -> void:
 	signs.queue_redraw()
 
 
+## How dark province p is shown now (0..1): out of reach of the march aimed, or out of play.
+func veiled(p: Dictionary) -> float:
+	var c: Color = _lit.get(MapData.PROV[p.name].idx, [Color(0, 0, 0, 0)])[0]
+	return c.a if c.v < 0.3 else 0.0
+
+
 ## A layer of the board the size of the map, drawn by paint.
 func _sheet(paint: Callable) -> Control:
 	var c := Control.new()
@@ -1365,14 +1421,19 @@ func _redraw_marks() -> void:
 	flashes.queue_redraw()
 
 
+## A province quest the viewer may know of, still open.
+func quest_shown(q: Dictionary) -> bool:
+	return q.kind == "prov" and not q.closed and game.quest_seen(q, viewer)
+
+
 func _draw_aims() -> void:
 	if game == null:
 		return
 	for q: Dictionary in game.quests:
-		if q.kind == "prov" and not q.closed and game.quest_seen(q, viewer):
-			_draw_objective(game.provinces[q.prov].pos, GOLD, "quest", 44.0, 0.0)
+		if quest_shown(q):
+			_draw_objective(q.prov, GOLD, "quest", QUEST_R, 0.0, q.prov == hover_quest)
 	if game.ether_open(viewer):
-		_draw_objective(game.provinces[game.ether_prov].pos, ETHER, "ether", 52.0, 1.7)
+		_draw_objective(game.ether_prov, ETHER, "ether", 52.0, 1.7)
 
 
 func _draw_marks() -> void:
@@ -1384,10 +1445,17 @@ func _draw_marks() -> void:
 	_draw_path()
 
 
+## Middle of the medallion of an objective in province p, whose circle has radius r: on the
+## circle, top right, or beside the heroes standing there.
+func medal_at(p: int, r: float) -> Vector2:
+	return game.provinces[p].pos + Vector2(maxf(r * 0.71, tokens.heroes_right(p) + MEDAL), -r * 0.71)
+
+
 ## Objective on the map (province quest, Ether Emanation): dashed circle that
 ## rotates slowly, and above it a medallion with its icon, which floats. Nothing moves
-## without animations. phase: offsets neighbouring objectives so they do not beat together.
-func _draw_objective(c: Vector2, col: Color, icon: String, r: float, phase: float) -> void:
+## without animations. lit: under the mouse. phase: offsets neighbouring objectives so they do not beat together.
+func _draw_objective(p: int, col: Color, icon: String, r: float, phase: float, lit := false) -> void:
+	var c: Vector2 = game.provinces[p].pos
 	var t := _mark_t + phase
 	var spin := t * 0.35 if anim else 0.0
 	var dashes := 14
@@ -1395,13 +1463,16 @@ func _draw_objective(c: Vector2, col: Color, icon: String, r: float, phase: floa
 		var a0 := spin + TAU * i / dashes
 		aims.draw_arc(c, r, a0, a0 + TAU / dashes * 0.55, 6, Color(col, 0.95), 4.0, true)
 	var bob := sin(t * 2.2) * 2.0 if anim else 0.0
-	var b := c + Vector2(r * 0.71, -r * 0.71 + bob)   # placed on the circle, top right: stays inside the province
-	if anim:   # halo that breathes around the medallion
+	var b := medal_at(p, r) + Vector2(0, bob)
+	var k := 1.2 if lit else 1.0
+	if lit:
+		aims.draw_circle(b, 26.0, Color(col, 0.35))
+	elif anim:   # halo that breathes around the medallion
 		aims.draw_circle(b, 21.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
-	aims.draw_circle(b, 16.0, BG)
-	aims.draw_arc(b, 16.0, 0, TAU, 32, col, 3.0, true)
+	aims.draw_circle(b, MEDAL * k, BG)
+	aims.draw_arc(b, MEDAL * k, 0, TAU, 32, col, 3.0, true)
 	var tx: Texture2D = Icons.tex(icon, 20, col)
-	aims.draw_texture_rect(tx, Rect2(b - Vector2(10, 10), Vector2(20, 20)), false)
+	aims.draw_texture_rect(tx, Rect2(b - Vector2(10, 10) * k, Vector2(20, 20) * k), false)
 
 
 ## Ghost path from each starting province to the hovered province, border by border:
@@ -1439,15 +1510,15 @@ func _draw_path() -> void:
 
 
 ## Signs of the march being aimed (limits): kind -> icon, colour. "cut" shows as a bare red cross, "stop" on a red disc.
-const SIGNS := {"stop": ["duel", UITheme.IVORY], "leave": ["flag_down", UITheme.GOLD], "cut": ["close", UITheme.DANGER],
+const SIGNS := {"stop": ["duel", UITheme.IVORY], "cut": ["close", UITheme.DANGER],
 	"truce": ["treaty", UITheme.DANGER], "far": ["boots", UITheme.MUTED], "spent": ["hourglass", UITheme.MUTED],
-	"here": ["dot", UITheme.MUTED], "none": ["close", UITheme.MUTED]}
+	"none": ["close", UITheme.MUTED]}
 const SIGN_UP := 34.0   # above the province's token, map pixels
 const REACH_PX := 6.5   # outline of where a march can go, on screen
 const REACH_LINE := Color("#fff6d6")   # lighter than any house colour
 
 
-## One sign per province in range that the march cannot reach, cross or keep whole; words under the
+## One sign per province in range that the march cannot reach or cross; words under the
 ## mouse and on what bars the hovered province, on all of them when the map is close enough.
 func _draw_limits() -> void:
 	var words := {}
@@ -1467,21 +1538,20 @@ func _draw_limits() -> void:
 
 
 ## Dark pill with the icon of the limit w, and its short words. Same size on screen at every zoom;
-## goes above the province's name rather than over it. A cross goes with the flag of companies enemies hold back.
+## goes above the province's name rather than over it.
 func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 	var look: Array = SIGNS[w.kind]
 	var k := 1.0 / _scale()
 	var font := UITheme.sans_bold
 	var fs := UITheme.FS_SMALL
 	var wide := font.get_string_size(w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 8.0 if with_words else 0.0
-	var held: bool = w.kind == "leave" and w.get("cut", false)
-	if held:
-		wide += 24.0
 	var box := Rect2(-(30.0 + wide) / 2.0, -15.0, 30.0 + wide, 30.0)
 	var at: Vector2 = game.provinces[p].pos + Vector2(0, -SIGN_UP - 15.0 * k)
 	var l: Label = name_labels[p][0]
 	var half := Vector2(l.get_minimum_size().x / 2.0, 11.0) * l.scale
 	var name_box := Rect2(l.position + l.pivot_offset - half, half * 2.0)
+	if game.provinces[p].capital:
+		name_box = tokens.plate_rect(p)
 	if name_box.intersects(Rect2(at + box.position * k, box.size * k)):
 		at.y = name_box.position.y - 16.0 * k
 	signs.draw_set_transform(at, 0.0, Vector2(k, k))
@@ -1489,14 +1559,10 @@ func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 		signs.draw_set_transform(Vector2.ZERO)
 		_cross(signs, at, 13.0 * k)
 		return
-	signs.draw_style_box(UITheme.box(UITheme.WAX if w.kind == "stop" else BG, 15, Vector4.ZERO, UITheme.DANGER_LINE if held else look[1], 2), box)
+	signs.draw_style_box(UITheme.box(UITheme.WAX if w.kind == "stop" else BG, 15, Vector4.ZERO, look[1], 2), box)
 	signs.draw_texture_rect(Icons.tex(look[0], 18, look[1]), Rect2(box.position + Vector2(6, 6), Vector2(18, 18)), false)
-	if held:
-		signs.draw_set_transform(at + Vector2(box.position.x + 38.0, 0) * k)
-		_cross(signs, Vector2.ZERO, 7.0 * k)
-		signs.draw_set_transform(at, 0.0, Vector2(k, k))
 	if with_words:
-		signs.draw_string(font, Vector2(box.position.x + (52.0 if held else 28.0), 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
+		signs.draw_string(font, Vector2(box.position.x + 28.0, 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
 	signs.draw_set_transform(Vector2.ZERO)
 
 

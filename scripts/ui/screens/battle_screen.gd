@@ -174,7 +174,7 @@ func _commander(parent: Node, h: Dictionary) -> void:
 	var bonus: int = 0 if h.is_empty() else g.hero_bonus(main.acting_house, arg.prov, id, "a").b
 	var t := CommandTile.make("close" if h.is_empty() else "helm", "Sans héros" if h.is_empty() else "%s\n+%d" % [_called(h), bonus], func() -> void:
 		_hero = id
-		main.windows.refresh(), "Attaque sans héros : aucun bonus, aucun risque pour eux." if h.is_empty() else "%s commande : +%d en Attaque. Il perd 1 point de vie si vous reculez." % [h.name, bonus],
+		main.windows.refresh(), "Attaque sans héros : aucun bonus, aucun risque pour eux." if h.is_empty() else "%s commande : +%d en Attaque. Si vous reculez, il se replie avec ses compagnies et perd 1 point de vie." % [h.name, bonus],
 		"" if h.is_empty() or bonus > 0 else "Sans compagnie, un héros n'apporte aucun bonus.")
 	parent.add_child(t.toggled_on(_hero == id))
 
@@ -340,7 +340,7 @@ func _phone_boss(parent: Node) -> void:
 	var b := Widgets.btn(words, func() -> void:
 		_hero = ids[(ids.find(_hero) + 1) % ids.size()]
 		main.sfx.play("select")
-		main.windows.refresh(), "", "Qui commande\nTouchez pour changer. Le héros qui commande perd 1 point de vie si vous reculez.", "ChipButton")
+		main.windows.refresh(), "", "Qui commande\nTouchez pour changer. Si vous reculez, il se replie avec ses compagnies et perd 1 point de vie.", "ChipButton")
 	b.icon = Icons.tex("swap", 20, Color.WHITE)
 	b.custom_minimum_size.y = 46.0
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER

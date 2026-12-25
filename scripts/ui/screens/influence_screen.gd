@@ -5,10 +5,10 @@ extends GameScreen
 
 ## What each tier brings. The Curie has its own: it cannot be integrated.
 const GAINS := {3: "une compagnie offerte", 5: "alliance, +3 Prestige", 10: "ses provinces"}
-const CURIE_GAINS := {3: "droit de passage", 5: "ses Dhuirs à acheter", 10: "alliance sacrée"}
+const CURIE_GAINS := {3: "droit de passage", 5: "ses Dhuirs à acheter", 10: "alliance, +3 Prestige"}
 const TIP := "Palier 3 : une compagnie offerte. Palier 5 : alliance, 3 Prestige. Palier 10 : ses provinces sont à vous."
-const CURIE_TIP := "Palier 3 : droit de passage. Paliers 5 à 9 : un Dhuir de la Curie par action, contre des Richesses. Palier 10 : alliance sacrée, ses troupes sont à vos ordres.\nLa Curie ne peut pas être intégrée : Demetras reste indépendante."
-const CURIE_BRIEF := "Palier 3 : passage. 5 à 9 : ses Dhuirs. 10 : alliance sacrée, sans intégration."
+const CURIE_TIP := "Palier 3 : droit de passage. Paliers 5 à 9 : un Dhuir de la Curie par action, contre des Richesses. Palier 10 : alliance sacrée, 3 Prestige, vous commandez ses troupes et elle recrute à Demetras. Les autres maisons perdent alors ces avantages.\nLa Curie ne peut pas être intégrée : Demetras reste indépendante."
+const CURIE_BRIEF := "Palier 3 : passage. 5 à 9 : ses Dhuirs. 10 : alliance, 3 Prestige, sans intégration."
 
 
 ## What the tiers bring with house f, for a bubble.
@@ -148,9 +148,9 @@ func _state(f: String) -> String:
 	return "Ne s'intègre pas" if f == "curie" else "Libre"
 
 
-## Another house is its ally: more tiers bring nothing from 5 on (10 for the Curie).
+## Another house is its ally: tiers bring nothing from 5 on (from 3 for the Curie).
 func _taken(f: String, tier: int) -> bool:
-	return main.game.allies.get(f, "") not in ["", main.acting_house] and tier >= (10 if f == "curie" else 5)
+	return main.game.allies.get(f, "") not in ["", main.acting_house] and tier >= (3 if f == "curie" else 5)
 
 
 ## The next gain, and how far it is.
@@ -178,7 +178,7 @@ func _standing(f: String) -> String:
 func _errand(f: String) -> String:
 	var g := main.game
 	var n: int = g.players[main.acting_house].inf[f]
-	if not g.alive[f] or n >= 10 or (n >= 3 and _taken(f, 5)) or _offers_of(f).any(func(o: Dictionary) -> bool: return o.what == "influence"):
+	if not g.alive[f] or n >= 10 or (n >= 3 and _taken(f, 5)) or _taken(f, 3) or _offers_of(f).any(func(o: Dictionary) -> bool: return o.what == "influence"):
 		return ""
 	return "Envoyez un héros à %s" % g.provinces[g.capital_of(f)].name
 
@@ -208,9 +208,9 @@ func _offers_of(f: String) -> Array[Dictionary]:
 	var hid := _envoy(f)
 	if hid >= 0:
 		out.append({"what": "influence", "args": [f, hid], "cost": GameData.HERO_INFL_COST, "why": g.influence_reason(me, f, hid), "steps": maxi(1, g.hero_infl_steps(g.hero(hid), f))})
-	if g.allies.get(f, "") == me and g.kind(f) == "neutral":
+	if g.allies.get(f, "") == me:
 		out.append({"what": "levy", "args": [f], "cost": g.infl_cost(me, f), "why": g.levy_reason(me, f)})
-	if f == "curie" and g.players[me].inf[f] >= 5 and g.players[me].inf[f] < 10:
+	if f == "curie" and g.allies.curie == "" and g.players[me].inf[f] >= 5 and g.players[me].inf[f] < 10:
 		out.append({"what": "curie_dhuir", "args": [], "cost": 3 * g.infl_cost(me, "curie"), "why": g.curie_reason(me)})
 	return out
 
@@ -222,6 +222,8 @@ func _buttons(parent: Node, f: String) -> void:
 	for o in list:
 		var words := "Recruter un Dhuir"
 		var tip := "%s recrute pour vous un Clan Dhuir dans sa capitale." % g.fname(f) if o.what == "levy" else "Un Dhuir de la Curie rejoint votre capitale."
+		if o.what == "levy" and f == "curie":
+			tip = "Un Dhuir de la Curie est recruté à Demetras. Il reste à elle, vous le commandez."
 		tip += "\nCoût : 1 Action et %d Richesses." % o.cost
 		if o.what == "influence":
 			words = "Gagner %s" % Game.nb(o.steps, "palier")
@@ -310,7 +312,7 @@ func _acts(f: String) -> Array[Order]:
 	var g := main.game
 	var out: Array[Order] = []
 	for o in _offers_of(f):
-		var words := "Recruter un Clan Dhuir (%d Richesses)" % o.cost
+		var words := "Recruter un %s (%d Richesses)" % ["Dhuir à Demetras" if f == "curie" else "Clan Dhuir", o.cost]
 		if o.what == "influence":
 			words = "Gagner %s avec %s" % [Game.nb(o.steps, "palier"), HeroFigure.short_name(g, g.hero(o.args[1]))]
 		elif o.what == "curie_dhuir":

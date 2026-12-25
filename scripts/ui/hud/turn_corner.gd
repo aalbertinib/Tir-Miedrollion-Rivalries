@@ -73,7 +73,7 @@ func fill() -> void:
 	_fill_coins()
 	_fill_seal()
 	_fill_home()
-	var can := main.undo.can_undo() and main.mode != "move"
+	var can := main.undo.can_undo()
 	undo.refuse("" if can else ("En ligne, on ne peut pas annuler un ordre." if main.net.role != "" else "Rien à annuler. Un ordre avec un jet de dé est définitif."))
 	undo.say("Annuler", "Annule : %s." % main.undo.stack.back().what if can else "Annule le dernier ordre joué sans dé.", "undo")
 	news.count = str(mini(main.notifs.fresh, 99)) if main.notifs.fresh > 0 else ""
@@ -111,17 +111,17 @@ func _fill_coins() -> void:
 	main.clear_children(coins)
 	var g := main.game
 	var P: Dictionary = g.players[main.acting_house]
-	var free := g.hero_activation_left(main.acting_house)
+	var free := g.heroes_left(main.acting_house)
 	var tiny := main.hud.phone
 	var px := 18.0 if tiny else 28.0 if small else 32.0
-	for i in 3:
+	for i in maxi(GameData.ACTS, P.acts):
 		var c := Mark.coin("", px, "", "crown")
 		c.modulate = Color.WHITE if i < P.acts else Color(0.45, 0.48, 0.52, 0.8)
 		coins.add_child(c)
-	var h := Mark.sign("heroes", 18.0 if tiny else 24.0, "", UITheme.ETHER if free else UITheme.OFF_LINE)
+	var h := Mark.sign("heroes", 18.0 if tiny else 24.0, "", UITheme.ETHER if free > 0 else UITheme.OFF_LINE)
 	coins.add_child(h)
 	coins.tooltip_text = "Il vous reste\n%s d'Autorité.\n%s\nClic : voir les ordres encore possibles." % [Game.nb(P.acts, "Action"),
-		"Une activation de héros gratuite." if free else "Plus d'activation gratuite de héros%s." % ("" if P.traded or P.acts < 1 else " ; vous pouvez en obtenir une contre 1 Action")]
+		"%s à jouer, sans dépenser d'Action." % Game.nb(free, "héros") if free > 0 else "Tous vos héros ont joué."]
 	if tiny:
 		coins.queue_redraw()
 		return

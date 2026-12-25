@@ -28,7 +28,7 @@ var next_id := 1
 var over := false
 var winner := ""
 var win_reason := ""
-var move_order := {}    # {"budget": 3, "ids": {uid: true}}
+var move_order := {}    # always {}: kept for the save format (0.8.0 had a march order of companies)
 var active_hero := -1
 var hap := 0            # hero actions left for active_hero
 var fired := {}         # turn of GameData.EVENTS -> true once the event has happened
@@ -69,16 +69,15 @@ func setup(human_heroes: Dictionary, seed_v: int = 0, dice_live := false) -> voi
 		humans[pid] = human_heroes.has(pid)
 		var types: Array = human_heroes[pid] if human_heroes.has(pid) else _random_heroes()
 		var cap: int = capital_of(pid)
-		var P := {"r": 0, "pr": 0, "acts": 3, "activ": 1, "traded": false, "inf": {}, "rec": [],
+		var P := {"r": 0, "pr": 0, "acts": GameData.ACTS, "inf": {}, "rec": [],
 			"pending": [], "flags": {}, "cha_used": false, "ether_used": false}
 		for f: String in allies:
 			P.inf[f] = 0
 		players[pid] = P
 		for t: Variant in GameData.PLAYER_START:
-			_spawn(t, pid, cap)
+			_spawn(t, pid, cap)["garrison"] = true
 		for t: Variant in types:
 			_spawn_hero("%s de %s" % [GameData.HERO_TYPES[t].n, fname(pid)], t, pid, cap)
-		_auto_assign(pid, cap)
 	for f: String in GameData.NEUTRAL_START:
 		var s: Dictionary = GameData.NEUTRAL_START[f]
 		var cap: int = capital_of(f)
@@ -401,9 +400,9 @@ func hostile_in(p: int, c: String) -> Array:
 	return units.filter(func(u: Variant) -> bool: return u.prov == p and ctrl(u.fac) != c)
 
 
-## A hero activation is left to pid this turn (one left and a hero to spend it on).
-func hero_activation_left(pid: String) -> bool:
-	return players[pid].activ > 0 and heroes.any(func(h: Variant) -> bool: return h.fac == pid)
+## Heroes of pid who have not played this turn.
+func heroes_left(pid: String) -> int:
+	return heroes.filter(func(h: Dictionary) -> bool: return h.fac == pid and not h.get("used", false)).size()
 
 
 func own_units(c: String) -> Array:
@@ -707,12 +706,12 @@ func fire_event(t: int) -> void:
 func begin_turn() -> void:
 	var pid := cur_pid()
 	var P: Dictionary = players[pid]
-	P.acts = 3
-	P.activ = 1
-	P.traded = false
+	P.acts = GameData.ACTS
+	for h: Dictionary in heroes:
+		if h.fac == pid:
+			h.erase("used")
 	P.rec = []
 	P.cha_used = false
-	move_order = {}
 	active_hero = -1
 	hap = 0
 	for u: Dictionary in units:
@@ -846,9 +845,6 @@ func _final_scoring() -> void:
 
 
 func close_orders() -> void:
-	if not move_order.is_empty() and move_order.ids.is_empty():
-		players[cur_pid()].acts += 1  # march order opened but nothing moved: refunded
-	move_order = {}
 	active_hero = -1
 	hap = 0
 
@@ -1002,6 +998,10 @@ func count_type(pid: String, t: String) -> int:
 	return n + players[pid].pending.filter(func(pd: Variant) -> bool: return pd.type == t).size()
 
 
+func recruitable_types() -> Array:
+	return GameData.RECRUITABLE.filter(func(t: String) -> bool: return t != "varh" or fired.has(15))
+
+
 func recruit_reason(pid: String, p: int, t: String) -> String:
 	var P: Dictionary = players[pid]
 	if over or cur_pid() != pid:
@@ -1053,8 +1053,8 @@ func blocks(p: int, c: String) -> bool:
 func _bars(u: Dictionary, c: String) -> bool:
 	if ctrl(u.fac) == c:
 		return false
-	if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3:
-		return false  # Curie tier 3: its troops can be crossed
+	if u.fac == "curie" and players.has(c) and players[c].inf.curie >= 3 and allies.curie == "":
+		return false  # Curie tier 3, while it has no ally: its troops can be crossed
 	return not is_pact(c, ctrl(u.fac))  # temporary alliance: right of passage
 
 
@@ -1089,7 +1089,7 @@ func reach_from(start: int, rng_: int, c: String, ignore_units: bool) -> Diction
 
 
 ## What a march of side c from start can do in rng_ steps, for march_refusal: "dist" as played,
-## "free" with no troops in the way, "open" with neither troops nor truces. solo: heroes, whom troops never stop.
+## "free" with no troops in the way, "open" with neither troops nor truces. solo: a hero without companies, whom troops never stop.
 func march_scan(start: int, rng_: int, c: String, solo := false) -> Dictionary:
 	return {"start": start, "rng": rng_, "c": c, "dist": march_tree(start, rng_, c, solo).dist,
 		"free": march_tree(start, 99, c, true).dist, "open": march_tree(start, 99, c, true, true).dist}
@@ -1141,71 +1141,8 @@ func _foreign(p: int, c: String) -> Array:
 	return out
 
 
-## One march_scan per company of ids: [[company, scan]…].
-func _march_scans(pid: String, ids: Array) -> Array:
-	var done := {}
-	var out := []
-	for id: Variant in ids:
-		var u := unit(id)
-		if u.is_empty():
-			continue
-		var key := Vector2i(u.prov, unit_range(u))
-		if not done.has(key):
-			done[key] = march_scan(u.prov, unit_range(u), pid)
-		out.append([u, done[key]])
-	return out
-
-
-## The first refusal of these scans, blockers of all of them.
-func _scans_refusal(scans: Array, dest: int) -> Dictionary:
-	var out := {}
-	for s: Array in scans:
-		var w := march_refusal(s[1], dest)
-		if s[0].prov == dest and scans.size() > 1:
-			w = {"kind": "here", "text": "elle y est déjà", "short": "Déjà là", "blockers": [], "near": false}
-		if w.is_empty():
-			continue
-		if out.is_empty():
-			out = w
-			if scans.size() > 1:
-				out.text = "%s à %s : %s" % [GameData.UNITS[s[0].type].s, provinces[s[0].prov].name, w.text]
-		for b: Variant in w.blockers:
-			if not out.blockers.has(b):
-				out.blockers.append(b)
-	return out
-
-
-## Why the companies ids of pid cannot all march to dest (march_refusal), {} if they can.
-func move_why(pid: String, ids: Array, dest: int) -> Dictionary:
-	return _scans_refusal(_march_scans(pid, ids), dest)
-
-
 func hero_why(h: Dictionary, dest: int) -> Dictionary:
-	return march_refusal(march_scan(h.prov, hero_range(h), h.fac, true), dest)
-
-
-## Everything that limits a march of the companies ids, for the map: province -> march_refusal with "ok" false,
-## or "ok" true and kind "stop" where they can go but no farther (foreign troops).
-func move_limits(pid: String, ids: Array) -> Dictionary:
-	var scans := _march_scans(pid, ids)
-	var out := {}
-	if scans.is_empty():
-		return out
-	for p: Dictionary in provinces:
-		if scans.all(func(s: Array) -> bool: return s[0].prov == p.id):
-			continue
-		var w := _scans_refusal(scans, p.id)
-		if not w.is_empty():
-			w["ok"] = false
-			out[p.id] = w
-		elif _march_ends(p.id, pid, scans):
-			out[p.id] = _stop_limit(p.id, pid)
-	return out
-
-
-## Would these companies go past p, were it not for the troops there?
-func _march_ends(p: int, c: String, scans: Array) -> bool:
-	return blocks(p, c) and scans.any(func(s: Array) -> bool: return s[1].dist.get(p, 99) < s[1].rng)
+	return march_refusal(march_scan(h.prov, hero_range(h), h.fac, travels_alone(h)), dest)
 
 
 func _stop_limit(p: int, c: String) -> Dictionary:
@@ -1213,110 +1150,33 @@ func _stop_limit(p: int, c: String) -> Dictionary:
 	return {"ok": true, "kind": "stop", "text": "les troupes de %s arrêtent la marche ici" % by, "short": "Arrêt : %s" % by, "blockers": [], "near": true}
 
 
-## The same for hero h; kind "leave" ("ok" true): attached companies that cannot follow there.
-## Those that can follow nowhere are told once, on the hero's own province. "cut": foreign troops hold some back.
-## Kind "stop": the companies can follow there but no farther.
+## Everything that limits the journey of hero h, for the map: province -> march_refusal with "ok" false,
+## or "ok" true and kind "stop" where they can go but no farther (foreign troops).
 func hero_limits(h: Dictionary) -> Dictionary:
-	var scan := march_scan(h.prov, hero_range(h), h.fac, true)
-	var fixed := []    # [company, why it stays wherever the hero goes]
-	var scans := []
-	for u: Dictionary in attached_to(h.id):
-		if u.get("garrison", false):
-			continue
-		var still := _company_still(u)
-		if still != "":
-			fixed.append([u, still])
-		else:
-			scans.append_array(_march_scans(h.fac, [u.id]))
+	var solo := travels_alone(h)
+	var scan := march_scan(h.prov, hero_range(h), h.fac, solo)
 	var out := {}
 	for p: Dictionary in provinces:
+		if p.id == h.prov:
+			continue
 		var w := march_refusal(scan, p.id)
 		if not w.is_empty():
 			w["ok"] = false
 			out[p.id] = w
-			continue
-		var n := fixed.size()
-		var why := [] if fixed.is_empty() else [fixed[0][1]]
-		var cut := false
-		if p.id != h.prov:
-			for s: Array in scans:
-				var r := march_refusal(s[1], p.id)
-				if not r.is_empty():
-					n += 1
-					cut = cut or r.kind == "cut"
-					if not why.has(r.text):
-						why.append(r.text)
-		if n == fixed.size() and p.id != h.prov and _march_ends(p.id, h.fac, scans):
+		elif not solo and blocks(p.id, h.fac) and scan.dist.get(p.id, 99) < scan.rng:
 			out[p.id] = _stop_limit(p.id, h.fac)
-			if n > 0:
-				out[p.id].text += " ; %s" % why[0]
-		elif n > 0:
-			out[p.id] = {"ok": true, "kind": "leave", "cut": cut, "text": "%s : %s" % ["%d compagnies ne suivent pas" % n if n > 1 else "une compagnie ne suit pas", " ; ".join(why)],
-				"short": "%d restent" % n if n > 1 else "1 reste", "blockers": [], "near": n > fixed.size() or p.id == h.prov}
 	return out
-
-
-func unit_range(u: Dictionary) -> int:
-	return max(0, 2 - u.moves)  # 1st move: 2 provinces, 2nd: 1
-
-
-func unit_reach(c: String, ids: Array) -> Dictionary:
-	var res: Variant = null
-	for id: Variant in ids:
-		var u := unit(id)
-		var r := reach_from(u.prov, unit_range(u), c, false)
-		if res == null:
-			res = r
-		else:
-			for k: Variant in res.keys():
-				if not r.has(k):
-					res.erase(k)
-	return res if res != null else {}
-
-
-func move_budget_left() -> int:
-	return 3 - move_order.ids.size() if not move_order.is_empty() else 0
-
-
-## Open a march order (1 Action); "" also when an order is already open.
-func start_move_reason(pid: String) -> String:
-	if over or cur_pid() != pid:
-		return "Ce n'est pas votre tour."
-	if move_order.is_empty() and players[pid].acts < 1:
-		return "Plus aucune Action d'Autorité."
-	return ""
-
-
-func start_move(pid: String) -> bool:
-	if start_move_reason(pid) != "":
-		return false
-	if not move_order.is_empty():
-		return true
-	_spend_act(pid)
-	move_order = {"budget": 3, "ids": {}}
-	return true
-
-
-## True if moving `ids` needs a new march order (hence 1 Action):
-## no order open, or one of these companies already marched in the open order
-## (its 2nd move of the turn is another Action).
-func move_needs_new_order(ids: Array) -> bool:
-	if move_order.is_empty():
-		return true
-	return ids.any(func(id: Variant) -> bool: return move_order.ids.has(id))
 
 
 ## Why company u can march nowhere this turn, "" if it can.
 func _company_still(u: Dictionary) -> String:
 	var n: String = GameData.UNITS[u.type].s
 	if u.get("garrison", false):
-		return "compagnie en garnison (%s)" % n
+		return "compagnie en garnison (%s), à confier à un héros pour l'emmener" % n
 	if u.get("stuck", false):
 		return "compagnie immobilisée (%s), un de vos héros doit la rejoindre" % n
 	if not u.has("hero"):
 		return "compagnie sans héros (%s), il en faut un pour marcher" % n
-	if unit_range(u) <= 0:
-		return "compagnie déjà déplacée 2 fois ce tour (%s)" % n
 	return ""
 
 
@@ -1328,65 +1188,6 @@ func still_here(pid: String, p: int) -> Array:
 		if why != "" and not out.has(why):
 			out.append(why)
 	return out
-
-
-func move_reason(pid: String, ids: Array, dest: int) -> String:
-	if over or cur_pid() != pid:
-		return "Ce n'est pas votre tour."
-	if ids.is_empty():
-		return "Aucune compagnie sélectionnée."
-	var seen := {}
-	for id: Variant in ids:
-		if seen.has(id):
-			return "Compagnie sélectionnée deux fois."
-		seen[id] = true
-	var new_order := move_needs_new_order(ids)
-	if new_order and players[pid].acts < 1:
-		return "Plus aucune Action d'Autorité."
-	var room: int = 3 if new_order else 3 - move_order.ids.size()
-	if ids.size() > room:
-		return "Une Action déplace 3 compagnies au plus."
-	for id: Variant in ids:
-		var u := unit(id)
-		if u.is_empty() or ctrl(u.fac) != pid:
-			return "Cette compagnie n'est pas à vous."
-		var still := _company_still(u)
-		if still != "":
-			return still.left(1).to_upper() + still.substr(1) + "."
-	if dest >= 0 and not unit_reach(pid, ids).has(dest):
-		var w := move_why(pid, ids, dest)
-		return "%s : hors de portée%s." % [provinces[dest].name, (" : " + w.text + ("" if w.blockers.is_empty() else " (rencontrer des troupes étrangères arrête la marche)")) if not w.is_empty() else ""]
-	return ""
-
-
-func move_units(pid: String, ids: Array, dest: int) -> bool:
-	if dest < 0 or dest >= provinces.size() or move_reason(pid, ids, dest) != "":
-		return false
-	if not move_order.is_empty() and move_needs_new_order(ids):
-		close_orders()  # 2nd move of a company in the order: new Action
-	if not start_move(pid):
-		return false
-	var froms: Array = []
-	for id: Variant in ids:
-		var u := unit(id)
-		if not froms.has(provinces[u.prov].name):
-			froms.append(provinces[u.prov].name)
-		u.prov = dest
-		u.moves += 1
-		u.abroad = false
-		move_order.ids[id] = true
-	var leaders := {}
-	for id: Variant in ids:
-		leaders[unit(id).get("hero", -1)] = true
-	for hid: Variant in leaders:
-		if hid >= 0 and not hero(hid).is_empty():
-			hero(hid).prov = dest
-	log_msg("%s déplace %s de %s vers %s." % [fname(pid), nb(ids.size(), "compagnie"), " et ".join(froms) if froms.size() < 3 else ", ".join(froms.slice(0, -1)) + " et " + froms[-1], provinces[dest].name], pid, dest, "move")
-	_sync_attachments()
-	check_capture(dest, pid)
-	if move_order.ids.size() >= 3:
-		move_order = {}
-	return true
 
 
 # --- Conquest ----------------------------------------------------------------
@@ -1530,7 +1331,12 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 	if loser != "":
 		var left: Array = losers.filter(func(u: Variant) -> bool: return units.has(u))
 		if not left.is_empty():
+			var led := _heroes_in_battle(losers, loser, p, (ha if loser == pid else hd).h)
 			lines.append(_retreat(left, loser, p))
+			if units.has(left[0]) and not led.is_empty():
+				for h: Dictionary in led:
+					h.prov = left[0].prov
+				lines.append("%s %s." % [" et ".join(led.map(func(h: Dictionary) -> String: return h.name)), "se replie avec ses troupes" if led.size() == 1 else "se replient avec leurs troupes"])
 		var gone: int = losers.filter(func(u: Variant) -> bool: return not units.has(u)).size()   # also without a possible retreat
 		_count(loser, "lost", gone)
 		_count(winner_c, "kill", gone)
@@ -1631,6 +1437,16 @@ func _drop_investments(f: String) -> void:
 		log_msg(t, pid, capital_of(f), "influence")
 		if humans.get(pid, false):
 			popup("Influence perdue", t, "influence", capital_of(f), [pid])
+
+
+## Heroes of side c who fall back from p with the beaten companies `fought`: the one who commanded, those who lead
+## one of them, and every other when no company of c stays in p.
+func _heroes_in_battle(fought: Array, c: String, p: int, boss: Dictionary) -> Array:
+	var leads := {boss.get("id", -1): true}
+	for u: Dictionary in fought:
+		leads[u.get("hero", -1)] = true
+	var all := not units_in(p).any(func(u: Dictionary) -> bool: return ctrl(u.fac) == c and not fought.has(u))
+	return heroes_in(p).filter(func(h: Dictionary) -> bool: return ctrl(h.fac) == c and (all or leads.has(h.id)))
 
 
 func _retreat(list: Array, c: String, from: int) -> String:
@@ -1795,11 +1611,12 @@ func _gain_palier(pid: String, f: String, steps: int, how: String) -> void:
 			if n == 10 and (allies[f] == "" or allies[f] == pid):
 				_integrate(pid, f)
 		else:
-			if n == 3:
+			if n == 3 and allies[f] == "":
 				_note(pid, "La Curie reconnaît votre foi : ses troupes n'arrêtent plus vos marches.")
 			if n == 10 and allies[f] == "":
 				allies[f] = pid
-				_note(pid, "Alliance sacrée avec la Curie : ses troupes sont à vos ordres.")
+				_gain_pr(pid, 3, "Alliances")
+				_note(pid, "Alliance sacrée avec la Curie : vous commandez ses troupes (+3 Prestige).")
 
 
 func _note(pid: String, t: String) -> void:
@@ -1829,12 +1646,12 @@ func _integrate(pid: String, f: String) -> void:
 	_note(pid, "%s rejoint votre maison : ses provinces et leurs revenus sont à vous." % fname(f))
 
 
-## Ally: paying 1 tier = the house levies 1 company in its capital.
+## Ally: for the price of 1 tier, the house (or the Curie) levies 1 Dhuir in its capital.
 func levy_reason(pid: String, f: String) -> String:
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
-	if allies.get(f, "") != pid or kind(f) != "neutral":
-		return "Vous n'êtes pas l'allié de cette maison."
+	if allies.get(f, "") != pid or kind(f) not in ["neutral", "curie"]:
+		return "Vous n'êtes pas son allié."
 	if players[pid].acts < 1:
 		return "Plus aucune Action d'Autorité."
 	var cap := capital_of(f)
@@ -1850,8 +1667,8 @@ func levy(pid: String, f: String) -> bool:
 		return false
 	_spend_act(pid)
 	players[pid].r -= infl_cost(pid, f)
-	_spawn("dhuir", f, capital_of(f))
-	log_msg("%s fait recruter un Clan Dhuir par %s." % [fname(pid), fname(f)], pid, capital_of(f), "recruit")
+	_spawn("curie" if f == "curie" else "dhuir", f, capital_of(f))
+	log_msg("%s fait recruter un %s par %s." % [fname(pid), "Dhuir" if f == "curie" else "Clan Dhuir", the(f)], pid, capital_of(f), "recruit")
 	return true
 
 
@@ -1861,6 +1678,8 @@ func curie_reason(pid: String) -> String:
 		return "Ce n'est pas votre tour."
 	if not alive.get("curie", false):
 		return "La Curie est tombée."
+	if allies.curie not in ["", pid]:
+		return "La Curie est l'alliée de %s." % fname(allies.curie)
 	var P: Dictionary = players[pid]
 	if P.inf.curie < 5:
 		return "Il faut le palier 5 auprès de la Curie."
@@ -1895,22 +1714,17 @@ func activate_reason(pid: String, hid: int) -> String:
 	var h := hero(hid)
 	if h.is_empty() or h.fac != pid:
 		return "Héros inconnu."
-	var P: Dictionary = players[pid]
-	if P.activ < 1 and (P.traded or P.acts < 1):
-		return "Plus d'activation de héros ce tour : une gratuite, puis une contre 1 Action d'Autorité."
+	if h.get("used", false):
+		return "%s a déjà joué ce tour." % h.name
 	return ""
 
 
+## Each hero plays once per turn, for free: 2 hero actions in a row.
 func activate(pid: String, hid: int) -> bool:
 	if activate_reason(pid, hid) != "":
 		return false
-	var P: Dictionary = players[pid]
 	close_orders()
-	if P.activ > 0:
-		P.activ -= 1
-	else:
-		P.acts -= 1
-		P.traded = true
+	hero(hid)["used"] = true
 	active_hero = hid
 	hap = 2
 	return true
@@ -1918,20 +1732,17 @@ func activate(pid: String, hid: int) -> bool:
 
 ## "" if the hero can do `need` actions now: already activated with enough
 ## actions, or activatable (its first action then activates it by itself).
-## An activated hero with no action left can be reactivated; an activated hero
-## with fewer than `need` actions left cannot.
 func hero_ready_reason(pid: String, hid: int, need := 1) -> String:
 	if active_hero == hid and hap > 0 and not over and cur_pid() == pid:
 		return "" if hap >= need else "Il faut %d actions de héros, il en reste %d." % [need, hap]
 	return activate_reason(pid, hid)
 
 
-## Price of the hero's next action: "action" (already activated), "free"
-## (free activation) or "act" (activation for 1 Authority Action).
+## Where the hero stands: "action" (playing, actions left), "free" (yet to play) or "done".
 func hero_cost(pid: String, hid: int) -> String:
 	if active_hero == hid and hap > 0:
 		return "action"
-	return "free" if players[pid].activ > 0 else "act"
+	return "free" if activate_reason(pid, hid) == "" else "done"
 
 
 ## Each hero does each kind of action once per turn (influence, duel, quest,
@@ -1965,13 +1776,18 @@ func _ready_hero(pid: String, hid: int) -> void:
 
 func hero_range(h: Dictionary) -> int:
 	var r := 3 if h.moves == 0 else 2
-	if has_item(h, "bottes") and units_in(h.prov).filter(func(u: Variant) -> bool: return ctrl(u.fac) == h.fac).is_empty():
+	if has_item(h, "bottes") and travels_alone(h):
 		r += 1
 	return r
 
 
+## No company to take along: foreign troops do not stop such a hero.
+func travels_alone(h: Dictionary) -> bool:
+	return hero_escort(h.id).is_empty()
+
+
 func hero_reach(h: Dictionary) -> Dictionary:
-	return reach_from(h.prov, hero_range(h), h.fac, true)
+	return reach_from(h.prov, hero_range(h), h.fac, travels_alone(h))
 
 
 ## dest < 0: only find out whether the hero can move.
@@ -1989,39 +1805,27 @@ func hero_move_reason(pid: String, hid: int, dest: int) -> String:
 	return hero_ready_reason(pid, hid)
 
 
-## Attached companies that follow the hero to dest ("go": they can march there) and those that stay ("stay").
-func hero_escort(hid: int, dest: int) -> Dictionary:
-	var go: Array = []
-	var stay: Array = []
-	var h := hero(hid)
-	for u: Dictionary in attached_to(hid):
-		if u.get("garrison", false):
-			continue
-		if _company_still(u) != "" or not reach_from(u.prov, unit_range(u), h.fac, false).has(dest):
-			stay.append(u.id)
-		else:
-			go.append(u.id)
-	return {"go": go, "stay": stay}
+## Companies that go wherever hero hid goes.
+func hero_escort(hid: int) -> Array:
+	return attached_to(hid).filter(func(u: Dictionary) -> bool: return _company_still(u) == "")
 
 
 func hero_move(pid: String, hid: int, dest: int) -> bool:
 	if dest < 0 or hero_move_reason(pid, hid, dest) != "":
 		return false
 	var h := hero(hid)
-	var esc := hero_escort(hid, dest)
+	var led := hero_escort(hid)
 	_ready_hero(pid, hid)
 	hap -= 1
 	h.moves += 1
 	h.prov = dest
-	for id: Variant in esc.go:
-		var u := unit(id)
+	for u: Dictionary in led:
 		u.prov = dest
-		u.moves += 1
 		u.abroad = false
 	_sync_attachments()
-	if not esc.go.is_empty():
+	if not led.is_empty():
 		check_capture(dest, pid)
-	log_msg("%s se rend à %s." % [h.name, provinces[dest].name], pid, dest, "hero")
+	log_msg("%s se rend à %s%s." % [h.name, provinces[dest].name, " avec %s" % nb(led.size(), "compagnie") if not led.is_empty() else ""], pid, dest, "move" if not led.is_empty() else "hero")
 	return true
 
 
@@ -2204,7 +2008,8 @@ func _strand_army(h: Dictionary, army: Array) -> String:
 		var home_ground: bool = provinces[h.prov].owner == h.fac or ctrl(provinces[h.prov].owner) == h.fac
 		if not home_ground:
 			text = _retreat(list, h.fac, h.prov)
-	var kept: Array = list.filter(func(u: Variant) -> bool: return units.has(u))
+	var kept: Array = list.filter(func(u: Variant) -> bool:
+		return units.has(u) and (u.get("hero", h.id) == h.id or hero(u.hero).get("prov", -1) != u.prov))   # not those of another hero who fell back too
 	for u: Variant in kept:
 		u["stuck"] = true
 	var tail := " Son armée est immobilisée." if not kept.is_empty() else ""
@@ -2554,10 +2359,10 @@ func assign_reason(pid: String, uid: int, hid: int) -> String:
 		return "Ce n'est pas votre tour."
 	if u.is_empty() or h.is_empty() or ctrl(u.fac) != pid or h.fac != pid:
 		return "Compagnie ou héros inconnu."
-	if u.get("garrison", false):
-		return "Une garnison n'a pas de héros."
+	if u.get("stuck", false):
+		return "Compagnie immobilisée : elle repart au début de votre prochain tour si un de vos héros est sur place."
 	if u.prov != h.prov:
-		return "La compagnie et le héros doivent être dans la même province."
+		return "%s est à %s, la compagnie à %s : ils doivent être dans la même province." % [h.name, provinces[h.prov].name, provinces[u.prov].name]
 	if u.get("hero", -1) == hid:
 		return "Ce héros commande déjà cette compagnie."
 	if attached_to(hid).size() >= hero_cmd(h):
@@ -2570,6 +2375,7 @@ func assign_company(pid: String, uid: int, hid: int) -> bool:
 		return false
 	var u := unit(uid)
 	u["hero"] = hid
+	u.erase("garrison")
 	log_msg("%s passe sous les ordres de %s." % [GameData.UNITS[u.type].s, hero(hid).name], pid, u.prov, "hero")
 	return true
 
@@ -2595,7 +2401,7 @@ func detach_company(pid: String, uid: int) -> bool:
 ## Free companies of pid in province p go under heroes that have room (new recruits, start).
 func _auto_assign(pid: String, p: int) -> void:
 	for u: Dictionary in units_in(p):
-		if ctrl(u.fac) != pid or u.has("hero") or u.get("garrison", false):
+		if ctrl(u.fac) != pid or u.has("hero") or u.get("garrison", false) or u.get("stuck", false):
 			continue
 		for h: Dictionary in heroes_in(p):
 			if h.fac == pid and attached_to(h.id).size() < hero_cmd(h):
@@ -2701,42 +2507,37 @@ func give_item(pid: String, hid: int, tid: int, it: String) -> bool:
 	return true
 
 
-## Garrison: a company in one of your capitals stays there, defends it, and reinforces a hero's army.
-func garrison_reason(pid: String, uid: int, on := true) -> String:
+## A house's hero stands in p: companies pass between hero and garrison for free.
+func garrison_free(pid: String, p: int) -> bool:
+	return heroes_in(p).any(func(h: Dictionary) -> bool: return h.fac == pid)
+
+
+## Garrison: a company in one of your capitals stays there and defends it, until a hero on the
+## spot takes it (assign_company). Free with a hero there, else 1 Action.
+func garrison_reason(pid: String, uid: int) -> String:
 	var u := unit(uid)
 	if over or cur_pid() != pid:
 		return "Ce n'est pas votre tour."
 	if u.is_empty() or u.fac != pid:
 		return "Compagnie inconnue."
-	if players[pid].acts < 1:
-		return "Plus aucune Action d'Autorité."
-	if on:
-		if u.get("garrison", false):
-			return "Déjà en garnison."
-		if not provinces[u.prov].capital or provinces[u.prov].owner != pid:
-			return "Une garnison ne se place que dans une de vos capitales."
-	elif not u.get("garrison", false):
-		return "Cette compagnie n'est pas en garnison."
+	if u.get("garrison", false):
+		return "Déjà en garnison."
+	if not provinces[u.prov].capital or provinces[u.prov].owner != pid:
+		return "Une garnison ne se place que dans une de vos capitales."
+	if players[pid].acts < 1 and not garrison_free(pid, u.prov):
+		return "Plus aucune Action d'Autorité, et aucun de vos héros n'est sur place."
 	return ""
 
 
 func garrison(pid: String, uid: int) -> bool:
 	if garrison_reason(pid, uid) != "":
 		return false
-	_spend_act(pid)
 	var u := unit(uid)
+	if not garrison_free(pid, u.prov):
+		_spend_act(pid)
 	u["garrison"] = true
 	u.erase("hero")
 	log_msg("%s met %s en garnison à %s." % [fname(pid), GameData.UNITS[u.type].s, provinces[u.prov].name], pid, u.prov, "move")
-	return true
-
-
-func ungarrison(pid: String, uid: int) -> bool:
-	if garrison_reason(pid, uid, false) != "":
-		return false
-	_spend_act(pid)
-	unit(uid).erase("garrison")
-	log_msg("%s lève une garnison à %s." % [fname(pid), provinces[unit(uid).prov].name], pid, unit(uid).prov, "move")
 	return true
 
 

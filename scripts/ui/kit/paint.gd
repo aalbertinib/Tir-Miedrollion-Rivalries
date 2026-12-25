@@ -54,6 +54,18 @@ static func coin(ci: CanvasItem, c: Vector2, r: float, t: String, icon_name := "
 		text(ci, c - Vector2(r, UITheme.sans_bold.get_height(fs) / 2.0), t, UITheme.sans_bold, fs, UITheme.COIN_INK, r * 2.0, HORIZONTAL_ALIGNMENT_CENTER)
 
 
+## Plate of a capital's name: pointed ends inside r, a gold line on a dark edge. k: scale of its lines.
+static func name_plate(ci: CanvasItem, r: Rect2, dye: Color, line: Color, k := 1.0) -> void:
+	var tip := 7.0 * k
+	var mid := r.get_center().y
+	var pts := PackedVector2Array([r.position + Vector2(tip, 0), Vector2(r.end.x - tip, r.position.y), Vector2(r.end.x, mid),
+		r.end - Vector2(tip, 0), Vector2(r.position.x + tip, r.end.y), Vector2(r.position.x, mid)])
+	ci.draw_colored_polygon(pts, dye)
+	pts.append_array([pts[0], pts[1]])   # past the start: the first corner is joined too
+	ci.draw_polyline(pts, UITheme.BG, 5.0 * k, true)
+	ci.draw_polyline(pts, line, 2.0 * k, true)
+
+
 ## Row or column of diamonds: n filled out of m.
 static func pips(ci: CanvasItem, at: Vector2, n: int, m: int, col: Color, s := 6.0, down := true) -> void:
 	var step := Vector2(0, s * 2.1) if down else Vector2(s * 2.1, 0)

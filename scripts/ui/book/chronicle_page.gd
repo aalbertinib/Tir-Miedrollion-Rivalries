@@ -10,7 +10,7 @@ const KINDS := {"war": ["battle", "duel", "conquest", "end"], "move": ["move", "
 const ICONS := {"battle": "attack", "duel": "duel", "conquest": "flag_down", "end": "crown", "move": "move", "recruit": "recruit", "supply": "supply", "influence": "influence",
 	"quest": "quest", "event": "warn", "ether": "ether", "hero": "helm", "income": "coin", "mj": "crown"}
 const RULES := {"battle": "Bataille", "duel": "Héros", "conquest": "Provinces et conquête", "influence": "Influence", "quest": "Quêtes", "event": "Événements", "ether": "Événements",
-	"move": "Actions d'Autorité", "recruit": "Troupes", "supply": "Actions d'Autorité", "hero": "Héros", "end": "Prestige", "income": "Déroulé du tour"}
+	"move": "Héros", "recruit": "Troupes", "supply": "Actions d'Autorité", "hero": "Héros", "end": "Prestige", "income": "Déroulé du tour"}
 
 var filter := "all"
 var most := BATCH

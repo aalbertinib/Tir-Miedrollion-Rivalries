@@ -28,14 +28,14 @@ func fill() -> void:
 	sb.expand_margin_right = 60.0
 	sb.content_margin_left = 0.0
 	sb.content_margin_right = 0.0
-	sb.expand_margin_top = -(48.0 if st.resuming() else (130.0 if small else 190.0))   # the figures stand on its edge
+	sb.expand_margin_top = -(0.0 if st.resuming() else (130.0 if small else 190.0))   # the figures stand on its edge
 	band.add_theme_stylebox_override("panel", sb)
 	v.add_child(band)
 	var h := row(band, UITheme.SP_5)
 	if st.resuming():
 		var l := text(h, "Les héros et les couleurs sont ceux de la sauvegarde.", "MutedLabel")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+		l.size_flags_vertical = Control.SIZE_SHRINK_END
 	else:
 		for k: String in ["dip", "str", "cha"]:
 			_hero(h, k, 130.0 if small else 190.0)
@@ -45,6 +45,8 @@ func fill() -> void:
 	h.add_child(seal.sized(112.0 if small else 140.0))
 	var side := row(h, UITheme.SP_3)   # within the band: their names clear of its edge
 	side.size_flags_vertical = Control.SIZE_SHRINK_END
+	if st.resuming():   # the line rises just above the buttons, text and labels all below it
+		band.resized.connect(func() -> void: sb.expand_margin_top = -maxf(0.0, band.size.y - side.size.y - 26.0))
 	side.add_child(CommandTile.make("prev", "Table" if main.net.is_online() else "Retour", st.go_back, "Revient à l'écran précédent.\nRaccourci : Échap"))
 	if main.net.is_online():
 		side.add_child(CommandTile.make("player", "Nom", st.ask_name, "Votre nom à la table."))
@@ -93,6 +95,9 @@ func _banner(f: String, wide: float, high: float) -> HouseBanner:
 	b.dye = Color(Look.SETS[st.set_of(f)])
 	b.name_under = GameData.FACTIONS[f].n
 	b.mine = f == st.pick_house
+	if main.net.is_online():
+		var who := main.net.peer_of(f) if not b.mine else main.net.my_id()
+		b.holder = main.player_name if b.mine else (main.net.name_of(who) if who != 0 else "")
 	var home := lands(f)
 	b.say(b.name_under, "Capitale : %s. Provinces : %s." % [home[0], ", ".join(home.slice(1))])
 	b.refuse(st.house_reason(f))
@@ -160,7 +165,7 @@ func _fill_phone() -> void:
 	var hang := row(v, UITheme.SP_4)
 	hang.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for f: String in GameData.PLAYERS:
-		var b := _banner(f, 150.0, (150.0 if f == st.pick_house else 130.0) - (24.0 if tight() else 0.0))
+		var b := _banner(f, 150.0, (150.0 if f == st.pick_house else 130.0) - (24.0 if tight() else 0.0) + (26.0 if main.net.is_online() else 0.0))   # room for the holder's name
 		b.crest_px = 30.0 if tight() else 50.0
 		b.top_pad = 3.0 if tight() else 4.0
 		b.name_px = 19 if tight() else UITheme.FS_H2   # clear of the notch
