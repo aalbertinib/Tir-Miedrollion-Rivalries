@@ -28,14 +28,13 @@ func fill() -> void:
 	sb.expand_margin_right = 60.0
 	sb.content_margin_left = 0.0
 	sb.content_margin_right = 0.0
-	sb.expand_margin_top = -(130.0 if small else 190.0)   # the figures stand on its edge
+	sb.expand_margin_top = -(48.0 if st.resuming() else (130.0 if small else 190.0))   # the figures stand on its edge
 	band.add_theme_stylebox_override("panel", sb)
 	v.add_child(band)
 	var h := row(band, UITheme.SP_5)
 	if st.resuming():
 		var l := text(h, "Les héros et les couleurs sont ceux de la sauvegarde.", "MutedLabel")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.custom_minimum_size.y = 200.0
 		l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	else:
 		for k: String in ["dip", "str", "cha"]:

@@ -140,7 +140,9 @@ func _draw_tags(ci: CanvasItem, p: Dictionary, heroes: int, font: Font) -> void:
 	elif staged_here(p.id):
 		at += Vector2((ASIDE + 30.0) / map.view_scale(), 0)
 	at.y -= (rows - 1) * (TAG.y + 4.0) * k / 2.0
-	for f: String in groups:
+	var order: Array = groups.keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return a == "routiers" and b != "routiers")
+	for f: String in order:
 		var grp: Dictionary = groups[f]
 		_tags[p.id].append(Rect2(at - TAG * k / 2.0, TAG * k))
 		if f == "routiers":
