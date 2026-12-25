@@ -48,7 +48,7 @@ func fill() -> void:
 
 
 func _seal(h: Dictionary) -> WaxSeal:
-	return WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", main.game.quest_reason(main.acting_house, h.id))
+	return WaxSeal.make("Partir en quête", _go, "Utilise les 2 actions du héros. Une quête accomplie ne s'annule pas.", main.game.quest_reason(main.acting_house, h.id))
 
 
 func _name(q: Dictionary) -> String:

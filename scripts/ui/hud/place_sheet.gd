@@ -76,7 +76,7 @@ func _inputs(key: String) -> int:
 	var g := main.game
 	var h := main.hud
 	return hash([key, g.provinces, g.units, g.heroes, g.players, g.quests, g.allies, g.alive, g.fallen, g.truces, g.sym,
-		g.turn, g.cur, g.over, g.active_hero, g.hap, g.move_order, g.ether_prov, g.log_seq,
+		g.turn, g.cur, g.over, g.active_hero, g.hap, g.ether_prov, g.log_seq,
 		main.sel_units, main.acting_house, main.my_turn(), main.learning, main.mode, main.mode_hero, g.players.keys().map(main.seat_who),
 		main.settings.first_steps, main.recap.entries.size(), main.recap.since == null,
 		h.phone, h.small, h.stage.shows(), h.sheet_open, h.away(), h.hand.recruiting, foe_side, _wide()])
@@ -126,7 +126,7 @@ func _fill_place(p: Dictionary) -> void:
 		var b := Widgets.btn("Désélectionner %s" % Game.nb(away.size(), "compagnie"), func() -> void:
 			for id: int in away:
 				main.sel_units.erase(id)
-			main.refresh(), "", "Autres compagnies sélectionnées\nElles marcheraient avec celles d'ici.", "ChipButton")
+			main.refresh(), "", "Autres compagnies sélectionnées\nElles sont dans une autre province.", "ChipButton")
 		col.add_child(b)
 	if not main.recap.entries.is_empty() and main.my_turn() and not main.hud.phone:
 		var b := Widgets.btn("Pendant leur tour", show_recap, "", "Pendant leur tour\nCe que les autres maisons ont fait depuis votre dernier tour.", "ChipButton")
@@ -223,16 +223,13 @@ func hero_cost(hid: int) -> Array[String]:
 	var g := main.game
 	var other := ""
 	if g.active_hero >= 0 and g.active_hero != hid and g.hap > 0:
-		other = " Cela termine l'activation de %s." % g.hero(g.active_hero).name
+		other = " Cela termine le tour de %s." % g.hero(g.active_hero).name
 	match g.hero_cost(main.acting_house, hid):
 		"action":
-			return ["Activé : il lui reste %s" % Game.nb(g.hap, "action"), "Une activation donne 2 actions, à jouer à la suite. Une Action d'Autorité y met fin."]
+			return ["En train de jouer : il lui reste %s" % Game.nb(g.hap, "action"), "Un héros joue 2 actions à la suite. Une Action d'Autorité met fin à son tour."]
 		"free":
-			return ["Activation gratuite", "Son premier ordre l'active : il aura 2 actions.%s" % other]
-	var why := g.activate_reason(main.acting_house, hid)
-	if why != "":
-		return [why, "Une activation gratuite par tour, puis une seconde contre 1 Action."]
-	return ["L'activer coûte 1 Action", "L'activation gratuite du tour est utilisée. Son premier ordre l'active : il aura 2 actions.%s" % other]
+			return ["Peut jouer : 2 actions", "Chaque héros joue 1 fois par tour, sans dépenser d'Action d'Autorité.%s" % other]
+	return [g.activate_reason(main.acting_house, hid), "Chaque héros joue 1 fois par tour, sans dépenser d'Action d'Autorité."]
 
 
 # --- During the others' turn --------------------------------------------------------------------

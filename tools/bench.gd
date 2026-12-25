@@ -59,7 +59,7 @@ func _draw_stats(t) -> void:
 		for p in t.provinces:
 			for u in t.units_in(p.id):
 				if t.ctrl(u.fac) == pid:
-					t.move_reason(pid, [u.id], -1)
+					t._company_still(u)
 			t.heroes_in(p.id)
 	var d_marks := _us(t0) / n
 	t0 = Time.get_ticks_usec()

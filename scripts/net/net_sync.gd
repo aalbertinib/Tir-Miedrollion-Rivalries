@@ -12,11 +12,11 @@ const NET_ACTS := {
 	"influence": [[TYPE_STRING], [TYPE_STRING, TYPE_INT]], "levy": [[TYPE_STRING]], "curie_dhuir": [[]],
 	"hero_move": [[TYPE_INT, TYPE_INT]], "do_quest": [[TYPE_INT, TYPE_STRING]],
 	"duel": [[TYPE_INT, TYPE_INT, TYPE_BOOL]], "ether": [[TYPE_INT, TYPE_STRING]],
-	"battle": [[TYPE_INT, TYPE_ARRAY, TYPE_STRING], [TYPE_INT, TYPE_ARRAY, TYPE_STRING, TYPE_INT]], "move_units": [[TYPE_ARRAY, TYPE_INT]],
-	"start_move": [[]], "close_orders": [[]], "end_turn": [[]], "rename_hero": [[TYPE_INT, TYPE_STRING]],
+	"battle": [[TYPE_INT, TYPE_ARRAY, TYPE_STRING], [TYPE_INT, TYPE_ARRAY, TYPE_STRING, TYPE_INT]],
+	"close_orders": [[]], "end_turn": [[]], "rename_hero": [[TYPE_INT, TYPE_STRING]],
 	"propose_truce": [[TYPE_STRING, TYPE_STRING]], "sell_company": [[TYPE_STRING, TYPE_INT]], "sell_province": [[TYPE_STRING, TYPE_INT]],
 	"assign_company": [[TYPE_INT, TYPE_INT]], "detach_company": [[TYPE_INT]],
-	"garrison": [[TYPE_INT]], "ungarrison": [[TYPE_INT]], "use_potion": [[TYPE_INT]], "give_item": [[TYPE_INT, TYPE_INT, TYPE_STRING]],
+	"garrison": [[TYPE_INT]], "use_potion": [[TYPE_INT]], "give_item": [[TYPE_INT, TYPE_INT, TYPE_STRING]],
 }
 
 ## The main screen.

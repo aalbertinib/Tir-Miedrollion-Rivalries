@@ -121,10 +121,9 @@ func fill() -> void:
 		_tint = UITheme.ETHER
 	elif place() >= 0 and not main.game.battle_targets(main.acting_house, place()).is_empty():
 		_tint = UITheme.DANGER
-	stop.visible = main.mode in ["move", "hero_move"]
+	stop.visible = main.mode == "hero_move"
 	if go:
 		go.visible = stop.visible and main.orders.aim >= 0
-		go.set_caption("Marcher" if main.mode == "move" else "Voyager")
 	_at = Vector2.INF
 	_follow()
 

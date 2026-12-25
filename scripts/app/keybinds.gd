@@ -15,7 +15,7 @@ const MAX_BINDS := 2   # two bindings per action: primary and secondary (the sec
 const ACTIONS := [
 	["end_turn", "Fin du tour", "Partie", [{"k": KEY_ENTER}]],
 	["undo", "Annuler l'ordre", "Partie", [{"k": KEY_Z, "ctrl": true}]],
-	["next_ready", "Compagnies prêtes", "Partie", [{"k": KEY_N}]],
+	["next_ready", "Armées prêtes", "Partie", [{"k": KEY_N}]],
 	["select_all", "Tout sélectionner", "Partie", [{"k": KEY_A, "ctrl": true}]],
 	["todo", "Actions restantes", "Partie", [{"k": KEY_A}]],
 	["next_prov", "Votre province suivante", "Partie", [{"k": KEY_PAGEDOWN}]],
@@ -49,7 +49,7 @@ const ACTIONS := [
 	["pan_right", "Défiler vers la droite", "Carte", [{"k": KEY_RIGHT}]],
 ]
 ## Hover explanation of the name, when the short name is not enough.
-const HINTS := {"undo": "Annule la dernière action (en solo, si aucun dé n'a été lancé)", "next_ready": "Sélectionne les compagnies qui peuvent encore marcher",
+const HINTS := {"undo": "Annule la dernière action (en solo, si aucun dé n'a été lancé)", "next_ready": "Choisit le prochain héros qui peut voyager avec des compagnies",
 	"select_all": "Sélectionne toutes vos compagnies du lieu, ou les désélectionne",
 	"next_prov": "Vos provinces et celles où se trouvent vos troupes", "prev_prov": "Vos provinces et celles où se trouvent vos troupes",
 	"next_prov_all": "Toutes les provinces, une à une", "prev_prov_all": "Toutes les provinces, une à une",

@@ -4,16 +4,15 @@ extends RefCounted
 ## UNDO_MAX of them; a battle or a duel (dice) clears the stack.
 
 ## Dice-free actions that can be undone (solo) -> what the button shows.
-const UNDO_WHAT := {"start_move": "déplacement", "move_units": "déplacement", "recruit": "recrutement",
+const UNDO_WHAT := {"recruit": "recrutement",
 	"resupply": "ravitaillement", "influence": "Influence", "levy": "recrutement", "curie_dhuir": "Dhuir de la Curie",
-	"hero_move": "déplacement du héros", "do_quest": "quête", "ether": "Éther", "assign_company": "rattachement", "detach_company": "rattachement", "propose_truce": "trêve", "sell_company": "vente", "exchange": "échange diplomatique", "sell_province": "vente", "garrison": "garnison", "ungarrison": "garnison", "use_potion": "potion", "give_item": "échange"}
+	"hero_move": "déplacement du héros", "do_quest": "quête", "ether": "Éther", "assign_company": "rattachement", "detach_company": "rattachement", "propose_truce": "trêve", "sell_company": "vente", "exchange": "échange diplomatique", "sell_province": "vente", "garrison": "garnison", "use_potion": "potion", "give_item": "échange"}
 const UNDO_MAX := 30
 
 ## The main screen.
 var main: Main
 
 var stack: Array = []   # solo: [{s: Game.to_state(), what}] before each undoable action
-var open_move := false # the last kept state is the one from before the move order in progress
 
 
 func _init(m: Main) -> void:
@@ -27,19 +26,9 @@ func snap(method: String) -> bool:
 		return false
 	if method in ["battle", "duel"]:
 		stack.clear()
-		open_move = false
 		return false
 	if not UNDO_WHAT.has(method):
 		return false
-	if method == "start_move":
-		if not main.game.move_order.is_empty():
-			return false
-		open_move = true
-	elif method == "move_units" and open_move:
-		open_move = false   # the state from before the move order is already kept
-		return false
-	else:
-		open_move = false   # another order in between: the next march keeps its own state
 	stack.append({"s": main.game.to_state(), "what": UNDO_WHAT[method]})
 	if stack.size() > UNDO_MAX:
 		stack.pop_front()
@@ -53,13 +42,10 @@ func can_undo() -> bool:
 
 ## Ctrl+Z: goes back to the state before the last undoable action.
 func undo_last() -> void:
-	if main.mode == "move":
-		main.orders.cancel_mode()   # gives the Action back if nothing moved (and removes its kept state)
 	if not can_undo():
 		main.refresh()
 		return
 	main.mode = ""
-	open_move = false
 	var what: String = stack.back().what
 	main.game.load_state(stack.pop_back().s)
 	for id: Variant in main.sel_units.keys():
@@ -73,18 +59,9 @@ func undo_last() -> void:
 ## Forgets every kept state (end of the player's turn).
 func clear() -> void:
 	stack.clear()
-	open_move = false
 
 
 ## The order just snapped was refused: its kept state goes.
 func drop_last() -> void:
 	if not stack.is_empty():
 		stack.pop_back()
-	open_move = false
-
-
-## Move order closed: if nothing moved, its kept state goes (the Action is given back).
-func on_orders_closed() -> void:
-	if open_move and main.game.move_order.is_empty() and not stack.is_empty():
-		stack.pop_back()
-	open_move = false

@@ -37,7 +37,7 @@ func _init(m: Main) -> void:
 	_tools = GameScreen.column(self, UITheme.SP_3)
 	_garrison = CheckBox.new()
 	_garrison.text = "En garnison"
-	_garrison.tooltip_text = "En garnison\nLa compagnie défendra la capitale sans héros, mais ne marchera pas."
+	_garrison.tooltip_text = "En garnison\nLa compagnie restera dans la capitale pour la défendre. Un héros sur place pourra la prendre gratuitement."
 	_garrison.focus_mode = Control.FOCUS_NONE
 	_tools.add_child(_garrison)
 	_leave = CommandTile.make("close", "Renoncer", stop_recruiting, "Revient à la carte sans recruter.\nRaccourci : Échap").sized(46.0)
@@ -79,8 +79,8 @@ func _stacks(list: Array) -> Array:
 static func alike(g: Game, list: Array, chosen: Dictionary) -> Array:
 	var by := {}
 	for u: Dictionary in list:
-		by.get_or_add([u.fac, u.type, g.coh_of(u), g.stat_of(u, "a"), g.stat_of(u, "d"), g.unit_range(u) > 0, u.get("hero", -1),
-			u.get("garrison", false), u.get("stuck", false), chosen.has(u.id), g.move_order.get("ids", []).has(u.id)], []).append(u)
+		by.get_or_add([u.fac, u.type, g.coh_of(u), g.stat_of(u, "a"), g.stat_of(u, "d"), u.get("hero", -1),
+			u.get("garrison", false), u.get("stuck", false), chosen.has(u.id)], []).append(u)
 	return by.values()
 
 
@@ -180,22 +180,17 @@ func _add_company(u: Dictionary) -> void:
 	var state := ""
 	if u.get("garrison", false):
 		c.state_icon = "garrison"
-		state = "En garnison : défend la capitale, ne marche pas."
+		state = "En garnison : défend la capitale. Un héros sur place peut la prendre."
 	elif u.get("stuck", false):
 		c.state_icon = "warn"
 		c.state_red = true
 		state = "Immobilisée : un de vos héros doit venir la chercher."
 	elif u.get("hero", -1) < 0:
 		c.state_icon = "man"
-		state = "Sans héros : ne marche pas." if u.fac == main.acting_house else "Fournie par %s, votre alliée." % g.the(u.fac)
+		state = "Sans héros : reste sur place." if u.fac == main.acting_house else "Fournie par %s, votre alliée." % g.the(u.fac)
 	else:
 		state = "Sous %s." % g.hero(u.hero).get("name", "un héros")
-	var left := g.unit_range(u)
-	if left <= 0 or (not g.move_order.is_empty() and g.move_order.ids.has(id)):
-		c.dim = true
-		c.state_icon = "hourglass"
-		state += "\nA déjà marché" + (" : plus de déplacement ce tour." if left <= 0 else " avec cette Action.")
-	elif c.cohesion <= 1:
+	if c.cohesion <= 1:
 		c.state_icon = "warn"
 		c.state_red = true
 	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d, Cohésion %d sur %d.\n%s\n%s" % [c.attack, c.defence, g.coh_of(u), GameData.COH_MAX, state,

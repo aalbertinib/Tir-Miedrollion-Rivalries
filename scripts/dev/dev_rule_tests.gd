@@ -20,6 +20,7 @@ func ruletest() -> void:
 			fails.append(name)
 	var g := Game.new()
 	g.setup({}, 11)
+	_muster(g)
 	var pid: String = g.cur_pid()
 	var o: String = "framee" if pid != "framee" else "ceste"
 	var P: Dictionary = g.players[pid]
@@ -28,10 +29,23 @@ func ruletest() -> void:
 	var heroes: Array = g.heroes.filter(func(h: Variant) -> bool: return h.fac == pid)
 	var u: Dictionary = mine[0]
 	P.acts = 3
-	check.call("garnison : ordre", g.garrison(pid, u.id) and u.get("garrison", false))
-	check.call("garnison : ne bouge pas", g.move_reason(pid, [u.id], -1) != "")
+	var lead: int = u.hero
+	check.call("garnison : gratuite avec un héros sur place", g.garrison(pid, u.id) and u.get("garrison", false) and not u.has("hero") and P.acts == 3)
+	check.call("garnison : ne bouge pas", g._company_still(u) != "")
 	check.call("garnison : hors commandement", g.field_count(pid) == mine.size() - 1)
-	check.call("garnison : lever", g.ungarrison(pid, u.id) and not u.get("garrison", false))
+	check.call("garnison : un héros sur place la prend, gratuit", g.assign_company(pid, u.id, lead) and not u.get("garrison", false) and u.hero == lead and P.acts == 3)
+	var gone: Array = g.heroes_in(cap).filter(func(x: Dictionary) -> bool: return x.fac == pid)
+	g.garrison(pid, u.id)
+	for x: Dictionary in gone:
+		x.prov = g.provinces[cap].adj[0]
+	check.call("garnison : un héros ailleurs ne la prend pas", g.assign_reason(pid, u.id, lead).contains("même province"))
+	u.erase("garrison")
+	check.call("garnison : 1 Action sans héros sur place", g.garrison(pid, u.id) and P.acts == 2)
+	for x: Dictionary in gone:
+		x.prov = cap
+	P.acts = 0
+	check.call("garnison : prise sans Action restante", g.assign_company(pid, u.id, lead))
+	P.acts = 3
 	var cmd := g.command_cap(pid)
 	check.call("commandement : somme des héros", cmd == heroes.reduce(func(a: int, h: Variant) -> int: return a + g.hero_cmd(h), 0))
 	P.r = 99
@@ -61,6 +75,7 @@ func ruletest() -> void:
 	check.call("bottes : +1 sans armée", g.hero_range(h) == base + 1)
 	g.units.append(u)
 	u.prov = h.prov
+	u["hero"] = h.id
 	check.call("bottes : pas avec une armée", g.hero_range(h) == base)
 	var before := g.heroes.filter(func(x: Variant) -> bool: return x.fac == pid).size()
 	g._third_heroes()
@@ -113,13 +128,14 @@ func ruletest() -> void:
 	check.call("0 PV : héros à la capitale, PV pleins", hero.pv == g.max_pv(hero))
 	check.call("0 PV : armée immobilisée", st.is_empty() or st.get("stuck", false))
 	if not st.is_empty():
-		check.call("0 PV : ne bouge pas", g.move_reason(pid, [9101], -1) != "")
+		check.call("0 PV : ne bouge pas", g._company_still(g.unit(9101)) != "")
 		hero.prov = st.prov
 		P.acts = 3
 		g.begin_turn()
 		check.call("0 PV : libérée au retour d'un héros", not g.unit(9101).get("stuck", false))
 	var g2 := Game.new()
 	g2.setup({}, 17)
+	_muster(g2)
 	var p2: String = g2.cur_pid()
 	var hs: Array = g2.heroes.filter(func(x: Variant) -> bool: return x.fac == p2)
 	var us: Array = g2.units.filter(func(x: Variant) -> bool: return x.fac == p2)
@@ -138,7 +154,14 @@ func ruletest() -> void:
 		x.erase("hero")
 	check.call("rattachement : pas de bonus sans compagnie", g2.hero_bonus(p2, cap2).b == 0)
 	g2.assign_company(p2, first.id, boss.id)
+	check.call("commandement : 3 compagnies, 4 pour le Stratège", hs.all(func(x: Dictionary) -> bool: return g2.hero_cmd(x) == (4 if x.type == "str" else 3)))
 	var away: int = g2.provinces[cap2].adj[0]
+	other.prov = away
+	var apart := g2.assign_reason(p2, first.id, other.id)
+	check.call("échange de troupes : refusé entre deux provinces, avec la raison", apart.contains(g2.provinces[away].name) and not g2.assign_company(p2, first.id, other.id) and first.hero == boss.id)
+	other.prov = cap2
+	check.call("échange de troupes : permis dans la même province", g2.assign_company(p2, first.id, other.id) and first.hero == other.id)
+	g2.assign_company(p2, first.id, boss.id)
 	boss.prov = away
 	g2._sync_attachments()
 	check.call("rattachement : fin si le héros s'éloigne", not first.has("hero"))
@@ -149,6 +172,7 @@ func ruletest() -> void:
 	for x: Variant in full:
 		g2.assign_company(p2, x.id, boss.id)
 	check.call("rattachement : jamais au-delà du commandement", g2.attached_to(boss.id).size() <= g2.hero_cmd(boss))
+	_armies(check)
 	var nf := "danebois"
 	g.players[pid].inf[nf] = 4
 	g._drop_investments(nf)
@@ -170,10 +194,11 @@ func ruletest() -> void:
 	main.get_tree().quit(1 if not fails.is_empty() else 0)
 
 
-## Audit cases: cap after ungarrison, truce holds against capture and duel, garrison leaves on retreat or stranding.
+## Audit cases: cap, truce holds against capture and duel, garrison leaves on retreat or stranding.
 func _tie(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 15)
+	_muster(g)
 	var pid: String = g.cur_pid()
 	var P: Dictionary = g.players[pid]
 	var cap: int = g.capital_of(pid)
@@ -183,10 +208,9 @@ func _tie(check: Callable) -> void:
 	var mine: Array = g.units.filter(func(x: Variant) -> bool: return x.fac == pid)
 	var a: Dictionary = mine[0]
 	var b: Dictionary = mine[1]
-	var dest: int = g.provinces[cap].adj[0]
 	for x: Dictionary in mine:
 		x.erase("hero")
-	check.call("lien : compagnie sans héros ne bouge pas", g.move_reason(pid, [a.id], dest) != "")
+	check.call("lien : une compagnie sans héros reste", not g.still_here(pid, cap).is_empty() and g.hero_escort(h.id).is_empty())
 	check.call("lien : sans héros n'attaque pas", g.attackers(pid, cap, []).is_empty())
 	check.call("lien : rattachement", g.assign_company(pid, a.id, h.id) and g.assign_company(pid, b.id, h.id))
 	var nxt: int = -1
@@ -195,11 +219,9 @@ func _tie(check: Callable) -> void:
 			nxt = n
 			break
 	check.call("lien : province libre trouvée", nxt >= 0)
-	check.call("lien : compagnie rattachée avance", g.move_reason(pid, [a.id], nxt) == "")
-	g.move_units(pid, [a.id], nxt)
-	check.call("lien : le héros suit sa compagnie", h.prov == nxt and a.prov == nxt)
-	check.call("lien : compagnie laissée détachée", not b.has("hero") and b.prov == cap)
-	check.call("lien : la compagnie laissée ne bouge plus", g.move_reason(pid, [b.id], nxt) != "")
+	g.hero_move(pid, h.id, nxt)
+	check.call("lien : les compagnies suivent leur héros", h.prov == nxt and a.prov == nxt and b.prov == nxt)
+	check.call("lien : compagnie sans héros laissée", mine[2].prov == cap)
 	var c: Dictionary = g._spawn("levee", pid, nxt)
 	g._auto_assign(pid, nxt)
 	check.call("lien : arrivée auto-rattachée si place", c.has("hero") or g.attached_to(h.id).size() >= g.hero_cmd(h))
@@ -209,9 +231,75 @@ func _tie(check: Callable) -> void:
 	check.call("lien : KO en territoire ami, l'armée reste", a.prov == nxt and a.get("stuck", false) and lost.contains("immobilisée"))
 
 
+## Companies in the field under their heroes, as after a first turn: a game starts with all of them in garrison.
+func _muster(g: Game) -> void:
+	for pid: String in g.order:
+		for u: Dictionary in g.own_units(pid):
+			u.erase("garrison")
+		g._auto_assign(pid, g.capital_of(pid))
+
+
+## Start in garrison; an army has its hero's range, all of it; a beaten hero falls back with the troops.
+func _armies(check: Callable) -> void:
+	var g := Game.new()
+	g.setup({}, 17)
+	var pid := g.cur_pid()
+	var cap := g.capital_of(pid)
+	check.call("départ : toutes les compagnies en garnison, aucun héros n'en commande", g.units.all(func(u: Dictionary) -> bool: return not g.players.has(u.fac) or (u.get("garrison", false) and not u.has("hero") and u.prov == g.capital_of(u.fac))))
+	var team: Array = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == pid)
+	for u: Dictionary in g.own_units(pid):
+		g.assign_company(pid, u.id, team[0].id)
+	check.call("départ : un héros prend toute la garnison sans dépenser d'Action", g.attached_to(team[0].id).size() == 3 and g.players[pid].acts == GameData.ACTS)
+	_muster(g)
+	var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == pid)[0]
+	var alone := g.hero_reach(h).keys() if g.travels_alone(h) else []
+	h["ab"] = 4 - int(GameData.HERO_CMD[h.type])
+	for u: Dictionary in g.own_units(pid):
+		u["hero"] = h.id
+	while g.attached_to(h.id).size() < 4:
+		g._spawn("levee", pid, cap)["hero"] = h.id
+	var far := g.reach_from(cap, 3, pid, false)
+	check.call("portée : celle du héros, 3 provinces", alone.is_empty() and g.hero_range(h) == 3 and g.hero_reach(h).keys() == far.keys() and far.size() > g.reach_from(cap, 2, pid, false).size())
+	var dest: int = g.provinces[cap].adj.filter(func(p: int) -> bool: return g.hostile_in(p, pid).is_empty())[0]
+	check.call("voyage : une armée de 4 part entière, sans Action", g.hero_move(pid, h.id, dest) and g.attached_to(h.id).size() == 4 and g.attached_to(h.id).all(func(u: Dictionary) -> bool: return u.prov == dest) and g.players[pid].acts == GameData.ACTS)
+	check.call("voyage : puis 2 provinces", g.hero_range(h) == 2)
+	var mate: Dictionary = team.filter(func(x: Dictionary) -> bool: return x.id != h.id)[0]
+	g.players[pid].acts = 0
+	check.call("héros : le second joue aussi, sans Action", g.heroes_left(pid) == team.size() - 1 and g.hero_move(pid, mate.id, dest) and g.heroes_left(pid) == team.size() - 2)
+	check.call("héros : une fois par tour", g.activate_reason(pid, h.id).contains("déjà joué") and not g.hero_move(pid, h.id, cap))
+	g.end_turn()
+	while g.cur_pid() != pid:
+		g.end_turn()
+	check.call("tour suivant : 2 Actions, tous les héros prêts", g.players[pid].acts == 2 and g.heroes_left(pid) == g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == pid).size())
+	for won: bool in [true, false]:   # the attacker beaten, then the defender
+		var t := Game.new()
+		t.setup({}, 17)
+		_muster(t)
+		var me := t.cur_pid()
+		var foe: String = t.order[1]
+		var field: int = t.provinces[t.capital_of(me)].adj.filter(func(p: int) -> bool: return t.units_in(p).is_empty())[0]
+		var a: Dictionary = t.heroes.filter(func(x: Dictionary) -> bool: return x.fac == me)[0]
+		var b: Dictionary = t.heroes.filter(func(x: Dictionary) -> bool: return x.fac == foe)[0]
+		for u: Dictionary in t.own_units(me) + t.own_units(foe):
+			u.prov = field
+			u["hero"] = a.id if u.fac == me else b.id
+		a.prov = field
+		b.prov = field
+		for i in 4 if won else 0:
+			t._spawn("varh", me, field)["hero"] = a.id
+		for i in 0 if won else 4:
+			t._spawn("varh", foe, field)["hero"] = b.id
+		var res := t.battle(me, field, [], foe, a.id)
+		var lost: Dictionary = b if won else a
+		var kept: Dictionary = a if won else b
+		var led: Array = t.attached_to(lost.id)
+		check.call("bataille perdue (%s) : le héros se replie avec ses troupes" % ("défenseur" if won else "attaquant"), (res.eff >= 7) == won and lost.prov != field and lost.pv == 2 and not led.is_empty() and led.all(func(u: Dictionary) -> bool: return u.prov == lost.prov) and kept.prov == field)
+
+
 func _truce_moves(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 16)
+	_muster(g)
 	var pid: String = g.cur_pid()
 	var o: String = "framee" if pid != "framee" else "ceste"
 	var mine: int = g.capital_of(pid)
@@ -232,10 +320,11 @@ func _truce_moves(check: Callable) -> void:
 	check.call("sans alliance : pas de bonus d'un héros étranger", g.hero_bonus(pid, mine, -2, "a").b == 0 or g.hero_bonus(pid, mine, -2, "a").h.fac == pid)
 
 
-## What the map says of a march (move_limits, hero_limits) is what the orders accept, everywhere.
+## What the map says of a march (hero_limits) is what the orders accept, everywhere.
 func _march_limits(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 16)
+	_muster(g)
 	var pid: String = g.cur_pid()
 	var o: String = g.order.filter(func(x: String) -> bool: return x != pid)[0]
 	var cap: int = g.capital_of(pid)
@@ -247,18 +336,6 @@ func _march_limits(check: Callable) -> void:
 		elif turn == 2:   # and a truce on the other side
 			g.provinces[g.provinces[cap].adj[1]].owner = o
 			g.truces[Game._pair(pid, o)] = {"until": 99, "kind": "truce"}
-		var mine: Array = g.units.filter(func(u: Dictionary) -> bool: return u.fac == pid and u.has("hero")).map(func(u: Dictionary) -> int: return u.id)
-		for ids: Array in [mine.slice(0, 1), mine.slice(0, 2)]:
-			var lim := g.move_limits(pid, ids)
-			var reach := g.unit_reach(pid, ids)
-			for p: Dictionary in g.provinces:
-				var refused: bool = lim.has(p.id) and not lim[p.id].ok
-				if ids.all(func(id: int) -> bool: return g.unit(id).prov == p.id):
-					continue
-				if refused == reach.has(p.id) or (refused and lim[p.id].text == "") or refused == (g.move_reason(pid, ids, p.id) == ""):
-					wrong.append("compagnies %s > %s" % [ids, p.name])
-				if lim.has(p.id):
-					kinds[lim[p.id].kind] = true
 		for h: Dictionary in g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == pid):
 			var lim := g.hero_limits(h)
 			var reach := g.hero_reach(h)
@@ -268,17 +345,16 @@ func _march_limits(check: Callable) -> void:
 				var w: Dictionary = lim.get(p.id, {})
 				if (w.is_empty() or w.ok) != reach.has(p.id):
 					wrong.append("%s > %s" % [h.name, p.name])
-				elif reach.has(p.id) and w.get("kind", "") != "stop" and w.is_empty() != g.hero_escort(h.id, p.id).stay.is_empty():
-					wrong.append("%s > %s : suite" % [h.name, p.name])
 				if not w.is_empty():
 					kinds[w.kind] = true
 	check.call("limites de marche : la carte dit ce que la règle refuse %s" % [wrong.slice(0, 5)], wrong.is_empty())
-	check.call("limites de marche : arrêt, trêve, trop loin, suite vus (%s)" % [kinds.keys()], kinds.has_all(["stop", "truce", "far", "leave"]))
+	check.call("limites de marche : arrêt, trêve, trop loin vus (%s)" % [kinds.keys()], kinds.has_all(["stop", "truce", "far"]))
 
 
 func _secret_events(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 16)
+	_muster(g)
 	var a: String = g.order[0]
 	var b: String = g.order[1]
 	var h: Dictionary = g.heroes.filter(func(x: Variant) -> bool: return x.fac == a)[0]
@@ -302,6 +378,7 @@ func _secret_events(check: Callable) -> void:
 func _exchange(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 21)
+	_muster(g)
 	var pid: String = g.cur_pid()
 	var o: String = "framee" if pid != "framee" else "ceste"
 	g.players[pid].r = 10
@@ -316,6 +393,7 @@ func _exchange(check: Callable) -> void:
 	var theirs: Dictionary = g.units.filter(func(x: Variant) -> bool: return x.fac == o)[0]
 	g.exchange(pid, o, [["u", mine.id]], [["u", theirs.id]])
 	check.call("échange : compagnies échangées", mine.fac == o and theirs.fac == pid)
+	g.players[pid].acts = GameData.ACTS
 	check.call("échange : dernière capitale refusée", g.exchange_reason(pid, o, [["c", g.capital_of(pid)]], []) != "")
 	g._conquer(g.provinces[g.capital_of(o)].region, pid)
 	var cap: int = g.capital_of(o)
@@ -339,6 +417,7 @@ func _exchange(check: Callable) -> void:
 func _cohesion(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 22)
+	_muster(g)
 	var u: Dictionary = g.units.filter(func(x: Variant) -> bool: return x.type == "garde")[0]
 	var a0: int = GameData.UNITS.garde.a
 	var d0: int = GameData.UNITS.garde.d
@@ -357,6 +436,7 @@ func _cohesion(check: Callable) -> void:
 func _regions(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 14)
+	_muster(g)
 	var dem: int = g.capital_of("curie")
 	var aul: int = g.capital_of("beuvron")
 	check.call("Curie : réduite à Demetras", g.provinces[dem].name == "Demetras" and g.regions[g.provinces[dem].region].provs.size() == 1)
@@ -373,6 +453,7 @@ func _regions(check: Callable) -> void:
 func _influence(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 13)
+	_muster(g)
 	var pid: String = g.cur_pid()
 	var P: Dictionary = g.players[pid]
 	var f := ""
@@ -416,6 +497,7 @@ func _influence(check: Callable) -> void:
 func _capitals(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 11)
+	_muster(g)
 	var pid := g.cur_pid()
 	var home := g.capital_of(pid)
 	var others: Array = g.provinces.filter(func(p: Dictionary) -> bool: return p.capital and p.id != home).map(func(p: Dictionary) -> int: return p.id)
@@ -433,6 +515,7 @@ func _capitals(check: Callable) -> void:
 func _holes(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 12)
+	_muster(g)
 	var pid: String = g.cur_pid()
 	var o: String = "framee" if pid != "framee" else "ceste"
 	var P: Dictionary = g.players[pid]
@@ -442,7 +525,6 @@ func _holes(check: Callable) -> void:
 	g.garrison(pid, u.id)
 	while g.field_count(pid) < g.command_cap(pid):
 		P.pending.append({"type": "levee", "cap": cap})
-	check.call("garnison : levée sans plafond global", g.garrison_reason(pid, u.id, false) == "")
 	P.pending.clear()
 	var cap_o: int = g.capital_of(o)
 	g.units = g.units.filter(func(x: Variant) -> bool: return x.prov != cap_o)
@@ -474,6 +556,7 @@ func _holes(check: Callable) -> void:
 func _audit_choices(check: Callable) -> void:
 	var g := Game.new()
 	g.setup({}, 23)
+	_muster(g)
 	var pid: String = g.cur_pid()
 	var o: String = "framee" if pid != "framee" else "ceste"
 	g.players[pid].r = 10
@@ -489,12 +572,7 @@ func _audit_choices(check: Callable) -> void:
 	var att: Array = g.attached_to(h.id)
 	check.call("départ : le héros commande des compagnies", not att.is_empty())
 	var dest: int = g.hero_reach(h).keys()[0]
-	var esc: Dictionary = g.hero_escort(h.id, dest)
-	check.call("escorte : les compagnies mobiles suivent", esc.go.size() == att.size() and esc.stay.is_empty())
-	g.unit(att[0].id)["moves"] = 2
-	esc = g.hero_escort(h.id, dest)
-	check.call("escorte : une compagnie sans déplacement reste", esc.stay.has(att[0].id))
-	g.unit(att[0].id)["moves"] = 0
+	check.call("escorte : toutes les compagnies du héros", g.hero_escort(h.id).size() == att.size())
 	var from: int = h.prov
 	check.call("héros déplacé", g.hero_move(pid, h.id, dest))
 	check.call("escorte : compagnies arrivées avec lui", att.all(func(u: Variant) -> bool: return g.unit(u.id).prov == dest and g.unit(u.id).get("hero", -1) == h.id))
@@ -510,6 +588,7 @@ func _audit_choices(check: Callable) -> void:
 		check.call("héros avec garnison : bonus", g.hero_bonus(pid, h2.prov, h2.id).b > 0)
 	var g2 := Game.new()
 	g2.setup({}, 23)
+	_muster(g2)
 	var p2: String = g2.cur_pid()
 	var h3: Dictionary = g2.heroes.filter(func(x: Variant) -> bool: return x.fac == p2)[0]
 	var gar: Dictionary = g2.attached_to(h3.id)[0]

@@ -255,11 +255,6 @@ func _phone_steps() -> Array:
 					if not main.map.reach.is_empty():
 						main.orders.on_province(main.map.reach.keys()[0])
 						return],
-		["march_aimed", func() -> void:
-			main.go_capital()
-			main.orders.begin_move(main.orders.marchers())
-			if not main.map.reach.is_empty():
-				main.orders.on_province(main.map.reach.keys()[0])],
 		["set_map", _open_settings("map")], ["set_game", _open_settings("game")], ["set_version", _open_settings("version")],
 		["rival_plays", func() -> void:
 			main.windows.close()
@@ -290,11 +285,9 @@ func _game_steps() -> Array:
 			main.show_hero(_hero().id)],
 		["heroes_here_sheet", func() -> void: main.hud.open_sheet(true)],
 		["march", func() -> void:
-			main.go_capital()
-			for u: Dictionary in main.game.units_in(main.sel_prov):
-				if main.game.ctrl(u.fac) == main.acting_house and main.sel_units.size() < 2:
-					main.sel_units[u.id] = true
-			main.orders.begin_move()],
+			main.mode_hero = _hero().id
+			main.mode = "hero_move"
+			main.refresh()],
 		["enemy", func() -> void:
 			main.orders.cancel()
 			main.select_province(main.game.capital_of(_rival()), true)],
@@ -422,7 +415,6 @@ func _game_steps() -> Array:
 		["look", _open("look")], ["keys", _open("keys")], ["licences", _open("licences")],
 		["error", func() -> void: main.err_win.lay()],
 		["crash", func() -> void: main._crash_dialog("rapport.zip")],
-		["leave_army", func() -> void: main.orders._confirm_hero_move(main.my_capital(), 2)],
 		["ether", func() -> void: main.order_list._ask_ether(_hero().id)],
 		["key_taken", func() -> void:
 			main.windows.open("keys")
@@ -500,12 +492,14 @@ func shot_march() -> void:
 	for nm: Variant in ["Barante", "Haguerue", "Rambures", "Calande"]:
 		g.units = g.units.filter(func(u: Dictionary) -> bool: return u.prov != by[nm])
 	var u: Dictionary = g._spawn(GameData.UNITS.keys()[0], me, bar)
-	g.players[me].acts = maxi(g.players[me].acts, 1)
+	var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == me)[0]
+	h.prov = bar
+	u["hero"] = h.id
 	main.orders.cancel_mode()
-	main.select_province(bar, false)
-	main.sel_units.clear()
-	main.sel_units[u.id] = true
-	main.orders.begin_move()
+	main.show_hero(h.id)
+	main.mode = "hero_move"
+	main.mode_hero = h.id
+	main.refresh()
 	main.map.center = (g.provinces[bar].pos + g.provinces[cal].pos) / 2.0
 	main.map._zoom_at(main.map.size / 2.0, 1.6)
 	var names := func(path: Array) -> Variant: return path.map(func(p: Variant) -> Variant: return g.provinces[p].name)
@@ -525,12 +519,12 @@ func shot_march() -> void:
 			main.dev.snap("shot_march_alt")
 		g._spawn(GameData.UNITS.keys()[0], foe, by["Rambures"])
 	g._spawn(GameData.UNITS.keys()[0], foe, by["Haguerue"])
-	print("marche Rambures et Haguerue tenues : Calande atteignable %s, Haguerue %s, Rambures %s" % [g.unit_reach(me, [u.id]).has(cal), g.unit_reach(me, [u.id]).has(by["Haguerue"]), g.unit_reach(me, [u.id]).has(by["Rambures"])])
+	print("marche Rambures et Haguerue tenues : Calande atteignable %s, Haguerue %s, Rambures %s" % [g.hero_reach(h).has(cal), g.hero_reach(h).has(by["Haguerue"]), g.hero_reach(h).has(by["Rambures"])])
 	main.refresh()
 	main.map.hover = cal
 	main.orders.on_map_hover(cal)
 	await main.dev.frames(3)
-	print("barrée : bandeau « %s » ; refus « %s »" % [main.map.banner_label.text, g.move_reason(me, [u.id], cal)])
+	print("barrée : bandeau « %s » ; refus « %s »" % [main.map.banner_label.text, g.hero_move_reason(me, h.id, cal)])
 	main.dev.snap("shot_march_barred")
 	main.map.hover = by["Bruc"]
 	main.orders.on_map_hover(by["Bruc"])
@@ -548,7 +542,7 @@ func shot_march() -> void:
 
 
 ## Marks over every house colour: provinces round Barante dealt out to all houses, a hero and
-## their company, enemies on two sides. shot_marks_*.png: hero only chosen, aimed, company alone.
+## their company, enemies on two sides. shot_marks_*.png: hero only chosen, aimed, barred.
 func _shot_journey(by: Dictionary, u: Dictionary, foe: String) -> void:
 	var g := main.game
 	var me := main.acting_house
@@ -572,12 +566,6 @@ func _shot_journey(by: Dictionary, u: Dictionary, foe: String) -> void:
 	main.refresh()
 	await main.dev.frames(20)
 	main.dev.snap("shot_marks_hero_aimed")
-	main.orders.cancel_mode()
-	main.select_province(u.prov, false)
-	main.sel_units = {u.id: true}
-	main.orders.begin_move()
-	await main.dev.frames(50)
-	main.dev.snap("shot_marks_company")
 	main.map.hover = by["Calande"]
 	main.orders.on_map_hover(by["Calande"])
 	main.map.queue_redraw()
@@ -586,7 +574,7 @@ func _shot_journey(by: Dictionary, u: Dictionary, foe: String) -> void:
 	main.orders.cancel_mode()
 	for p: Dictionary in g.provinces:
 		p.owner = was[p.id]
-	# start at the edge of the board, on the coast, inland, and two starts: one outline round start and zone
+	# start at the edge of the board, on the coast, inland: one outline round start and zone
 	for nm: String in ["Castelblanc", "Bruc", "Calande"]:
 		h.prov = by[nm]
 		for x: Dictionary in g.attached_to(h.id):
@@ -594,21 +582,7 @@ func _shot_journey(by: Dictionary, u: Dictionary, foe: String) -> void:
 		main.mode = "hero_move"
 		main.mode_hero = h.id
 		await _snap_zone(h.prov, "shot_zone_hero_%s" % nm.to_lower())
-		main.select_province(h.prov, false)
-		main.sel_units = {u.id: true}
-		main.orders.begin_move()
-		await _snap_zone(h.prov, "shot_zone_troops_%s" % nm.to_lower())
-	var h2: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == me)[1]
-	var home2: int = h2.prov
-	h2.prov = by["Clive"]
-	var u2: Dictionary = g._spawn(GameData.UNITS.keys()[0], me, h2.prov)
-	u2["hero"] = h2.id
-	main.sel_units = {u.id: true, u2.id: true}
-	main.orders.begin_move()
-	await _snap_zone(by["Langon"], "shot_zone_two_starts")
 	main.orders.cancel_mode()
-	g.units.erase(u2)
-	h2.prov = home2
 	h.prov = by["Barante"]
 	for x: Dictionary in g.attached_to(h.id):
 		x.prov = h.prov
@@ -624,7 +598,7 @@ func _snap_zone(p: int, name: String) -> void:
 	main.dev.snap(name)
 
 
-## Signs of a march aimed: a hero whose company cannot follow, a truce, a company that cannot march.
+## Signs of a march aimed: a truce, a stop, too far.
 func _shot_limits(by: Dictionary, u: Dictionary, foe: String) -> void:
 	var g := main.game
 	var me := main.acting_house
@@ -649,15 +623,6 @@ func _shot_limits(by: Dictionary, u: Dictionary, foe: String) -> void:
 	main.map._zoom_at(main.map.size / 2.0, 1.0)
 	await main.dev.frames(20)
 	main.dev.snap("shot_march_hero_far_view")
-	main.orders.cancel_mode()
-	u["stuck"] = true
-	main.select_province(u.prov, false)
-	main.sel_units = {u.id: true}
-	main.refresh()
-	await main.dev.frames(40)
-	print("immobilisée : bandeau « %s »" % main.map.banner_label.text)
-	main.dev.snap("shot_march_still")
-	u.erase("stuck")
 	g.truces.clear()
 
 
@@ -792,7 +757,7 @@ func _catalog_part(v: Container) -> void:
 	tiles.add_child(CommandTile.make("save", "Impossible", nop, "", "Partie en ligne."))
 	tiles.add_child(CommandTile.make("save", "Attente", nop, "", "Pas votre tour : Contus joue."))
 	tiles.add_child(CommandTile.make("trash", "Supprimer", nop).red())
-	tiles.add_child(CommandTile.token("move", "Marcher", nop))
+	tiles.add_child(CommandTile.token("move", "Voyager", nop))
 	tiles.add_child(CommandTile.token("attack", "Attaquer", nop, "", "Aucune compagnie."))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14)
