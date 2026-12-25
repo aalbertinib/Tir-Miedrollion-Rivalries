@@ -272,7 +272,8 @@ jobs:
           fi
           "$bt/aapt2" dump badging "$apk" | grep -E "^package:" | tee badging.txt
           v="${TAG#v}"; short="${v%%[-+]*}"
-          if [ "$PUBLISH" = "true" ]; then grep -q "versionName='$short'" badging.txt || { echo "::error::apk version is not $short"; exit 1; }; fi
+          if [ "$PUBLISH" = "true" ]; then IFS=. read -r ma mi pa <<< "$short"; code=$((ma * 10000 + mi * 100 + pa))
+            grep -q "versionName='$short'" badging.txt && grep -q "versionCode='$code'" badging.txt || { echo "::error::apk version is not $short ($code)"; exit 1; }; fi
           if "$bt/aapt2" dump badging "$apk" | grep -q "application-debuggable"; then
             echo "::error::apk is debuggable"; exit 1
           fi
