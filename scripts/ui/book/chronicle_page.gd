@@ -31,38 +31,115 @@ func keeps(l: Dictionary) -> bool:
 
 
 func fill() -> void:
-	main.clear_children(left)
-	main.clear_children(right)
-	main.clear_children(acts)
-	shown.clear()
 	var logs: Array = main.game.logs
 	if not logs.any(func(l: Dictionary) -> bool: return is_same(l, picked)):   # undo, state received, other game
 		var i := logs.find(picked)
 		picked = logs[i] if i >= 0 else {}
+	if _same_view() and _add_new(logs):
+		return
+	main.clear_children(left)
+	main.clear_children(right)
+	main.clear_children(acts)
+	shown.clear()
 	heading("Chronique")
 	tiles(left, FILTERS, filter, func(k: String) -> void:
 		filter = k
 		picked = {}
 		most = BATCH
 		main.windows.refresh())
-	var list := scroll(left, 0)
+	_list = scroll(left, 0)
+	_head_turn = -1
+	_top_line = null
 	var turn := -1
-	for l: Dictionary in main.game.logs:
+	for l: Dictionary in logs:
 		if l.k == "turn" or not keeps(l):
 			continue
 		if shown.size() >= most:
-			row(list, UITheme.SP_3, BoxContainer.ALIGNMENT_CENTER).add_child(CommandTile.make("journal", "Plus ancien", func() -> void:
+			row(_list, UITheme.SP_3, BoxContainer.ALIGNMENT_CENTER).add_child(CommandTile.make("journal", "Plus ancien", func() -> void:
 				most += BATCH
 				main.windows.refresh(), "Affiche les événements plus anciens."))
 			break
 		if l.t != turn:
 			turn = l.t
-			line(list, "Tour %d" % turn, "NameLabel").custom_minimum_size.y = 40.0
+			var h := _turn_line(_list, turn)
+			if _top_line == null:
+				_top_line = h
+				_head_turn = turn
 		shown.append(l)
-		_entry(list, l)
+		_entry(_list, l)
 	if shown.is_empty():
-		text(list, "Rien pour l'instant.", "MutedLabel")
+		text(_list, "Rien pour l'instant.", "MutedLabel")
 	_tell()
+	_top = logs[0] if not logs.is_empty() else {}
+	_view = _view_key()
+
+
+# --- Refresh without rebuilding: the computer plays while the chronicle is open --------------
+
+var _list: VBoxContainer
+var _top_line: Control        # line of the most recent turn listed
+var _head_turn := -1
+var _top: Dictionary = {}   # most recent entry when the list was made
+var _view: Array = []
+
+
+func _view_key() -> Array:
+	return [main.game, filter, most, main.acting_house, picked]
+
+
+func _same_view() -> bool:
+	return is_instance_valid(_list) and is_instance_valid(left) and left.is_ancestor_of(_list) and not shown.is_empty() \
+		and _view.size() == 5 and is_same(_view[0], main.game) and _view[1] == filter and _view[2] == most and _view[3] == main.acting_house and is_same(_view[4], picked)
+
+
+## The entries written since: on top of the list, the rest stays. false: the list must be made again.
+func _add_new(logs: Array) -> bool:
+	var k := -1
+	for i in mini(logs.size(), 200):
+		if is_same(logs[i], _top):
+			k = i
+			break
+	if k < 0:
+		return false
+	if k == 0:
+		return true
+	var fresh: Array[Dictionary] = []
+	for i in k:
+		var l: Dictionary = logs[i]
+		if l.k != "turn" and keeps(l):
+			fresh.append(l)
+	_top = logs[0]
+	if fresh.is_empty():
+		return true
+	var at := 0
+	var turn := -1
+	var first: Control = null
+	for l: Dictionary in fresh:
+		if l.t != turn:
+			turn = l.t
+			var h := _turn_line(_list, turn)
+			_list.move_child(h, at)
+			at += 1
+			if first == null:
+				first = h
+		_entry(_list, l)
+		_list.move_child(_list.get_child(_list.get_child_count() - 1), at)
+		at += 1
+	if turn == _head_turn and is_instance_valid(_top_line):   # the old top turn goes on under the new lines
+		_top_line.queue_free()
+	_top_line = first
+	_head_turn = fresh[0].t
+	fresh.append_array(shown)
+	shown = fresh
+	main.clear_children(acts)
+	_tools()
+	return true
+
+
+func _turn_line(parent: Node, turn: int) -> Label:
+	var h := line(parent, "Tour %d" % turn, "NameLabel")
+	h.custom_minimum_size.y = 40.0
+	return h
 
 
 func _entry(parent: Node, l: Dictionary) -> void:
@@ -93,6 +170,14 @@ func _tell() -> void:
 	var body := scroll(right)
 	var told: String = l.d if l.d != "" else l.m
 	body.add_child(main.hints.rich(main.hints.link_terms(Icons.rich(Widgets.lore(told.replace("[", "[lb]")), 18, true))))
+	_tools()
+
+
+## Tiles under the entry told: where it took place, the one before, the one after, its rule.
+func _tools() -> void:
+	var l := picked
+	if l.is_empty():
+		return
 	var i := shown.find_custom(func(e: Dictionary) -> bool: return is_same(e, l))
 	var f := acts
 	f.add_child(CommandTile.make("map", "Voir", func() -> void:

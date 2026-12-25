@@ -63,6 +63,31 @@ func unpacktest() -> void:
 	check.call("coupure : .new retiré", not FileAccess.file_exists(root.path_join("data/half.txt.new")))
 	check.call("coupure : fichier hors archive intact", FileAccess.get_file_as_string(root.path_join("keep.txt")) == "untouched")
 	check.call("coupure : journal effacé", not FileAccess.file_exists(Updater.JOURNAL))
+	# signature: the right rk passes; a changed archive, no signature, another rk, the empty built-in rk fail
+	var cy := Crypto.new()
+	var rk := cy.generate_rsa(2048)
+	var pk := rk.save_to_string(true)
+	var sg := cy.sign(HashingContext.HASH_SHA256, FileAccess.get_sha256(zip).hex_decode(), rk)
+	check.call("signature bonne", Updater.sig_ok(zip, sg, pk))
+	check.call("sans signature refusé", not Updater.sig_ok(zip, PackedByteArray(), pk))
+	check.call("autre clé refusée", not Updater.sig_ok(zip, sg, cy.generate_rsa(2048).save_to_string(true)))
+	check.call("sans clé du jeu refusé", not Updater.sig_ok(zip, sg, ""))
+	var sb := sg.duplicate()
+	sb[10] = sb[10] ^ 1
+	check.call("signature abîmée refusée", not Updater.sig_ok(zip, sb, pk))
+	var fz := FileAccess.open(zip, FileAccess.READ_WRITE)
+	fz.seek_end()
+	fz.store_8(0)
+	fz.close()
+	check.call("archive changée refusée", not Updater.sig_ok(zip, sg, pk))
+	var rb := "https://github.com/o/r/"
+	var rl := {"tag_name": "v9.0.0", "html_url": rb + "releases/tag/v9.0.0", "assets": [
+		{"name": "T-v9.0.0-windows.zip", "browser_download_url": rb + "releases/download/v9.0.0/T-v9.0.0-windows.zip", "digest": "sha256:" + "a".repeat(64)},
+		{"name": "T-v9.0.0-windows.zip.sig", "browser_download_url": rb + "releases/download/v9.0.0/T-v9.0.0-windows.zip.sig"},
+		{"name": "T-v9.0.0-linux.zip.sig", "browser_download_url": "https://evil.example/x.sig"}]}
+	var ent := Updater._entry(rl, "9.0.0", "windows", rb)
+	check.call("signature trouvée avec son archive", ent.sig == rb + "releases/download/v9.0.0/T-v9.0.0-windows.zip.sig" and ent.zip.ends_with("-windows.zip"))
+	check.call("signature d'une archive absente ignorée", Updater._entry(rl, "9.0.0", "linux", rb).sig == "")
 	_rm_tree(ProjectSettings.globalize_path("user://test_unpack"))
 	for f: Variant in fails:
 		print("unpacktest ÉCHEC : ", f)

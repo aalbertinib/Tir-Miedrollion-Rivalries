@@ -23,7 +23,13 @@ static func make(share: float, gap := 0, least := 0.0) -> ShortList:
 	return s
 
 
-## Takes the height of the content now (it follows by itself one layout later).
+## Takes the height of the content now (it follows by itself one layout later). No bar while
+## everything fits: a bar that comes and goes narrows the text, which changes its height, forever.
 func fit() -> void:
 	if is_inside_tree():
-		custom_minimum_size.y = clampf(col.get_combined_minimum_size().y, _least, maxf(_least, minf(get_viewport_rect().size.y * _share, get_viewport_rect().size.y - AROUND)))
+		var h := col.get_combined_minimum_size().y
+		var most := maxf(_least, minf(get_viewport_rect().size.y * _share, get_viewport_rect().size.y - AROUND))
+		var bar := ScrollContainer.SCROLL_MODE_AUTO if h > most else ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		if vertical_scroll_mode != bar:
+			vertical_scroll_mode = bar
+		custom_minimum_size.y = clampf(h, _least, most)
