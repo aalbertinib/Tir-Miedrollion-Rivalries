@@ -12,6 +12,7 @@ var recap := false         # shows what the others did
 var deck: HBoxContainer     # phone: where the company cards lie (CompanyHand), null when none do
 var foe_side := false       # phone: shows who stands against you there
 var _key := ""
+var _made := 0             # what the sheet was last filled from (_inputs)
 
 
 func _init(m: Main) -> void:
@@ -38,11 +39,15 @@ func _wide() -> float:
 
 
 func fill() -> void:
-	main.clear_children(col)
 	custom_minimum_size.x = _wide()
 	var g := main.game
 	recap = recap and main.my_turn() and not main.recap.entries.is_empty()
 	var key := "recap" if recap else "%s%d/%d" % [main.sel_kind, main.sel_prov, main.sel_hero]
+	var made := _inputs(key)
+	if made == _made and deck == null:   # nothing it shows has changed (cards laid in it are dealt again: refilled)
+		return
+	_made = made
+	main.clear_children(col)
 	visible = true
 	deck = null
 	if main.hud.phone:
@@ -64,6 +69,17 @@ func fill() -> void:
 	if key != _key:
 		_key = key
 		main.fx.fade_in(self, UITheme.T_SHEET)
+
+
+## Everything the sheet is made from, in one number.
+func _inputs(key: String) -> int:
+	var g := main.game
+	var h := main.hud
+	return hash([key, g.provinces, g.units, g.heroes, g.players, g.quests, g.allies, g.alive, g.fallen, g.truces, g.sym,
+		g.turn, g.cur, g.over, g.active_hero, g.hap, g.move_order, g.ether_prov, g.log_seq,
+		main.sel_units, main.acting_house, main.my_turn(), main.learning, main.mode, main.mode_hero, g.players.keys().map(main.seat_who),
+		main.settings.first_steps, main.recap.entries.size(), main.recap.since == null,
+		h.phone, h.small, h.stage.shows(), h.sheet_open, h.away(), h.hand.recruiting, foe_side, _wide()])
 
 
 ## An icon and a sentence; red when it warns.
