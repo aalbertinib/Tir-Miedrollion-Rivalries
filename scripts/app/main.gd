@@ -706,8 +706,9 @@ func sel_here() -> Array:
 	return sel_units.keys().filter(func(id: Variant) -> bool: return game.unit(id).get("prov", -1) == sel_prov)
 
 
-## Selects province p (-1: none); focus: also centres the map on it.
+## Selects province p (-1: none); focus: also centres the map on it. Already chosen: the camera centres on it.
 func select_province(p: int, focus: bool) -> void:
+	var again := mode == "" and sel_kind == "prov" and sel_prov == p
 	orders.cancel_mode()
 	sel_prov = p
 	sel_kind = "prov"
@@ -715,7 +716,9 @@ func select_province(p: int, focus: bool) -> void:
 	hud.sheet.recap = false
 	hud.sheet.fill()
 	sync_view_offset()
-	if focus:
+	if again:
+		map.recentre(p)
+	elif focus:
 		map.focus(p, map.SEL_ZOOM if settings.follow_sel else 0.0)
 	elif settings.follow_sel:
 		map.ensure_visible(p, hud.free_rect())
@@ -723,11 +726,12 @@ func select_province(p: int, focus: bool) -> void:
 	refresh()
 
 
-## Chooses hero hid: their sheet and their orders.
+## Chooses hero hid: their sheet and their orders. Already chosen: the camera centres on them.
 func show_hero(hid: int) -> void:
 	var h: Dictionary = game.hero(hid)
 	if h.is_empty() or (h.get("fac", "") == acting_house and not my_turn()):
 		return
+	var again := mode == "" and sel_kind == "hero" and sel_hero == hid
 	if mode == "move":
 		orders.cancel_mode()
 	sel_kind = "hero"
@@ -737,7 +741,10 @@ func show_hero(hid: int) -> void:
 	hud.sheet.recap = false
 	hud.sheet.fill()
 	sync_view_offset()
-	map.focus(h.prov, map.SEL_ZOOM if settings.follow_sel else 0.0)
+	if again:
+		map.recentre(h.prov)
+	else:
+		map.focus(h.prov, map.SEL_ZOOM if settings.follow_sel else 0.0)
 	sfx.play("select")
 	refresh()
 

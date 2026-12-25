@@ -915,6 +915,53 @@ func _barante_check(dir: String, bad: Array) -> void:
 
 # --- Real clicks and keys --------------------------------------------------------------------
 
+## What is chosen, clicked again after the map went elsewhere, comes back to the middle: hero of
+## the line, large figure, place, tag of companies. Ends with the place `cap` chosen.
+func _second_clicks(cap: int) -> void:
+	var hud := main.hud
+	var p := main.hud.place_chosen()
+	await _away(3.2)
+	await _click(hud.bench.figures[0])
+	await _centred("second clic sur le héros de la ligne", p)
+	await _away(1.3, 40.0)
+	await _click(hud.stage.figure)
+	await _centred("clic sur la grande figurine", p)
+	main.select_province(cap, false)
+	await main.dev.settle(main.map, 90)
+	await _away(1.3, 40.0)
+	await _click(main.map, MOUSE_BUTTON_LEFT, _on_map(cap) + Vector2(0, 40))
+	await _centred("second clic sur le lieu", cap)
+	var u: Dictionary = main.game.units_in(cap).filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)[0]
+	var led: int = u.get("hero", -1)
+	u["hero"] = -1   # a tag appears
+	main.refresh()
+	await main.dev.frames(3)
+	for zoom: float in [1.3, 1.5, 2.2, 2.6, 3.0]:   # the first where no order or card lies over the tag
+		await _away(zoom, 40.0)
+		var at := main.map.global_position + main.map.to_screen((main.map.tokens._tags[cap][0] as Rect2).get_center())
+		if not hud.ring.tokens.any(func(t: CommandTile) -> bool: return t.is_visible_in_tree() and t.get_global_rect().has_point(at)) and not hud.hand.cards.any(func(c: UnitCard) -> bool: return c.get_global_rect().has_point(at)):
+			await _click(main.map, MOUSE_BUTTON_LEFT, at)
+			await _centred("second clic sur l'étiquette des compagnies", cap)
+			break
+	u["hero"] = led
+	main.refresh()
+
+
+## The camera leaves for another zoom, `by` px aside.
+func _away(zoom: float, by := 300.0) -> void:
+	main.map._stop_tween()
+	main.map._zoom_at(main.map.size / 2.0, zoom)
+	main.map.center += Vector2(by, by * 0.3) / main.map.view_scale()
+	main.map.relayout()
+	await main.dev.frames(3)
+
+
+func _centred(what: String, p: int) -> void:
+	await main.dev.settle(main.map, 90)
+	var off := main.map.to_screen(main.game.provinces[p].pos).distance_to(main.hud.free_rect().get_center())
+	_check(what + " : au milieu", off < 6.0 and absf(main.map.zoom - MapView.SEL_ZOOM) < 0.02 and main.hud.place_chosen() == p, "%.0f px, zoom %.2f" % [off, main.map.zoom])
+
+
 ## Real mouse clicks (godot -- --clicktest): a place of the map, its orders, the cards, a march
 ## and its undo, heroes, seal, tiles, every screen of the pause, right clicks, the online letter.
 func clicktest() -> void:
@@ -953,7 +1000,8 @@ func clicktest() -> void:
 	_check("clic sur un héros : choisi", main.sel_kind == "hero")
 	_check("héros choisi : ses compagnies et ses places libres", hud.hand.cards.size() + hud.hand.slots.size() == g.hero_cmd(g.hero(main.sel_hero)), "%d + %d" % [hud.hand.cards.size(), hud.hand.slots.size()])
 	await _click(hud.stage.figure)
-	_check("clic sur la grande figurine : le lieu", main.sel_kind == "prov" and main.sel_prov == cap)
+	_check("clic sur la grande figurine : héros gardé", main.sel_kind == "hero")
+	await _second_clicks(cap)
 	await _click(main.map, MOUSE_BUTTON_LEFT, _on_map(cap) + Vector2(-MapTokens.STEP / 2.0, -14.0) * main.map.view_scale())
 	_check("clic sur une figurine de la carte : héros choisi", main.sel_kind == "hero")
 	var second: int = g.provinces.filter(func(p: Dictionary) -> bool: return p.capital and p.owner != main.acting_house)[0].id

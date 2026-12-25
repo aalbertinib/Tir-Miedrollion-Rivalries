@@ -1,6 +1,6 @@
 class_name HeroPiece
 extends KitButton
-## The large figure of the chosen hero on their base. A click goes to the place itself. Phone: a
+## The large figure of the chosen hero on their base. A click centres the camera on them. Phone: a
 ## finger drags them to a lit province, which aims the journey there.
 
 var main: Main
@@ -18,7 +18,7 @@ func _init(m: Main) -> void:
 	super()
 	main = m
 	focus_mode = Control.FOCUS_NONE
-	pressed.connect(func() -> void: main.select_province(main.game.hero(main.sel_hero).prov, false))
+	pressed.connect(func() -> void: main.map.recentre(main.game.hero(main.sel_hero).get("prov", -1)))
 
 
 func show_hero(h: Dictionary) -> void:
@@ -26,7 +26,7 @@ func show_hero(h: Dictionary) -> void:
 	_tex = Look.hero_tex(h)
 	_dye = Look.col(h.fac)
 	_active = g.active_hero == h.id and g.hap > 0
-	say(h.name, "%s, à %s.\nClic : voir la province et ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name])
+	say(h.name, "%s, à %s.\nClic : centrer la carte." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name])
 	queue_redraw()
 
 

@@ -12,6 +12,7 @@ const TAG_MIN_PX := 21.0              # least height of a tag on the screen
 const ASIDE := 118.0                  # screen pixels: pieces beside the hero staged by the Hud
 
 var map: MapView
+var _tags := {}   # province: rectangles of its tags, map pixels
 
 
 func _init(m: MapView) -> void:
@@ -44,6 +45,14 @@ func hero_at(m: Vector2, p: int, fac: String) -> int:
 		if hs[i].fac == fac and Rect2(f - Vector2(HERO * 0.35, HERO * 0.8), Vector2(HERO * 0.7, HERO)).has_point(m):
 			return hs[i].id
 	return -1
+
+
+## Province whose tag of companies is under map point m (a tag may lie over the next province), else p.
+func tag_at(m: Vector2, p: int) -> int:
+	for q: int in _tags:
+		if (map.scope.is_empty() or map.scope.has(q)) and _tags[q].any(func(r: Rect2) -> bool: return r.has_point(m)):
+			return q
+	return p
 
 
 ## Bottom of what lies under the heroes of province p, map pixels (0: none there).
@@ -109,6 +118,7 @@ static func figure(ci: CanvasItem, tex: Texture2D, feet: Vector2, px: float, dir
 func _draw_tags(ci: CanvasItem, p: Dictionary, heroes: int, font: Font) -> void:
 	var g := map.game
 	var groups := {}
+	_tags[p.id] = [] as Array[Rect2]
 	for u: Dictionary in g.units_in(p.id):
 		var h := g.hero(u.get("hero", -1))
 		if not h.is_empty() and h.prov == p.id:
@@ -132,9 +142,11 @@ func _draw_tags(ci: CanvasItem, p: Dictionary, heroes: int, font: Font) -> void:
 	at.y -= (rows - 1) * (TAG.y + 4.0) * k / 2.0
 	for f: String in groups:
 		var grp: Dictionary = groups[f]
+		_tags[p.id].append(Rect2(at - TAG * k / 2.0, TAG * k))
 		_tag(ci, at, k, Look.col(f), "garrison" if grp.kept == grp.n else "flag_down", str(grp.n) + ("*" if grp.worn else ""), font, f if map.emblems else "")
 		at.y += (TAG.y + 4.0) * k
 	if coming > 0:
+		_tags[p.id].append(Rect2(at - TAG * k / 2.0, TAG * k))
 		_tag(ci, at, k, UITheme.PLATE, "hourglass", "+%d" % coming, font)
 
 

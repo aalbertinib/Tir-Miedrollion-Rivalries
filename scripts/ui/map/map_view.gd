@@ -75,6 +75,7 @@ const PAN_EDGE := 0.2   # past a map edge at the free area's centre, as a share 
 const DRAG_PX := 6.0   # beyond this, a press becomes a drag
 const KEY_PAN := 900.0 # screen pixels per second
 const SEL_ZOOM := 1.7  # minimum zoom when choosing a province or a hero
+const RECENTRE_MAX := 2.8  # nearest it comes for a place by the map's edge
 const FOLLOW_FILL := 0.75  # share of the view the followed action may take
 
 var board: Control      # frame of the source map (MapData.SIZE), scaled
@@ -422,7 +423,7 @@ func _clamp_center() -> void:
 			lo = MapData.SIZE[ax] / 2.0 - pad
 			hi = MapData.SIZE[ax] / 2.0 + pad
 		# any map edge can reach the centre of the free area, a little past it
-		var edge: float = half[ax] * (PAN_EDGE_MOBILE_OFFSET if Platform.mobile() else PAN_EDGE)
+		var edge: float = half[ax] * _pan_edge()
 		center[ax] = clampf(center[ax], minf(lo, -off[ax] - edge), maxf(hi, MapData.SIZE[ax] - off[ax] + edge))
 
 
@@ -472,6 +473,27 @@ func focus(p: int, zoom_to := 0.0) -> void:
 		return
 	var z1 := clampf(maxf(zoom, zoom_to), zoom_min(), ZOOM_MAX)
 	_glide(game.provinces[p].pos, z1, 0.45 if z1 > zoom + 0.01 else 0.35)
+
+
+## What is chosen, clicked again: its place comes to the middle, at the zoom of a choice; nearer
+## when the map's edge would keep it off the middle.
+func recentre(p: int) -> void:
+	if game == null or p < 0 or size.x <= 0:
+		return
+	_glide(game.provinces[p].pos, clampf(maxf(SEL_ZOOM, _middle_zoom(game.provinces[p].pos)), zoom_min(), RECENTRE_MAX), 0.4)
+
+
+## Least zoom at which point m can stand in the middle of the free area (_clamp_center).
+func _middle_zoom(m: Vector2) -> float:
+	var short := -_pan_edge()
+	if short <= 0.0:
+		return 0.0
+	var gap := m.min(MapData.SIZE - m).max(Vector2.ONE)
+	return maxf(size.x / gap.x, size.y / gap.y) * short / (2.0 * _fit())
+
+
+func _pan_edge() -> float:
+	return PAN_EDGE_MOBILE_OFFSET if Platform.mobile() else PAN_EDGE
 
 
 ## Glides to the area of provinces ps (another house's action): zooms in up to zoom_to,
@@ -891,7 +913,7 @@ func _gui_input(ev: InputEvent) -> void:
 					_zoom_at(ev.position, zoom / 1.15)
 				return
 		if ev.pressed:
-			if ev.double_click and ev.button_index == MOUSE_BUTTON_LEFT and _pick(ev.position) < 0:
+			if ev.double_click and ev.button_index == MOUSE_BUTTON_LEFT and tokens.tag_at(_to_map(ev.position), _pick(ev.position)) < 0:
 				reset_view()
 				return
 			_glide_v = Vector2.ZERO
@@ -909,6 +931,8 @@ func _gui_input(ev: InputEvent) -> void:
 			if ev.button_index == MOUSE_BUTTON_LEFT:
 				var id := _pick(ev.position)
 				var who := tokens.hero_at(_to_map(ev.position), id, ready_pid) if ready_pid != "" and (reach.is_empty() or soft) else -1
+				if who < 0 and (reach.is_empty() or soft):
+					id = tokens.tag_at(_to_map(ev.position), id)
 				if who >= 0:
 					hero_clicked.emit(who)
 				elif id >= 0:

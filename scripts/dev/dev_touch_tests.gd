@@ -204,6 +204,7 @@ func _slides() -> void:
 	await _pull(at + Vector2(50, 0), at - Vector2(70, 0))
 	_check("touchtest glisser la fiche : fermée", not hud.sheet.visible)
 	await _region_mates()
+	await _recentre()
 	main.windows.open("rules")
 	await main.dev.wait_s(0.5)
 	at = main.get_viewport_rect().size / 2.0
@@ -241,6 +242,44 @@ func _region_mates() -> void:
 	main.refresh()
 	if was.count(was[0]) == 1:
 		_check("touchtest héros seul : pas de flèches", not hud.turns.visible)
+
+
+## The chosen hero or place touched again comes to the middle; a hero never hides the whole of their place.
+func _recentre() -> void:
+	var hud := main.hud
+	var map := main.map
+	var h: Dictionary = hud.bench.mine()[0]
+	var was: int = h.prov
+	var off_middle: Array[String] = []
+	var hidden: Array[String] = []
+	for p: Dictionary in main.game.provinces:
+		h.prov = p.id
+		main.show_hero(h.id)
+		main.show_hero(h.id)   # again
+		if map._tween and map._tween.is_valid():
+			map._tween.custom_step(5.0)
+		await main.dev.frames(2)
+		var by := map.to_screen(p.pos).distance_to(hud.free_rect().get_center())
+		if by > 6.0:
+			off_middle.append("%s %.0f px" % [p.name, by])
+		var figure := hud.stage.figure.get_global_rect()
+		var free := 0
+		for x in range(-130, 131, 10):
+			for y in range(-130, 131, 10):
+				var at := map.to_screen(p.pos) + Vector2(x, y)
+				if map._pick(at) == p.id and not figure.has_point(at) and not hud.ring.tokens.any(func(t: CommandTile) -> bool: return t.visible and t.get_global_rect().has_point(at)):
+					free += 1
+		if free < 20:   # 10 px squares
+			hidden.append("%s %d" % [p.name, free])
+	_check("touchtest héros retouché : au milieu, partout", off_middle.is_empty(), ", ".join(off_middle))
+	_check("touchtest son lieu reste touchable autour de lui", hidden.is_empty(), ", ".join(hidden))
+	h.prov = was
+	main.show_hero(h.id)
+	await main.dev.wait_s(0.6)
+	map._zoom_at(map.size / 2.0, 2.6)
+	await main.dev.frames(3)
+	await _tap(hud.stage.figure)
+	_check("touchtest second toucher : zoom d'un choix", main.sel_kind == "hero" and map.zoom < 2.5 and map.to_screen(main.game.provinces[was].pos).distance_to(hud.free_rect().get_center()) < 6.0, "zoom %.2f" % map.zoom)
 
 
 ## A round under the thumb: a hero sent by a lit province then « Voyager », the sheet from the
