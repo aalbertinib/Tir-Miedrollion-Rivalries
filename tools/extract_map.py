@@ -11,7 +11,7 @@ Outputs:
   assets/map/carte.png      the terrain (map_terrain.png)
   assets/map/provinces.png  R = province index + 1 (0 = out of play, 255 = mountain inside the board)
                             G = in a province: index + 1 of the nearest other province (0 = sea,
-                                outside, mountain); out of play: index + 1 of the nearest province
+                                outside; GAP + n = mountain gap n, all round it provinces); out of play: index + 1 of the nearest province
                             B = distance to the province edge (out of play: to the nearest province),
                                 in 1/8 map pixels (255 = 31.9 px or more)
   assets/map/relief.png     255 = mountain range drawn on the terrain inside a province (marches go round)
@@ -28,6 +28,7 @@ from scipy import ndimage as ndi
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "map_source.png"
+GAP = 56   # G channel: mountain gaps from here on, above every province
 REGIONS = ROOT / "tools" / "map_regions.png"
 TERRAIN = ROOT / "tools" / "map_terrain.png"
 # map_regions pixel (x, y) -> map_source pixel (x * SX + OX, y * SY + OY); fitted on the
@@ -170,6 +171,19 @@ def main() -> None:
         d, (jy, jx) = ndi.distance_transform_edt(m, return_indices=True)
         D[y0:y1, x0:x1][m] = d[m]
         G[y0:y1, x0:x1][m] = sub[jy, jx][m]
+    # gaps enclosed by provinces: a zone holding all of them has no edge there
+    lab, n = ndi.label(P == 0)
+    rim = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])))
+    gaps = []
+    gap_of = np.zeros(n + 1, np.uint8)
+    for k in range(1, n + 1):
+        if k not in rim:
+            m = lab == k
+            gap_of[k] = GAP + len(gaps)
+            gaps.append([provs[j - 1]["name"] for j in np.unique(P[ndi.binary_dilation(m, EIGHT)]) if j])
+    jy, jx = ndi.distance_transform_edt(P != 0, return_distances=False, return_indices=True)
+    into = (P > 0) & (G == 0)
+    GG = np.where(into, gap_of[lab[jy, jx]], 0).astype(np.uint8)
     # out of play: distance to and index of the nearest province (halo of its house)
     out = (P == 0) & ~mount
     d0, (jy, jx) = ndi.distance_transform_edt(P == 0, return_indices=True)
@@ -200,11 +214,11 @@ def main() -> None:
     Image.open(TERRAIN).convert("RGB").save(ROOT / "assets" / "map" / "carte.png", optimize=True)
     rgb = np.zeros((nh, nw, 3), np.uint8)
     rgb[..., 0] = np.where(mount & (P == 0), 255, P)
-    rgb[..., 1] = G
+    rgb[..., 1] = np.where(into, GG, G)
     rgb[..., 2] = np.clip(np.round(D * 8), 0, 255)
     Image.fromarray(rgb).save(ROOT / "assets" / "map" / "provinces.png", optimize=True)
     Image.fromarray(np.where(rock & (P > 0), 255, 0).astype(np.uint8)).save(ROOT / "assets" / "map" / "relief.png", optimize=True)
-    _write_gd(provs, adj, nw, nh)
+    _write_gd(provs, adj, gaps, nw, nh)
     print(f"{len(provs)} provinces, {len(adj)} adjacences")
 
 
@@ -290,7 +304,7 @@ def _dist_to(mask: np.ndarray, x: int, y: int) -> float:
     return float(np.min((xs - x) ** 2 + (ys - y) ** 2))
 
 
-def _write_gd(provs: list, adj: set, w: int, h: int) -> None:
+def _write_gd(provs: list, adj: set, gaps: list, w: int, h: int) -> None:
     L = [
         "class_name MapData",
         "extends RefCounted",
@@ -313,6 +327,10 @@ def _write_gd(provs: list, adj: set, w: int, h: int) -> None:
     L += ["}", "", "const ADJ := ["]
     for i, j in sorted(adj):
         L.append(f'\t["{provs[i]["name"]}", "{provs[j]["name"]}"],')
+    L += ["]", "", "## Mountain gaps inside the board: the provinces round each (G channel: GAP + its rank).",
+          f"const GAP := {GAP}", "const GAPS := ["]
+    for g in gaps:
+        L.append("\t[" + ", ".join(f'"{n}"' for n in g) + "],")
     L += ["]", ""]
     (ROOT / "scripts" / "data" / "map_data.gd").write_text("\n".join(L), encoding="utf-8", newline="\n")
 

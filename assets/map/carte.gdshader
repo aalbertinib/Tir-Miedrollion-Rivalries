@@ -3,7 +3,7 @@ shader_type canvas_item;
 // dark lines between provinces of one house, out of play dimmed with a halo of the nearest
 // house. The strengths are the « Carte » settings (MapView.set_look).
 // idx_tex = assets/map/provinces.png: R = province index + 1 (0 = out of play, 255 = mountain
-// inside the board); G = in a province, the nearest other province (0 = sea, outside, mountain),
+// inside the board); G = in a province, the nearest other province (0 = sea, outside; GAP and up = mountain gap),
 // out of play, the nearest province; B = distance to that edge, in 1/8 map pixels.
 // pal_tex: row 1 = owner colour, 2 = highlight (a = strength), 3 = hatching (a = strength):
 // contested province, readable without the colour; 4 = outline of where a march can go (a = strength).
@@ -20,6 +20,7 @@ uniform float dim = 0.9;        // out of play: darker and greyer
 uniform float reach_w = 5.0;     // outline of where a march can go (map pixels, MapView.relayout)
 
 const vec3 LW = vec3(0.3, 0.59, 0.11);
+const int GAP = 56;               // MapData.GAP
 const float BAND = 3.0;          // width of the light band along a house edge (map pixels)
 // Saturation of the house colour inside a province: muted so units and names read over it;
 // the edge band keeps the full colour (CK3 / Humankind: the border carries the house).
@@ -65,7 +66,7 @@ vec3 shade(vec3 c, float l, vec4 t, vec2 px) {
 		float stripe = step(0.62, fract((px.x + px.y) / 22.0));   // map pixels: follows the zoom
 		o = mix(o, hatch.rgb, hatch.a * stripe);
 	}
-	if (nb > 0 && distance(owner(nb), col) < 0.01) {
+	if (nb > 0 && nb < GAP && distance(owner(nb), col) < 0.01) {
 		// same house on the other side: dark line in the house's shade, a light shoulder on each
 		// side (roads are light, so a dark seam never reads as one)
 		o = mix(o, col * 0.22, lines * 0.85 * (1.0 - smoothstep(1.3, 1.8, d)));
@@ -79,14 +80,14 @@ vec3 shade(vec3 c, float l, vec4 t, vec2 px) {
 		o = mix(o, mix(col, vec3(1.0), 0.12), clamp(glow * band, 0.0, 1.0));
 		o *= 1.0 - 0.2 * min(glow, 1.0) * (1.0 - smoothstep(1.0, 1.8, d));   // crisp seam on the edge
 	}
-	// where a march can go: light line inside the edge with a dark one on each side, so it shows on
-	// any house colour; thin between two such provinces, thick round them all
+	// where a march can go, start included: light line inside the outer edge with a dark one on each
+	// side, so it shows on any house colour; nothing between two provinces
+	// of the zone nor round a mountain gap it encloses
 	vec4 ring = texelFetch(pal_tex, ivec2(id, 4), 0);
-	if (ring.a > 0.0) {
-		float w = nb > 0 && nb < 255 && texelFetch(pal_tex, ivec2(nb, 4), 0).a > 0.0 ? reach_w * 0.4 : reach_w;
+	if (ring.a > 0.0 && (nb == 0 || texelFetch(pal_tex, ivec2(nb, 4), 0).a == 0.0)) {
 		float aa = reach_w * 0.15;
-		o = mix(o, vec3(0.05, 0.06, 0.08), 0.75 * (1.0 - smoothstep(w * 1.5, w * 1.9, d)));
-		o = mix(o, ring.rgb, ring.a * smoothstep(w * 0.2, w * 0.2 + aa, d) * (1.0 - smoothstep(w * 1.2 - aa, w * 1.2, d)));
+		o = mix(o, vec3(0.05, 0.06, 0.08), 0.75 * (1.0 - smoothstep(reach_w * 1.5, reach_w * 1.9, d)));
+		o = mix(o, ring.rgb, ring.a * smoothstep(reach_w * 0.2, reach_w * 0.2 + aa, d) * (1.0 - smoothstep(reach_w * 1.2 - aa, reach_w * 1.2, d)));
 	}
 	return o;
 }

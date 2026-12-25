@@ -814,7 +814,7 @@ func _fill_map() -> void:
 	map.limits = {}
 	map.reach_solo = false
 	map.soft = false
-	map.marked = -1
+	map.marked = []
 	if mode == "":
 		orders.aim = -1
 	map.aimed = orders.aim
@@ -830,6 +830,7 @@ func _fill_map() -> void:
 			for id: Variant in sel_units:
 				if not game.unit(id).is_empty() and not map.reach_starts.has(game.unit(id).prov):
 					map.reach_starts.append(game.unit(id).prov)
+				map.marked.append(game.unit(id).get("hero", -1))
 			map.reach_fac = acting_house
 			map.limits = game.move_limits(acting_house, sel_units.keys())
 			var left: int = game.move_budget_left()
@@ -840,6 +841,7 @@ func _fill_map() -> void:
 			map.reach = game.hero_reach(h)
 			map.reach_col = UITheme.GOLD
 			map.reach_starts = [h.prov]
+			map.marked = [mode_hero]
 			map.reach_fac = acting_house
 			map.reach_solo = true
 			map.limits = game.hero_limits(h)
@@ -858,7 +860,7 @@ func _fill_map() -> void:
 ## Phone: where the hero chosen can go is lit at once, and they are ringed.
 func _light_journey() -> void:
 	var h := game.hero(sel_hero)
-	map.marked = sel_hero
+	map.marked = [sel_hero]
 	if h.get("fac", "") != acting_house or not my_turn() or turns.ai_running or game.hero_move_reason(acting_house, sel_hero, -1) != "":
 		return
 	map.reach = game.hero_reach(h)

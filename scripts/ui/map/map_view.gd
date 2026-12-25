@@ -20,7 +20,7 @@ var reach_fac := ""    # side that moves
 var reach_solo := false   # a hero moves: troops do not stop them
 var soft := false     # reach only shows where the chosen hero could go: figures still answer
 var aimed := -1       # phone: destination touched, its march stays drawn (-1: none)
-var marked := -1      # phone: hero chosen, ringed (-1: none)
+var marked: Array = []   # ids of the heroes ringed: chosen on the phone, or whose march is aimed (the start)
 var limits := {}      # province -> what bars or limits the march aimed (game.move_limits, hero_limits)
 var flash := {}        # province -> colour (what the computer has just touched)
 var peek := -1         # province hovered in the log
@@ -648,8 +648,8 @@ func _animate(delta: float) -> void:
 				if _hi[i][1]:
 					var c: Color = _hi[i][0]
 					pal_img.set_pixel(i, 2, Color(c, c.a * k))
-					if _hi[i][2]:
-						pal_img.set_pixel(i, 4, Color(REACH_LINE, 0.4 + 0.6 * k))   # never dull
+				if _hi[i][2]:
+					pal_img.set_pixel(i, 4, Color(REACH_LINE, 0.4 + 0.6 * k))   # never dull
 			pal_tex.update(pal_img)
 	_fade_hover(delta)
 	if _shake > 0.05:
@@ -1234,6 +1234,7 @@ func _draw() -> void:
 	for u: Dictionary in game.units:
 		sides.get_or_add(u.prov, {})[game.ctrl(u.fac)] = true
 	# province colours: owner and highlight
+	var zone := {}   # names of the provinces outlined together
 	for p: Dictionary in game.provinces:
 		var info: Dictionary = MapData.PROV[p.name]
 		var hi := Color(0, 0, 0, 0)
@@ -1260,8 +1261,12 @@ func _draw() -> void:
 		pal_img.set_pixel(info.idx, 0, info.base)
 		pal_img.set_pixel(info.idx, 1, Look.map_col(p.owner))
 		pal_img.set_pixel(info.idx, 2, hi)
-		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id), reach.has(p.id)]
-		pal_img.set_pixel(info.idx, 4, REACH_LINE if reach.has(p.id) else Color(0, 0, 0, 0))
+		# one outline round the start and where the march can go
+		var ringed: bool = not reach.is_empty() and (reach.has(p.id) or reach_starts.has(p.id)) and (scope.is_empty() or scope.has(p.id))
+		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id), ringed]
+		pal_img.set_pixel(info.idx, 4, REACH_LINE if ringed else Color(0, 0, 0, 0))
+		if ringed:
+			zone[p.name] = true
 		# hatching: the owner has enemies on the spot (contested province)
 		var oc := game.ctrl(p.owner) if p.owner != "" else ""
 		var contested: bool = p.owner != "" and sides.get(p.id, {}).keys().any(func(c: Variant) -> bool: return c != oc)
@@ -1271,6 +1276,9 @@ func _draw() -> void:
 			pal_img.set_pixel(info.idx, 3, Color(UITheme.DANGER_LINE, 0.55) if shut else Color(0, 0, 0, 0))   # in range but barred
 			continue
 		pal_img.set_pixel(info.idx, 3, Color(INK, 0.3) if contested else Color(0, 0, 0, 0))   # lighter: the stripes no longer outshout names and pieces
+	for i in MapData.GAPS.size():   # a mountain gap the zone encloses gets no outline
+		var inside: bool = MapData.GAPS[i].all(func(n: String) -> bool: return zone.has(n))
+		pal_img.set_pixel(MapData.GAP + i, 4, REACH_LINE if inside else Color(0, 0, 0, 0))
 	pal_tex.update(pal_img)
 	_redraw_marks()
 	signs.queue_redraw()

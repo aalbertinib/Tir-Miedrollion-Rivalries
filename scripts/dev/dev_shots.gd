@@ -586,6 +586,42 @@ func _shot_journey(by: Dictionary, u: Dictionary, foe: String) -> void:
 	main.orders.cancel_mode()
 	for p: Dictionary in g.provinces:
 		p.owner = was[p.id]
+	# start at the edge of the board, on the coast, inland, and two starts: one outline round start and zone
+	for nm: String in ["Castelblanc", "Bruc", "Calande"]:
+		h.prov = by[nm]
+		for x: Dictionary in g.attached_to(h.id):
+			x.prov = h.prov
+		main.mode = "hero_move"
+		main.mode_hero = h.id
+		await _snap_zone(h.prov, "shot_zone_hero_%s" % nm.to_lower())
+		main.select_province(h.prov, false)
+		main.sel_units = {u.id: true}
+		main.orders.begin_move()
+		await _snap_zone(h.prov, "shot_zone_troops_%s" % nm.to_lower())
+	var h2: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == me)[1]
+	var home2: int = h2.prov
+	h2.prov = by["Clive"]
+	var u2: Dictionary = g._spawn(GameData.UNITS.keys()[0], me, h2.prov)
+	u2["hero"] = h2.id
+	main.sel_units = {u.id: true, u2.id: true}
+	main.orders.begin_move()
+	await _snap_zone(by["Langon"], "shot_zone_two_starts")
+	main.orders.cancel_mode()
+	g.units.erase(u2)
+	h2.prov = home2
+	h.prov = by["Barante"]
+	for x: Dictionary in g.attached_to(h.id):
+		x.prov = h.prov
+
+
+func _snap_zone(p: int, name: String) -> void:
+	main.map.hover = -1
+	main.map.zoom = 1.8
+	main.map.center = main.game.provinces[p].pos
+	main.map.relayout()
+	main.refresh()
+	await main.dev.frames(30)
+	main.dev.snap(name)
 
 
 ## Signs of a march aimed: a hero whose company cannot follow, a truce, a company that cannot march.
