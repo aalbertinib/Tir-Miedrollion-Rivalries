@@ -24,6 +24,7 @@ func _ready() -> void:
 
 
 func _on_node_added(n: Node) -> void:
+	TouchScroll.open_up(n)
 	if n is BaseButton and not n.has_meta("no_fx"):
 		_hook(n)
 

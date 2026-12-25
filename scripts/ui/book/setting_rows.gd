@@ -82,6 +82,7 @@ func slider(parent: Node, k: String, name: String, tip: String, live := Callable
 	v.add_child(sl)
 	var told := func(x: float) -> void: cur.text = "%d %%" % roundi(x * 100.0)
 	told.call(sl.value)
+	sl.set_meta("value", cur)
 	sl.value_changed.connect(told)
 	sl.drag_started.connect(func() -> void: dragging = true)
 	sl.drag_ended.connect(func(_changed: bool) -> void:
@@ -95,6 +96,19 @@ func slider(parent: Node, k: String, name: String, tip: String, live := Callable
 		if not dragging:
 			main.prefs.set_value(k, x))
 	return sl
+
+
+## Volume slider, then the button that mutes it; the volume is kept. icons: on, off; key: Keybinds action.
+func volume(parent: Node, k: String, name: String, tip: String, off: bool, off_word: String, icons: Array[String], toggle: Callable, key: String) -> void:
+	var h := GameScreen.row(parent, UITheme.SP_4)
+	var sl := slider(h, k, name, tip)
+	if off:
+		(sl.get_meta("value") as Label).text = off_word
+	var t := CommandTile.make(icons[1] if off else icons[0], "Rétablir" if off else "Couper", toggle, "", "", key).laid_flat()
+	t.say("%s : %s" % [name, "rétablir" if off else "couper"], "Revient au volume choisi." if off else "Le volume choisi est gardé.")
+	t.custom_minimum_size.x = 118.0   # same width for both names: the slider stays still
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	h.add_child(t)
 
 
 ## − value +, by the steps of SettingsController.OPT[k].
