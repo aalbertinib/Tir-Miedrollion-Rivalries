@@ -5,7 +5,7 @@ extends GameScreen
 
 const REWARDS := [["cb", "attack", "Aguerri", "+1 Combativité"], ["pv", "heart", "Robuste", "+1 point de vie"], ["ab", "banner", "Meneur", "+1 compagnie à commander"]]
 
-var _gain := "cb"
+var _gain := ""
 
 
 func _init(m: Main) -> void:
@@ -14,7 +14,7 @@ func _init(m: Main) -> void:
 
 
 func build() -> void:
-	_gain = "cb"
+	_gain = ""
 
 
 func fill() -> void:
@@ -48,7 +48,8 @@ func fill() -> void:
 
 
 func _seal(h: Dictionary) -> WaxSeal:
-	return WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", main.game.quest_reason(main.acting_house, h.id))
+	var why := main.game.quest_reason(main.acting_house, h.id)
+	return WaxSeal.make("Partir en quête", _go, "Utilise toute l'activation du héros. Une quête accomplie ne s'annule pas.", why if why != "" or _gain != "" else "Choisissez d'abord une récompense.")
 
 
 func _name(q: Dictionary) -> String:
@@ -87,6 +88,36 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 		picks.add_child(b)
 	var first: bool = q.done.is_empty()
 	text(sheet.col, "Et %d Prestige%s, plus un objet si le héros peut le porter." % [3 if first else 2, " (première maison à réussir)" if first else " (%s a déjà réussi)" % g.fname(q.done[0])], "StrongLabel")
+	_confirm(sheet.col, h)
+
+
+## Below the rewards, once one is picked: breathes until hovered (still when animations are off).
+func _confirm(parent: Node, h: Dictionary) -> void:
+	if _gain == "":
+		text(parent, "Choisissez une récompense pour partir en quête.", "MutedLabel")
+		return
+	var why := main.game.quest_reason(main.acting_house, h.id)
+	var title: String = _rewards(h).filter(func(r: Array) -> bool: return r[0] == _gain)[0][2]
+	var b := Widgets.btn("Confirmer : %s" % title, _go, why, "Part en quête avec cette récompense.\nUne quête accomplie ne s'annule pas.", "StrongButton")
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(b)
+	if why != "" or not KitButton.animate:
+		return
+	var breathe := func() -> void:
+		var t := b.create_tween().set_loops()
+		t.tween_property(b, "modulate", Color(1.22, 1.18, 1.05), 0.9).set_trans(Tween.TRANS_SINE)
+		t.tween_property(b, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
+		b.set_meta("breath", t)
+	var rest := func() -> void:
+		var t: Variant = b.get_meta("breath", null)
+		if t is Tween:
+			(t as Tween).kill()
+		b.modulate = Color.WHITE
+	breathe.call()
+	b.mouse_entered.connect(rest)
+	b.mouse_exited.connect(func() -> void:
+		rest.call()
+		breathe.call())
 
 
 func _go() -> void:
@@ -136,6 +167,7 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 		b.say(w[2], "%s pour ce héros, jusqu'à la fin de la partie." % w[3])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_child(b)
+	_confirm(sheet.col, h)
 	phone_tile("target", "Voir sur la carte", show_place.bind(q.prov), "Affiche le lieu sur la carte.")
 	line(_foot, "Coûte 2 actions de héros.", "MutedLabel")
 	phone_seal(_seal(h))

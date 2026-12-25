@@ -1321,3 +1321,56 @@ func _move_to(at: Vector2) -> void:
 	mv.global_position = at
 	mv.relative = Vector2(3, 3)
 	main.get_viewport().push_input(mv)
+
+
+## Quest charter by real clicks (godot -- --questtest): nothing to confirm before a pick; then each reward can be
+## picked and the button below the rewards confirms it (the seal does too).
+func questtest() -> void:
+	await main.dev.play()
+	var g := main.game
+	for via: String in ["bouton", "sceau"]:
+		for r: Array in QuestScreen.REWARDS:
+			var tag := "%s/%s" % [via, r[2]]
+			var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)[0]
+			h["did"] = []
+			h["ab"] = 0
+			g.quests.append({"ann": g.turn, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": h.type})
+			main.windows.open("quest", h.id)
+			await main.dev.frames(4)
+			var scr := main.windows.current()
+			_check("%s : rien à confirmer avant le choix" % tag, _find(scr, "Confirmer") == null and _find(scr, "WaxSeal").disabled)
+			var pick := _find(scr, r[2])
+			_check("%s : récompense présente" % tag, pick != null)
+			if pick:
+				await _press(pick)
+				scr = main.windows.current()
+			var go: Control = _find(scr, "Confirmer") if via == "bouton" else _find(scr, "WaxSeal")
+			_check("%s : confirmation active sous les choix" % tag, go != null and not go.disabled and go.is_visible_in_tree())
+			if go:
+				await _press(go)
+			var q: Dictionary = g.quests.back()
+			_check("%s : quête accomplie" % tag, q.done.has(main.acting_house) and not main.windows.is_open(), str(q.done))
+			main.undo.undo_last()
+			await main.dev.frames(2)
+			g.quests.pop_back()
+	_end("questtest")
+
+
+## A tap on a phone, a click elsewhere.
+func _press(c: Control) -> void:
+	if main.windows.current().phone():
+		await main.dev.touch_tests._tap(c)
+	else:
+		await _click(c)
+
+
+## First control of the screen that is a WaxSeal / a PickRow or Button whose words begin with `key`.
+func _find(scr: GameScreen, key: String) -> Control:
+	for n: Node in scr.root.find_children("*", "Control", true, false):
+		if key == "WaxSeal" and n is WaxSeal:
+			return n
+		if n is Button and (n as Button).text.begins_with(key):
+			return n
+		if n is PickRow and (n as PickRow).words.begins_with(key):
+			return n
+	return null
