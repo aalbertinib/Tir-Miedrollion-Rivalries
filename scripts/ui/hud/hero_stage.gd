@@ -18,22 +18,12 @@ var _naming: Array[Control] = []   # name, pencil, field
 var ghost := Vector2.INF  # phone: under the finger that carries the hero
 var _at := Vector2.INF
 var _k := 0.0             # scale the figure was laid out at
-var _veil := GradientTexture2D.new()   # the map darkens away from the hero
 
 
 func _init(m: Main) -> void:
 	main = m
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var g := Gradient.new()
-	g.offsets = PackedFloat32Array([0.0, 0.34, 0.8])
-	g.colors = PackedColorArray([Color(UITheme.BG, 0.0), Color(UITheme.BG, 0.0), Color(UITheme.BG, 0.5)])
-	_veil.gradient = g
-	_veil.fill = GradientTexture2D.FILL_RADIAL
-	_veil.fill_from = Vector2(0.5, 0.5)
-	_veil.fill_to = Vector2(1.0, 0.5)
-	_veil.width = 128
-	_veil.height = 128
 	figure = HeroPiece.new(main)
 	add_child(figure)
 	plate = PanelContainer.new()
@@ -92,33 +82,9 @@ func fill() -> void:
 	follow()
 
 
-func _draw() -> void:
-	var r := maxf(size.x, size.y) * (0.75 if main.hud.phone else 1.1)
-	var out := _off_screen()
-	var f := clampf(1.0 - out / 300.0, 0.0, 1.0)   # the veil goes with the hero when the map carries it away
-	if f <= 0.0:
-		return
-	var box := Rect2(_at - Vector2(r, r), Vector2(r, r) * 2.0)
-	if ghost != Vector2.INF:   # the lit provinces must show
-		return
-	draw_texture_rect(_veil, box, false, Color(1, 1, 1, f))
-	var dim := Color(UITheme.BG, 0.5 * f)   # the same dimming beyond the texture: no hard edge on screen
-	draw_rect(Rect2(0, 0, size.x, maxf(box.position.y, 0.0)), dim)
-	draw_rect(Rect2(0, box.end.y, size.x, maxf(size.y - box.end.y, 0.0)), dim)
-	draw_rect(Rect2(0, box.position.y, maxf(box.position.x, 0.0), box.size.y), dim)
-	draw_rect(Rect2(box.end.x, box.position.y, maxf(size.x - box.end.x, 0.0), box.size.y), dim)
-
-
 func carry(at: Vector2) -> void:
 	ghost = at
-	queue_redraw()
 	figure.lift(at - figure.global_position if at != Vector2.INF else Vector2.INF)
-
-
-## How far the hero's spot lies outside the window, px.
-func _off_screen() -> float:
-	var d := Vector2(maxf(maxf(-_at.x, _at.x - size.x), 0.0), maxf(maxf(-_at.y, _at.y - size.y), 0.0))
-	return d.length()
 
 
 func _process(_delta: float) -> void:
@@ -134,7 +100,6 @@ func follow() -> void:
 		return
 	_at = c
 	_k = k
-	queue_redraw()
 	figure.queue_redraw()
 	figure.size = Vector2(FIGURE * 0.8, FIGURE + 10.0) * k
 	figure.position = (c + Vector2(-FIGURE * 0.4, -BASE - 32.0 - 4.0) * k).round()

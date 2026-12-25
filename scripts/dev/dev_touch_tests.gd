@@ -25,6 +25,9 @@ func _check(name: String, ok: bool, detail := "") -> void:
 func touchtest() -> void:
 	await main.dev.play()
 	_check("touchtest bulles au doigt", main.tips.touch)
+	var blinks: Dictionary = await main.dev.ui_tests.dim_blinks()
+	_check("touchtest la carte ne clignote pas autour d'un héros", blinks.is_empty(), str(blinks))
+	main.orders.cancel()
 	await _pinch()
 	await _past_edges()
 	await _hold_and_tap()

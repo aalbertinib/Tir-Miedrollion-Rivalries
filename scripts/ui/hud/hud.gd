@@ -32,6 +32,7 @@ var _cmd_alpha := 1.0
 var _cmd_last := Vector3.ZERO
 var _cmd_key := []
 var _cmd_fresh := true   # just chosen: shown in place until the camera moves
+var veil: HeroVeil
 var stage: HeroStage
 var turns: HeroTurns      # from one hero of the region to the next
 var corner: TurnCorner
@@ -61,6 +62,7 @@ func build(parent: Control) -> void:
 	small = phone or GameScreen.is_compact(main.get_viewport_rect().size)
 	sheet_open = false
 	layer.add_child(MapShade.new())
+	veil = HeroVeil.new(main)
 	stage = HeroStage.new(main)
 	turns = HeroTurns.new(main)
 	ring = OrderRing.new(main)
@@ -74,7 +76,7 @@ func build(parent: Control) -> void:
 	bench = HeroBench.new(main)
 	corner = TurnCorner.new(main)
 	halt = HaltNotice.new(main)
-	for c: Control in [stage, ring, hand, turns, foes, purse, herald, track, banners, bench, corner, sheet, halt]:
+	for c: Control in [veil, stage, ring, hand, turns, foes, purse, herald, track, banners, bench, corner, sheet, halt]:
 		layer.add_child(c)
 	if phone:
 		_build_phone()

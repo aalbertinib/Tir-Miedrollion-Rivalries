@@ -126,6 +126,10 @@ var _trees := {}       # start -> game.march_tree
 var _best := {}        # Vector2i(start, target) -> equal marches, shortest line first
 var _tween: Tween
 var _hi := {}          # province index -> [highlight set by _draw, pulse?]
+var _lit := {}         # province index -> [highlight shown, share of the pulse], easing to _hi
+var _easing := false
+var _zone := {}        # provinces outlined together, and how much of the outline shows
+var _zone_k := 1.0
 var _pulse_t := 0.0
 ## The pulse redraws the map only PULSE_HZ times per second: otherwise a chosen
 ## province (almost always) makes every frame draw and cancels low_processor_mode.
@@ -638,19 +642,50 @@ func _fade_hover(delta: float) -> void:
 		queue_redraw()
 
 
+## The highlights ease to those of _draw: another hero or an order never makes the map blink.
+func _ease_lit(delta: float) -> void:
+	var q := 1.0 - exp(-delta / 0.05) if anim else 1.0
+	_easing = false
+	for i: int in _hi:
+		var to: Color = _hi[i][0]
+		var beat := float(_hi[i][1] and anim)
+		var had: Array = _lit.get(i, [to, beat])
+		var c: Color = had[0]
+		if c.a == 0.0:
+			c = Color(to, 0.0)
+		c = c.lerp(to if to.a > 0.0 else Color(c, 0.0), q)
+		var b := lerpf(had[1], beat, q)
+		if absf(c.a - to.a) < 0.004 and absf(b - beat) < 0.01 and (to.a == 0.0 or Vector3(c.r - to.r, c.g - to.g, c.b - to.b).length() < 0.01):
+			c = to
+			b = beat
+		else:
+			_easing = true
+		_lit[i] = [c, b]
+	_zone_k = move_toward(_zone_k, 1.0, delta / UITheme.T_SHEET) if anim else 1.0
+	_easing = _easing or _zone_k < 1.0
+
+
+## Highlights and outline at the current beat of the pulse, into the palette.
+func _show_lit() -> void:
+	var k := 0.72 + 0.28 * sin(_pulse_t * 3.4) if anim else 1.0
+	board_mat.set_shader_parameter("ring", Color(REACH_LINE, (0.4 + 0.6 * k) * _zone_k))   # never dull
+	for i: int in _lit:
+		var c: Color = _lit[i][0]
+		pal_img.set_pixel(i, 2, Color(c, c.a * lerpf(1.0, k, _lit[i][1])))
+
+
 func _animate(delta: float) -> void:
+	if _easing:
+		_ease_lit(delta)
+		_show_lit()
+		pal_tex.update(pal_img)
 	# pulse of the chosen province and of the reachable provinces
 	if anim and not covered and not _hi.is_empty() and (selected >= 0 or not reach.is_empty()):
 		_pulse_t += delta
 		_pulse_wait -= delta
 		if _pulse_wait <= 0.0:
 			_pulse_wait = 1.0 / _hz
-			var k := 0.72 + 0.28 * sin(_pulse_t * 3.4)
-			board_mat.set_shader_parameter("ring", Color(REACH_LINE, 0.4 + 0.6 * k))   # never dull
-			for i: Variant in _hi:
-				if _hi[i][1]:
-					var c: Color = _hi[i][0]
-					pal_img.set_pixel(i, 2, Color(c, c.a * k))
+			_show_lit()
 			pal_tex.update(pal_img)
 	_fade_hover(delta)
 	if _shake > 0.05:
@@ -1261,7 +1296,6 @@ func _draw() -> void:
 			hi = Color(BG, 0.8)
 		pal_img.set_pixel(info.idx, 0, info.base)
 		pal_img.set_pixel(info.idx, 1, Look.map_col(p.owner))
-		pal_img.set_pixel(info.idx, 2, hi)
 		# one outline round the start and where the march can go
 		var ringed: bool = not reach.is_empty() and (reach.has(p.id) or reach_starts.has(p.id)) and (scope.is_empty() or scope.has(p.id))
 		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id)]
@@ -1280,9 +1314,13 @@ func _draw() -> void:
 	for i in MapData.GAPS.size():   # a mountain gap the zone encloses gets no outline
 		var inside: bool = MapData.GAPS[i].all(func(n: String) -> bool: return zone.has(n))
 		pal_img.set_pixel(MapData.GAP + i, 4, REACH_LINE if inside else Color(0, 0, 0, 0))
+	if zone != _zone:
+		_zone = zone
+		_zone_k = 0.0
+	_ease_lit(0.0)   # what is shown stays; the next frames ease it
+	_show_lit()
 	pal_tex.update(pal_img)
 	board_mat.set_shader_parameter("zone", not zone.is_empty())
-	board_mat.set_shader_parameter("ring", REACH_LINE)
 	_redraw_marks()
 	signs.queue_redraw()
 

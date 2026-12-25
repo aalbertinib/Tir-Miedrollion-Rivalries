@@ -287,6 +287,9 @@ func animtest() -> void:
 	await main.dev.wait_s(0.6)
 	_check("animtest : la copie est retirée", ghosts.call() == 0)
 	await _page_turns()
+	var blinks := await dim_blinks()
+	_check("animtest : la carte ne clignote pas autour d'un héros", blinks.is_empty(), str(blinks))
+	main.orders.cancel()
 	var id: int = main.my_capital()
 	var m := main.map
 	var tint := func() -> float: return m._hov_k.get(id, 0.0)
@@ -303,6 +306,63 @@ func animtest() -> void:
 	await _dice_throws()
 	await _fight_throws()
 	_end("animtest")
+
+
+## The map round a chosen hero never blinks: over another hero of the same place, orders and plain
+## refreshes, the veil never dips and the tint of a province never jumps. Returns {what was done: what blinked}. Phone: --touchtest.
+func dim_blinks() -> Dictionary:
+	var g := main.game
+	var map := main.map
+	var mine := main.hud.bench.mine()
+	var a: Dictionary = mine[0]
+	var b: Dictionary = mine[1]
+	b.prov = a.prov
+	for u: Dictionary in g.attached_to(b.id):
+		u.prov = b.prov
+	main.show_hero(a.id)
+	await main.dev.wait_s(1.5)   # the camera and the cards rest
+	var steps := {
+		"autre héros": func() -> void: main.show_hero(b.id),
+		"premier héros": func() -> void: main.show_hero(a.id),
+		"rafraîchir": main.refresh,
+		"Voyager": func() -> void:
+			main.mode_hero = a.id
+			main.mode = "hero_move"
+			main.refresh(),
+		"annuler": main.orders.cancel_mode,
+		"recruter": func() -> void: 
+			for t: String in GameData.UNITS:
+				if g.recruit_reason(main.acting_house, a.prov, t) == "":
+					main.act("recruit", [a.prov, t])
+					break
+			main.refresh(),
+		"place": func() -> void: main.select_province(a.prov, false),
+		"retour au héros": func() -> void: main.show_hero(a.id),
+	}
+	var out := {}
+	for k: String in steps:
+		var lit: int = MapData.PROV[g.provinces[a.prov].name].idx
+		for i: int in MapData.PROV.size():
+			if map.reach.has(i):
+				lit = MapData.PROV[g.provinces[i].name].idx
+		var was := map.pal_img.get_pixel(lit, 2).a
+		var veils: Array[float] = [main.hud.veil.strength]
+		var jump := 0.0
+		(steps[k] as Callable).call()
+		for i in 30:
+			await main.dev.frames(1)
+			veils.append(main.hud.veil.strength)
+			var now := map.pal_img.get_pixel(lit, 2).a
+			jump = maxf(jump, absf(now - was) / maxf(1.0, main.get_process_delta_time() * 60.0))
+			was = now
+		var off := maxf(minf(veils[0], veils[-1]) - veils.min(), veils.max() - maxf(veils[0], veils[-1]))
+		print("éclat %s : voile %.2f, teinte %.3f par image" % [k, off, jump])
+		if off > 0.01:
+			out[k] = "le voile s'écarte de %.2f" % off
+		elif jump > 0.1:
+			out[k] = "la teinte saute de %.2f" % jump
+		await main.dev.wait_s(0.4)
+	return out
 
 
 ## Another chapter: the book never fades nor blinks, a leaf goes over both ways, then leaves.
