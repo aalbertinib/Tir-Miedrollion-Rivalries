@@ -32,6 +32,7 @@ func touchtest() -> void:
 	await _past_edges()
 	await _hold_and_tap()
 	await _back()
+	await _quest_mark()
 	await _thumbs()
 	await _room()
 	await _keyboard()
@@ -137,6 +138,26 @@ func _back() -> void:
 	await main.dev.frames(10)
 	_check("touchtest retour ouvre la pause", main.windows.is_open("pause"))
 	main.windows.close()
+
+
+## A finger near the medallion of a quest opens it, the map seen from afar.
+func _quest_mark() -> void:
+	var g := main.game
+	var map := main.map
+	var kept: Array = g.quests
+	main.orders.cancel()
+	map.reset_view()
+	await main.dev.settle(map, 90)
+	var free := main.hud.free_rect()
+	var p: Dictionary = g.provinces.filter(func(x: Dictionary) -> bool: return not x.capital and g.heroes_in(x.id).is_empty() and g.units_in(x.id).is_empty() and free.grow(-60.0).has_point(map.to_screen(x.pos)))[0]
+	g.quests = [{"ann": g.turn, "closed": false, "done": [], "kind": "prov", "prov": p.id, "req": "any", "title": "Essai", "text": ""}]
+	main.refresh()
+	await _tap_at(map.global_position + map.to_screen(map.medal_at(p.id, MapView.QUEST_R)) + Vector2(12, -12))
+	_check("touchtest quête touchée : elle s'ouvre", main.ask.is_open("quest"))
+	main.ask.clear()
+	g.quests = kept
+	main.orders.cancel()
+	await main.dev.frames(3)
 
 
 func _tap(c: Control) -> void:

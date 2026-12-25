@@ -143,6 +143,14 @@ func on_map_hover(id: int) -> void:
 	main.map.tooltip_text = "" if main.game == null or id < 0 or main.mode != "" else _bubble(id)
 
 
+## Bubble of the quest medallion under the mouse (-1: back to the province's).
+func on_quest_hover(p: int) -> void:
+	if p < 0:
+		on_map_hover(main.map.hover)
+		return
+	main.map.tooltip_text = "Quête à %s\nCliquez pour la lire." % main.game.provinces[p].name
+
+
 func _bubble(id: int) -> String:
 	var g := main.game
 	var me := main.acting_house

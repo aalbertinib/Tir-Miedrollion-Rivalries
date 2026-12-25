@@ -61,6 +61,15 @@ func feet_low(p: Dictionary) -> float:
 	return _feet(p, 0, hs.size()).y + HERO * 0.17 + (SLOT.y + 3.0) * _slot_k() if not hs.is_empty() else 0.0
 
 
+## Right side of the heroes drawn in province p, map pixels from its middle (0: none there).
+func heroes_right(p: int) -> float:
+	var hs := _heroes(p)
+	if hs.is_empty():
+		return 0.0
+	var at: Dictionary = map.game.provinces[p]
+	return _feet(at, hs.size() - 1, hs.size()).x - at.pos.x + HERO * 0.35
+
+
 func _slot_k() -> float:
 	return maxf(1.0, 11.0 / (SLOT.y * map.view_scale()))
 
