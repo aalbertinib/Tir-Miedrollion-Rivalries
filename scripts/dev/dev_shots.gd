@@ -206,6 +206,10 @@ func _open(key: String, what: Variant = null) -> Callable:
 func _phone_steps() -> Array:
 	var sheet := func() -> void: main.hud.open_sheet(true)
 	return [
+		["influence_ask", func() -> void:   # the longest words: the Curie's
+			main.windows.open("inf")
+			await main.dev.frames(3)
+			main.get_tree().root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is FavourRow).back().pressed.emit()],
 		["hero_sheet", func() -> void:
 			main.orders.cancel()
 			main.show_hero(_hero().id)
