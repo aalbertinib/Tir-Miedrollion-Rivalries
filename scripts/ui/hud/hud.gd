@@ -428,15 +428,15 @@ func _held_point(p: int) -> Vector2:
 func room_for(p: int) -> Rect2:
 	var k := reach()
 	if phone:
-		var side := ring.radius() + 30.0
+		var side := ring.reach_x() + 30.0
 		var from := (sheet.position.x + sheet.size.x * sheet.scale.x if sheet.visible else PHONE_EDGE + HeroBench.TILE) + side
 		var high := ring.radius() + 24.0
 		var under := HeroStage.CARDS_Y * k + CompanyHand.LIFT + UnitCard.FULL.y * CompanyHand.zoom(true) + 4.0
 		var till := (more.position.x if more.visible else layer.size.x - PHONE_EDGE) - side
 		if not more.visible:   # cards clear of the Actions left
 			till = minf(till, corner.coins.position.x - 18.0 - hand.wide() / 2.0)
-			till = minf(till, pill.position.x - 128.0)
-		from = maxf(from, minf(purse.get_rect().end.x + 118.0, till))   # the counters at the top clear the purse
+			till = minf(till, pill.position.x - (150.0 if ring.full() else 128.0))
+		from = maxf(from, minf(purse.get_rect().end.x + (150.0 if ring.full() else 118.0), till))   # the counters at the top clear the purse
 		return Rect2(from, high, maxf(0.0, till - from), maxf(0.0, layer.size.y - under - high))
 	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + ring.radius() + 55.0
 	var right := minf(corner.position.x - 190.0 * k, layer.size.x - EDGE - Notifications.WIDE - hand.wide() / 2.0 - 8.0)   # cards clear of the notices

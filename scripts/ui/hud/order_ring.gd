@@ -7,10 +7,13 @@ const FAR_SMALL := 194.0             # the same in a small window: names keep cl
 const FAR_PHONE := 164.0
 const STEP_PHONE := deg_to_rad(34.0)
 const STEP_MANY := deg_to_rad(28.0)   # phone, a hero beside the open « Plus »
+const STEP_FULL := deg_to_rad(30.0)   # phone: AT_HAND counters, on a wider arc
+const WIDE_FULL := 215.0
 const BIG := 60.0                    # phone: the order that matters most, at the top of the arc, then the others
 const SIDE := 50.0
-const AT_HAND := 5                   # phone: orders in sight, the others behind « Plus »
-const FIRST := ["attack", "quest", "influence", "recruit", "duel", "ether", "move", "supply", "potion", "garrison", "flag_down", "swap", "letter", "sell"]
+const AT_HAND := 7                   # phone: counters the arc holds, « Plus » among them
+const BESIDE := 3                    # phone: orders left round the hero while « Plus » is open
+const FIRST := ["travel", "attack", "quest", "influence", "recruit", "duel", "ether", "move", "supply", "potion", "garrison", "flag_down", "check", "swap", "letter", "sell"]
 const LONG := 88.0                   # a name this wide would touch the next one
 const STEP := deg_to_rad(33.2)       # between two counters
 const SPREAD := deg_to_rad(222.0)    # widest arc
@@ -61,6 +64,16 @@ func radius() -> float:
 	var small := main.hud.small
 	var wide := tokens.any(func(t: CommandTile) -> bool: return small and t.get_combined_minimum_size().x > LONG or (small or tokens.size() > 6) and t.caption.contains("\n"))
 	return far(main.hud.small) * maxf(1.0, STEP * (tokens.size() - 1) / SPREAD) * (1.1 if wide else 1.0)
+
+
+## Phone: the arc holds all it can.
+func full() -> bool:
+	return main.hud.phone and tokens.size() + int(more.visible) >= AT_HAND
+
+
+## The same distance, sideways.
+func reach_x() -> float:
+	return WIDE_FULL if full() else radius()
 
 
 static func side(small: bool) -> float:
@@ -133,14 +146,17 @@ func _at_hand(all: Array[Order]) -> Array[Order]:
 		all = all.filter(func(o: Order) -> bool: return o not in foes)
 		all.append(Order.make("attack", "Attaquer", "%d camps ennemis ici : choisissez lequel." % foes.size(), main.ask.choose.bind("Attaquer qui ?", "Vos chances, avant de préparer la bataille.", foes)))
 	for o in all:
-		if o.allowed() and o.icon in FIRST and not (o.icon == "move" and o.name == "Voyager"):
+		if _rank(o) >= 0 and (o.allowed() or main.sel_kind == "hero"):   # a hero's: all of them, as on a computer
 			near.append(o)
 		else:
 			rest.append(o)
-	near.sort_custom(func(a: Order, b: Order) -> bool: return FIRST.find(a.icon) < FIRST.find(b.icon))
-	_first = near[0] if not near.is_empty() else null
-	rest = near.slice(AT_HAND) + rest
-	near = near.slice(0, AT_HAND)
+	near.sort_custom(func(a: Order, b: Order) -> bool: return _rank(a) + (0 if a.allowed() else 100) < _rank(b) + (0 if b.allowed() else 100))
+	_first = near[0] if not near.is_empty() and near[0].allowed() else null
+	var room := AT_HAND if rest.is_empty() and near.size() <= AT_HAND else AT_HAND - 1
+	if main.hud.more.open and (not rest.is_empty() or near.size() > room):   # the list needs the arc's room
+		room = BESIDE
+	rest = near.slice(room) + rest
+	near = near.slice(0, room)
 	near = _best_on_top(near, 1 if not rest.is_empty() else 0)
 	if rest.is_empty():
 		main.hud.more.open = false
@@ -150,6 +166,11 @@ func _at_hand(all: Array[Order]) -> Array[Order]:
 	more.set_caption("Fermer" if main.hud.more.open else "Plus")
 	more.queue_redraw()
 	return near
+
+
+## Place of an order among the useful ones, the hero's journey first; -1: behind « Plus ».
+static func _rank(o: Order) -> int:
+	return FIRST.find("travel" if o.icon == "move" and o.name == "Voyager" else o.icon)
 
 
 ## The first order at the top of the arc, the next ones on either side; after: tiles that end the arc.
@@ -164,7 +185,7 @@ static func _best_on_top(near: Array[Order], after: int) -> Array[Order]:
 
 
 func _under_thumb(t: CommandTile, o: Order, first: bool) -> void:
-	var strong := first and o.icon in ["attack", "quest", "influence", "recruit"]
+	var strong := first and (o.icon in ["attack", "quest", "influence", "recruit"] or o.name == "Voyager")
 	t.sized(BIG if strong else SIDE)
 	t.touch = 4.0
 	if o.odds != "":
@@ -173,6 +194,8 @@ func _under_thumb(t: CommandTile, o: Order, first: bool) -> void:
 		t.set_caption(o.label())
 	elif strong:
 		t.hue = UITheme.GOLD
+	if o.icon == "influence":   # with whom: in its bubble
+		t.set_caption(o.name.get_slice("\n", 0))
 
 
 ## The cards beside it moved: placed anew.
@@ -218,12 +241,12 @@ func _follow() -> void:
 	if p < 0:
 		return
 	var k := main.hud.reach()
-	var step := minf(STEP if not main.hud.phone else STEP_MANY if main.hud.more.open and main.sel_kind == "hero" and arc.size() < 5 else STEP_PHONE, SPREAD / maxf(1.0, arc.size() - 1))
+	var step := minf(STEP if not main.hud.phone else STEP_FULL if full() else STEP_MANY if main.hud.more.open and main.sel_kind == "hero" and arc.size() < 5 else STEP_PHONE, SPREAD / maxf(1.0, arc.size() - 1))
 	for i in arc.size():
 		var t: CommandTile = arc[i]
 		t.size = t.get_combined_minimum_size()
 		var a := -PI / 2.0 + step * (i - (arc.size() - 1) / 2.0)
-		var o := c + Vector2(0, 15.0 * k) + Vector2(cos(a), sin(a)) * radius()
+		var o := c + Vector2(0, 15.0 * k) + Vector2(cos(a) * reach_x(), sin(a) * radius())
 		t.position = (o - Vector2(t.size.x / 2.0, t.side / 2.0)).round()
 
 

@@ -225,10 +225,26 @@ func _thumbs() -> void:
 	var to := -1
 	var free := hud.free_rect().grow(-20.0)
 	for p: int in main.map.reach:
+		if hud.ring.tokens.any(func(t: CommandTile) -> bool: return t.get_global_rect().grow(8.0).has_point(main.map.screen_rect(p).get_center())):
+			continue   # under an order
 		if free.has_point(main.map.screen_rect(p).get_center()) and main.map._pick(main.map.screen_rect(p).get_center() - main.map.global_position) == p:
 			to = p
 			break
 	_check("touchtest province éclairée en vue", to >= 0)
+	var travel: Array = hud.ring.tokens.filter(func(t: CommandTile) -> bool: return t.caption == "Voyager")
+	_check("touchtest Voyager en vue près du héros", not travel.is_empty() and travel[0].is_visible_in_tree() and not travel[0].disabled)
+	if not travel.is_empty():
+		await _tap(travel[0])
+		_check("touchtest Voyager : choix de la province", main.mode == "hero_move")
+		main.orders.cancel()
+		main.show_hero(h.id)
+		await main.dev.wait_s(0.6)
+	var shut: Array = hud.ring.tokens.filter(func(t: CommandTile) -> bool: return t.disabled)
+	if not shut.is_empty():
+		await _tap(shut[0])
+		await main.dev.frames(3)
+		_check("touchtest ordre impossible touché : dit pourquoi", main.tips.showing())
+		main.tips._hide()
 	if to >= 0:
 		await _tap_at(main.map.screen_rect(to).get_center())
 		_check("touchtest province visée, rien de joué", main.orders.aim == to and h.prov == from)
