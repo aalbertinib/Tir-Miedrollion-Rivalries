@@ -573,7 +573,7 @@ func _load_game(d: Dictionary) -> void:
 	game.rng.seed = d.seed
 	game.rng.state = d.rng
 	Look.load_state(d)
-	game_id = d.id
+	game_id = str(d.id) if SaveStore.id_ok(d.get("id")) else new_game_id()
 	save_store.saved_turn = game.turn
 	game.log_msg("Partie reprise au tour %d." % game.turn, "", -1, "turn")
 

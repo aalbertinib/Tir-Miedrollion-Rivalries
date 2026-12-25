@@ -620,23 +620,25 @@ func load_saved(s: Dictionary) -> void:
 
 
 ## A saved state load_state can take: known keys of the right type, provinces of the current map.
-static func state_ok(s: Dictionary) -> bool:
+## n > 0: a state from the host that may leave the provinces out (the map has n of them).
+static func state_ok(s: Dictionary, n := 0) -> bool:
 	var ref := Game.new()
 	for k: Variant in STATE_KEYS:
 		if s.has(k) and typeof(s[k]) != typeof(ref.get(k)):
 			return false
 	var provs: Variant = s.get("provinces", [])
-	if provs.size() != MapData.PROV.size():
-		return false
-	if not provs.all(_prov_shape_ok):
-		return false
+	if n == 0 or s.has("provinces"):
+		if provs.size() != MapData.PROV.size() or not provs.all(_prov_shape_ok):
+			return false
+		n = provs.size()
 	var pieces: Array = s.get("units", []) + s.get("heroes", [])
-	return pieces.all(func(u: Variant) -> bool: return _piece_shape_ok(u, provs.size()))
+	return pieces.all(func(u: Variant) -> bool: return _piece_shape_ok(u, n))
 
 
 static func _prov_shape_ok(p: Variant) -> bool:
 	return p is Dictionary and MapData.PROV.has(p.get("name", "")) and p.get("owner") is String \
-		and p.get("adj") is Array and p.get("capital") is bool and p.get("id") is int
+		and p.get("adj") is Array and p.get("capital") is bool and p.get("id") is int \
+		and p.adj.all(func(a: Variant) -> bool: return a is int and a >= 0 and a < MapData.PROV.size())
 
 
 static func _piece_shape_ok(u: Variant, n: int) -> bool:

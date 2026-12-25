@@ -20,7 +20,7 @@ done
 
 HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest ruletest)
 WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest monkeytest phone-touch)
-NET=(net-lobby net-rejoin net-relay)
+NET=(net-lobby net-rejoin net-relay net-cross net-cross-rejoin net-cross-relay)
 SHOTS=(shot shot-sizes shot-catalog shot-look shot-march shot-tuto phone-shot phone-small phone-tuto phone-play)
 
 MODES=()
@@ -47,6 +47,9 @@ run_one() {
 		net-lobby) bash tools/net_scenario.sh lobby 24680 ;;
 		net-rejoin) bash tools/net_scenario.sh rejoin 24690 ;;
 		net-relay) bash tools/net_scenario.sh relay 24700 ;;
+		net-cross) bash tools/net_scenario.sh cross 24710 ;;
+		net-cross-rejoin) bash tools/net_scenario.sh cross-rejoin 24720 ;;
+		net-cross-relay) bash tools/net_scenario.sh cross-relay 24730 ;;
 		# fixed frame length: the paces compared do not depend on the machine's load
 		followtest|monkeytest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps 20 --path . -- "--$m" ;;
 		# a 2400 × 1080 phone at 400 dpi, played on a computer (Platform: --mobile); the shots add a notch and a gesture bar
