@@ -11,9 +11,11 @@ Outputs:
   assets/map/carte.png      the terrain (map_terrain.png)
   assets/map/provinces.png  R = province index + 1 (0 = out of play, 255 = mountain inside the board)
                             G = in a province: index + 1 of the nearest other province (0 = sea,
-                                outside; GAP + n = mountain gap n, all round it provinces); out of play: index + 1 of the nearest province
+                                outside; GAP + n = mountain gap n, all round it provinces); mountain: its gap; out of play: index + 1 of the nearest province
                             B = distance to the province edge (out of play: to the nearest province),
                                 in 1/8 map pixels (255 = 31.9 px or more)
+  assets/map/corners.png    in a province, the 2nd and 3rd nearest others: R, B = as G above; G, A = distance
+                            as B above (0 = none within CORNER pixels): the outline of a march at corners
   assets/map/relief.png     255 = mountain range drawn on the terrain inside a province (marches go round)
   scripts/data/map_data.gd  names, label and token positions, adjacencies (shared borders of the drawn map)
 
@@ -28,6 +30,7 @@ from scipy import ndimage as ndi
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "tools" / "map_source.png"
+CORNER = 20   # map pixels: the outline of a march is never wider (reach_w in carte.gdshader)
 GAP = 56   # G channel: mountain gaps from here on, above every province
 REGIONS = ROOT / "tools" / "map_regions.png"
 TERRAIN = ROOT / "tools" / "map_terrain.png"
@@ -189,6 +192,7 @@ def main() -> None:
     d0, (jy, jx) = ndi.distance_transform_edt(P == 0, return_indices=True)
     D[out] = d0[out]
     G[out] = P[jy, jx][out]
+    G[P == 0] = np.where(gap_of[lab] > 0, gap_of[lab], G)[P == 0]
     sx, ox, sy, oy = SRC_FROM_NEW
     new_adj = set()
     for i in range(1, len(provs) + 1):
@@ -218,8 +222,38 @@ def main() -> None:
     rgb[..., 2] = np.clip(np.round(D * 8), 0, 255)
     Image.fromarray(rgb).save(ROOT / "assets" / "map" / "provinces.png", optimize=True)
     Image.fromarray(np.where(rock & (P > 0), 255, 0).astype(np.uint8)).save(ROOT / "assets" / "map" / "relief.png", optimize=True)
+    _corners(P, gap_of[lab], rgb[..., 1]).save(ROOT / "assets" / "map" / "corners.png", optimize=True)
     _write_gd(provs, adj, gaps, nw, nh)
     print(f"{len(provs)} provinces, {len(adj)} adjacences")
+
+
+## corners.png from the provinces P the gap codes (0 outside every gap) and the G of provinces.png.
+def _corners(P: np.ndarray, gap: np.ndarray, first: np.ndarray) -> Image.Image:
+    code = np.where(P > 0, P, gap)
+    land = P > 0
+    ids = np.unique(code)
+    near = np.full((3,) + P.shape, 99.0, np.float32)   # nearest first
+    who = np.zeros((3,) + P.shape, np.uint8)
+    for i in ids:
+        ys, xs = np.nonzero(code == i)
+        y0, y1, x0, x1 = max(ys.min() - CORNER - 1, 0), ys.max() + CORNER + 2, max(xs.min() - CORNER - 1, 0), xs.max() + CORNER + 2
+        box = (slice(y0, y1), slice(x0, x1))
+        d = ndi.distance_transform_edt(code[box] != i).astype(np.float32)
+        d[~land[box] | (d == 0) | (d > CORNER)] = 99.0
+        n, w = near[(slice(None),) + box], who[(slice(None),) + box]
+        c = np.full(d.shape, i, np.uint8)
+        for k in range(3):   # insertion: the farther one goes on to the next rank
+            m = d < n[k]
+            n[k][m], d[m] = d[m], n[k][m]
+            w[k][m], c[m] = c[m], w[k][m]
+    tie = (near[1] < 99.0) & (who[1] == first)
+    who[1][tie] = who[0][tie]
+    out = np.zeros(P.shape + (4,), np.uint8)
+    for k in (1, 2):
+        ok = near[k] < 99.0
+        out[..., k * 2 - 2] = np.where(ok, who[k], 0)
+        out[..., k * 2 - 1] = np.where(ok, np.round(near[k] * 8), 0)
+    return Image.fromarray(out)
 
 
 ## Token of a province (free: its pixels minus the name): on the open land that reaches the most

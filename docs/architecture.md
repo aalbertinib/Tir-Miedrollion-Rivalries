@@ -233,7 +233,8 @@ at the bottom). A march is aimed (`MapOrders.aim`), then confirmed. The book doe
 
 A `Control` that draws `assets/map/carte.png` through a recolour shader
 (`assets/map/carte.gdshader`). `provinces.png` is an index image: each province's pixels carry its
-id, and a palette texture gives each id its owner's colour. Province names are `Label`s with MSDF
+id, and a palette texture gives each id its owner's colour;
+`corners.png` keeps the outline of a march whole where an inner border meets it. Province names are `Label`s with MSDF
 fonts. Units and heroes are drawn in `_draw()`. Signals up: `province_clicked`, `hovered`,
 `cancel_requested`, `home_requested`. `main.gd` sets plain fields down (`selected`, `reach`,
 `flash`, `ready_pid`…).

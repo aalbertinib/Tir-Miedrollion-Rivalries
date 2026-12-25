@@ -16,7 +16,7 @@ _Last verified: 2026-12-17._
 
 | Output | Source | Command (from the project root) |
 |---|---|---|
-| `scripts/data/map_data.gd`, `assets/map/carte.png`, `assets/map/provinces.png`, `assets/map/relief.png` | `tools/map_source.png` (which province, houses), `tools/map_regions.png` (outlines; adjacencies = shared borders), `tools/map_terrain.png` (terrain; its mountain ranges → `assets/map/relief.png`, which marches are drawn around) | `uv run --no-project --with scipy --with pillow --with numpy python tools/extract_map.py` |
+| `scripts/data/map_data.gd`, `assets/map/carte.png`, `assets/map/provinces.png`, `assets/map/corners.png`, `assets/map/relief.png` | `tools/map_source.png` (which province, houses), `tools/map_regions.png` (outlines; adjacencies = shared borders), `tools/map_terrain.png` (terrain; its mountain ranges → `assets/map/relief.png`, which marches are drawn around) | `uv run --no-project --with scipy --with pillow --with numpy python tools/extract_map.py` |
 | `scripts/data/rules_data.gd` | `docs/Tir-Miedrollion, aide de jeu.html` | `python -I tools/extract_rules.py` |
 | `assets/units/` | the unzipped « GdG units » archive | `uv run --no-project --with pillow --with numpy python tools/import_units.py "<folder>"` |
 

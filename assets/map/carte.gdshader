@@ -4,23 +4,28 @@ shader_type canvas_item;
 // house. The strengths are the « Carte » settings (MapView.set_look).
 // idx_tex = assets/map/provinces.png: R = province index + 1 (0 = out of play, 255 = mountain
 // inside the board); G = in a province, the nearest other province (0 = sea, outside; GAP and up = mountain gap),
+// on a mountain, its gap,
 // out of play, the nearest province; B = distance to that edge, in 1/8 map pixels.
 // pal_tex: row 1 = owner colour, 2 = highlight (a = strength), 3 = hatching (a = strength):
-// contested province, readable without the colour; 4 = outline of where a march can go (a = strength).
+// contested province, readable without the colour; 4 = a > 0: in the zone where a march can go.
 // Each fragment shades the four nearest index pixels and blends them (bilinear), so the
 // borders stay smooth when zoomed in.
 
 uniform sampler2D idx_tex : filter_nearest;
 uniform sampler2D pal_tex : filter_nearest;
+uniform sampler2D corner_tex : filter_nearest;   // assets/map/corners.png
+uniform bool zone = false;       // a march is aimed: outline where it can go
 uniform float tint = 0.55;       // house colour over the terrain
 uniform float glow = 0.75;       // glow along the edges of a house
 uniform float glow_sat = 0.7;   // colour of the glow: 0 = muted, 1 = vivid
 uniform float lines = 1.0;       // lines between provinces of the same house
 uniform float dim = 0.9;        // out of play: darker and greyer
+uniform vec4 ring = vec4(1.0);    // colour of that outline (a = strength, pulses)
 uniform float reach_w = 5.0;     // outline of where a march can go (map pixels, MapView.relayout)
 
 const vec3 LW = vec3(0.3, 0.59, 0.11);
 const int GAP = 56;               // MapData.GAP
+const float FAR = 20.0;            // CORNER of tools/extract_map.py
 const float BAND = 3.0;          // width of the light band along a house edge (map pixels)
 // Saturation of the house colour inside a province: muted so units and names read over it;
 // the edge band keeps the full colour (CK3 / Humankind: the border carries the house).
@@ -80,16 +85,32 @@ vec3 shade(vec3 c, float l, vec4 t, vec2 px) {
 		o = mix(o, mix(col, vec3(1.0), 0.12), clamp(glow * band, 0.0, 1.0));
 		o *= 1.0 - 0.2 * min(glow, 1.0) * (1.0 - smoothstep(1.0, 1.8, d));   // crisp seam on the edge
 	}
-	// where a march can go, start included: light line inside the outer edge with a dark one on each
-	// side, so it shows on any house colour; nothing between two provinces
-	// of the zone nor round a mountain gap it encloses
-	vec4 ring = texelFetch(pal_tex, ivec2(id, 4), 0);
-	if (ring.a > 0.0 && (nb == 0 || texelFetch(pal_tex, ivec2(nb, 4), 0).a == 0.0)) {
-		float aa = reach_w * 0.15;
-		o = mix(o, vec3(0.05, 0.06, 0.08), 0.75 * (1.0 - smoothstep(reach_w * 1.5, reach_w * 1.9, d)));
-		o = mix(o, ring.rgb, ring.a * smoothstep(reach_w * 0.2, reach_w * 0.2 + aa, d) * (1.0 - smoothstep(reach_w * 1.2 - aa, reach_w * 1.2, d)));
-	}
 	return o;
+}
+
+// Is the province or gap i in the zone where a march can go?
+bool in_zone(int i) {
+	return i > 0 && texelFetch(pal_tex, ivec2(i, 4), 0).a > 0.0;
+}
+
+// Distance from the index pixel t at i to the outer edge of that zone (0 outside it, FAR inside).
+float zone_d(vec4 t, ivec2 i) {
+	int id = int(round(t.r * 255.0));
+	if (id == 255) {
+		return in_zone(int(round(t.g * 255.0))) ? FAR : 0.0;
+	}
+	if (!in_zone(id)) {
+		return 0.0;
+	}
+	float d = t.b * 255.0 / 8.0;
+	if (d >= FAR || !in_zone(int(round(t.g * 255.0)))) {
+		return min(d, FAR);
+	}
+	vec4 o = texelFetch(corner_tex, i, 0) * 255.0;   // an inner border is nearer: look past it
+	if (o.g > 0.0 && !in_zone(int(round(o.r)))) {
+		return o.g / 8.0;
+	}
+	return o.a > 0.0 && !in_zone(int(round(o.b))) ? o.a / 8.0 : FAR;
 }
 
 void fragment() {
@@ -115,6 +136,20 @@ void fragment() {
 		vec3 e = shade(c.rgb, l, te, px);
 		vec3 g = shade(c.rgb, l, tg, px);
 		c.rgb = mix(mix(a, b, f.x), mix(e, g, f.x), f.y);
+	}
+	// where a march can go, start included: light line inside the outer edge with a dark one on each
+	// side, so it shows on any house colour; over every inner border, whole at the corners
+	if (zone) {
+		float za = zone_d(ta, clamp(i0, ivec2(0), hi));
+		float zb = zone_d(tb, clamp(i0 + ivec2(1, 0), ivec2(0), hi));
+		float ze = zone_d(te, clamp(i0 + ivec2(0, 1), ivec2(0), hi));
+		float zg = zone_d(tg, clamp(i0 + ivec2(1, 1), ivec2(0), hi));
+		float z = mix(mix(za, zb, f.x), mix(ze, zg, f.x), f.y);
+		if (z > 0.0 && z < FAR) {
+			float aa = reach_w * 0.15;
+			c.rgb = mix(c.rgb, vec3(0.05, 0.06, 0.08), 0.75 * min(z, 1.0) * (1.0 - smoothstep(reach_w * 1.5, reach_w * 1.9, z)));
+			c.rgb = mix(c.rgb, ring.rgb, ring.a * smoothstep(reach_w * 0.2, reach_w * 0.2 + aa, z) * (1.0 - smoothstep(reach_w * 1.2 - aa, reach_w * 1.2, z)));
+		}
 	}
 	// frame around the whole map, as on the old painted map: dark wood, then a thin gold line
 	vec2 tp = UV * vec2(textureSize(TEXTURE, 0));

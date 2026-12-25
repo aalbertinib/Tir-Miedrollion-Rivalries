@@ -181,6 +181,7 @@ static func look_material(idx_tex: Texture2D, pal: Texture2D) -> ShaderMaterial:
 	mat.shader = load("res://assets/map/carte.gdshader")
 	mat.set_shader_parameter("idx_tex", idx_tex)
 	mat.set_shader_parameter("pal_tex", pal)
+	mat.set_shader_parameter("corner_tex", load("res://assets/map/corners.png"))
 	return mat
 
 
@@ -644,12 +645,11 @@ func _animate(delta: float) -> void:
 		if _pulse_wait <= 0.0:
 			_pulse_wait = 1.0 / _hz
 			var k := 0.72 + 0.28 * sin(_pulse_t * 3.4)
+			board_mat.set_shader_parameter("ring", Color(REACH_LINE, 0.4 + 0.6 * k))   # never dull
 			for i: Variant in _hi:
 				if _hi[i][1]:
 					var c: Color = _hi[i][0]
 					pal_img.set_pixel(i, 2, Color(c, c.a * k))
-				if _hi[i][2]:
-					pal_img.set_pixel(i, 4, Color(REACH_LINE, 0.4 + 0.6 * k))   # never dull
 			pal_tex.update(pal_img)
 	_fade_hover(delta)
 	if _shake > 0.05:
@@ -1263,7 +1263,7 @@ func _draw() -> void:
 		pal_img.set_pixel(info.idx, 2, hi)
 		# one outline round the start and where the march can go
 		var ringed: bool = not reach.is_empty() and (reach.has(p.id) or reach_starts.has(p.id)) and (scope.is_empty() or scope.has(p.id))
-		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id), ringed]
+		_hi[info.idx] = [hi, p.id == selected or reach.has(p.id)]
 		pal_img.set_pixel(info.idx, 4, REACH_LINE if ringed else Color(0, 0, 0, 0))
 		if ringed:
 			zone[p.name] = true
@@ -1280,6 +1280,8 @@ func _draw() -> void:
 		var inside: bool = MapData.GAPS[i].all(func(n: String) -> bool: return zone.has(n))
 		pal_img.set_pixel(MapData.GAP + i, 4, REACH_LINE if inside else Color(0, 0, 0, 0))
 	pal_tex.update(pal_img)
+	board_mat.set_shader_parameter("zone", not zone.is_empty())
+	board_mat.set_shader_parameter("ring", REACH_LINE)
 	_redraw_marks()
 	signs.queue_redraw()
 
