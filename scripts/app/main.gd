@@ -866,6 +866,7 @@ func _light_journey() -> void:
 	map.reach_starts = [h.prov]
 	map.reach_fac = acting_house
 	map.reach_solo = true
+	map.limits = game.hero_limits(h)
 	map.soft = true
 
 

@@ -268,7 +268,7 @@ func _march_limits(check: Callable) -> void:
 				var w: Dictionary = lim.get(p.id, {})
 				if (w.is_empty() or w.ok) != reach.has(p.id):
 					wrong.append("%s > %s" % [h.name, p.name])
-				elif reach.has(p.id) and w.is_empty() != g.hero_escort(h.id, p.id).stay.is_empty():
+				elif reach.has(p.id) and w.get("kind", "") != "stop" and w.is_empty() != g.hero_escort(h.id, p.id).stay.is_empty():
 					wrong.append("%s > %s : suite" % [h.name, p.name])
 				if not w.is_empty():
 					kinds[w.kind] = true

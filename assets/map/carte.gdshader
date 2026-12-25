@@ -6,7 +6,7 @@ shader_type canvas_item;
 // inside the board); G = in a province, the nearest other province (0 = sea, outside, mountain),
 // out of play, the nearest province; B = distance to that edge, in 1/8 map pixels.
 // pal_tex: row 1 = owner colour, 2 = highlight (a = strength), 3 = hatching (a = strength):
-// contested province, readable without the colour.
+// contested province, readable without the colour; 4 = outline of where a march can go (a = strength).
 // Each fragment shades the four nearest index pixels and blends them (bilinear), so the
 // borders stay smooth when zoomed in.
 
@@ -17,6 +17,7 @@ uniform float glow = 0.75;       // glow along the edges of a house
 uniform float glow_sat = 0.7;   // colour of the glow: 0 = muted, 1 = vivid
 uniform float lines = 1.0;       // lines between provinces of the same house
 uniform float dim = 0.9;        // out of play: darker and greyer
+uniform float reach_w = 5.0;     // outline of where a march can go (map pixels, MapView.relayout)
 
 const vec3 LW = vec3(0.3, 0.59, 0.11);
 const float BAND = 3.0;          // width of the light band along a house edge (map pixels)
@@ -77,6 +78,15 @@ vec3 shade(vec3 c, float l, vec4 t, vec2 px) {
 		o = mix(o, glow_col(col), clamp(glow * fade, 0.0, 1.0));
 		o = mix(o, mix(col, vec3(1.0), 0.12), clamp(glow * band, 0.0, 1.0));
 		o *= 1.0 - 0.2 * min(glow, 1.0) * (1.0 - smoothstep(1.0, 1.8, d));   // crisp seam on the edge
+	}
+	// where a march can go: light line inside the edge with a dark one on each side, so it shows on
+	// any house colour; thin between two such provinces, thick round them all
+	vec4 ring = texelFetch(pal_tex, ivec2(id, 4), 0);
+	if (ring.a > 0.0) {
+		float w = nb > 0 && nb < 255 && texelFetch(pal_tex, ivec2(nb, 4), 0).a > 0.0 ? reach_w * 0.4 : reach_w;
+		float aa = reach_w * 0.15;
+		o = mix(o, vec3(0.05, 0.06, 0.08), 0.75 * (1.0 - smoothstep(w * 1.5, w * 1.9, d)));
+		o = mix(o, ring.rgb, ring.a * smoothstep(w * 0.2, w * 0.2 + aa, d) * (1.0 - smoothstep(w * 1.2 - aa, w * 1.2, d)));
 	}
 	return o;
 }
