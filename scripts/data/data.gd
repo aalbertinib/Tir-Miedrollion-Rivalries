@@ -45,7 +45,8 @@ const HERO_TYPES := {
 }
 
 ## Companies a hero commands (a quest can add up to COMPANY_BONUS_MAX), items a hero carries.
-const HERO_CMD := {"dip": 2, "cha": 2, "str": 3}
+const ACTS := 2   # Authority Actions per turn; heroes do not use them
+const HERO_CMD := {"dip": 3, "cha": 3, "str": 4}
 const HERO_INFL_COST := 2
 const COMPANY_BONUS_MAX := 2
 const ITEM_MAX := 2

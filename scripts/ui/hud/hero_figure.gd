@@ -77,13 +77,11 @@ func set_tight(on: bool) -> void:
 func _what_next(h: Dictionary, why: String) -> Array[String]:
 	var g := main.game
 	if why != "":
-		return ["hourglass", "A joué" if h.moves > 0 or not h.get("did", []).is_empty() else "Attend"]
+		return ["hourglass", "A joué" if h.get("used", false) else "Attend"]
 	match g.hero_cost(main.acting_house, id):
 		"action":
 			return ["ether", Game.nb(g.hap, "action")]
-		"free":
-			return ["check", "Peut agir"]
-	return ["crown", "1 Action"]
+	return ["check", "Peut agir"]
 
 
 ## Companies led, out of those they can lead.

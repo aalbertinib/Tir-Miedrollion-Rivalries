@@ -48,7 +48,7 @@ var sel_kind := "prov"    # what the sheet and the ring show: "prov" or "hero"
 var sel_hero := -1
 var _last_capital := -1   # shown by next_capital()
 var sel_units := {}
-var mode := ""          # "", "move", "hero_move"
+var mode := ""          # "", "hero_move", "mj_place"
 var mode_hero := -1
 
 
@@ -733,8 +733,6 @@ func show_hero(hid: int) -> void:
 	if h.is_empty() or (h.get("fac", "") == acting_house and not my_turn()):
 		return
 	var again := mode == "" and sel_kind == "hero" and sel_hero == hid
-	if mode == "move":
-		orders.cancel_mode()
 	sel_kind = "hero"
 	sel_hero = hid
 	sel_prov = h.prov
@@ -798,7 +796,7 @@ func _drop_stale_selection() -> void:
 			sel_units.erase(id)
 	if not my_turn():
 		sel_units.clear()
-		if mode == "move" or mode == "hero_move":
+		if mode == "hero_move":
 			mode = ""
 		if sel_kind == "hero" and game.hero(sel_hero).get("fac", "") == acting_house:
 			sel_kind = "prov"
@@ -832,18 +830,6 @@ func _fill_map() -> void:
 		map.flash = recap.flash() if hud.sheet.recap and my_turn() else {}
 	hud.seat_banner()
 	match mode:
-		"move":
-			map.reach = game.unit_reach(acting_house, sel_units.keys())
-			map.reach_col = UITheme.SUCCESS
-			for id: Variant in sel_units:
-				if not game.unit(id).is_empty() and not map.reach_starts.has(game.unit(id).prov):
-					map.reach_starts.append(game.unit(id).prov)
-				map.marked.append(game.unit(id).get("hero", -1))
-			map.reach_fac = acting_house
-			map.limits = game.move_limits(acting_house, sel_units.keys())
-			var left: int = game.move_budget_left()
-			orders.banner_base = "Choisissez une destination : %s%s" % [Game.nb(sel_units.size(), "compagnie"), (" (encore %d avec le même ordre)" % left) if left > 0 and left < 3 else ""]
-			orders.move_banner()
 		"hero_move":
 			var h: Dictionary = game.hero(mode_hero)
 			map.reach = game.hero_reach(h)
@@ -851,15 +837,14 @@ func _fill_map() -> void:
 			map.reach_starts = [h.prov]
 			map.marked = [mode_hero]
 			map.reach_fac = acting_house
-			map.reach_solo = true
+			map.reach_solo = game.travels_alone(h)
 			map.limits = game.hero_limits(h)
 			orders.banner_base = "Destination de %s ? %s" % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
 			orders.move_banner()
 		"mj_place":
 			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler." % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
 		_:
-			var still := "" if sel_units.is_empty() or sel_kind == "hero" or not my_turn() or turns.ai_running else game.move_reason(acting_house, sel_units.keys(), -1)
-			map.set_banner("Marche impossible. " + still if still != "" and not hud.phone else "", true)
+			map.set_banner("", true)
 			if hud.phone and sel_kind == "hero":
 				_light_journey()
 	map.queue_redraw()
@@ -875,7 +860,7 @@ func _light_journey() -> void:
 	map.reach_col = UITheme.GOLD
 	map.reach_starts = [h.prov]
 	map.reach_fac = acting_house
-	map.reach_solo = true
+	map.reach_solo = game.travels_alone(h)
 	map.limits = game.hero_limits(h)
 	map.soft = true
 
@@ -905,7 +890,6 @@ func act(method: String, args: Array = []) -> Variant:
 		return true
 	if method == "close_orders":
 		game.close_orders()
-		undo.on_orders_closed()
 		return true
 	var snap := undo.snap(method)
 	CrashReport.note("tour %d %s %s %s" % [game.turn, acting_house, method, JSON.stringify(args)])
@@ -946,10 +930,6 @@ func refusal(method: String, a: Array) -> String:
 			return game.ether_reason(acting_house, a[0], a[1])
 		"battle":
 			return game.battle_reason(acting_house, a[0], a[2])
-		"start_move":
-			return game.start_move_reason(acting_house)
-		"move_units":
-			return game.move_reason(acting_house, a[0], a[1])
 		"rename_hero":
 			return game.rename_hero_reason(acting_house, a[0], a[1])
 		"propose_truce":
@@ -966,8 +946,6 @@ func refusal(method: String, a: Array) -> String:
 			return game.detach_reason(acting_house, a[0])
 		"garrison":
 			return game.garrison_reason(acting_house, a[0])
-		"ungarrison":
-			return game.garrison_reason(acting_house, a[0], false)
 		"use_potion":
 			return game.potion_reason(acting_house, a[0])
 		"give_item":

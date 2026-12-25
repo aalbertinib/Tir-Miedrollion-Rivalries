@@ -27,7 +27,7 @@ func _end(test: String) -> void:
 
 # --- Camera ----------------------------------------------------------------------------------
 
-const FOLLOW_SEED := 23   # game of --followtest: its round has marches, conquests and quiet orders
+const FOLLOW_SEED := 8   # game of --followtest: its round has marches, conquests and quiet orders
 const FOLLOW_SLACK := 1500   # ms: one frame lost at each wait of a round
 
 
@@ -124,7 +124,14 @@ func _follow_round(pace: float, bad: Array) -> Dictionary:
 	var m: MapView = main.map
 	var view := [m.center, m.zoom]
 	var out := {"follows": 0, "ms": 0, "moved": false}
-	var was := _follow_look(main.game)
+	var ended := Game.new()   # what the end of one's own turn changes is not an action of others
+	ended.load_state(main.game.to_state().duplicate(true))
+	ended.rng.seed = main.game.rng.seed
+	ended.rng.state = main.game.rng.state
+	ended.humans = main.game.humans.duplicate()
+	ended.end_turn()
+	var was := _follow_look(ended)
+	print("followtest : la fin du tour change %s" % [_follow_spots(_follow_look(main.game), was).keys().map(func(p: int) -> String: return ended.provinces[p].name)])
 	var spots := {}
 	var due := 0
 	var clock := 0.0   # ms of game time: a loaded machine draws fewer frames, --fixed-fps keeps their length
@@ -859,8 +866,8 @@ func routetest() -> void:
 	main.get_tree().quit(1 if bad else 0)
 
 
-## From Barante (walled by mountains): a company reaches only through its 4 neighbours, a hero too;
-## enemy troops in Mansle stop a company there, not a hero. shot_barante_*.png.
+## From Barante (walled by mountains): an army reaches only through its 4 neighbours, a hero alone too;
+## enemy troops in Mansle stop an army there, not a hero alone. shot_barante_*.png.
 func _barante_check(dir: String, bad: Array) -> void:
 	var g: Game = main.game
 	var m: MapView = main.map
@@ -881,21 +888,19 @@ func _barante_check(dir: String, bad: Array) -> void:
 	m.zoom = 2.0
 	m.center = g.provinces[bar].pos + Vector2(-40, -20)
 	m.relayout()
-	var cases := [["compagnie", "Beliet"], ["compagnie", "Monrollet"], ["compagnie", "Calande"], ["héros", "Capèle"], ["héros", "Bruc"], ["compagnie Mansle tenue", "Beliet"], ["héros Mansle tenue", "Beliet"]]
+	var cases := [["armée", "Beliet"], ["armée", "Monrollet"], ["armée", "Calande"], ["héros", "Capèle"], ["héros", "Bruc"], ["armée Mansle tenue", "Beliet"], ["héros Mansle tenue", "Beliet"]]
 	for cs: Variant in cases:
 		var held: bool = cs[0].ends_with("tenue")
 		if held and g.units_in(by["Mansle"]).is_empty():
 			g._spawn(GameData.UNITS.keys()[0], foe, by["Mansle"])
 		main.orders.cancel_mode()
-		if cs[0].begins_with("compagnie"):
-			main.select_province(bar, false)
-			main.sel_units.clear()
-			main.sel_units[u.id] = true
-			main.orders.begin_move()
-		else:
-			main.mode = "hero_move"
-			main.mode_hero = h.id
-			main.refresh()
+		for x: Dictionary in g.attached_to(h.id):
+			x.erase("hero")
+		if cs[0].begins_with("armée"):
+			u["hero"] = h.id
+		main.mode = "hero_move"
+		main.mode_hero = h.id
+		main.refresh()
 		var t: int = by[cs[1]]
 		m._compute_paths()
 		m.hover = t
@@ -1069,17 +1074,16 @@ func clicktest() -> void:
 
 func _march_there_and_back(cap: int) -> void:
 	var g := main.game
-	var ours: Array = g.units_in(cap).filter(func(u: Dictionary) -> bool: return g.move_reason(main.acting_house, [u.id], -1) == "")
-	_check("marche : une compagnie prête", not ours.is_empty())
+	main.act("assign_company", [g.own_units(main.acting_house)[0].id, main.hud.bench.mine()[0].id])
+	var ours: Array = g.units_in(cap).filter(func(u: Dictionary) -> bool: return u.fac == main.acting_house and u.has("hero"))
+	_check("voyage : une compagnie sous un héros", not ours.is_empty())
 	if ours.is_empty():
 		return
 	var id: int = ours[0].id
-	main.sel_units.clear()
-	main.sel_units[id] = true
-	main.refresh()
+	main.show_hero(ours[0].hero)
 	await main.dev.frames(3)
-	await _press_order("Marcher")
-	_check("Marcher éclaire la carte", main.mode == "move")
+	await _press_order("Voyager")
+	_check("Voyager éclaire la carte", main.mode == "hero_move")
 	var near: Array = main.map.reach.keys().filter(func(p: int) -> bool: return g.provinces[cap].adj.has(p) and main.hud.free_rect().grow(-30).has_point(_on_map(p)))
 	_check("marche : une province voisine à portée", not near.is_empty())
 	if near.is_empty():
@@ -1250,3 +1254,56 @@ func _move_to(at: Vector2) -> void:
 	mv.global_position = at
 	mv.relative = Vector2(3, 3)
 	main.get_viewport().push_input(mv)
+
+
+## Quest charter by real clicks (godot -- --questtest): nothing to confirm before a pick; then each reward can be
+## picked and the button below the rewards confirms it (the seal does too).
+func questtest() -> void:
+	await main.dev.play()
+	var g := main.game
+	for via: String in ["bouton", "sceau"]:
+		for r: Array in QuestScreen.REWARDS:
+			var tag := "%s/%s" % [via, r[2]]
+			var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)[0]
+			h["did"] = []
+			h["ab"] = 0
+			g.quests.append({"ann": g.turn, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": h.type})
+			main.windows.open("quest", h.id)
+			await main.dev.frames(4)
+			var scr := main.windows.current()
+			_check("%s : rien à confirmer avant le choix" % tag, _find(scr, "Confirmer") == null and _find(scr, "WaxSeal").disabled)
+			var pick := _find(scr, r[2])
+			_check("%s : récompense présente" % tag, pick != null)
+			if pick:
+				await _press(pick)
+				scr = main.windows.current()
+			var go: Control = _find(scr, "Confirmer") if via == "bouton" else _find(scr, "WaxSeal")
+			_check("%s : confirmation active sous les choix" % tag, go != null and not go.disabled and go.is_visible_in_tree())
+			if go:
+				await _press(go)
+			var q: Dictionary = g.quests.back()
+			_check("%s : quête accomplie" % tag, q.done.has(main.acting_house) and not main.windows.is_open(), str(q.done))
+			main.undo.undo_last()
+			await main.dev.frames(2)
+			g.quests.pop_back()
+	_end("questtest")
+
+
+## A tap on a phone, a click elsewhere.
+func _press(c: Control) -> void:
+	if main.windows.current().phone():
+		await main.dev.touch_tests._tap(c)
+	else:
+		await _click(c)
+
+
+## First control of the screen that is a WaxSeal / a PickRow or Button whose words begin with `key`.
+func _find(scr: GameScreen, key: String) -> Control:
+	for n: Node in scr.root.find_children("*", "Control", true, false):
+		if key == "WaxSeal" and n is WaxSeal:
+			return n
+		if n is Button and (n as Button).text.begins_with(key):
+			return n
+		if n is PickRow and (n as PickRow).words.begins_with(key):
+			return n
+	return null

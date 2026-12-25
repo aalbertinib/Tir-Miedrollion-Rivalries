@@ -14,27 +14,6 @@ func _init(m: Main) -> void:
 	main = m
 
 
-## « Déplacer »: opens the move order (one Action) and the march mode.
-func begin_move(ids: Array = []) -> void:
-	if not main.act("start_move"):
-		return
-	for id: int in ids:
-		main.sel_units[id] = true
-	aim = -1
-	main.mode = "move"
-	main.refresh()
-
-
-## Companies of the chosen place that can march now, 3 at most.
-func marchers() -> Array:
-	var g := main.game
-	var out: Array = []
-	for u: Dictionary in main.hud.hand.own():
-		if out.size() < 3 and g.move_reason(main.acting_house, [u.id], -1) == "":
-			out.append(u.id)
-	return out
-
-
 ## Opens the battle against house t in the place chosen: cards, hero hid (-1: none yet) and odds, then the seal.
 func attack(t: String, hid := -1) -> void:
 	main.windows.open("battle", {"prov": main.sel_prov, "foe": t, "hero": hid})
@@ -91,32 +70,17 @@ func confirm_aim() -> void:
 
 ## The march to id, or why not (the order stays open until cancelled); without a march being aimed, chooses id.
 func _go(id: int) -> void:
-	if main.mode == "move" and main.map.reach.has(id):
-		var ids := main.sel_units.keys()
-		main.map.commit_path(id)
-		if main.act("move_units", [ids, id]):
-			main.mode = ""
-			main.sel_prov = id
-			main.sel_units.clear()
-			for u: Variant in ids:
-				main.sel_units[u] = true
-		main.refresh()
-		return
 	if main.mode == "hero_move" and main.map.reach.has(id):
-		var left: Array = main.game.hero_escort(main.mode_hero, id).stay
-		if not left.is_empty():
-			_confirm_hero_move(id, left.size())
-			return
 		_do_hero_move(id)
 		return
 	if main.mode == "hero_move" and id == main.game.hero(main.mode_hero).prov:
 		main.sfx.play("error")
 		main.snack("%s est déjà à %s. Choisissez une province éclairée." % [main.game.hero(main.mode_hero).name, main.game.provinces[id].name], "warn")
 		return
-	if main.mode in ["move", "hero_move"] and id != main.sel_prov and id >= 0:
+	if main.mode == "hero_move" and id != main.sel_prov and id >= 0:
 		# out of range: we say so, the order stays open
 		main.sfx.play("error")
-		var why: String = main.game.move_reason(main.acting_house, main.sel_units.keys(), id) if main.mode == "move" else main.game.hero_move_reason(main.acting_house, main.mode_hero, id)
+		var why: String = main.game.hero_move_reason(main.acting_house, main.mode_hero, id)
 		main.snack("%s Choisissez une province éclairée." % (why if why != "" else "%s est hors de portée." % main.game.provinces[id].name), "warn")
 		return
 	main.select_province(id, false)
@@ -138,7 +102,7 @@ func on_hero(id: int) -> void:
 ## Bubble of the province under the mouse: who holds it, what it brings, who stands there,
 ## what can be done there, and the odds if a battle is possible.
 func on_map_hover(id: int) -> void:
-	if main.game != null and main.mode in ["move", "hero_move"]:
+	if main.game != null and main.mode == "hero_move":
 		main.map.tooltip_text = ""
 		move_banner()
 		return
@@ -182,10 +146,8 @@ func move_banner() -> void:
 	main.map.set_banner(banner_base + ("\n" + h if h != "" else ""), true)
 
 
-## Leaves move mode (the Action is given back if nothing moved).
+## Leaves move mode.
 func cancel_mode() -> void:
-	if main.mode == "move":
-		main.act("close_orders")
 	main.mode = ""
 	aim = -1
 
@@ -256,25 +218,17 @@ func all_selected(here: Array) -> bool:
 	return here.all(func(u: Dictionary) -> bool: return main.sel_units.has(u.id))
 
 
-## N: next province (after the chosen one) where one of my companies can still march.
+## N: next hero, after the one chosen, who can still travel with companies.
 func next_ready() -> void:
 	if not main.my_turn() or main.turns.ai_running or main.mode != "":
 		return
-	var ps := {}
-	for u: Dictionary in main.game.units:
-		if main.game.ctrl(u.fac) == main.acting_house and main.game.move_reason(main.acting_house, [u.id], -1) == "":
-			ps[u.prov] = true
-	if ps.is_empty():
-		main.snack("Plus aucune compagnie ne peut marcher ce tour.", "info")
+	var g := main.game
+	var ready: Array = g.heroes.filter(func(h: Dictionary) -> bool:
+		return h.fac == main.acting_house and not g.travels_alone(h) and g.hero_move_reason(main.acting_house, h.id, -1) == "").map(func(h: Dictionary) -> int: return h.id)
+	if ready.is_empty():
+		main.snack("Plus aucune armée ne peut voyager ce tour.", "info")
 		return
-	var ids: Array = ps.keys()
-	ids.sort()
-	var nxt: int = ids[0]
-	for p: Variant in ids:
-		if p > main.sel_prov:
-			nxt = p
-			break
-	main.select_province(nxt, true)
+	main.show_hero(ready[(ready.find(main.sel_hero) + 1) % ready.size() if main.sel_kind == "hero" else 0])
 
 
 func _do_hero_move(id: int) -> void:
@@ -284,9 +238,3 @@ func _do_hero_move(id: int) -> void:
 	aim = -1
 	main.sel_prov = id
 	main.refresh()  # the hero's card stays open: they may have an action left
-
-
-## The hero leaves n attached companies behind: ask before.
-func _confirm_hero_move(id: int, n: int) -> void:
-	main.ask.confirm("move", "Partir sans son armée ?", ("%d compagnies ne peuvent pas suivre le héros jusqu'à %s et resteront sur place, sans commandement." % [n, main.game.provinces[id].name]) if n > 1 else ("Une compagnie ne peut pas suivre le héros jusqu'à %s et restera sur place, sans commandement." % main.game.provinces[id].name),
-		"Partir seul", _do_hero_move.bind(id))
