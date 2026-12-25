@@ -294,13 +294,7 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_phone_boss(left)
-	var here := _alike(_side_of(me), able)
-	var there := _alike(_side_of(foe), [])
-	var sides := 0.5 if tight() else PHONE_SIDES
-	var share := clampf(sides * here.size() / maxf(here.size() + there.size(), 1.0), sides - 0.42, 0.42)
-	_phone_cards(left, here, able, false, share)
 	_phone_foe(right, od)
-	_phone_cards(right, there, [], true, sides - share)
 	var win: int = od.win if not _in.is_empty() else 0
 	line(mid, "%d %%" % (win * 10), "GameLabel", UITheme.SUCCESS if win >= 5 else UITheme.GOLD_HI if win >= 3 else UITheme.DANGER).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line(mid, "de victoire", "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -314,6 +308,17 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	air.custom_minimum_size.y = 14.0
 	mid.add_child(air)
 	_dice(mid, od, 28.0 if tight() else 34.0)
+	var here := _alike(_side_of(me), able)
+	var there := _alike(_side_of(foe), [])
+	var sides := 0.5 if tight() else PHONE_SIDES
+	var share := clampf(sides * here.size() / maxf(here.size() + there.size(), 1.0), sides - 0.42, 0.42)
+	# cards leave the other side its name
+	var wide := root.get_viewport_rect().size.x
+	var free := (root.size.x - clear_x() - EDGE) / PHONE_SHRINK - mid.get_combined_minimum_size().x - 2.0 * UITheme.SP_4
+	var mine := minf(share, (free - right.get_combined_minimum_size().x) / wide)
+	var theirs := minf(sides - share, (free - left.get_combined_minimum_size().x) / wide)
+	_phone_cards(left, here, able, false, mine)
+	_phone_cards(right, there, [], true, theirs)
 	phone_tile("info", "Calcul", func() -> void: main.ask.show("info", "Le calcul", main.explain.battle(od), [Order.make("check", "Fermer", "", Callable())]), "Détaille l'Attaque et la Défense.")
 	phone_rule("Bataille")
 	line(_foot, "Coût : 1 Action, et 1 Cohésion par compagnie engagée.", "MutedLabel")
@@ -363,6 +368,9 @@ func _phone_foe(parent: Node, od: Dictionary) -> void:
 
 ## Width of both sides, of the screen; the one with more cards takes from the other.
 const PHONE_SIDES := 0.61
+
+## The page may shrink this far to keep the cards large.
+const PHONE_SHRINK := 0.92
 
 
 ## Cards of a side, one per kind of company in the same state; a touch moves one company in or out.
