@@ -392,6 +392,14 @@ static func _buttons(th: Theme, c: Dictionary) -> void:
 	th.set_type_variation("DangerButton", "Button")
 	_button(th, "DangerButton", c.fill, c.fill_hi, c.fill_down, c.danger, c.danger_line, c)
 	# ✕ and other bare signs
+	# the lesson's own (on vellum): go on in ink and brass, show the way in brass, the rest soft
+	var lp := Vector4(12, 6, 12, 6)
+	th.set_type_variation("LessonGo", "Button")
+	_button(th, "LessonGo", INK, INK_SOFT, INK, VELLUM_HI, GOLD, c, lp)
+	th.set_type_variation("LessonShow", "Button")
+	_button(th, "LessonShow", COIN, GOLD_HI, COIN_RIM, INK, COIN_RIM, c, lp)
+	th.set_type_variation("LessonSoft", "Button")
+	_button(th, "LessonSoft", VELLUM_MARK, VELLUM_HI, INK_LINE, INK, INK_LINE, c, lp)
 	th.set_type_variation("BareButton", "Button")
 	_button(th, "BareButton", none, Color(c.mark, 0.8), c.mark, c.text, none, c, Vector4(6, 6, 6, 6))
 	for st: String in ["hover", "pressed", "hover_pressed"]:

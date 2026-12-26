@@ -15,6 +15,7 @@ extends RefCounted
 ## Sentences that limit or forbid: told apart at the end of a text.
 const LIMIT := "^(?:Impossible|Une seule fois|Attention|Cette action|Une action scellée).*|.*ne s'annule(?:nt)? pas\\.$"
 static var _limit_re: RegEx
+static var _cut_re: RegEx
 
 var title := ""
 var blocks: Array[Dictionary] = []   # {kind, said, data}
@@ -23,6 +24,23 @@ var blocks: Array[Dictionary] = []   # {kind, said, data}
 static func make(t := "") -> Brief:
 	var b := Brief.new()
 	b.title = t
+	return b
+
+
+## The sentences of a text, one by one.
+static func sentences(text: String) -> PackedStringArray:
+	if _cut_re == null:
+		_cut_re = RegEx.create_from_string("(?<=[.!?])\\s+(?=[A-ZÀ-ÖØ-Ý«0-9])")
+	return PackedStringArray(_cut_re.sub(text, "\n", true).split("\n", false))
+
+
+## A text of several sentences as points, one a line, each with its dot.
+static func points(text: String) -> Brief:
+	var b := read("\n".join(sentences(text)))
+	if b.blocks.size() > 1:
+		for e: Dictionary in b.blocks:
+			if e.kind == "line":
+				e.data.icon = "dot"
 	return b
 
 

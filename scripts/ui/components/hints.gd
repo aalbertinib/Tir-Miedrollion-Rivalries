@@ -11,6 +11,7 @@ var avoid: Callable      # -> Rect2: what the note must not cover (the lesson's 
 var queue: Array = []    # [{key, say, aim: Callable -> Rect2}]
 var _card: Vellum
 var _say: Label
+var _more: VBoxContainer
 var _aim := Rect2()
 var _t := 0.0
 var _shown := ""
@@ -26,23 +27,22 @@ func _ready() -> void:
 	var top := GameScreen.row(_card.col, UITheme.SP_2)
 	top.add_child(Mark.sign("info", 18.0))
 	GameScreen.line(top, "Conseil", "SectionLabel")
-	_say = GameScreen.text(_card.col, "", "BodyLabel")
+	_say = GameScreen.text(_card.col, "", "StrongLabel")
 	GameScreen.widen(_say, WIDE - 28.0)
+	_more = GameScreen.column(_card.col)
 	var foot := GameScreen.row(_card.col, UITheme.SP_3)
-	var off := Widgets.btn("Ne plus montrer", func() -> void:
+	var off := Tutorial.lesson_btn("Ne plus montrer", "", "LessonSoft", func() -> void:
 		queue.clear()
-		muted.emit(), "", "Plus aucun conseil. Ils se rallument dans les réglages.", "BareButton")
+		muted.emit(), "Plus aucun conseil. Ils se rallument dans les réglages.")
 	foot.add_child(off)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	var ok := Widgets.btn("Compris", func() -> void:
+	var ok := Tutorial.lesson_btn("Compris", "check", "LessonGo", func() -> void:
 		if not queue.is_empty():
 			read.emit(str(queue.pop_front().key))
-		_shown = "", "", "Ferme ce conseil.", "StrongButton")
+		_shown = "", "Ferme ce conseil.")
 	foot.add_child(ok)
-	for b: Button in [off, ok]:
-		b.focus_mode = Control.FOCUS_NONE
 	UITheme.keep_fitted(_card, _place)
 
 
@@ -78,7 +78,16 @@ func _process(delta: float) -> void:
 	_aim = r.grow(6.0) if r.has_area() else Rect2()
 	if _shown != e.key or not _card.visible:
 		_shown = e.key
-		_say.text = e.say
+		var parts := Brief.sentences(e.say)
+		_say.text = parts[0] if not parts.is_empty() else ""
+		for c in _more.get_children():
+			_more.remove_child(c)
+			c.queue_free()
+		if parts.size() > 1:
+			var rest := Brief.make()
+			for x in parts.slice(1):
+				rest.line(x, "dot")
+			_more.add_child(BriefView.make(rest, WIDE - 28.0))
 		_card.reset_size()
 		_card.visible = true
 		_card.modulate.a = 0.0
