@@ -75,7 +75,7 @@ func build() -> void:
 	search.tooltip_text = "Rechercher dans les règles\nLe nombre de résultats s'affiche à côté de chaque section."
 	search.clear_button_enabled = true
 	search.right_icon = Icons.tex("search", 22, UITheme.INK_SOFT)
-	search.text_changed.connect(func(_t: String) -> void: go(-1, false))
+	search.text_changed.connect(func(_t: String) -> void: go(-1))
 	left.add_child(search)
 	_found = line(left, "", "SmallLabel")
 	var list := scroll(left, 0)
@@ -111,12 +111,9 @@ func build() -> void:
 	_nav.add_child(CommandTile.make("undo", "Retour", _back, "Revient à la page d'avant."))
 
 
-## Shows section i (-1: all, or those found); the search stays. leafing: a page goes over.
-func go(i: int, leafing := true) -> void:
-	i = clampi(i, -1, main.hints.rule_sections().size() - 1)
-	if leafing and i != selected:
-		turn_section(i > selected)
-	selected = i
+## Shows section i (-1: all, or those found); the search stays.
+func go(i: int) -> void:
+	selected = clampi(i, -1, main.hints.rule_sections().size() - 1)
 	focus_term = ""
 	fill()
 

@@ -27,10 +27,6 @@ func section_tiles(on: BookPage, now: String) -> void:
 	on.tiles(on.left, _sections(), now, _show_section)
 
 
-func section_rank() -> int:
-	return SECTIONS.find_custom(func(x: Array) -> bool: return x[0] == section)
-
-
 static func _sections() -> Array:
 	return SECTIONS.filter(func(x: Array) -> bool: return x[0] != "keys" or not Platform.mobile())   # no keyboard on a phone
 
@@ -39,11 +35,8 @@ func _show_section(k: String) -> void:
 	if k == "keys":
 		main.windows.turn_to("keys")
 		return
-	var was := section_rank()
 	section = k
 	if main.windows.is_open("settings"):
-		if section_rank() != was:
-			turn_section(section_rank() > was)
 		main.windows.refresh()
 	else:
 		main.windows.turn_to("settings")
@@ -72,7 +65,9 @@ func _fill_phone() -> void:
 	left.size_flags_horizontal = Control.SIZE_FILL
 	left.custom_minimum_size.x = 210.0
 	for s: Array in _sections():
-		var t := PickRow.make(s[2], "", s[0] == section, _show_section.bind(s[0]))
+		var t := PickRow.make(s[2], "", s[0] == section, func() -> void:
+			main.sfx.play("select")
+			_show_section(s[0]))
 		t.icon = s[1]
 		t.tall = 46.0
 		t.say(s[2], s[3])

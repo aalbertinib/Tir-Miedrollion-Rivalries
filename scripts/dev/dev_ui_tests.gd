@@ -408,58 +408,26 @@ func dim_blinks() -> Dictionary:
 	return out
 
 
-## Another chapter: the book never fades nor blinks, a leaf goes over both ways, then leaves.
+## Another page of the book is there at once: no fade, no blink, nothing laid over it.
 func _page_turns() -> void:
-	main.windows.open("stats")
+	var w := main.windows
+	w.open("stats")
 	await main.dev.wait_s(0.5)
-	for key: String in ["rules", "info"]:
-		main.windows.turn_to(key)
-		var page := main.windows.current() as BookPage
-		var leaves := func() -> int: return page.book.find_children("*", "PageTurn", false, false).size()
-		_check("animtest : une page tourne vers %s" % key, leaves.call() == 1)
-		var pale := true
-		var shots := 0
-		while leaves.call() > 0 and shots < 60:
+	var parts: int = (w.current() as BookPage).book.get_child_count()
+	for key: String in ["rules", "info", "settings"]:
+		w.turn_to(key)
+		var page := w.current() as BookPage
+		var pale := w.is_open(key) and page.book.get_child_count() == parts
+		for i in 6:
+			page.root.queue_redraw()   # an idle window draws nothing
 			await RenderingServer.frame_post_draw
 			var img := main.get_viewport().get_texture().get_image()
 			var at := Vector2i(page.book.get_global_rect().position * main.get_viewport().get_final_transform().get_scale()) + Vector2i(24, 24)
 			pale = pale and page.root.modulate.a == 1.0 and img.get_pixelv(at).get_luminance() > 0.5
-			if shots in [2, 5, 8]:
-				main.dev.snap("shot_anim_page_%s_%d" % [key, shots])
-			shots += 1
 			await main.dev.frames(1)
-		_check("animtest : le livre reste affiché", pale and shots < 60)
-	await _leafing()
-	main.windows.close()
+		_check("animtest : la page %s s'affiche d'un coup" % key, pale)
+	w.close()
 	await main.dev.wait_s(0.5)
-
-
-## Leafing fast: each page is there at once, one leaf at most, none left after; sections of the
-## settings and of the rules turn too, a search or « Animations » off does not.
-func _leafing() -> void:
-	var w := main.windows
-	var leaves := func() -> int: return w.current().root.find_children("*", "PageTurn", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
-	var quick := true
-	for key: String in ["settings", "saves", "rules", "stats", "journal", "settings"]:
-		w.turn_to(key)
-		quick = quick and w.is_open(key) and leaves.call() == 1
-		await main.dev.frames(2)
-	_check("animtest : feuilleter vite n'attend pas", quick)
-	main.settings_win._show_section("sound")
-	_check("animtest : une rubrique des réglages tourne la page", main.settings_win.section == "sound" and leaves.call() == 1)
-	await main.dev.wait_s(0.7)
-	_check("animtest : la feuille s'en va", leaves.call() == 0)
-	w.turn_to("rules")
-	await main.dev.wait_s(0.7)
-	main.rules_win.go(2)
-	_check("animtest : une section des règles tourne la page", main.rules_win.selected == 2 and leaves.call() == 1)
-	await main.dev.wait_s(0.7)
-	main.rules_win.go(-1, false)
-	_check("animtest : la recherche ne tourne pas la page", leaves.call() == 0)
-	main.fx.anim = false
-	w.turn_to("settings")
-	_check("animtest : sans animations, pas de feuille", w.is_open("settings") and leaves.call() == 0)
-	main.fx.anim = true
 
 
 ## A battle and a duel show the dice the rules rolled, then the screen catches up; not between
