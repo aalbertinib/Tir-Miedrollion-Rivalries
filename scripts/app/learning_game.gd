@@ -94,6 +94,7 @@ func make_free() -> void:
 		return
 	main.learning = false
 	main.game.learn_camp = -1
+	main.game.learn_pid = ""
 	main.tutorial.stop(false, true)
 	for pid: Variant in main.house_control:
 		if main.house_control[pid] == "idle":
@@ -120,13 +121,16 @@ func scope() -> Dictionary:
 
 
 ## The lesson steps aside: a sheet, the dice, another house playing, a screen it does not guide
-## (a free chapter: any screen).
+## (a free chapter: any screen but the one of the goal shown).
 func tutorial_busy() -> bool:
 	if main.ask.is_open() or main.dice_table.is_open() or main.fights.playing() or main.turns.ai_running or not main.my_turn():
 		return true
 	if not main.windows.is_open():
 		return false
-	return main.tutorial.free_chapter() or main.windows.open_key not in ["armies", "battle"]
+	var t := main.tutorial
+	if t._focus >= 0 and t._focus < t.steps.size() and t.steps[t._focus].get("screen", "") == main.windows.open_key:
+		return false
+	return t.free_chapter() or main.windows.open_key not in ["armies", "battle"]
 
 
 ## Each step: the Hud visible (H may have hidden it), the place it is about on screen.
@@ -381,7 +385,7 @@ func steps() -> Array:
 		"inf": "Sept maisons neutres peuvent se rallier à vous : envoyez dans leur capitale un Diplomate, ou un Champion sans armée. Palier 3 : une compagnie offerte. Palier 5 : une alliance. Palier 10 : leurs provinces.",
 		"move": "« Voyager » éclaire les provinces à portée : 3 au plus. Chaque héros joue 1 fois par tour.",
 		"end": "Les Actions non jouées ne se gardent pas. Pendant la leçon, les autres maisons ne jouent pas.",
-		"quest": "Une quête apparaît tous les 3 tours : sa marque est sur la carte. Le bon héros la remplit en 2 actions.",
+		"quest": "Une quête apparaît tous les 3 tours : sa marque est sur la carte. Un héros qui commence son tour sur place la remplit avec ses 2 actions : +3 Prestige et un bonus.",
 	}
 	var back_map := func() -> Dictionary: return _back() if main.windows.is_open() else {}
 	st.append({"ch": 2, "prov": cap, "goal": "Recrutez une compagnie à %s." % cname, "did": "votre recrue arrive au prochain tour.", "why": realm.recruit,
@@ -425,12 +429,59 @@ func steps() -> Array:
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
 			return b if not b.is_empty() else {"say": "Le sceau finit le tour. Les autres maisons attendent pendant la leçon.", "target": _on(main.hud.corner.seal), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Allez jusqu'au tour 3 : une quête apparaît.", "did": "une quête est sur la carte.", "why": realm.quest,
-		"own": func() -> bool: return main.game.turn >= 3,
-		"guide": func() -> Dictionary:
-			var b := back_map.call() as Dictionary
-			return b if not b.is_empty() else {"say": "Finissez encore un tour avec le sceau.", "target": _on(main.hud.corner.seal), "hand": "tap"}})
+	st.append({"ch": 2, "goal": "Remplissez la quête du tour 3.", "screen": "quest", "did": "quête remplie : +3 Prestige.", "why": realm.quest,
+		"own": func() -> bool: return seen.has("do_quest"),
+		"guide": func() -> Dictionary: return _quest_guide(me, phone)})
 	return st
+
+
+## The player's open quest in the learning game; {} before turn 3.
+func _quest(me: String) -> Dictionary:
+	for q: Dictionary in main.game.quests:
+		if q.kind == "prov" and not q.closed and q.get("for", "") == me and not q.done.has(me):
+			return q
+	return {}
+
+
+## Last goal: wait for the quest, send a hero there, spend his 2 actions on it.
+func _quest_guide(me: String, phone: bool) -> Dictionary:
+	var g := main.game
+	var seal := _on(main.hud.corner.seal)
+	var q := _quest(me)
+	if main.windows.open_key == "quest":
+		var scr: GameScreen = main.windows.current()
+		if str(scr.get("_gain")) == "":
+			var last: Array[Control] = [null]   # the last reward: the bubble finds room beside it
+			_in_screen(func(n: Control) -> bool:
+				if n is PickRow or (n is Button and (n as Button).toggle_mode):
+					last[0] = n
+				return false)
+			return {"say": "Choisissez une récompense pour le héros, celle-ci par exemple.", "target": _on(last[0]), "hand": "tap"}
+		var go := _in_screen(func(n: Control) -> bool: return n is WaxSeal)
+		return {"say": "%s le sceau : le héros part en quête." % ("Touchez" if phone else "Cliquez sur"), "target": _on(go), "hand": "tap"}
+	if main.windows.is_open():
+		return _back()
+	if q.is_empty():
+		return {"say": "Finissez le tour avec le sceau : la quête vient au tour 3.", "target": seal, "hand": "tap"}
+	var at: int = q.prov
+	var place: String = g.provinces[at].name
+	var mine: Array = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)
+	for h: Dictionary in mine:
+		if int(h.prov) == at and g.quest_reason(me, h.id) == "":
+			if _chosen(h.id):
+				return {"say": "Choisissez « Quête » : 2 actions du héros.", "target": _token("Quête", "quest"), "hand": "tap"}
+			return {"say": "Choisissez %s, à %s, où est la quête." % [h.name, place], "target": _figure(h.id), "also": [_prov(at)], "hand": "tap"}
+	var there := mine.any(func(h: Dictionary) -> bool: return int(h.prov) == at)
+	for h: Dictionary in mine:
+		if not there and g.hero_move_reason(me, h.id, at) == "":
+			if main.mode == "hero_move" and main.mode_hero == h.id:
+				if phone and main.hud.ring.go and main.hud.ring.go.is_visible_in_tree():
+					return {"say": "Touchez « Voyager » pour partir.", "target": _on(main.hud.ring.go), "hand": "tap"}
+				return {"say": "%s %s : la marque de la quête." % ["Touchez" if phone else "Cliquez sur", place], "target": _prov(at), "from": _spot(int(h.prov)), "to": _spot(at), "hand": "drag"}
+			if _chosen(h.id):
+				return {"say": "Choisissez « Voyager » vers %s." % place, "target": _token("Voyager"), "hand": "tap"}
+			return {"say": "Envoyez %s à %s, où est la quête." % [h.name, place], "target": _figure(h.id), "also": [_prov(at)], "hand": "tap"}
+	return {"say": "Finissez le tour : au prochain, votre héros à %s remplira la quête." % place, "target": seal, "also": [_prov(at)], "hand": "tap"}
 
 
 ## « Leçon » in the settings and the pause: resumes it in a learning game, otherwise starts one.

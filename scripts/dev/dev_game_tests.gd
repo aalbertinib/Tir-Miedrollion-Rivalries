@@ -750,9 +750,37 @@ func tutotest() -> void:
 			bad.append("un ordre prend le focus tout seul : Entrée pourrait le rejouer")
 	await _end_turn_idle(bad, others_at, false)
 	await main.dev.frames(4)
+	# turn 3: the quest, always doable, ends the lesson
+	var lq: Dictionary = main.learn._quest(me)
+	if not main.tutorial.running() or T.idx != 11 or lq.is_empty():
+		bad.append("tour 3 : leçon %s, étape %d (attendu 12), quête %s" % [main.tutorial.running(), T.idx + 1, lq])
+	else:
+		var doer := -1
+		for h: Dictionary in g.heroes:
+			if h.fac == me and g.quest_reason(me, h.id) == "":
+				doer = h.id
+		if doer < 0:
+			for h: Dictionary in g.heroes:
+				if doer < 0 and h.fac == me and main.act("hero_move", [h.id, lq.prov]):
+					doer = h.id
+			await _end_turn_idle(bad, others_at, false)
+			await main.dev.frames(4)
+		if doer < 0 or g.quest_reason(me, doer) != "":
+			bad.append("quête d'apprentissage impossible à %s (%s)" % [g.provinces[lq.prov].name, g.quest_reason(me, doer) if doer >= 0 else "aucun héros"])
+		else:
+			main.show_hero(doer)
+			main.windows.open("quest", doer)
+			await main.dev.frames(4)
+			var gd: Dictionary = main.learn._quest_guide(me, main.hud.phone)
+			if not (gd.target as Rect2).has_area():
+				bad.append("quête : la leçon ne montre pas les récompenses (« %s »)" % gd.say)
+			main.windows.close()
+			main.act("do_quest", [doer, "cb"])
+			main.refresh()
+			await main.dev.frames(4)
 	# Finish: the learning game becomes a free game
 	if main.tutorial.running():
-		bad.append("tour 3 atteint : la leçon ne se termine pas")
+		bad.append("quête remplie : la leçon ne se termine pas")
 	var free := _answer("Partie libre")
 	if free == null:
 		bad.append("Terminer : pas de choix partie libre / menu")

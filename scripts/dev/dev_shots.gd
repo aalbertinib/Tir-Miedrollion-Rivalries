@@ -886,6 +886,32 @@ func _tuto_walk(w: int) -> int:
 	await shot.call(19)
 	T.show_goal(goal.call("Finissez"))
 	await shot.call(20)
+	T.show_goal(goal.call("Remplissez"))
+	await shot.call(21)
+	for k in 2:   # to turn 3, where the quest comes
+		var t0: int = g.turn
+		await main.turns.end_turn(true)
+		for f in 3000:
+			if main.my_turn() and g.turn != t0:
+				break
+			main.dev.hush()
+			await main.get_tree().process_frame
+	var q: Dictionary = main.learn._quest(me)
+	var doer := -1
+	for h: Dictionary in g.heroes:
+		if h.fac == me and not q.is_empty() and g.quest_reason(me, h.id) == "":
+			doer = h.id
+	if doer < 0:
+		bad[0] += 1
+		print("tuto %d : quête du tour 3 %s, aucun héros pour la remplir" % [w, q])
+		return bad[0]
+	main.show_hero(doer)
+	main.refresh()
+	if T._focus != goal.call("Remplissez"):
+		T.show_goal(goal.call("Remplissez"))
+	await shot.call(22)
+	main.windows.open("quest", doer)
+	await shot.call(23)
 	return bad[0]
 
 
