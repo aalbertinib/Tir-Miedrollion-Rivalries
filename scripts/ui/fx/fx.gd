@@ -33,6 +33,8 @@ func _hook(b: BaseButton) -> void:
 	if b.has_meta("fx"):
 		return
 	b.set_meta("fx", true)
+	if b is Button and ButtonFx.fits(b):
+		_attach_fx.call_deferred(b)
 	b.mouse_entered.connect(func() -> void:
 		if not b.disabled:
 			_play("hover")
@@ -49,6 +51,12 @@ func _hook(b: BaseButton) -> void:
 	b.gui_input.connect(func(ev: InputEvent) -> void:
 		if b.disabled and ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			deny(b))
+
+
+## Deferred: the button may be freed before this runs.
+func _attach_fx(b: Variant) -> void:
+	if is_instance_valid(b):
+		ButtonFx.attach(b)
 
 
 func _play(s: String) -> void:
@@ -81,6 +89,8 @@ func deny(b: BaseButton) -> void:
 	_play("error")
 	shake(b)
 	var r: String = b.get_meta("reason") if b.has_meta("reason") else b.tooltip_text
+	if b is KitButton:
+		b.wobble()
 	denied.emit(b, r)
 
 
@@ -232,6 +242,18 @@ func shake(c: Control) -> void:
 	var tw := _tw(c, "shake")
 	for d: Variant in [7.0, -6.0, 4.0, -2.0, 0.0]:
 		tw.tween_property(c, "position:x", x + d, 0.04)
+
+
+## The children of `box` appear one after the other, `gap` seconds apart (points of a list, tokens).
+func cascade(box: Node, gap := 0.07) -> void:
+	if not anim:
+		return
+	var i := 0
+	for c in box.get_children():
+		if c is CanvasItem:
+			c.modulate.a = 0.0
+			create_tween().tween_property(c, "modulate:a", 1.0, T_MID).set_delay(i * gap).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			i += 1
 
 
 ## Text that drifts from a point (canvas coordinates) by `rise` px vertically and fades.

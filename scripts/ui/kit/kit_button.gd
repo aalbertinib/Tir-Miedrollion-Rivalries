@@ -16,6 +16,7 @@ var waiting := false
 var touch := 0.0
 
 var _lift := 0.0   # 0 at rest, 1 under the mouse, -1 pressed
+var _wob := 1.0    # 0..1 while the lock shakes after a refusal
 var _tween: Tween
 
 
@@ -75,6 +76,16 @@ func _set_lift(v: float) -> void:
 	queue_redraw()
 
 
+## The lock shakes: the press was refused.
+func wobble() -> void:
+	if not animate or reason == "" or not is_inside_tree():
+		return
+	_wob = 0.0
+	create_tween().tween_method(func(v: float) -> void:
+		_wob = v
+		queue_redraw(), 0.0, 1.0, 0.45)
+
+
 func _has_point(p: Vector2) -> bool:
 	return Rect2(Vector2.ZERO, size).grow(touch).has_point(p)
 
@@ -91,4 +102,8 @@ func _paint(_off: Vector2) -> void:
 ## Lock or hourglass on corner c when it cannot be used.
 func _paint_lock(c: Vector2, r := 12.0) -> void:
 	if disabled and reason != "":
+		if _wob < 1.0:
+			draw_set_transform(c, sin(_wob * TAU * 2.0) * 0.45 * (1.0 - _wob), Vector2.ONE)
+			c = Vector2.ZERO
 		Paint.badge(self, c, "hourglass" if waiting else "lock", UITheme.kit(self, "ground"), UITheme.kit(self, "off"), r)
+		draw_set_transform_matrix(Transform2D.IDENTITY)

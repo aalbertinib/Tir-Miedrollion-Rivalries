@@ -18,6 +18,7 @@ var hue := Color(0, 0, 0, 0)   # TOKEN: its ground, for the order that matters m
 var flat := false         # phone: icon and name on one line
 var lean := false         # icon at the left end of its name, for the side of a screen
 var short := false        # flat: the icon alone, the name is in the bubble
+var help := false        # rules and calculation: steel blue, apart from the exits
 var bare := false        # small: may be less than UITheme.HIT, `touch` makes up for it
 
 
@@ -44,6 +45,12 @@ static func token(icon_name: String, name_under: String, cb: Callable, body := "
 ## The same tile in red: it erases or makes someone leave; always asks before acting.
 func red() -> CommandTile:
 	danger = true
+	return self
+
+
+## Steel blue: it opens a rule or a calculation, not an exit or an order.
+func helped() -> CommandTile:
+	help = true
 	return self
 
 
@@ -106,6 +113,9 @@ func _paint(off: Vector2) -> void:
 		word = UITheme.TEXT if halo else word
 	elif on:
 		ink = UITheme.kit(self, "chosen_ink")
+	elif help and not disabled:
+		ink = UITheme.kit(self, "help_ink")
+		word = UITheme.kit(self, "text")
 	elif danger:
 		ink = UITheme.kit(self, "danger")
 		word = ink
@@ -181,6 +191,9 @@ func _paint_tile(box: Rect2, on: bool, hot: bool) -> void:
 		return
 	var fill := UITheme.kit(self, "chosen" if on else ("fill_down" if _lift < -0.01 else ("fill_hi" if hot else "fill")))
 	var edge := UITheme.kit(self, "focus") if hot else UITheme.kit(self, "danger_line" if danger else "edge")
+	if help and not on:
+		fill = UITheme.kit(self, "help_down" if _lift < -0.01 else ("help_hi" if hot else "help"))
+		edge = UITheme.kit(self, "help_edge")
 	var sb := UITheme.box(fill, UITheme.R_CTRL, Vector4.ZERO, edge, 2)
 	if hot or halo:
 		sb.shadow_color = Color(0, 0, 0, 0.35)

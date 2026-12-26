@@ -31,14 +31,14 @@ func _ready() -> void:
 	GameScreen.widen(_say, WIDE - 28.0)
 	_more = GameScreen.column(_card.col)
 	var foot := GameScreen.row(_card.col, UITheme.SP_3)
-	var off := Tutorial.lesson_btn("Ne plus montrer", "", "LessonSoft", func() -> void:
+	var off := Tutorial.lesson_btn("Ne plus montrer", "", "SoftButton", func() -> void:
 		queue.clear()
 		muted.emit(), "Plus aucun conseil. Ils se rallument dans les réglages.")
 	foot.add_child(off)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	var ok := Tutorial.lesson_btn("Compris", "check", "LessonGo", func() -> void:
+	var ok := Tutorial.lesson_btn("Compris", "check", "GoButton", func() -> void:
 		if not queue.is_empty():
 			read.emit(str(queue.pop_front().key))
 		_shown = "", "Ferme ce conseil.")

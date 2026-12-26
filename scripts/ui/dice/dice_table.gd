@@ -62,7 +62,7 @@ func _ready() -> void:
 	var tiles := _tiles
 	_pass = CommandTile.make("next", "Passer", skip, "Affiche aussitôt le résultat.\nRaccourci : Échap")
 	tiles.add_child(_pass)
-	tiles.add_child(CommandTile.make("rules", "Règle", rule_requested.emit, "Comment les dés fixent l'ordre du tour."))
+	tiles.add_child(CommandTile.make("rules", "Règle", rule_requested.emit, "Comment les dés fixent l'ordre du tour.").helped())
 	_seal = WaxSeal.make("Lancer les dés", _press)
 	add_child(_seal)
 	resized.connect(_layout)

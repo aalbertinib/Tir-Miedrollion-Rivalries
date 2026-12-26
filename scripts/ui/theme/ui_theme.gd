@@ -273,11 +273,15 @@ const ROLES := {
 	"slate": {"text": TEXT, "muted": MUTED, "faint": FAINT, "gold": GOLD, "danger": DANGER, "danger_line": DANGER_LINE,
 		"ok": SUCCESS, "ether": ETHER, "off": DISABLED, "off_line": OFF_LINE, "line": BORDER, "edge": OUTLINE, "focus": GOLD,
 		"fill": RAISED, "fill_hi": RAISED_HI, "fill_down": SUNKEN, "chosen": Color("#e9dcbc"), "chosen_ink": INK, "field": SUNKEN,
-		"ground": BG, "mark": CARD, "R": RICHES, "Prestige": PRESTIGE, "palier": INFLUENCE},
+		"ground": BG, "mark": CARD, "R": RICHES, "Prestige": PRESTIGE, "palier": INFLUENCE,
+		"go": Color("#e9dcbc"), "go_hi": VELLUM_HI, "go_down": Color("#cdbd98"), "go_ink": INK, "help": Color("#2d5a82"), "help_hi": Color("#3b73a4"),
+		"help_down": Color("#1f4262"), "help_edge": Color("#9fc4e4"), "help_ink": IVORY, "lip": Color(0, 0, 0, 0.55)},
 	"vellum": {"text": INK, "muted": INK_SOFT, "faint": INK_OFF, "gold": INK_GOLD, "danger": INK_DANGER, "danger_line": INK_DANGER,
 		"ok": INK_SUCCESS, "ether": INK_ETHER, "off": INK_OFF, "off_line": INK_OFF_LINE, "line": INK_LINE, "edge": INK, "focus": INK_FOCUS,
 		"fill": Color("#f6ecd6"), "fill_hi": VELLUM_HI, "fill_down": Color("#cdbd98"), "chosen": INK, "chosen_ink": TEXT, "field": Color("#f8f1de"),
-		"ground": VELLUM, "mark": VELLUM_MARK, "R": INK_RICHES, "Prestige": INK_PRESTIGE, "palier": INK_INFLUENCE},
+		"ground": VELLUM, "mark": VELLUM_MARK, "R": INK_RICHES, "Prestige": INK_PRESTIGE, "palier": INK_INFLUENCE,
+		"go": INK, "go_hi": INK_SOFT, "go_down": Color("#000000"), "go_ink": VELLUM_HI, "help": Color("#2f5d86"), "help_hi": Color("#3b73a4"),
+		"help_down": Color("#264b6d"), "help_edge": Color("#1d3a56"), "help_ink": IVORY, "lip": Color("#9c8b66")},
 }
 
 
@@ -352,11 +356,24 @@ static func _labels(th: Theme, c: Dictionary) -> void:
 		th.set_font_size(s + "_font_size", "NoteRich", FS_NOTE)
 
 
-static func _button(th: Theme, type: String, fill: Color, hi: Color, down: Color, fg: Color, edge: Color, c: Dictionary, pad := Vector4(14, 8, 14, 8)) -> void:
+## Raised look: a hard lip under the button; it lifts under the mouse and sinks when pressed.
+static func _relief(sb: StyleBoxFlat, lip: Color, depth: int) -> void:
+	sb.shadow_color = lip
+	sb.shadow_size = 1
+	sb.shadow_offset = Vector2(0, depth)
+
+
+static func _button(th: Theme, type: String, fill: Color, hi: Color, down: Color, fg: Color, edge: Color, c: Dictionary, pad := Vector4(14, 8, 14, 8), lip := Color(0, 0, 0, 0)) -> void:
+	var sunk := Vector4(pad.x, pad.y + 2, pad.z, pad.w - 2)
 	th.set_stylebox("normal", type, box(fill, R_CTRL, pad, edge, 2))
 	th.set_stylebox("hover", type, box(hi, R_CTRL, pad, c.focus, 2))
-	th.set_stylebox("pressed", type, box(down, R_CTRL, pad, c.focus, 2))
-	th.set_stylebox("hover_pressed", type, box(down, R_CTRL, pad, c.focus, 2))
+	th.set_stylebox("pressed", type, box(down, R_CTRL, sunk if lip.a > 0.0 else pad, c.focus, 2))
+	th.set_stylebox("hover_pressed", type, box(down, R_CTRL, sunk if lip.a > 0.0 else pad, c.focus, 2))
+	if lip.a > 0.0:
+		_relief(th.get_stylebox("normal", type), lip, 3)
+		_relief(th.get_stylebox("hover", type), lip, 4)
+		_relief(th.get_stylebox("pressed", type), lip, 1)
+		_relief(th.get_stylebox("hover_pressed", type), lip, 1)
 	th.set_stylebox("disabled", type, box(Color(0, 0, 0, 0), R_CTRL, pad, Color(c.off_line, 0.8), 1))
 	var focus := box(Color(0, 0, 0, 0), R_CTRL + 3, pad, c.focus, 3)
 	focus.draw_center = false
@@ -374,7 +391,7 @@ static func _button(th: Theme, type: String, fill: Color, hi: Color, down: Color
 
 static func _buttons(th: Theme, c: Dictionary) -> void:
 	var none := Color(0, 0, 0, 0)
-	_button(th, "Button", c.fill, c.fill_hi, c.fill_down, c.text, c.edge, c)
+	_button(th, "Button", c.fill, c.fill_hi, c.fill_down, c.text, c.edge, c, Vector4(14, 8, 14, 8), c.lip)
 	# a line of a list or a menu: no edge, marked when chosen
 	th.set_type_variation("RowButton", "Button")
 	_button(th, "RowButton", none, Color(c.mark, 0.6), c.mark, c.text, none, c, Vector4(10, 6, 10, 6))
@@ -388,18 +405,20 @@ static func _buttons(th: Theme, c: Dictionary) -> void:
 		th.set_color(st, "ChipButton", c.chosen_ink)
 	# the action of a form, when a seal would be too much
 	th.set_type_variation("StrongButton", "Button")
-	_button(th, "StrongButton", c.chosen, (c.chosen as Color).lightened(0.12), c.chosen, c.chosen_ink, c.chosen, c)
+	_button(th, "StrongButton", c.go, c.go_hi, c.go_down, c.go_ink, GOLD, c, Vector4(14, 8, 14, 8), c.lip)
 	th.set_type_variation("DangerButton", "Button")
-	_button(th, "DangerButton", c.fill, c.fill_hi, c.fill_down, c.danger, c.danger_line, c)
-	# ✕ and other bare signs
-	# the lesson's own (on vellum): go on in ink and brass, show the way in brass, the rest soft
+	_button(th, "DangerButton", c.fill, c.fill_hi, c.fill_down, c.danger, c.danger_line, c, Vector4(14, 8, 14, 8), c.lip)
+	# going on: ink and brass on vellum, cream and brass on slate; showing the way: brass; help: steel blue
 	var lp := Vector4(12, 6, 12, 6)
-	th.set_type_variation("LessonGo", "Button")
-	_button(th, "LessonGo", INK, INK_SOFT, INK, VELLUM_HI, GOLD, c, lp)
-	th.set_type_variation("LessonShow", "Button")
-	_button(th, "LessonShow", COIN, GOLD_HI, COIN_RIM, INK, COIN_RIM, c, lp)
-	th.set_type_variation("LessonSoft", "Button")
-	_button(th, "LessonSoft", VELLUM_MARK, VELLUM_HI, INK_LINE, INK, INK_LINE, c, lp)
+	th.set_type_variation("GoButton", "Button")
+	_button(th, "GoButton", c.go, c.go_hi, c.go_down, c.go_ink, GOLD, c, lp, c.lip)
+	th.set_type_variation("ShowButton", "Button")
+	_button(th, "ShowButton", COIN, GOLD_HI, COIN_RIM, INK, COIN_RIM, c, lp, COIN_RIM)
+	th.set_type_variation("HelpButton", "Button")
+	_button(th, "HelpButton", c.help, c.help_hi, c.help_down, c.help_ink, c.help_edge, c, lp, c.lip)
+	th.set_type_variation("SoftButton", "Button")
+	_button(th, "SoftButton", c.mark, c.fill_hi, c.fill_down, c.text, c.line, c, lp, c.lip)
+	# ✕ and other bare signs
 	th.set_type_variation("BareButton", "Button")
 	_button(th, "BareButton", none, Color(c.mark, 0.8), c.mark, c.text, none, c, Vector4(6, 6, 6, 6))
 	for st: String in ["hover", "pressed", "hover_pressed"]:

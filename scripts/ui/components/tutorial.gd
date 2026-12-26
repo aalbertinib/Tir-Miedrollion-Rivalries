@@ -99,30 +99,30 @@ func _make() -> void:
 	for l: Label in [_note, _say]:
 		GameScreen.widen(l, _room)
 	var foot := GameScreen.row(v, UITheme.SP_3)
-	_back = lesson_btn("Retour", "prev", "LessonSoft", go_back, "Revient à l'étape précédente.")
+	_back = lesson_btn("Retour", "prev", "SoftButton", go_back, "Revient à l'étape précédente.")
 	foot.add_child(_back)
-	_why_btn = lesson_btn("Pourquoi ?", "", "LessonSoft", func() -> void:
+	_why_btn = lesson_btn("Pourquoi ?", "", "SoftButton", func() -> void:
 		_why_open = not _why_open
 		_shown = [], "Explique la règle derrière ce geste.")
 	foot.add_child(_why_btn)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	_skip = lesson_btn("Passer", "", "LessonSoft", skip_intro, "Passe la présentation et commence à jouer.")
+	_skip = lesson_btn("Passer", "", "SoftButton", skip_intro, "Passe la présentation et commence à jouer.")
 	foot.add_child(_skip)
-	_next = lesson_btn("Suivant", "next", "LessonGo", func() -> void:
+	_next = lesson_btn("Suivant", "next", "GoButton", func() -> void:
 		acked[idx] = true, "Passe à la suite.")
 	foot.add_child(_next)
 	UITheme.keep_fitted(_card, _place_card)
 
 
-## A button of the lesson (LessonGo, LessonShow, LessonSoft): its icon after the words for going on,
+## A button of the lesson (GoButton, ShowButton, SoftButton): its icon after the words for going on,
 ## before them otherwise; it gives a little under the press.
 static func lesson_btn(t: String, icon: String, kind: String, cb: Callable, tip: String) -> Button:
 	var b := Widgets.btn(t, cb, "", tip, kind)
 	b.focus_mode = Control.FOCUS_NONE
 	if icon != "":
-		b.icon = Icons.tex(icon, 16, UITheme.VELLUM_HI if kind == "LessonGo" else UITheme.INK)
+		b.icon = Icons.tex(icon, 16, UITheme.VELLUM_HI if kind == "GoButton" else UITheme.INK)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT if icon == "next" else HORIZONTAL_ALIGNMENT_LEFT
 	b.resized.connect(func() -> void: b.pivot_offset = b.size / 2.0)
 	b.button_down.connect(func() -> void: b.create_tween().tween_property(b, "scale", Vector2(0.94, 0.94), 0.06))
@@ -389,7 +389,10 @@ func _fill(s: Dictionary) -> void:
 		var rest := Brief.make()
 		for x in parts.slice(1):
 			rest.line(x, "dot")
-		_more.add_child(BriefView.make(rest, _room))
+		var points := BriefView.make(rest, _room)
+		_more.add_child(points)
+		if fx:
+			fx.cascade(points)
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
@@ -403,7 +406,7 @@ func _fill(s: Dictionary) -> void:
 			GameScreen.widen(l, _room - 28.0 - (84.0 if not made[j] else 0.0))
 			if not made[j] and steps[in_ch[j]].has("guide"):
 				var on: bool = in_ch[j] == _focus
-				r.add_child(lesson_btn("Masquer" if on else "Montrer", "" if on else "target", "LessonSoft" if on else "LessonShow", show_goal.bind(in_ch[j]), "Montre où cliquer pour cet objectif."))
+				r.add_child(lesson_btn("Masquer" if on else "Montrer", "" if on else "target", "SoftButton" if on else "ShowButton", show_goal.bind(in_ch[j]), "Montre où cliquer pour cet objectif."))
 	for c in _why.get_children():
 		_why.remove_child(c)
 		c.queue_free()
@@ -413,6 +416,7 @@ func _fill(s: Dictionary) -> void:
 	if _why_open and why != "":
 		_why.add_child(BriefView.make(Brief.points(why), _room))
 	_next.visible = s.get("manual", false)
+	ButtonFx.breathe(_next, _next.visible)
 	_skip.visible = chapters[ch].get("intro", false)
 	_back.visible = can_back()
 	_back.text = "Objectifs" if free else "Retour"

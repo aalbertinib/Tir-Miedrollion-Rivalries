@@ -61,7 +61,7 @@ func fill() -> void:
 	var cost := "Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien."
 	var seal := _seal()
 	seal.house = me
-	var calc := CommandTile.make("info", "Calcul", reckon)
+	var calc := CommandTile.make("info", "Calcul", reckon).helped()
 	main.explain.battle_brief(od, "Calcul").hang(calc)
 	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal, cost)
 
@@ -320,7 +320,7 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	var theirs := minf(sides - share, (free - left.get_combined_minimum_size().x) / wide)
 	_phone_cards(left, here, able, false, mine)
 	_phone_cards(right, there, [], true, theirs)
-	phone_tile("info", "Calcul", reckon, "Détaille l'Attaque et la Défense.")
+	phone_tile("info", "Calcul", reckon, "Détaille l'Attaque et la Défense.", "", "HelpButton")
 	phone_rule("Bataille")
 	line(_foot, "Coût : 1 Action, et 1 Cohésion par compagnie engagée.", "MutedLabel")
 	phone_seal(_seal())

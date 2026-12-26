@@ -149,8 +149,8 @@ func phone_head(way: CommandTile, words: String, top: float) -> Label:
 
 
 ## Button at the bottom left of a phone_page: icon and words on one line.
-func phone_tile(icon: String, words: String, cb: Callable, tip := "", why := "") -> Button:
-	var b := Widgets.btn(words, cb, why, words + ("\n" + tip if tip != "" else ""), "ChipButton")
+func phone_tile(icon: String, words: String, cb: Callable, tip := "", why := "", kind := "ChipButton") -> Button:
+	var b := Widgets.btn(words, cb, why, words + ("\n" + tip if tip != "" else ""), kind)
 	b.icon = Icons.tex(icon, 20, Color.WHITE)
 	b.custom_minimum_size.y = 46.0
 	_foot.add_child(b)
@@ -158,7 +158,7 @@ func phone_tile(icon: String, words: String, cb: Callable, tip := "", why := "")
 
 
 func phone_rule(section: String, term := "") -> void:
-	phone_tile("rules", "Règle", main.windows.open_rule.bind(section, term), "Ouvre le livre à « %s »." % section)
+	phone_tile("rules", "Règle", main.windows.open_rule.bind(section, term), "Ouvre le livre à « %s »." % section, "", "HelpButton")
 
 
 ## The act of the screen, bottom right.
@@ -352,7 +352,7 @@ func back(words := "Retour", icon := "prev") -> CommandTile:
 
 ## Tile that opens a rule at its passage.
 func rule_tile(section: String, term := "") -> CommandTile:
-	return CommandTile.make("rules", "Règle", main.windows.open_rule.bind(section, term), "Ouvre le livre à « %s »." % section)
+	return CommandTile.make("rules", "Règle", main.windows.open_rule.bind(section, term), "Ouvre le livre à « %s »." % section).helped()
 
 
 static func tile_of(o: Order) -> CommandTile:
