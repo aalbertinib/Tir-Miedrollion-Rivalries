@@ -53,6 +53,9 @@ func close_top() -> bool:
 	if main.game != null and main.hud.hand.recruiting:
 		main.hud.hand.stop_recruiting()
 		return true
+	if main.game != null and main.hud.sheet_open:   # phone: back
+		main.hud.open_sheet(false)
+		return true
 	return false
 
 

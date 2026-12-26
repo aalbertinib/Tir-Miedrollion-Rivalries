@@ -39,7 +39,6 @@ func count() -> String:
 func turn(dir: int) -> void:
 	var all := here()
 	if all.size() > 1:
-		main.hud.keep_sheet(_other(all, dir).id)
 		main.show_hero(_other(all, dir).id)
 
 
@@ -73,9 +72,6 @@ func follow() -> void:
 	modulate.a = _line().modulate.a
 	after.position = Vector2(r.end.x + GAP, y).round()
 	before.position = Vector2(r.position.x - GAP - Arrow.SIDE, y).round()
-	if main.hud.phone and main.hud.sheet_open:   # the line of heroes is on the left
-		before.position.x = after.position.x
-		after.position.x += Arrow.SIDE + GAP
 
 
 func _process(_delta: float) -> void:

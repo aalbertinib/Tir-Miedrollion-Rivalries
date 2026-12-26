@@ -261,7 +261,7 @@ func _slides() -> void:
 	await main.dev.wait_s(0.3)
 
 
-## Several heroes in one region: arrows and slides go round those only, the sheet stays open.
+## Several heroes in one region: arrows and slides go round those only; an open sheet stands alone.
 func _region_mates() -> void:
 	var hud := main.hud
 	var mine := hud.bench.mine()
@@ -278,12 +278,9 @@ func _region_mates() -> void:
 	_check("touchtest flèche : héros précédent", main.sel_hero == mine[0].id)
 	hud.open_sheet(true)
 	await main.dev.wait_s(0.4)
-	await _tap(hud.turns.after)
-	_check("touchtest flèche, fiche ouverte : fiche du suivant", main.sel_hero == mine[1].id and hud.sheet_open)
-	var at := hud.peek.get_global_rect().get_center()
-	await _pull(at + Vector2(-40, 0), at + Vector2(50, 0))
-	_check("touchtest glisser le nom, fiche ouverte", main.sel_hero == mine[0].id and hud.sheet_open)
-	hud.open_sheet(false)
+	_check("touchtest fiche ouverte : ni nom ni flèches", hud.sheet.visible and not hud.peek.visible and not hud.turns.visible)
+	await _tap(hud.shut)
+	_check("touchtest croix : fiche du héros fermée", not hud.sheet.visible and hud.peek.visible and main.sel_hero == mine[0].id)
 	for i in mine.size():
 		mine[i].prov = was[i]
 	main.refresh()
@@ -384,7 +381,7 @@ func _thumbs() -> void:
 	await main.dev.wait_s(0.6)
 	await _tap(hud.peek)
 	_check("touchtest fiche ouverte", hud.sheet.visible)
-	await _tap(hud.peek)
+	await _tap(hud.shut)
 	_check("touchtest fiche fermée", not hud.sheet.visible)
 	for key: String in ScreenBar.PHONE_SCREENS:
 		await _tap(hud.screens.tile(key))
@@ -453,16 +450,16 @@ func _on_row(where: String) -> Array[String]:
 	var home := hud.corner.home
 	if home.visible and (absf(home.global_position.y - hud.screens.tile("armies").global_position.y) > 0.6 or absf(home.position.y - hud.bench.position.y if hud.in_row else home.position.x - hud.bench.position.x) > 0.6):
 		out.append("%s : capitale hors de la ligne" % where)
-	for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + hud.bench.get_children() + [home, hud.ring.more, hud.peek, hud.sheet, hud.corner.seal, hud.corner.coins, hud.corner.undo, hud.more]:
+	for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + hud.bench.get_children() + [home, hud.ring.more, hud.peek, hud.sheet, hud.shut, hud.corner.seal, hud.corner.coins, hud.corner.undo, hud.more]:
 		if c.is_visible_in_tree() and c.get_global_rect().intersects(hud.screens.get_global_rect()):
 			out.append("%s : %s" % [where, c.name if c.tooltip_text == "" else c.tooltip_text.get_slice("\n", 0)])
 	var left: Array[Control] = [home]
 	left.assign([home] + hud.bench.figures)
 	for f in left:
 		var r := f.get_global_rect()
-		if f.is_visible_in_tree() and not hud.layer.get_global_rect().grow(1.0).encloses(r):
+		if f.is_visible_in_tree() and not main.get_viewport_rect().grow(1.0).encloses(r):
 			out.append("%s : %s hors de l'écran" % [where, f.tooltip_text.get_slice("\n", 0)])
-		for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + [hud.ring.more, hud.peek, hud.sheet, hud.purse]:
+		for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + [hud.ring.more, hud.peek, hud.sheet, hud.shut, hud.purse]:
 			if f.is_visible_in_tree() and c.is_visible_in_tree() and c.get_global_rect().intersects(r):
 				out.append("%s : %s sur %s" % [where, c.name if c.tooltip_text == "" else c.tooltip_text.get_slice("\n", 0), f.tooltip_text.get_slice("\n", 0)])
 	return out

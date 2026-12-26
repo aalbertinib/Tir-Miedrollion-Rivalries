@@ -7,7 +7,7 @@ extends RefCounted
 
 const EDGE := 24.0
 const PHONE_EDGE := 16.0   # phone: from the side of the screen, and from its top
-const PHONE_SIDE := 4.0    # phone: the capital and the heroes, against the side
+const PHONE_SIDE := 2.0    # phone: the capital and the heroes, against the side
 const PHONE_TOP := 10.0
 const PHONE_REACH := 0.58  # phone: scale of what lies round the hero
 const CLEAR := 14.0        # phone: between the cards and what stands at the bottom
@@ -43,6 +43,7 @@ var screens: ScreenBar
 var in_row := false        # phone: the capital and the heroes lie in a row, else in a column
 var pill: RankPill         # phone: Prestige and rank, instead of the banners
 var peek: PeekLine         # phone: what is chosen, on one line
+var shut: HeroTurns.Arrow  # phone: closes the open sheet, on its corner
 var more: MoreOrders       # phone: the orders behind « Plus »
 var sheet_open := false    # phone: the sheet of what is chosen is open
 var _sheet_of := []        # phone: what it was opened on
@@ -106,6 +107,9 @@ func _build_phone() -> void:
 	pill = RankPill.new(main)
 	peek = PeekLine.new(main)
 	more = MoreOrders.new(main)
+	shut = HeroTurns.Arrow.new("close")
+	shut.say("Fermer", "Ferme cette fiche.")
+	shut.pressed.connect(open_sheet.bind(false))
 	for c: Control in [pill, peek, more, corner.home, corner.menu, corner.undo, corner.coins, corner.fast]:
 		layer.add_child(c)
 	screens.take_news(corner.news)
@@ -113,6 +117,7 @@ func _build_phone() -> void:
 	for c: Control in [foes, herald, track, banners]:
 		c.visible = false
 	layer.move_child(sheet, -1)
+	layer.add_child(shut)
 	layer.move_child(turns, -1)
 	layer.move_child(halt, -1)
 
@@ -155,13 +160,6 @@ func open_more(on: bool) -> void:
 	main.map.focus(place_chosen())
 
 
-## Phone: going to hero `hid` leaves the sheet open, on them.
-func keep_sheet(hid: int) -> void:
-	if phone:
-		_sheet_of = ["hero", hid]
-		more.open = false
-
-
 ## What a player holding a phone sees of their Prestige.
 func prestige_mark() -> Control:
 	return pill if phone else banners.by_house.get(main.acting_house)
@@ -184,6 +182,7 @@ func _fill_phone() -> void:
 	peek.fill()
 	turns.fill()
 	screens.fill()
+	shut.visible = sheet.visible and not sheet.recap
 	var quiet := main.turns.ai_running
 	for c: Control in [purse, pill, bench]:
 		c.visible = not quiet and not (c == bench and hand.recruiting) and not (c == purse and more.visible and small)
@@ -237,9 +236,10 @@ func _place_phone(v: Vector2) -> void:
 	more.position = Vector2(v.x - e - more.size.x, maxf(corner.menu.get_rect().end.y + 6.0, corner.position.y - 8.0 - more.size.y))
 	sheet.reset_size()
 	var top := purse.position.y + Purse.PILL + 10.0
-	var k := clampf((peek_low() - PeekLine.TALL - 8.0 - top) / maxf(sheet.size.y, 1.0), 0.55, 1.0)
+	var k := clampf((sheet_low() - top) / maxf(sheet.size.y, 1.0), 0.55, 1.0)
 	sheet.scale = Vector2.ONE * k
 	sheet.position = Vector2(clear_x() if in_row else e + HeroBench.TILE + 18.0, top)   # column: past the name of the capital
+	shut.position = (sheet.position + Vector2(sheet.size.x * k, 0.0) - shut.size * Vector2(0.6, 0.4)).round()
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 64.0)
 	ring.refit()
@@ -252,9 +252,10 @@ func _place_phone(v: Vector2) -> void:
 ## room for that (very small phone), the heroes stand above the capital.
 func _stand_heroes(low: float) -> void:
 	var home := corner.home
-	var x := 0.0
+	var side := -layer.global_position.x if not _cams.is_empty() else 0.0   # beside a known camera the edge itself is free
+	var x := side
 	for cam in _cams:   # in that corner: the row starts past it
-		if cam.position.x < 80.0 and cam.end.y > low - home.get_combined_minimum_size().y - 4.0:
+		if cam.position.x < side + 80.0 and cam.end.y > low - home.get_combined_minimum_size().y - 4.0:
 			x = cam.end.x + 4.0
 	var from := x + (home.get_combined_minimum_size().x if home.visible else 0.0)
 	in_row = from + bench.name_all(true) + CLEAR + CompanyHand.MOST + CLEAR <= screens.position.x
@@ -266,7 +267,7 @@ func _stand_heroes(low: float) -> void:
 		bench.lie(from, low)
 		return
 	bench.name_all(false)
-	x = PHONE_SIDE
+	x = side + PHONE_SIDE
 	home.size = home.get_combined_minimum_size()
 	home.position = Vector2(x, low - home.size.y).round()
 	for cam in _cams:
@@ -280,8 +281,8 @@ func left_end() -> float:
 	return bench.get_rect().end.x if in_row else PHONE_EDGE + HeroBench.TILE
 
 
-## Phone: bottom of the line under an open sheet.
-func peek_low() -> float:
+## Phone: how low an open sheet goes.
+func sheet_low() -> float:
 	return (corner.home.position.y if in_row else layer.size.y) - 8.0
 
 

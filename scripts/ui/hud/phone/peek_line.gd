@@ -1,9 +1,9 @@
 class_name PeekLine
 extends KitButton
-## Phone: what is chosen, on one line under it, on the map; a touch or a slide up opens its sheet, a
+## Phone: what is chosen, on one line under it, on the map, until its sheet is open; a touch or a slide up opens its sheet, a
 ## slide aside goes to the next hero (of the region when they are several there) or place. While a march is aimed: where it goes and what it costs.
 
-const TALL := 48.0         # under a sheet or at the bottom
+const TALL := 48.0         # at the bottom
 const SLIM := 38.0         # under the hero
 const MINI := Vector2(24, 30)
 
@@ -17,20 +17,19 @@ func _init(m: Main) -> void:
 	touch = 4.0
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pressed.connect(_press)
-	Swipe.over(self, [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN], _slide)
+	Swipe.over(self, [Vector2.LEFT, Vector2.RIGHT, Vector2.UP], _slide)
 
 
 func _press() -> void:
 	if main.mode == "":
-		main.hud.open_sheet(not main.hud.sheet_open)
+		main.hud.open_sheet(true)
 
 
 func _slide(way: Vector2) -> void:
 	if main.mode != "":
 		return
-	if way.y != 0.0:
-		if main.hud.sheet_open != (way == Vector2.UP):
-			main.hud.open_sheet(way == Vector2.UP)
+	if way == Vector2.UP:
+		main.hud.open_sheet(true)
 	elif main.hud.turns.count() != "":
 		main.hud.turns.turn(int(-way.x))
 	elif main.sel_kind == "hero":
@@ -39,11 +38,11 @@ func _slide(way: Vector2) -> void:
 		main.orders.step_province(int(-way.x), false)
 
 
-## Under the hero or the place, with their orders; with the sheet open, under it; aiming, at the bottom.
+## Under the hero or the place, with their orders; aiming, at the bottom.
 func follow() -> void:
 	var hud := main.hud
 	var room := hud.layer.size
-	var on_map := main.mode == "" and not hud.sheet_open
+	var on_map := main.mode == ""
 	var most := minf(340.0, room.x - 200.0)
 	var from := hud.left_end() + Hud.CLEAR
 	var till := hud.screens.position.x - Hud.CLEAR if hud.screens.visible else room.x - from
@@ -53,8 +52,6 @@ func follow() -> void:
 	modulate.a = 1.0
 	if main.mode != "":
 		position = Vector2(clampf((room.x - size.x) / 2.0, from, maxf(from, till - size.x)), room.y - TALL - 8.0).round()
-	elif hud.sheet_open:
-		position = Vector2(hud.sheet.position.x, hud.peek_low() - TALL)
 	else:
 		var at := hud.focus_point()
 		if at == Vector2.INF:
@@ -64,14 +61,14 @@ func follow() -> void:
 
 
 func _process(_delta: float) -> void:
-	if visible and main.game != null and main.map != null and main.mode == "" and not main.hud.sheet_open:
+	if visible and main.game != null and main.map != null and main.mode == "":
 		follow()
 
 
 func fill() -> void:
 	_bits.clear()
 	disabled = main.mode != ""
-	if main.hud.away() or main.hud.hand.recruiting or main.hud.sheet.recap:
+	if main.hud.away() or main.hud.hand.recruiting or main.hud.sheet.visible:
 		pass
 	elif main.mode == "hero_move":
 		_aim()
@@ -80,12 +77,8 @@ func fill() -> void:
 	elif main.sel_prov >= 0:
 		_place(main.game.provinces[main.sel_prov])
 	visible = not _bits.is_empty()
-	if visible and main.mode == "":
-		if main.hud.sheet_open:
-			_bits.resize(1 if _bits[0][0] == "name" else 2)
-			_bits.append(["word", "Fermer", UITheme.MUTED])
-		if main.hud.sheet_open or main.hud.turns.count() == "":   # not beside the arrow to the next hero
-			_bits.append(["icon", "down" if main.hud.sheet_open else "next", UITheme.MUTED])
+	if visible and main.mode == "" and main.hud.turns.count() == "":   # not beside the arrow to the next hero
+		_bits.append(["icon", "next", UITheme.MUTED])
 	follow()
 
 
@@ -107,7 +100,7 @@ func _hero(h: Dictionary) -> void:
 	if nth != "":
 		_bits.append(["word", nth, UITheme.GOLD])
 	_bits.append(["hearts", [h.pv, g.max_pv(h)], UITheme.TEXT])
-	if h.fac == main.acting_house and not main.hud.sheet_open:   # their companies lie under this line
+	if h.fac == main.acting_house:   # their companies lie under this line
 		_bits.append(["icon", "helm", UITheme.TEXT])
 		_bits.append(["word", str(g.comb(h)), UITheme.TEXT])
 	else:

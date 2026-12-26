@@ -272,7 +272,7 @@ func _told(parent: Node, l: Dictionary, words: String, room: Vector2) -> void:
 	parent.add_child(b)
 
 
-# --- Phone: one sheet at a time, opened from the line at the bottom ------------------------------
+# --- Phone: one sheet at a time, opened from the name on the map ---------------------------------
 
 func _fill_phone() -> void:
 	var g := main.game
