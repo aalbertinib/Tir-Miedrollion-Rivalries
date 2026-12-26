@@ -10,6 +10,7 @@ var open_key := ""             # "" : none
 var _under: Array = []         # [key, arg] of the screen a rule or a preview was opened from
 var stage: Control             # permanent, under the messages of the overlay
 var _veil: ColorRect
+var _fresh := false            # the screen was just filled: open()'s refresh does not fill it again
 
 
 func _init(m: Main) -> void:
@@ -66,7 +67,9 @@ func open(key: String, what: Variant = null) -> void:
 		main.fx.fade_in(_veil, Fx.T_MID)
 		main.fx.fade_in(s.root, Fx.T_MID)
 		main.sfx.play("open")
+	_fresh = true
 	main.refresh()
+	_fresh = false
 
 
 ## The leaf that goes over between two chapters; null within one, or without animations.
@@ -165,7 +168,7 @@ func turn_to(key: String) -> void:
 ## focused control and the scrolled lists come back at the same place.
 func refresh() -> void:
 	var s := current()
-	if s == null or not s.is_open():
+	if _fresh or s == null or not s.is_open():
 		return
 	var fo := main.get_viewport().gui_get_focus_owner()
 	var way: Array[int] = []
