@@ -10,6 +10,7 @@ var open_key := ""             # "" : none
 var _under: Array = []         # [key, arg] of the screen a rule or a preview was opened from
 var stage: Control             # permanent, under the messages of the overlay
 var _veil: ColorRect
+var _opened := {}              # keys opened since launch: the first opening of each is timed in the log
 var _fresh := false            # the screen was just filled: open()'s refresh does not fill it again
 
 
@@ -50,7 +51,11 @@ func open(key: String, what: Variant = null) -> void:
 	_under = []
 	open_key = key
 	s.arg = what
+	var t0 := Time.get_ticks_usec()
 	_mount(s)
+	if not _opened.has(key):
+		_opened[key] = true
+		_time_first(key, (Time.get_ticks_usec() - t0) / 1000.0)
 	main.hud.step_aside(true)
 	if main.map:
 		main.map.tooltip_text = ""
@@ -70,6 +75,18 @@ func open(key: String, what: Variant = null) -> void:
 	_fresh = true
 	main.refresh()
 	_fresh = false
+
+
+## First opening of a screen: the build, then the first frames, in the log (a slow first opening
+## on a phone shows there: « [tempo] »).
+func _time_first(key: String, built: float) -> void:
+	var frames := PackedStringArray()
+	var tree := main.get_tree()
+	for i in 5:
+		var t := Time.get_ticks_usec()
+		await tree.process_frame
+		frames.append("%.0f" % ((Time.get_ticks_usec() - t) / 1000.0))
+	print("[tempo] première ouverture de « %s » : construction %.0f ms, images %s ms" % [key, built, " / ".join(frames)])
 
 
 ## The leaf that goes over between two chapters; null within one, or without animations.

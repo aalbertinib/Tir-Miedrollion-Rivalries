@@ -173,6 +173,8 @@ func _ready() -> void:
 	if settings_io:
 		updater.check_latest()   # not during the tests (--autotest, --nettest-*, --shot)
 	_open_first_screen(args)
+	if Platform.mobile() and settings_io:
+		RenderWarm.start(self, func(built: float, drawn: float) -> void: print("[tempo] préchauffage du rendu : %.0f ms + dessin %.0f ms" % [built, drawn]))
 
 
 ## Places the window: never smaller than the interface can take, out of sight for a quiet test.
