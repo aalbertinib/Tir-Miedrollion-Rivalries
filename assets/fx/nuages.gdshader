@@ -53,9 +53,13 @@ void fragment() {
 		}
 		vec2 p = (UV - 0.5) * (1.0 + grown * 2.0) + 0.5;
 		float d = cloud(p);
+		if (d <= 0.0) {
+			COLOR = vec4(0.0);   // clear sky: no colour to work out
+		} else {
 		float relief = clamp(0.75 + (d - cloud(p - SUN * 0.5)) * 0.9, 0.0, 1.0);
 		vec2 rim = smoothstep(vec2(0.0), vec2(0.16), UV) * smoothstep(vec2(0.0), vec2(0.16), 1.0 - UV);
 		COLOR = vec4(mix(shade.rgb, lit.rgb, relief), d * thick * rim.x * rim.y * smoothstep(clear_x.x, clear_x.y, SCREEN_UV.x));
+		}
 	} else {
 		vec4 c = COLOR;
 		float water = smoothstep(0.08, 0.15, c.b - c.r);
