@@ -710,46 +710,102 @@ func shot_look() -> void:
 	main.get_tree().quit()
 
 
-## Learning game, every step at several window and text sizes: the card fits, what it shows is
-## on screen and not under the card; exit 1 on a miss. shot_tuto_<n>.png.
+## Learning game played through, at several window and text sizes: at each step the bubble
+## fits, its target is on screen and not under it; exit 1 on a miss. shot_tuto_<width>_<n>.png.
 func shot_tuto() -> void:
-	main.setup.pick_house = "ceste"
-	main.setup.pick_heroes = {"str": true, "cha": true}
-	main.learn.start()
-	while not main.tutorial.running():
-		main.dev.hush()
-		await main.get_tree().process_frame
-	await main.dev.wait_s(1.0)   # the map's glide onto the domain
 	var issues := 0
 	var sizes := [[Vector2i(1600, 900), 1.0], [Vector2i(1280, 720), 1.0], [Vector2i(2560, 1080), 1.0], [Vector2i(1920, 1080), 1.5]]
-	var all := main.hud.phone   # a phone has one size: every step is taken
-	if all:
+	if Platform.mobile():   # a phone has one size
 		sizes = [[main.get_window().size, main.settings.scale]]
 	for size: Array in sizes:
 		main.get_window().size = size[0]
 		main.settings.scale = size[1]
 		main.prefs.apply()
-		await main.dev.frames(5)
-		for i: int in main.tutorial.steps.size():
-			main.tutorial.go(i)
-			await main.dev.wait_s(0.4)
-			var view := main.get_viewport_rect()
-			var card: Rect2 = main.tutorial._card.get_global_rect()
-			var hole: Rect2 = main.tutorial._hole
-			var why := UITheme.fit_issue(main.tutorial._card, view)
-			if main.tutorial.steps[i].has("target") and not hole.has_area():
-				why += " élément introuvable"
-			elif hole.has_area() and not view.intersects(hole):
-				why += " élément hors de l'écran"
-			if hole.has_area() and card.intersection(hole).get_area() > 0.15 * hole.get_area():
-				why += " fiche sur l'élément"
-			if why != "":
-				issues += 1
-				print("tuto %s ×%s étape %d « %s » :%s" % [size[0], size[1], i + 1, main.tutorial.steps[i].t, why])
-			if all or size[0].x == 1600 or why != "" or i == 4:
-				main.dev.snap("shot_tuto_%d_%d" % [size[0].x, i + 1])
+		issues += await _tuto_walk(size[0].x)
 	print("shot-tuto : %d problème(s)" % issues)
 	main.get_tree().quit(mini(issues, 1))
+
+
+## One learning game, every step reached by its gesture; returns the misses.
+func _tuto_walk(w: int) -> int:
+	main.setup.pick_house = "ceste"
+	main.setup.pick_heroes = {"str": true, "cha": true}
+	main.setup.open()
+	main.learn.start()
+	while main.game == null or not main.tutorial.running():
+		main.dev.hush()
+		await main.get_tree().process_frame
+	await main.dev.wait_s(1.0)   # the map's glide onto the domain
+	var T := main.tutorial
+	var g := main.game
+	var me := main.acting_house
+	var cap: int = g.capital_of(me)
+	var camp := main.learn_camp
+	var lead: int = main.learn._lead().id
+	var bad := [0]
+	var shot := func(n: int, target := true) -> void:
+		await main.dev.wait_s(0.8)
+		var view := main.get_viewport_rect()
+		var why := UITheme.fit_issue(T._card, view) if T._card.visible else " bulle cachée"
+		if target and not T._hole.has_area():
+			why += " élément introuvable"
+		elif target and not view.intersects(T._hole):
+			why += " élément hors de l'écran"
+		if T._hole.has_area() and T._card.get_global_rect().intersection(T._hole).get_area() > 0.15 * T._hole.get_area():
+			why += " bulle sur l'élément"
+		if why != "":
+			bad[0] += 1
+			print("tuto %d étape %d (%d) « %s » :%s" % [w, n, T.idx + 1, T.guide.get("say", ""), why])
+		T._idle = T.HAND_AFTER + T.HAND_LOOP * 0.5   # the hand mid-gesture
+		await main.dev.frames(2)
+		main.dev.snap("shot_tuto_%d_%d" % [w, n])
+	await shot.call(1)
+	main.show_hero(lead)
+	await shot.call(2)
+	main.windows.open("armies")
+	await shot.call(3)
+	for u: Dictionary in g.own_units(me):
+		if u.get("garrison", false) and int(u.prov) == cap and g.attached_to(lead).is_empty():
+			main.act("assign_company", [u.id, lead])
+	main.windows.close()
+	main.show_hero(lead)
+	await shot.call(4)
+	main.mode = "hero_move"
+	main.mode_hero = lead
+	main.refresh()
+	await shot.call(5)
+	main.orders.cancel()
+	main.act("hero_move", [lead, camp])
+	main.refresh()
+	await main.dev.wait_s(1.0)
+	main.show_hero(lead)
+	await shot.call(6)
+	main.orders.attack("routiers")
+	await shot.call(7)
+	main.orders.do_attack(camp, [], "routiers", lead)
+	main.windows.close()
+	for k in 900:
+		if not main.fights.playing() and not main.ask.is_open():
+			break
+		main.dev.hush()
+		await main.get_tree().process_frame
+	main.select_province(cap, true)
+	await shot.call(8)
+	for t: Variant in GameData.RECRUITABLE:
+		if g.players[me].pending.is_empty() and g.recruit_reason(me, cap, t) == "":
+			main.act("recruit", [cap, t])
+	main.refresh()
+	await shot.call(9)
+	await main.turns.end_turn(true)
+	for k in 3000:
+		if main.my_turn() and main.game.turn > 1 and not main.ask.is_open():
+			break
+		main.dev.hush()
+		await main.get_tree().process_frame
+	await shot.call(10)
+	T._next.pressed.emit()
+	await shot.call(11, false)
+	return bad[0]
 
 
 ## Design system catalogue: texts, commands in every state, cards and materials, on slate and

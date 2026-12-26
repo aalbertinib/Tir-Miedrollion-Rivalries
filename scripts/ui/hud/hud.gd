@@ -474,7 +474,7 @@ func commands_alpha() -> float:
 		_cmd_fresh = false
 	_cmd_last = cam
 	var target := 1.0
-	if main.settings.cmd_follow == "fade" and main.mode == "" and not hand.recruiting and place_chosen() >= 0 and not _cmd_fresh:
+	if main.settings.cmd_follow == "fade" and main.mode == "" and not hand.recruiting and place_chosen() >= 0 and not _cmd_fresh and not main.tutorial.running():   # the lesson points at them
 		var at := spot()
 		if not Rect2(Vector2.ZERO, layer.size).has_point(at) or _pushed():
 			target = 0.0

@@ -21,6 +21,11 @@ func on_turn_button() -> void:
 	if main.game.over:
 		main.windows.open("end")
 		return
+	var held := main.learn.hold("end_turn", [])
+	if held != "":
+		main.sfx.play("error")
+		main.snack(held, "warn")
+		return
 	if main.end_ask and not main.ask.is_open("todo") and not left_to_play().is_empty() and not main.todo_menu.items().is_empty():
 		main.todo_menu.open()
 		return
