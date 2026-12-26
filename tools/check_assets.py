@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Every image, sound, font, shader, icon and sound effect of the game has a row in docs/assets.csv.
+"""Every image, sound, font, shader, icon, sound effect and drawing script of the game has a row in docs/assets.csv.
 
   python3 -I tools/check_assets.py
 
@@ -12,6 +12,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 EXT = {".png", ".ico", ".svg", ".jpg", ".webp", ".wav", ".mp3", ".ogg", ".ttf", ".otf", ".gdshader"}
+DRAW = re.compile(r"\bdraw_(?!set_transform|\w*_mode\b)\w+\(")
+NO_ROW = {"icons.gd", "look.gd", "render_warm.gd"}  # icon table, house shapes (icon:em_*), invisible warm-up
 
 
 def keys(path: str, table: str, line: str) -> set[str]:
@@ -25,6 +27,7 @@ def main() -> int:
     files = {p for p in [*(ROOT / "assets").rglob("*"), *ROOT.glob("icon.*")] if p.suffix in EXT}
     entries = {"icon:" + k for k in keys("scripts/ui/theme/icons.gd", "SHAPES", r'^\t"(\w+)":')}
     entries |= {"sound:" + k for k in keys("scripts/ui/fx/sfx.gd", "MIX", r'"(\w+)": \[')}
+    files |= {p for p in (ROOT / "scripts/ui").rglob("*.gd") if p.name not in NO_ROW and DRAW.search(p.read_text(encoding="utf-8"))}
     listed: set[Path] = set()
     gone = sorted(i for i in ids if i.startswith(("icon:", "sound:")) and i not in entries)
     for r in rows:
