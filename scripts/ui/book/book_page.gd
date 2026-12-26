@@ -71,10 +71,40 @@ func order() -> int:
 	return CHAPTERS.find_custom(func(c: Array) -> bool: return c[0] == chapter)
 
 
+## Rank of its page within the chapter.
+func section_rank() -> int:
+	return 0
+
+
+## Rank in the whole book: tells which way a leaf goes over.
+func place() -> int:
+	return order() * 100 + section_rank()
+
+
+## The leaf of this page as it is now; aside: a phone turns only the right column, beside its list.
+func leaf(forward: bool, aside := false) -> PageTurn:
+	if not main.fx.anim or not is_open():
+		return null
+	if not phone():
+		return PageTurn.make(book, forward, Rect2(Vector2.ZERO, book.size).grow(-BookFrame.BINDING))
+	var from := right.global_position.x - book.global_position.x - UITheme.SP_2 if aside else 0.0
+	return PageTurn.make(book, forward, Rect2(from, 0.0, book.size.x - from, book.size.y), 0.0)
+
+
 ## The leaf that uncovers this page from the one just left, under the tabs.
-func turned(leaf: PageTurn) -> void:
-	book.add_child(leaf)
-	book.move_child(leaf, -2)
+func turned(over: PageTurn) -> void:
+	for old in book.find_children("*", "PageTurn", false, false):
+		old.queue_free()
+	book.add_child(over)
+	book.move_child(over, -2)
+
+
+## Another section of the same chapter: call it before the page is filled again.
+func turn_section(forward: bool) -> void:
+	var over := leaf(forward, true)
+	if over:
+		turned(over)
+	main.sfx.play("page")
 
 
 func _page(parent: Node) -> VBoxContainer:

@@ -89,12 +89,10 @@ func _time_first(key: String, built: float) -> void:
 	print("[tempo] première ouverture de « %s » : construction %.0f ms, images %s ms" % [key, built, " / ".join(frames)])
 
 
-## The leaf that goes over between two chapters; null within one, or without animations.
+## The leaf that goes over between two pages of the book; null on the same one, or without animations.
 func _leaf_to(to: BookPage) -> PageTurn:
 	var from := current() as BookPage
-	if from.phone() or not main.fx.anim or from.chapter == to.chapter or not from.is_open():
-		return null
-	return PageTurn.make(from.book, to.order() > from.order())
+	return from.leaf(to.place() > from.place()) if from.place() != to.place() else null
 
 
 func _mount(s: GameScreen) -> void:

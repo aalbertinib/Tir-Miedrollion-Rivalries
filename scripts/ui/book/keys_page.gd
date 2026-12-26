@@ -12,6 +12,10 @@ func _init(m: Main) -> void:
 	super(m, "settings")
 
 
+func section_rank() -> int:
+	return SettingsPage.SECTIONS.size() - 1
+
+
 func closed() -> void:
 	capturing = ""
 
