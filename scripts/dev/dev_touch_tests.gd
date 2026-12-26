@@ -340,7 +340,7 @@ func _thumbs() -> void:
 	var hud := main.hud
 	main.orders.cancel()
 	await main.dev.frames(5)
-	await _tap(hud.bench.get_child(0))
+	await _tap(hud.bench.figures[0])
 	_check("touchtest héros choisi", main.sel_kind == "hero")
 	await main.dev.wait_s(0.6)
 	var h := main.game.hero(main.sel_hero)
@@ -416,14 +416,13 @@ func _thumbs() -> void:
 ## A province out of reach touched while aiming: the hero stays chosen, the journey and its aim too.
 func _refused(h: Dictionary, to: int) -> void:
 	var g := main.game
-	var free := main.hud.free_rect().grow(-20.0)
 	var far := -1
 	for p: Dictionary in g.provinces:
-		var at := main.map.screen_rect(p.id).get_center()
-		if p.id != h.prov and not main.map.reach.has(p.id) and free.has_point(at) and main.map._pick(at - main.map.global_position) == p.id:
+		if p.id != h.prov and not main.map.reach.has(p.id) and (far < 0 or p.pos.distance_to(g.provinces[h.prov].pos) < g.provinces[far].pos.distance_to(g.provinces[h.prov].pos)):
 			far = p.id
-			break
-	_check("touchtest province hors de portée en vue", far >= 0)
+	main.map.focus(far)   # the nearest one, brought under the finger
+	await main.dev.wait_s(0.6)
+	_check("touchtest province hors de portée en vue", far >= 0 and main.map._pick(main.map.screen_rect(far).get_center() - main.map.global_position) == far)
 	if far < 0:
 		return
 	await _tap_at(main.map.screen_rect(far).get_center())
@@ -449,14 +448,23 @@ func _on_row(where: String) -> Array[String]:
 	var out: Array[String] = []
 	if not hud.screens.visible:
 		return out
-	if hud.commands_alpha() < 0.99:
+	if hud.commands_alpha() < 0.99 and not hud.sheet.visible:
 		out.append("%s : ordres cachés (%s hors de %s)" % [where, hud.spot().round(), hud.room_for(hud.place_chosen())])
 	var home := hud.corner.home
-	if home.visible and (absf(home.global_position.y - hud.screens.tile("armies").global_position.y) > 0.6 or absf(home.position.x - hud.bench.position.x) > 0.6):
+	if home.visible and (absf(home.global_position.y - hud.screens.tile("armies").global_position.y) > 0.6 or absf(home.position.y - hud.bench.position.y if hud.in_row else home.position.x - hud.bench.position.x) > 0.6):
 		out.append("%s : capitale hors de la ligne" % where)
-	for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + hud.bench.get_children() + [home, hud.ring.more, hud.peek, hud.corner.seal, hud.corner.coins, hud.corner.undo, hud.more]:
+	for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + hud.bench.get_children() + [home, hud.ring.more, hud.peek, hud.sheet, hud.corner.seal, hud.corner.coins, hud.corner.undo, hud.more]:
 		if c.is_visible_in_tree() and c.get_global_rect().intersects(hud.screens.get_global_rect()):
 			out.append("%s : %s" % [where, c.name if c.tooltip_text == "" else c.tooltip_text.get_slice("\n", 0)])
+	var left: Array[Control] = [home]
+	left.assign([home] + hud.bench.figures)
+	for f in left:
+		var r := f.get_global_rect()
+		if f.is_visible_in_tree() and not hud.layer.get_global_rect().grow(1.0).encloses(r):
+			out.append("%s : %s hors de l'écran" % [where, f.tooltip_text.get_slice("\n", 0)])
+		for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + [hud.ring.more, hud.peek, hud.sheet, hud.purse]:
+			if f.is_visible_in_tree() and c.is_visible_in_tree() and c.get_global_rect().intersects(r):
+				out.append("%s : %s sur %s" % [where, c.name if c.tooltip_text == "" else c.tooltip_text.get_slice("\n", 0), f.tooltip_text.get_slice("\n", 0)])
 	return out
 
 
@@ -469,6 +477,10 @@ func _row() -> void:
 	var cap := g.capital_of(main.acting_house)
 	for t: String in ["dhuir", "arch", "levee", "garde", "dhuir", "arch", "levee", "garde"]:
 		g._spawn(t, main.acting_house, cap)
+	var third := h.duplicate(true)   # as many heroes as a house can have, a long name among them
+	third.id = 9000
+	third.name = "Bohémond de Montalivet"
+	g.heroes.append(third)
 	var bad: Array[String] = []
 	var states := {
 		"héros": func() -> void: main.show_hero(h.id),
@@ -476,6 +488,9 @@ func _row() -> void:
 		"plus": func() -> void:
 			main.show_hero(h.id)
 			main.hud.open_more(true),
+		"fiche": func() -> void:
+			main.show_hero(h.id)
+			main.hud.open_sheet(true),
 		"marche": func() -> void:
 			main.show_hero(h.id)
 			main.mode_hero = h.id
@@ -494,6 +509,7 @@ func _row() -> void:
 				await main.dev.wait_s(0.8)
 				bad.append_array(_on_row("%s à %d dpi, %s" % [px, dpi, k]))
 	main.orders.cancel()
+	g.heroes.erase(third)
 	g.units = units
 	Platform._dpi = -1.0
 	main.get_window().size = was

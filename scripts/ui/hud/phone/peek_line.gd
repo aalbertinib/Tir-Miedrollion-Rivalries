@@ -45,7 +45,7 @@ func follow() -> void:
 	var room := hud.layer.size
 	var on_map := main.mode == "" and not hud.sheet_open
 	var most := minf(340.0, room.x - 200.0)
-	var from := Hud.PHONE_EDGE + HeroBench.TILE + Hud.CLEAR
+	var from := hud.left_end() + Hud.CLEAR
 	var till := hud.screens.position.x - Hud.CLEAR if hud.screens.visible else room.x - from
 	if not on_map:
 		most = till - from
@@ -54,7 +54,7 @@ func follow() -> void:
 	if main.mode != "":
 		position = Vector2(clampf((room.x - size.x) / 2.0, from, maxf(from, till - size.x)), room.y - TALL - 8.0).round()
 	elif hud.sheet_open:
-		position = Vector2(hud.sheet.position.x, room.y - TALL - 8.0)
+		position = Vector2(hud.sheet.position.x, hud.peek_low() - TALL)
 	else:
 		var at := hud.focus_point()
 		if at == Vector2.INF:

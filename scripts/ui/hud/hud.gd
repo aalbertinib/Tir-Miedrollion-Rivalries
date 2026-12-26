@@ -40,6 +40,7 @@ var turns: HeroTurns      # from one hero of the region to the next
 var corner: TurnCorner
 var halt: HaltNotice
 var screens: ScreenBar
+var in_row := false        # phone: the capital and the heroes lie in a row, else in a column
 var pill: RankPill         # phone: Prestige and rank, instead of the banners
 var peek: PeekLine         # phone: what is chosen, on one line
 var more: MoreOrders       # phone: the orders behind « Plus »
@@ -230,15 +231,15 @@ func _place_phone(v: Vector2) -> void:
 	var right := v.x - e - seal - ScreenBar.GAP
 	screens.stand(Vector2(right, v.y - 8.0), right - e - HeroBench.TILE - 2.0 * CLEAR - 2.0 * (OrderRing.WIDE_FULL + 30.0), corner.news)
 	corner.count_news()
+	_stand_heroes(v.y - 8.0)
 	hand.place(Rect2(Vector2.ZERO, v))
-	_stand_heroes(PHONE_SIDE, v.y - 8.0)
 	more.reset_size()
 	more.position = Vector2(v.x - e - more.size.x, maxf(corner.menu.get_rect().end.y + 6.0, corner.position.y - 8.0 - more.size.y))
 	sheet.reset_size()
 	var top := purse.position.y + Purse.PILL + 10.0
-	var k := clampf((v.y - PeekLine.TALL - 16.0 - top) / maxf(sheet.size.y, 1.0), 0.55, 1.0)
+	var k := clampf((peek_low() - PeekLine.TALL - 8.0 - top) / maxf(sheet.size.y, 1.0), 0.55, 1.0)
 	sheet.scale = Vector2.ONE * k
-	sheet.position = Vector2(e + HeroBench.TILE + 18.0, top)   # past the name of the capital
+	sheet.position = Vector2(clear_x() if in_row else e + HeroBench.TILE + 18.0, top)   # column: past the name of the capital
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 64.0)
 	ring.refit()
@@ -247,15 +248,41 @@ func _place_phone(v: Vector2) -> void:
 	main.notifs.place()
 
 
-## Phone: the capital on the line of the row of screens, above a camera in that corner; the heroes above it.
-func _stand_heroes(x: float, low: float) -> void:
+## Phone: the capital, then the heroes, on the line of the row of screens; where the cards leave no
+## room for that (very small phone), the heroes stand above the capital.
+func _stand_heroes(low: float) -> void:
 	var home := corner.home
+	var x := 0.0
+	for cam in _cams:   # in that corner: the row starts past it
+		if cam.position.x < 80.0 and cam.end.y > low - home.get_combined_minimum_size().y - 4.0:
+			x = cam.end.x + 4.0
+	var from := x + (home.get_combined_minimum_size().x if home.visible else 0.0)
+	in_row = from + bench.name_all(true) + CLEAR + CompanyHand.MOST + CLEAR <= screens.position.x
+	home.lean = not in_row
+	home.queue_redraw()
+	if in_row:
+		home.size = home.get_combined_minimum_size()
+		home.position = Vector2(x, low - home.size.y).round()
+		bench.lie(from, low)
+		return
+	bench.name_all(false)
+	x = PHONE_SIDE
 	home.size = home.get_combined_minimum_size()
 	home.position = Vector2(x, low - home.size.y).round()
 	for cam in _cams:
 		if cam.grow(4.0).intersects(home.get_rect()):
 			home.position.y = roundf(cam.position.y - 4.0 - home.size.y)
 	bench.stand(x, home.position.y - HeroBench.GAP if home.visible else home.position.y + home.side, _cams)
+
+
+## Phone: right end of what stands at the bottom left.
+func left_end() -> float:
+	return bench.get_rect().end.x if in_row else PHONE_EDGE + HeroBench.TILE
+
+
+## Phone: bottom of the line under an open sheet.
+func peek_low() -> float:
+	return (corner.home.position.y if in_row else layer.size.y) - 8.0
 
 
 ## Every part follows the game and the selection.
@@ -362,7 +389,8 @@ func free_rect() -> Rect2:
 		var from := sheet.position.x + sheet.size.x * sheet.scale.x if sheet.visible else clear_x()
 		if hand.recruiting or main.mode != "":
 			return _between(Vector2(from, 64.0), v - Vector2(20.0, hand.tall() + 8.0 if hand.recruiting else 96.0))
-		from = maxf(from, PHONE_EDGE + HeroBench.TILE)
+		if not in_row:
+			from = maxf(from, left_end())
 		var till := v.x - more.position.x + 4.0 if more.visible else 90.0
 		if not sheet.visible and _beside_row():   # centred where the most cards clear the row of screens: the same whatever is chosen
 			till = maxf(till, v.x - 2.0 * _cards_till(hand.widest()) + from)
@@ -473,7 +501,7 @@ func _cards_till(wide: float) -> float:
 
 ## Phone: the cards lie left of the row of screens; a narrow, tall screen has them above it.
 func _beside_row() -> bool:
-	return _cards_till(hand.widest()) >= PHONE_EDGE + HeroBench.TILE + OrderRing.WIDE_FULL + 30.0
+	return _cards_till(hand.widest()) >= (PHONE_SIDE if in_row else left_end()) + OrderRing.WIDE_FULL + 30.0
 
 
 ## Where the orders and cards may lie around a point (p: place chosen).
@@ -481,7 +509,9 @@ func room_for(p: int) -> Rect2:
 	var k := reach()
 	if phone:
 		var side := ring.reach_x() + 30.0
-		var from := (sheet.position.x + sheet.size.x * sheet.scale.x if sheet.visible else PHONE_EDGE + HeroBench.TILE) + side
+		var from := (sheet.position.x + sheet.size.x * sheet.scale.x if sheet.visible else PHONE_SIDE if in_row else left_end()) + side
+		if in_row and not sheet.visible:   # cards clear of the heroes
+			from = maxf(from, left_end() + CLEAR + hand.wide() / 2.0)
 		var high := ring.radius() + 24.0
 		var under := HeroStage.CARDS_Y * k + CompanyHand.LIFT + UnitCard.FULL.y * CompanyHand.zoom(true) + 4.0
 		var till := (more.position.x if more.visible else layer.size.x - PHONE_EDGE) - side

@@ -5,6 +5,7 @@ extends KitButton
 
 const PORTRAIT := 62.0
 const TALL := 66.0
+const UNDER := 76.0       # phone: widest name under a portrait
 const MINI := Vector2(28, 34)
 const MINI_GAP := 6.0
 
@@ -20,6 +21,7 @@ var _led: Array[Texture2D] = []
 var _state: Array[String] = ["", ""]   # icon, words
 var _lit := false
 var _chosen := false
+var named_under := false   # phone, in a row: their name under the portrait
 var tight := false   # little room: the companies are a number
 
 
@@ -66,6 +68,8 @@ func set_tight(on: bool) -> void:
 	if main.hud.phone:
 		touch = Hud.PHONE_SIDE
 		custom_minimum_size = Vector2(HeroBench.TILE, HeroBench.TILE)
+		if named_under:
+			custom_minimum_size = Vector2(maxf(HeroBench.TILE, Paint.width(_under(), UITheme.sans_bold, UITheme.FS_SMALL)) + 12.0, HeroBench.TILE + 5.0 + UITheme.sans_bold.get_height(UITheme.FS_SMALL))
 		size = custom_minimum_size
 		queue_redraw()
 		return
@@ -113,9 +117,25 @@ func _paint_tile(box: Rect2) -> void:
 		draw_circle(c, 6.0, UITheme.GOLD, true, -1.0, true)
 
 
+## Their name, cut short past UNDER.
+func _under() -> String:
+	var t := _name
+	while t.length() > 3 and Paint.width(t, UITheme.sans_bold, UITheme.FS_SMALL) > UNDER:
+		t = t.trim_suffix("…").left(-1).strip_edges() + "…"
+	return t
+
+
+func _paint_name(y: float) -> void:
+	var w := Paint.width(_under(), UITheme.sans_bold, UITheme.FS_SMALL)
+	draw_style_box(UITheme.box(UITheme.PLATE, 6, Vector4.ZERO), Rect2((size.x - w) / 2.0 - 6.0, y, w + 12.0, size.y - y + 1.0))
+	Paint.text(self, Vector2(0, y), _under(), UITheme.sans_bold, UITheme.FS_SMALL, UITheme.TEXT, size.x, HORIZONTAL_ALIGNMENT_CENTER)
+
+
 func _paint(off: Vector2) -> void:
 	if main.hud.phone:
-		_paint_tile(Rect2(Vector2.ZERO, size))
+		_paint_tile(Rect2((size.x - HeroBench.TILE) / 2.0, 0, HeroBench.TILE, HeroBench.TILE))
+		if named_under:
+			_paint_name(HeroBench.TILE + 5.0)
 		return
 	var box := Rect2(off, size)
 	var edge := UITheme.GOLD_HI if _chosen else (UITheme.GOLD if _lift > 0.01 or has_focus(true) else UITheme.BORDER)

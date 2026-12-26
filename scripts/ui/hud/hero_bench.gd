@@ -52,8 +52,29 @@ func seat(wide: float, limit: float, edge: float) -> float:
 	return roundf(maxf(edge, minf((wide - size.x) / 2.0, limit - size.x)))
 
 
+## Phone: the heroes with their name under them or not; width of them all side by side.
+func name_all(on: bool) -> float:
+	var w := 0.0
+	for f in figures:
+		f.named_under = on
+		f.set_tight(f.tight)
+		w += f.custom_minimum_size.x
+	return w
+
+
+## Phone: the heroes side by side from x, on `low`.
+func lie(x: float, low: float) -> void:
+	vertical = false
+	_gap.visible = false
+	add_theme_constant_override("separation", 0)
+	reset_size()
+	position = Vector2(x, low - size.y).round()
+
+
 ## Phone: the line stands above the capital on `low` at the left edge x, its tiles above the cameras `cams`.
 func stand(x: float, low: float, cams: Array[Rect2]) -> void:
+	vertical = true
+	add_theme_constant_override("separation", int(GAP))
 	_gap.visible = false
 	move_child(_gap, -1)
 	var tiles := get_children().filter(func(c: Node) -> bool: return c != _gap and (c as Control).visible)
