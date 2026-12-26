@@ -763,29 +763,32 @@ func _tuto_walk(w: int) -> int:
 		T._hand_a = 1.0
 		await main.dev.frames(2)
 		main.dev.snap("shot_tuto_%d_%d" % [w, n])
-	await shot.call(1)
+	for k in 8:   # the opening pages
+		await shot.call(k + 1, k != 1)
+		T._next.pressed.emit()
+	await shot.call(9)
 	main.show_hero(lead)
-	await shot.call(2)
+	await shot.call(10)
 	main.windows.open("armies")
-	await shot.call(3)
+	await shot.call(11)
 	for u: Dictionary in g.own_units(me):
 		if u.get("garrison", false) and int(u.prov) == cap and g.attached_to(lead).is_empty():
 			main.act("assign_company", [u.id, lead])
 	main.windows.close()
 	main.show_hero(lead)
-	await shot.call(4)
+	await shot.call(12)
 	main.mode = "hero_move"
 	main.mode_hero = lead
 	main.refresh()
-	await shot.call(5)
+	await shot.call(13)
 	main.orders.cancel()
 	main.act("hero_move", [lead, camp])
 	main.refresh()
 	await main.dev.wait_s(1.0)
 	main.show_hero(lead)
-	await shot.call(6)
+	await shot.call(14)
 	main.orders.attack("routiers")
-	await shot.call(7)
+	await shot.call(15)
 	main.orders.do_attack(camp, [], "routiers", lead)
 	main.windows.close()
 	for k in 900:
@@ -794,21 +797,23 @@ func _tuto_walk(w: int) -> int:
 		main.dev.hush()
 		await main.get_tree().process_frame
 	main.select_province(cap, true)
-	await shot.call(8)
+	await shot.call(16, false)
+	var goal := func(what: String) -> int:
+		for i in T.steps.size():
+			if str(T.steps[i].get("goal", "")).begins_with(what):
+				return i
+		return -1
+	T.show_goal(goal.call("Recrutez"))
+	await shot.call(17)
 	for t: Variant in GameData.RECRUITABLE:
 		if g.players[me].pending.is_empty() and g.recruit_reason(me, cap, t) == "":
 			main.act("recruit", [cap, t])
 	main.refresh()
-	await shot.call(9)
-	await main.turns.end_turn(true)
-	for k in 3000:
-		if main.my_turn() and main.game.turn > 1 and not main.ask.is_open():
-			break
-		main.dev.hush()
-		await main.get_tree().process_frame
-	await shot.call(10)
-	T._next.pressed.emit()
-	await shot.call(11, false)
+	await shot.call(18, false)
+	T.show_goal(goal.call("Faites voyager"))
+	await shot.call(19)
+	T.show_goal(goal.call("Finissez"))
+	await shot.call(20)
 	return bad[0]
 
 

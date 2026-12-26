@@ -44,6 +44,10 @@ var _list: VBoxContainer
 var _why: VBoxContainer
 var _why_btn: Button
 var _next: Button
+var _back: Button
+var _skip: Button
+var _focus := -1             # free chapter: the goal whose guide is shown, on demand
+var _done := {}              # free chapter: goals done, to cheer the one just made
 var _room := 0.0
 var _wide := 400.0
 var _phone := false
@@ -80,6 +84,12 @@ func _make() -> void:
 	_dots = Dots.new()
 	_dots.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(_dots)
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(fill)
+	var quit := Widgets.btn("✕", stop.bind(false), "", "Quitter la leçon\nElle se reprend depuis le menu.", "BareButton")
+	quit.focus_mode = Control.FOCUS_NONE
+	top.add_child(quit)
 	_note = GameScreen.text(v, "", "StrongLabel")
 	_say = GameScreen.text(v, "", "StrongLabel" if phone else "NameLabel")
 	_list = GameScreen.column(v, UITheme.SP_1)
@@ -87,6 +97,8 @@ func _make() -> void:
 	for l: Label in [_note, _say]:
 		GameScreen.widen(l, _room)
 	var foot := GameScreen.row(v, UITheme.SP_3)
+	_back = Widgets.btn("‹ Retour", go_back, "", "Revient à l'étape précédente.", "BareButton")
+	foot.add_child(_back)
 	_why_btn = Widgets.btn("Pourquoi ?", func() -> void:
 		_why_open = not _why_open
 		_shown = [], "", "Explique la règle derrière ce geste.", "BareButton")
@@ -94,11 +106,12 @@ func _make() -> void:
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	_next = Widgets.btn("Compris", func() -> void:
+	_skip = Widgets.btn("Passer", skip_intro, "", "Passe la présentation et commence à jouer.", "BareButton")
+	foot.add_child(_skip)
+	_next = Widgets.btn("Suivant", func() -> void:
 		acked[idx] = true, "", "Passe à la suite.", "StrongButton")
 	foot.add_child(_next)
-	foot.add_child(Widgets.btn("Quitter la leçon", stop.bind(false), "", "Ferme la leçon. Elle se reprend depuis le menu.", "BareButton"))
-	for b: Button in [_why_btn, _next]:
+	for b: Button in [_back, _why_btn, _skip, _next]:
 		b.focus_mode = Control.FOCUS_NONE
 	UITheme.keep_fitted(_card, _place_card)
 
@@ -116,6 +129,47 @@ func reset() -> void:
 	acked = {}
 
 
+## The step before can come back: a page read, or the game's own undo (the step says how).
+func can_back() -> bool:
+	if running() and free_chapter() and _focus >= 0:   # back to the goals
+		return true
+	if not running() or idx <= 0 or idx >= steps.size() or free_chapter():
+		return false
+	var s: Dictionary = steps[idx]
+	if s.has("back_ok"):
+		return bool((s.back_ok as Callable).call())
+	return steps[idx - 1].get("manual", false) and acked.has(idx - 1)
+
+
+func go_back() -> void:
+	if not can_back():
+		return
+	if free_chapter():
+		_focus = -1
+		_shown = []
+		return
+	var s: Dictionary = steps[idx]
+	if s.has("back"):
+		(s.back as Callable).call()
+	else:
+		acked.erase(idx - 1)
+	_idle = 0.0
+
+
+## Every page of the opening chapter read at once.
+func skip_intro() -> void:
+	for i in steps.size():
+		if chapters[steps[i].ch].get("intro", false) and steps[i].get("manual", false):
+			acked[i] = true
+
+
+## Free chapter: shows the way to goal i (again: hides it).
+func show_goal(i: int) -> void:
+	_focus = -1 if _focus == i else i
+	_idle = HAND_AFTER
+	_shown = []
+
+
 func start(_at := 0) -> void:
 	_make()
 	if steps.is_empty():
@@ -125,6 +179,8 @@ func start(_at := 0) -> void:
 	_cheer = ""
 	_idle = 0.0
 	_shown = []
+	_focus = -1
+	_done = {}
 	_follow()
 
 
@@ -152,7 +208,7 @@ func current() -> int:
 	var later := false
 	for i in range(steps.size() - 1, -1, -1):
 		var s: Dictionary = steps[i]
-		var chained: bool = i + 1 < steps.size() and steps[i + 1].ch == s.ch and not chapters[s.ch].free
+		var chained: bool = i + 1 < steps.size() and steps[i + 1].ch == s.ch and not chapters[s.ch].get("free", false)
 		later = _own(i) or (chained and later)
 		if not later:
 			first = i
@@ -197,6 +253,7 @@ func _follow() -> void:
 		if forward and sfx:
 			sfx.play("confirm" if steps[idx].ch == steps[i].ch else "victory")
 		idx = i
+		_focus = -1
 		_idle = 0.0
 		_why_open = false
 		_shown = []
@@ -214,7 +271,12 @@ func _follow() -> void:
 		queue_redraw()
 		return
 	var s: Dictionary = steps[idx]
-	guide = s.guide.call() if s.has("guide") else {}
+	if free_chapter():
+		_cheer_free()
+		if _focus >= 0 and (_focus >= steps.size() or steps[_focus].ch != s.ch or _own(_focus)):
+			_focus = -1
+	var g: Dictionary = steps[_focus] if _focus >= 0 else s
+	guide = g.guide.call() if g.has("guide") and (_focus >= 0 or not free_chapter()) else {}
 	_fill(s)
 	var before := _hole
 	var r: Variant = guide.get("target", Rect2())
@@ -257,27 +319,42 @@ func _glide() -> void:
 		var r := _lit[i]
 		var from := was[i] if i < was.size() else r.grow(70.0)
 		_lit_now.append(Rect2(from.position.lerp(r.position, k), from.size.lerp(r.size, k)))
-	var on := 1.0 if not free_chapter() else 0.0
+	var on := 1.0 if not free_chapter() or _focus >= 0 else 0.0
 	_veil = move_toward(_veil, on, dt * 4.0)
 	var show := 1.0 if guide.get("hand", "") != "" and _idle > HAND_AFTER and _hole.has_area() else 0.0
 	_hand_a = move_toward(_hand_a, show, dt * (3.0 if show > 0.0 else 6.0))
 
 
+## Free chapter: a goal just made is cheered, whichever it is.
+func _cheer_free() -> void:
+	var ch: int = steps[idx].ch
+	for j in steps.size():
+		if steps[j].ch != ch:
+			continue
+		var now := _own(j)
+		if now and _done.has(j) and not _done[j] and steps[j].get("did", "") != "":
+			_cheer = steps[j].did
+			_cheer_t = CHEER_FOR
+			if sfx:
+				sfx.play("confirm")
+		_done[j] = now
+
+
 func free_chapter() -> bool:
-	return idx >= 0 and idx < steps.size() and chapters[steps[idx].ch].free
+	return idx >= 0 and idx < steps.size() and chapters[steps[idx].ch].get("free", false)
 
 
 ## The card's words, rebuilt only when they change.
 func _fill(s: Dictionary) -> void:
 	var ch: int = s.ch
-	var free: bool = chapters[ch].free
+	var free: bool = chapters[ch].get("free", false)
 	var in_ch := []
 	for i in steps.size():
 		if steps[i].ch == ch:
 			in_ch.append(i)
 	var made := in_ch.map(func(i: int) -> bool: return _own(i))
 	var note := "Pas encore : suivez la leçon, ou quittez-la." if _nudge > 0.0 else (_cheer if _cheer_t > 0.0 else "")
-	var key := [idx, guide.get("say", ""), made, note, _why_open]
+	var key := [idx, guide.get("say", ""), made, note, _why_open, _focus, can_back()]
 	if key == _shown:
 		return
 	_shown = key
@@ -286,18 +363,23 @@ func _fill(s: Dictionary) -> void:
 	_note.text = ("" if _nudge > 0.0 else "Bien joué : ") + note if note != "" else ""
 	_note.visible = note != ""
 	_note.add_theme_color_override("font_color", UITheme.INK_DANGER if _nudge > 0.0 else UITheme.INK_SUCCESS)
-	_say.text = "Trois objectifs, dans l'ordre que vous voulez :" if free else str(guide.get("say", ""))
+	_say.text = (str(guide.get("say", "")) if _focus >= 0 else "Vos objectifs, dans l'ordre que vous voulez :") if free else str(guide.get("say", ""))
 	_say.visible = _say.text != ""
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
-	_list.visible = free
-	if free:
+	_list.visible = free and not (_phone and _focus >= 0)   # a phone: the way to one goal, or the goals
+	if _list.visible:
 		for j in in_ch.size():
 			var r := GameScreen.row(_list, UITheme.SP_2)
 			r.add_child(Mark.sign("check" if made[j] else "target", 18.0, "", UITheme.INK_SUCCESS if made[j] else UITheme.INK_GOLD))
-			var l := GameScreen.text(r, steps[in_ch[j]].goal, "BodyLabel" if not made[j] else "MutedLabel")
-			GameScreen.widen(l, _room - 28.0)
+			var l := GameScreen.text(r, steps[in_ch[j]].goal, "SmallLabel" if _phone else "StrongLabel" if in_ch[j] == _focus else "BodyLabel" if not made[j] else "MutedLabel")
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			GameScreen.widen(l, _room - 28.0 - (84.0 if not made[j] else 0.0))
+			if not made[j] and steps[in_ch[j]].has("guide"):
+				var b := Widgets.btn("Masquer" if in_ch[j] == _focus else "Montrer", show_goal.bind(in_ch[j]), "", "Montre où cliquer pour cet objectif.", "BareButton")
+				b.focus_mode = Control.FOCUS_NONE
+				r.add_child(b)
 	for c in _why.get_children():
 		_why.remove_child(c)
 		c.queue_free()
@@ -307,6 +389,9 @@ func _fill(s: Dictionary) -> void:
 	if _why_open and why != "":
 		_why.add_child(BriefView.make(Brief.read(why), _room))
 	_next.visible = s.get("manual", false)
+	_skip.visible = chapters[ch].get("intro", false)
+	_back.visible = can_back()
+	_back.text = "‹ Objectifs" if free else "‹ Retour"
 	_card.reset_size()
 	_place_card()
 
@@ -323,7 +408,7 @@ func _place_card() -> void:
 		if sr.size.x >= cs.x and sr.size.y >= cs.y:
 			area = sr
 	var pos: Vector2
-	if free_chapter():
+	if free_chapter() and not _hole.has_area():
 		pos = Vector2(area.position.x, area.position.y + area.size.y * 0.3)
 	elif not _hole.has_area():
 		pos = Vector2(area.get_center().x - cs.x / 2.0, area.position.y + 8.0)
@@ -388,10 +473,10 @@ static func _around(h: Rect2, area: Rect2, cs: Vector2) -> Array[Vector2]:
 
 
 func _draw() -> void:
-	if not running() or not _card.visible or free_chapter():
+	if not running() or not _card.visible or (free_chapter() and _focus < 0):
 		return
 	var vp := Rect2(Vector2.ZERO, size)
-	var dim := Color(UITheme.VEIL, (0.5 if steps[idx].ch == 0 else 0.38) * _veil)
+	var dim := Color(UITheme.VEIL, (0.25 if free_chapter() else 0.45) * _veil)
 	if _lit_now.is_empty():
 		draw_rect(vp, Color(UITheme.VEIL, 0.25 * _veil))
 		return
