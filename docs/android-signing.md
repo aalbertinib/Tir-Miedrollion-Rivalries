@@ -19,3 +19,7 @@ Le script crée le keystore et un mot de passe aléatoire dans le dossier, puis 
 ## Changer de clé
 
 Les copies de test (clé de debug) ne se mettent pas à jour par-dessus un `.apk` signé par la clé de release : désinstaller d'abord (les parties enregistrées sur le téléphone sont perdues, une seule fois).
+
+## Copie de debug (éditeur)
+
+Le préréglage « Android Debug » (déploiement en un clic depuis Godot) installe une appli à part : id `com.tirmiedrollion.game.debug`, nom « TM Debug », icône avec bandeau orange. Elle cohabite avec l'appli de release (`com.tirmiedrollion.game`) et a ses propres parties enregistrées. Le préréglage « Android » (release, signé par la clé de release) n'est plus lançable depuis l'éditeur.
