@@ -887,7 +887,9 @@ func my_turn() -> bool:
 func act(method: String, args: Array = []) -> Variant:
 	if method == "close_orders" and not my_turn():
 		return false
-	var why := refusal(method, args)
+	var why := learn.hold(method, args)
+	if why == "":
+		why = refusal(method, args)
 	if why != "":   # refused: we say why (error sound and banner), nothing is played or sent
 		sfx.play("error")
 		snack(why, "warn")
@@ -902,7 +904,7 @@ func act(method: String, args: Array = []) -> Variant:
 	CrashReport.note("tour %d %s %s %s" % [game.turn, acting_house, method, JSON.stringify(args)])
 	var ok: Variant = game.callv(method, [acting_house] + args)
 	if learning and ok:
-		learn.seen[method] = true
+		learn.note(method, args)
 	if snap and not ok:
 		undo.drop_last()
 	return ok

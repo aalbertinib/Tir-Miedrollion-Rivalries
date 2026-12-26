@@ -64,7 +64,7 @@ Do not read: `.godot/` (editor cache), `.ai_workspace/.generated/`.
 | Load headless; script errors print | `godot --headless --path . --quit` |
 | Play | `godot --path .` |
 | Smoke test: 5 seeded AI-only games, prints stats and wins per AI profile (CI runs it; `--autotest-seeds=20` for more) | `godot --headless --path . -- --autotest` |
-| Tutorial stress test on the learning game (gestures out of order, dialogs, menu, theme, quit and resume, end of turn, free game after); prints failures, exit 1 if any | `godot --headless --path . -- --tutotest` |
+| Tutorial on the learning game: 3 chapters, 11 steps; orders out of the lesson refused in chapter 1, bubble shown and clear of its target at each step, undo goes back a step, quit and resume, free chapter goals, free game after; prints failures, exit 1 if any | `godot --headless --path . -- --tutotest` |
 | Real mouse clicks: tiles, coins, cards, orders of the ring, screens opened and closed by button, Escape and right click, title and table; exit 1 on a failure. Needs a window (xvfb) | `godot --path . -- --clicktest` |
 | « Armées »: a company card really dragged (by finger in `phone-drag`): rows that can't take it are greyed with their reason and refuse it, the others take it; shot_camp_*.png; exit 1 on a failure. Needs a window (xvfb) | `godot --path . -- --dragtest` |
 | March arrows: every 1- and 2-province march stays on its provinces' land, off mountains, no loop; shot_routes*.png; exit 1 on a failure. Needs a window (xvfb) | `godot --path . -- --routetest` |

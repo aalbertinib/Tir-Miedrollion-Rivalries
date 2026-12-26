@@ -177,14 +177,14 @@ func _answer(name: String) -> CommandTile:
 
 
 ## Ends the player's turn in a learning game: the other houses pass, nothing of theirs moves.
-func _end_turn_idle(bad: Array, others_at: Dictionary) -> void:
+func _end_turn_idle(bad: Array, others_at: Dictionary, lesson_on := true) -> void:
 	var t0: int = main.game.turn
 	await main.turns.end_turn(true)
 	for k in 3000:
 		if main.my_turn() and main.game.turn != t0:
 			break
 		await _hide_popups(1)
-	if main.game.turn == t0 or not main.tutorial.running():
+	if main.game.turn == t0 or (lesson_on and not main.tutorial.running()):
 		bad.append("fin du tour : tour %d, tutoriel %s" % [main.game.turn, "actif" if main.tutorial.running() else "fermé"])
 	for u: Dictionary in main.game.units:
 		if others_at.has(u.id) and u.fac != "routiers" and others_at[u.id] != u.prov:
@@ -585,157 +585,161 @@ func tutotest() -> void:
 			u["hero"] = lead.id
 			return tg.battle_odds(pid, k, [u.id], "routiers", -1).win != 10):
 			bad.append("apprentissage %s : une compagnie seule n'est pas sûre de gagner contre les Routiers" % pid)
-	var tag0 := "étape 1"
-	# off script, before the steps ask: march on the Routiers and attack them
-	main.orders.on_province(cap)
-	var first: Dictionary = g.own_units(me)[0]
-	var lead: Dictionary = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)[0]
-	main.mode = "hero_move"   # cancelled journey: nothing spent, the tutorial unmoved
-	main.mode_hero = lead.id
-	main.refresh()
-	main.orders.cancel()
-	await main.dev.frames(2)
-	if main.tutorial.idx != 0 or g.players[me].acts != GameData.ACTS:
-		bad.append("%s : voyage annulé → étape %d, %d Actions" % [tag0, main.tutorial.idx + 1, g.players[me].acts])
-	if not (main.act("assign_company", [first.id, lead.id]) and main.act("hero_move", [lead.id, camp])):
-		bad.append("%s : voyage vers les Routiers refusé (%s)" % [tag0, g.hero_move_reason(me, lead.id, camp)])
-	main.refresh()
-	main.select_province(camp, true)
-	main.orders.attack("routiers")   # the battle screen: the lesson steps aside
+	var T := main.tutorial
+	var lead_id: int = main.learn._lead().id
+	var mate_id: int = main.learn._mate().get("id", -1)
+	var garrison_uid := -1
+	for u: Dictionary in g.own_units(me):
+		if u.get("garrison", false) and int(u.prov) == cap:
+			garrison_uid = u.id
+	var n: int = T.steps.size()
+	if n != 11 or T.chapters.size() != 3:
+		bad.append("leçon : %d étapes, %d chapitres (attendu 11, 3)" % [n, T.chapters.size()])
+	# what the bubble shows at a step: its number, its target on screen, the card fitting and off it
+	var look := func(tag: String, want: int, target := true) -> void:
+		await main.dev.wait_s(0.7)   # the camera's glide, the orders fading back in
+		if T.idx != want:
+			bad.append("%s : étape %d (attendu %d)" % [tag, T.idx + 1, want + 1])
+		if not T._card.visible:
+			bad.append("%s : bulle cachée" % tag)
+			return
+		var view := main.get_viewport_rect()
+		var why := UITheme.fit_issue(T._card, view)
+		if why != "":
+			bad.append("%s : bulle %s" % [tag, why])
+		if target and not T._hole.has_area():
+			bad.append("%s : cible introuvable (« %s »)" % [tag, T.guide.get("say", "")])
+		elif target and not view.encloses(T._hole.grow(-9.0)):
+			bad.append("%s : cible hors de l'écran" % tag)
+		elif target and T._card.get_global_rect().intersection(T._hole).get_area() > 0.15 * T._hole.get_area():
+			bad.append("%s : bulle sur la cible" % tag)
+	await look.call("début", 0)
+	# chapter 1 takes only its own orders: the rest is refused, and the lesson shows the way
+	var acts0: int = g.players[me].acts
+	var turn0: int = g.turn
+	var some: int = (g.hero_reach(g.hero(mate_id)).keys() as Array).filter(func(p: int) -> bool: return p != camp)[0] if mate_id >= 0 else -1
+	if mate_id >= 0 and main.act("hero_move", [mate_id, some]):
+		bad.append("chapitre 1 : un autre héros voyage")
+	if main.act("recruit", [cap, GameData.RECRUITABLE[0]]):
+		bad.append("chapitre 1 : recruter passe avant les Routiers")
+	main.turns.on_turn_button()
 	await main.dev.frames(3)
-	if not main.windows.is_open("battle"):
-		bad.append("%s : pas d'écran de bataille" % tag0)
-	elif main.tutorial._card.visible:
-		bad.append("%s : la fiche reste par-dessus l'écran de bataille" % tag0)
-	main.windows.close()
-	await main.dev.frames(2)
-	if not main.act("battle", [camp, [], "routiers", -1]):
-		bad.append("%s : attaque refusée (%s)" % [tag0, g.battle_reason(me, camp, "routiers")])
+	if g.turn != turn0 or g.players[me].acts != acts0:
+		bad.append("chapitre 1 : fin du tour ou Action jouée (tour %d, %d Actions)" % [g.turn, g.players[me].acts])
+	if T._nudge <= 0.0:
+		bad.append("chapitre 1 : un ordre refusé ne relance pas la leçon")
+	# step 1 then 2: the hero, his « Armée », a company of the garrison dragged onto him
+	main.show_hero(lead_id)
+	await look.call("héros choisi", 1)
+	main.windows.open("armies")
+	await look.call("Armées ouvert", 1)
+	if not main.hud.phone and not T._from.has_area():
+		bad.append("Armées : la main n'a pas d'où partir")
+	if not main.act("assign_company", [garrison_uid, lead_id]):
+		bad.append("Armées : compagnie refusée au héros (%d)" % garrison_uid)
 	main.refresh()
+	await look.call("compagnie donnée, Armées encore ouvert", 2)
+	if T._cheer == "":
+		bad.append("compagnie donnée : pas de « Bien joué »")
+	main.windows.close()
+	main.show_hero(lead_id)
+	await look.call("Voyager", 2)
+	main.mode = "hero_move"
+	main.mode_hero = lead_id
+	main.refresh()
+	await look.call("trajet visé", 2)
+	main.orders.cancel()
+	if not main.act("hero_move", [lead_id, camp]):
+		bad.append("voyage vers les Routiers refusé (%s)" % g.hero_move_reason(me, lead_id, camp))
+	main.refresh()
+	await main.dev.wait_s(1.0)
+	main.show_hero(lead_id)
+	await look.call("arrivé chez les Routiers", 3)
+	# an undo brings the step back by itself, then the march again
+	main.undo.undo_last()
+	await main.dev.frames(4)
+	if int(main.game.hero(lead_id).prov) == cap and T.idx != 2:
+		bad.append("annuler le voyage : étape %d (attendu 3)" % (T.idx + 1))
+	main.act("hero_move", [lead_id, camp])
+	main.refresh()
+	await main.dev.wait_s(1.0)
+	# quit and resume: same step
+	T.stop(false)
 	await main.dev.frames(2)
-	if main.tutorial._card.visible and main.ask.is_open():
-		bad.append("%s : la fiche reste par-dessus la fenêtre du résultat" % tag0)
-	if main.tutorial.idx != 0:
-		bad.append("%s : un geste fait en avance fait quitter l'accueil (étape %d)" % [tag0, main.tutorial.idx + 1])
-	var n: int = main.tutorial.steps.size()
-	var i := 0
-	while i < n and main.tutorial.running():
-		var s: Dictionary = main.tutorial.steps[i]
-		var tag := "étape %d « %s »" % [i + 1, s.t]
-		if main.tutorial.idx != i:
-			main.tutorial.go(i)
-		await _hide_popups(3)
-		if s.has("target") and not main.tutorial._hole.has_area():
-			bad.append("%s : élément montré introuvable" % tag)
-		if s.has("target") and main.tutorial._hole.has_area() and not main.tutorial._hole.intersects(main.get_viewport_rect()):
-			bad.append("%s : élément hors de l'écran" % tag)
-		var misfit := UITheme.fit_issue(main.tutorial._card, main.get_viewport_rect())
-		if misfit != "":
-			bad.append("%s : fiche %s" % [tag, misfit])
-		var early: bool = main.tutorial.done.has(i)
-		if not early:
-			# what could break the step: menu, centre windows, hide all, a dialog
-			for k: String in main.windows.screens:
-				if k in ABOUT:
-					continue
-				main.windows.open(k)
-				await main.dev.frames(2)
-				if main.tutorial._card.visible:
-					bad.append("%s : la fiche reste visible sous l'écran « %s »" % [tag, k])
-			main.windows.close()
-			if main.tutorial.done.has(i) != early and s.t != "L'Influence":
-				bad.append("%s : ouvrir les écrans coche l'étape" % tag)
-			main.shortcuts.run_action("hide")
-			await main.dev.frames(2)
-			main.shortcuts.run_action("hide")
-			main.ask.confirm("info", "Essai", "Essai.", "Oui", func() -> void: pass)
-			await main.dev.frames(2)
-			if main.tutorial._card.visible or main.tutorial._hole.has_area():
-				bad.append("%s : fiche ou cadre par-dessus une feuille" % tag)
-			main.ask.clear()
-			await main.dev.frames(3)
-			if not main.tutorial.running() or main.tutorial.idx != i:
-				bad.append("%s : fenêtres ouvertes / fermées → tutoriel %s, étape %d" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1])
-				break
-			if s.has("target") and not main.tutorial._hole.has_area():
-				bad.append("%s : élément perdu après menus / fenêtres" % tag)
-		if s.has("wait"):
-			if not early:
-				match s.t:
-					"Recruter":
-						var ok := false
-						for t: Variant in GameData.RECRUITABLE:
-							if not ok and g.recruit_reason(me, cap, t) == "":
-								ok = main.act("recruit", [cap, t])
-						if not ok:
-							bad.append("%s : aucun recrutement possible (%s)" % [tag, g.recruit_reason(me, cap, "levee")])
-						main.refresh()
-					"Vos héros":
-						var hs: Array = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)
-						if not hs.is_empty():
-							main.show_hero(hs[0].id)
-					"Choisir une province":
-						main.orders.on_province(cap)
-					"L'Influence":
-						main.windows.open("inf")
-						await main.dev.frames(3)
-						main.windows.close()
-					"Finir le tour":
-						await _end_turn_idle(bad, others_at)
-					_:
-						bad.append("%s : pas encore fait alors que le geste a été fait plus tôt" % tag)
-			for k in 240:
-				if main.tutorial.idx != i:
-					break
-				await _hide_popups(1)
-			if main.tutorial.idx != i + 1:
-				bad.append("%s : %s ne fait pas avancer (étape %d)" % [tag, "le geste fait plus tôt" if early else "le geste", main.tutorial.idx + 1])
-				main.tutorial.go(i + 1)
-			# going back to a step already done: it waits for « Suivant »
-			main.tutorial.go(i)
-			await main.dev.wait_s(1.6)
-			if main.tutorial.idx != i:
-				bad.append("%s : Précédent puis repart seule à l'étape %d" % [tag, main.tutorial.idx + 1])
-		if i == 4 and main.tutorial.running():   # quit with ×, then « Reprendre le tutoriel »
-			main.tutorial.stop(false)
-			await main.dev.frames(2)
-			var back := _answer("Reprendre")
-			if back == null:
-				bad.append("%s : quitter la leçon ne propose rien" % tag)
-				main.learn.start_tutorial()
-			else:
-				back.pressed.emit()
-				await main.dev.frames(2)
-			if not main.tutorial.running() or main.tutorial.idx != main.tutorial.first_open():
-				bad.append("%s : reprise → %s, étape %d (attendu %d)" % [tag, "actif" if main.tutorial.running() else "fermé", main.tutorial.idx + 1, main.tutorial.first_open() + 1])
-			main.tutorial.go(i)
-		i += 1
-	# Enter when an order button has focus: no second order
+	var again := _answer("Reprendre")
+	if again == null:
+		bad.append("leçon quittée : pas de « Reprendre »")
+	else:
+		again.pressed.emit()
+		await main.dev.frames(4)
+		if not T.running() or T.idx != 3:
+			bad.append("reprise : %s, étape %d (attendu 4)" % ["active" if T.running() else "fermée", T.idx + 1])
+	main.select_province(camp, true)
+	main.show_hero(lead_id)
+	await main.dev.frames(2)
+	main.orders.attack("routiers")
+	await look.call("écran de bataille", 4)
+	main.orders.do_attack(camp, [], "routiers", lead_id)
+	main.windows.close()
+	for k in 600:
+		if not main.fights.playing() and not main.ask.is_open():
+			break
+		await _hide_popups(1)
+	if g.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers"):
+		bad.append("bataille d'apprentissage : les Routiers sont encore là")
+	# chapter 2: recruit, end the turn, the recruit has come
+	main.select_province(cap, true)
+	await look.call("Recruter", 5)
+	var hired := false
+	for t: Variant in GameData.RECRUITABLE:
+		if not hired and g.recruit_reason(me, cap, t) == "":
+			hired = main.act("recruit", [cap, t])
+	if not hired:
+		bad.append("chapitre 2 : aucun recrutement possible")
+	main.refresh()
+	await look.call("Fin du tour", 6)
+	await _end_turn_idle(bad, others_at)
+	await look.call("recrue arrivée", 7)
+	if not T._next.visible:
+		bad.append("recrue arrivée : pas de « Compris »")
+	T._next.pressed.emit()
+	await look.call("chapitre 3", 8, false)
+	if not T.free_chapter():
+		bad.append("chapitre 3 : pas libre")
+	if main.act("hero_move", [mate_id, some]) == false and mate_id >= 0:
+		bad.append("chapitre 3 : le voyage de l'autre héros est refusé (%s)" % g.hero_move_reason(me, mate_id, some))
+	main.refresh()
+	await main.dev.frames(3)
+	main.windows.open("inf")
+	await main.dev.frames(3)
+	if T._card.visible:
+		bad.append("chapitre 3 : la bulle reste sur Influence")
+	main.windows.close()
+	await main.dev.frames(3)
+	if T.idx != 10:
+		bad.append("chapitre 3 : Influence et voyage faits → étape %d (attendu 11)" % (T.idx + 1))
 	if main.tutorial.running():
 		main.select_province(cap, true)
 		await main.dev.frames(3)
 		if main.hud.ring.tokens.any(func(t: CommandTile) -> bool: return t.has_focus()):
 			bad.append("un ordre prend le focus tout seul : Entrée pourrait le rejouer")
+	await _end_turn_idle(bad, others_at, false)
+	await main.dev.frames(4)
 	# Finish: the learning game becomes a free game
 	if main.tutorial.running():
-		main.tutorial.go(main.tutorial.steps.size())
+		bad.append("tour 3 atteint : la leçon ne se termine pas")
+	var free := _answer("Partie libre")
+	if free == null:
+		bad.append("Terminer : pas de choix partie libre / menu")
+	else:
+		free.pressed.emit()
 		await main.dev.frames(2)
-		if main.tutorial.running():
-			bad.append("Terminer ne ferme pas le tutoriel")
-		var free := _answer("Partie libre")
-		if free == null:
-			bad.append("Terminer : pas de choix partie libre / menu")
-		else:
-			free.pressed.emit()
-			await main.dev.frames(2)
-			if main.learning or main.game_id == "" or not main.map.scope.is_empty() or main.house_control.values().has("idle"):
-				bad.append("partie libre : learning %s, game_id « %s », carte réduite %s, contrôle %s" % [main.learning, main.game_id, not main.map.scope.is_empty(), main.house_control])
-		main.learn.start_tutorial()
-		await main.dev.frames(2)
-		if main.tutorial.running():
-			bad.append("le tutoriel démarre hors partie d'apprentissage")
-	if g.units.any(func(u: Dictionary) -> bool: return u.fac == "routiers"):
-		bad.append("bataille d'apprentissage : les Routiers sont encore là")
+		if main.learning or main.game_id == "" or not main.map.scope.is_empty() or main.house_control.values().has("idle"):
+			bad.append("partie libre : learning %s, game_id « %s », carte réduite %s, contrôle %s" % [main.learning, main.game_id, not main.map.scope.is_empty(), main.house_control])
+	main.learn.start_tutorial()
+	await main.dev.frames(2)
+	if main.tutorial.running():
+		bad.append("le tutoriel démarre hors partie d'apprentissage")
 	# voices between turns: 100 house turns, rules kept, all three heard
 	var seq := []
 	for t in 100:

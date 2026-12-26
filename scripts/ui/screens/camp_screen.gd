@@ -75,6 +75,7 @@ func _hero_band(parent: Node, h: Dictionary) -> void:
 	var led: Array = g.attached_to(h.id)
 	var room: int = g.hero_cmd(h)
 	var band := DyedBand.make(main.acting_house)
+	band.set_meta("hero", h.id)
 	parent.add_child(band)
 	var r := row(band, UITheme.SP_5)
 	r.add_child(Mark.figure(Look.hero_tex(h), 110.0 if compact() else 170.0, "%s\nClic : voir sur la carte." % h.name).linked(_show_hero.bind(h)))
@@ -337,6 +338,7 @@ func _fill_phone() -> void:
 			t.words = g.provinces[e.prov].name
 		if e.has("hero"):
 			t.picture = Look.hero_tex(e.hero)
+			t.set_meta("hero", e.hero.id)
 		list.add_child(t)
 		_takes(t, e.to, e.no)
 	var left := root.size.x - clear_x() - EDGE - 358.0 - UITheme.SP_5 - 36.0 if two else INF   # beside two columns of rows
