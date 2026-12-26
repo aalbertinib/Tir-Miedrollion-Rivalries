@@ -17,6 +17,7 @@ const EASE := 1.5           # mouse follow, 1/s
 const ALOFT := 0.09         # height of the clouds, in screen heights
 const SKY_GROW := 0.12      # clouds past the edge of the map, in map widths
 const BREATH := 0.018       # a figure at rest, part of its height
+const FIELD := 256          # phone: side in pixels of the clouds' picture
 const STEP := 1.0 / 30.0     # phone: time between two updates
 const POSES: Array[String] = ["str_m", "cha_f", "dip_m", "str_f", "cha_m"]
 
@@ -26,6 +27,8 @@ var _rim: ArrayMesh
 var _clouds: ArrayMesh
 var _look := Vector2.ZERO   # smoothed mouse, -1..1
 var _idle := 0.0
+var _bake: SubViewport      # phone: the clouds, drawn small once an update, read by the two layers
+var _bake_mat: ShaderMaterial
 var _t := 78.0              # seconds: weather and figures
 var _table: Node2D          # layers, from the table up
 var _ground: Node2D
@@ -53,7 +56,29 @@ func _init(m: Main) -> void:
 	_ground = _layer(_draw_ground, _weather(false))
 	_people = _layer(_draw_people)
 	_sky = _layer(_draw_sky, _weather(true))
+	if Platform.mobile():
+		_bake_clouds()
 	resized.connect(_lay)
+
+
+## Phone: the clouds are computed on FIELD² pixels instead of the whole screen, twice; the layers
+## only read them (a little softer, much lighter).
+func _bake_clouds() -> void:
+	_bake = SubViewport.new()
+	_bake.size = Vector2i(FIELD, FIELD)
+	_bake.disable_3d = true
+	_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_bake_mat = _weather(false)
+	_bake_mat.set_shader_parameter("bake", true)
+	var r := ColorRect.new()
+	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.material = _bake_mat
+	_bake.add_child(r)
+	add_child(_bake)
+	for n: Node2D in [_ground, _sky]:
+		var mat := n.material as ShaderMaterial
+		mat.set_shader_parameter("field", _bake.get_texture())
+		mat.set_shader_parameter("use_field", true)
 
 
 func _layer(paint: Callable, mat: ShaderMaterial = null) -> Node2D:
@@ -89,6 +114,9 @@ func _process(dt: float) -> void:
 	_t += dt
 	for n: Node2D in [_ground, _sky]:
 		(n.material as ShaderMaterial).set_shader_parameter("t", _t)
+	if _bake:
+		_bake_mat.set_shader_parameter("t", _t)
+		_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_shift()
 	_people.queue_redraw()
 
