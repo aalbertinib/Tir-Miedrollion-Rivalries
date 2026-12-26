@@ -312,7 +312,43 @@ func animtest() -> void:
 	_check("animtest : la teinte du survol est retirée", not m._hov_k.has(id))
 	await _dice_throws()
 	await _fight_throws()
+	await _house_choice()
 	_end("animtest")
+
+
+## New game: the banner and the heroes chosen move to their final size and place, even when the
+## page is filled again meanwhile (lobby), and are there at once without animations.
+func _house_choice() -> void:
+	var st := main.setup
+	st.open("house")
+	var banner := func(f: String) -> HouseBanner:
+		return st.page().root.find_children("*", "HouseBanner", true, false).filter(func(b: HouseBanner) -> bool: return b.house == f and not b.is_queued_for_deletion())[0]
+	var hero := func(k: String) -> HeroPick:
+		return st.page().root.find_children("*", "HeroPick", true, false).filter(func(b: HeroPick) -> bool: return b.profile == k and not b.is_queued_for_deletion())[0]
+	var one: String = GameData.PLAYERS[0]
+	var two: String = GameData.PLAYERS[1]
+	st.choose_house(one)
+	var small: float = banner.call(one).breadth
+	await main.dev.wait_s(0.7)
+	var wide: float = banner.call(one).breadth
+	_check("animtest : la bannière choisie grandit", small < wide and banner.call(one)._slack == 0.0, "%.0f, %.0f" % [small, wide])
+	st.choose_house(two)
+	st.choose_house(one)
+	st.choose_house(two)
+	await main.dev.wait_s(0.15)
+	st.check()
+	_check("animtest : la page remplie à nouveau ne la relance pas", banner.call(two).breadth > small)
+	await main.dev.wait_s(0.7)
+	_check("animtest : une seule bannière reste grande", is_equal_approx(banner.call(two).breadth, wide) and is_equal_approx(banner.call(one).breadth, small))
+	st.toggle_hero("str")
+	_check("animtest : le héros choisi s'avance", hero.call("str")._on < 1.0)
+	await main.dev.wait_s(0.7)
+	_check("animtest : le héros choisi est en place", hero.call("str")._on == 1.0 and hero.call("str")._hop < 0.01)
+	KitButton.animate = false
+	st.toggle_hero("str")
+	st.choose_house(one)
+	_check("animtest : sans animations, choix immédiat", hero.call("str")._on == 0.0 and is_equal_approx(banner.call(one).breadth, wide))
+	KitButton.animate = true
 
 
 ## The map round a chosen hero never blinks: over another hero of the same place, orders and plain
@@ -393,8 +429,37 @@ func _page_turns() -> void:
 			shots += 1
 			await main.dev.frames(1)
 		_check("animtest : le livre reste affiché", pale and shots < 60)
+	await _leafing()
 	main.windows.close()
 	await main.dev.wait_s(0.5)
+
+
+## Leafing fast: each page is there at once, one leaf at most, none left after; sections of the
+## settings and of the rules turn too, a search or « Animations » off does not.
+func _leafing() -> void:
+	var w := main.windows
+	var leaves := func() -> int: return w.current().root.find_children("*", "PageTurn", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion()).size()
+	var quick := true
+	for key: String in ["settings", "saves", "rules", "stats", "journal", "settings"]:
+		w.turn_to(key)
+		quick = quick and w.is_open(key) and leaves.call() == 1
+		await main.dev.frames(2)
+	_check("animtest : feuilleter vite n'attend pas", quick)
+	main.settings_win._show_section("sound")
+	_check("animtest : une rubrique des réglages tourne la page", main.settings_win.section == "sound" and leaves.call() == 1)
+	await main.dev.wait_s(0.7)
+	_check("animtest : la feuille s'en va", leaves.call() == 0)
+	w.turn_to("rules")
+	await main.dev.wait_s(0.7)
+	main.rules_win.go(2)
+	_check("animtest : une section des règles tourne la page", main.rules_win.selected == 2 and leaves.call() == 1)
+	await main.dev.wait_s(0.7)
+	main.rules_win.go(-1, false)
+	_check("animtest : la recherche ne tourne pas la page", leaves.call() == 0)
+	main.fx.anim = false
+	w.turn_to("settings")
+	_check("animtest : sans animations, pas de feuille", w.is_open("settings") and leaves.call() == 0)
+	main.fx.anim = true
 
 
 ## A battle and a duel show the dice the rules rolled, then the screen catches up; not between

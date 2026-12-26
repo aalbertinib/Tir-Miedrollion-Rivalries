@@ -86,6 +86,19 @@ func wobble() -> void:
 		queue_redraw(), 0.0, 1.0, 0.45)
 
 
+## Plays step(0 → 1) over dur seconds, `gone` of them already past (a page filled again
+## while it plays). Straight to 1 without animations.
+func play(step: Callable, dur: float, gone := 0.0, late := 0.0) -> void:
+	if not animate or not is_inside_tree() or gone >= dur + late:
+		step.call(1.0)
+		return
+	step.call(clampf((gone - late) / dur, 0.0, 1.0))
+	var tw := create_tween()
+	tw.tween_method(step, 0.0, 1.0, dur).set_delay(late)
+	if gone > 0.0:
+		tw.custom_step(gone)
+
+
 func _has_point(p: Vector2) -> bool:
 	return Rect2(Vector2.ZERO, size).grow(touch).has_point(p)
 

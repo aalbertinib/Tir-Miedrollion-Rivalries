@@ -18,6 +18,11 @@ var top_pad := 14.0
 var dye := Color(0, 0, 0, 0)   # preview of a colour not chosen yet
 
 
+var _slack := 0.0        # hangs lower than its length for a moment
+var _sway := 0.0         # leans, from the rail
+var _say := 1.0          # the small lines appear
+
+
 static func make(f: String, w := 66.0, h := 150.0) -> HouseBanner:
 	var b := HouseBanner.new()
 	b.house = f
@@ -35,12 +40,30 @@ func _get_minimum_size() -> Vector2:
 	return Vector2(breadth, length)
 
 
+## Chosen or put back: goes from its former size to this one; a chosen one drops and sways.
+func unroll(wide: float, high: float, crest: float, gone := 0.0) -> void:
+	var to := [breadth, crest_px]
+	play(func(t: float) -> void:
+		var k := 1.0 - pow(1.0 - minf(t * 1.6, 1.0), 3.0)
+		breadth = lerpf(wide, to[0], k)
+		crest_px = lerpf(crest, to[1], k)
+		_slack = (high - length) * (1.0 - k)
+		if mine:
+			_slack += 12.0 * sin(t * PI * 3.0) * (1.0 - t) * k
+			_sway = 0.05 * sin(t * TAU * 1.5) * (1.0 - t)
+		_say = clampf(t * 3.0 - 1.5, 0.0, 1.0)
+		update_minimum_size()
+		queue_redraw(), 0.5 if mine else 0.3, gone)
+
+
 func colour() -> Color:
 	return dye if dye.a > 0.0 else Look.col(house)
 
 
 func _paint(off: Vector2) -> void:
-	var r := Rect2(Vector2((size.x - breadth) / 2.0, 0), Vector2(breadth, length - 5.0 - off.y))
+	var r := Rect2(Vector2((size.x - breadth) / 2.0, 0), Vector2(breadth, length - 5.0 - off.y + _slack))
+	if _sway != 0.0:
+		draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(_sway, 1.0), Vector2.ZERO))
 	var cut := breadth * 0.22
 	var col := colour()
 	if disabled:
@@ -69,6 +92,7 @@ func _paint(off: Vector2) -> void:
 		Paint.text(self, Vector2(r.position.x + 4.0, y + 2.0), holder, UITheme.sans_bold, UITheme.FS_SMALL, UITheme.GOLD_HI, breadth - 8.0, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 26.0
 	for t: String in notes:
-		Paint.text(self, Vector2(r.position.x + 8.0, y + 4.0), t, UITheme.sans, UITheme.FS_NOTE, UITheme.IVORY, breadth - 16.0, HORIZONTAL_ALIGNMENT_CENTER)
+		Paint.text(self, Vector2(r.position.x + 8.0, y + 4.0), t, UITheme.sans, UITheme.FS_NOTE, Color(UITheme.IVORY, _say), breadth - 16.0, HORIZONTAL_ALIGNMENT_CENTER)
 		y += 26.0
+	draw_set_transform_matrix(Transform2D.IDENTITY)
 	_paint_lock(Vector2(r.end.x - 14.0, r.end.y - cut - 14.0))

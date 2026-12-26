@@ -2,9 +2,39 @@ class_name HousePage
 extends FrontPage
 ## « Choisissez votre maison »: the five banners, the dye, two heroes out of three.
 
+var _shown := {}      # choices as last drawn
+var _was := {}        # and before the last change: what moves starts from there
+var _since := 0       # when it changed (ms)
+
+
+func build() -> void:
+	super()
+	_shown = _choices()
+	_was = _shown
+
+
+func _choices() -> Dictionary:
+	var st := main.setup
+	return {"house": st.pick_house, "heroes": st.pick_heroes.keys(), "looks": GameData.HERO_TYPES.keys().map(_look)}
+
+
+## Colours and appearance of hero k.
+func _look(k: String) -> Array:
+	var st := main.setup
+	return [st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]]
+
+
+func _gone() -> float:
+	return (Time.get_ticks_msec() - _since) / 1000.0
+
 
 func fill() -> void:
 	wipe()
+	var now := _choices()
+	if now != _shown:
+		_was = _shown
+		_shown = now
+		_since = Time.get_ticks_msec()
 	var st := main.setup
 	if phone():
 		_fill_phone()
@@ -85,6 +115,8 @@ func _banners(h: HBoxContainer, most: float) -> void:
 			var home := lands(f)
 			b.notes = ["Capitale : " + home[0], ", ".join(home.slice(1))]
 		h.add_child(b)
+		if _was.house != st.pick_house and f in [_was.house, st.pick_house]:
+			b.unroll(w * (1.0 if on else 1.5), most * (0.7 if on else 1.0), w * (0.5 if on else 1.5 * 0.42), _gone())
 	h.custom_minimum_size.y = most
 
 
@@ -138,10 +170,16 @@ func _swatches(parent: Node, high: float) -> void:
 ## Hero of kind k, in the colours chosen; a click takes or leaves them.
 func _pick(parent: Node, k: String, px: float) -> HeroPick:
 	var st := main.setup
-	var b := HeroPick.make(k, st.pick_heroes.has(k), Look.set_tex(st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]), px)
+	var b := HeroPick.make(k, st.pick_heroes.has(k), Look.set_tex(_look(k)[0], _look(k)[1]), px)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.pressed.connect(st.toggle_hero.bind(k))
 	parent.add_child(b)
+	if _was.heroes.has(k) != b.chosen:
+		b.step_up(_gone())
+	var i := GameData.HERO_TYPES.keys().find(k)
+	var old: Array = _was.looks[i]
+	if old != _look(k):
+		b.change_from(Look.set_tex(old[0], old[1]), 0.05 * i, _gone())
 	return b
 
 
@@ -171,6 +209,8 @@ func _fill_phone() -> void:
 		b.name_px = 19 if tight() else UITheme.FS_H2   # clear of the notch
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hang.add_child(b)
+		if _was.house != st.pick_house and f in [_was.house, st.pick_house]:
+			b.unroll(b.breadth, b.length + (-20.0 if b.mine else 20.0), b.crest_px, _gone())
 	if st.resuming():
 		text(v, "Les héros et les couleurs sont ceux de la sauvegarde.", "MutedLabel")
 	else:
