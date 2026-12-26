@@ -1,20 +1,33 @@
 class_name AccountsPage
 extends BookPage
-## Accounts: one statistic of every house turn by turn (Game.hist), the tally of fights
-## (Game.tally) and the share of the realm.
+## Statistics on one sheet. Courbes: the chosen statistics house by house, turn by turn;
+## Toile: several statistics at once, 100 % being the first house; Tableau (phone): the
+## houses at the turn; Combats: the tally of fights and the share of the realm. One cursor
+## (StatView) moves every chart and the table; the house pointed at stays thick.
 
-## [key of Game.STATS, name, explanation]
-const STATS := [
-	["pr", "Prestige", "À la fin du tour 20, la maison qui en a le plus monte sur le trône."],
-	["r", "Richesses", "Total au début de chaque tour."],
-	["inc", "Revenu", "Richesses gagnées par tour. Une province disputée ne rapporte rien."],
-	["prov", "Provinces", "Provinces possédées."],
-	["cap", "Capitales", "Vos capitales et celles de vos alliés. Sept donnent la victoire militaire."],
-	["units", "Compagnies", "Les vôtres et celles de vos alliés."],
-	["force", "Puissance", "Attaque et Défense de toutes vos compagnies, alliés compris."],
-	["allies", "Alliances", "Maisons neutres et Curie alliées."],
-	["inf", "Influence", "Total des paliers auprès des autres maisons."],
+const VIEWS := [
+	["curves", "chart", "Courbes", "Les statistiques choisies, maison par maison, tour par tour."],
+	["radar", "target", "Toile", "Plusieurs statistiques d'un coup d'œil, au tour choisi."],
+	["table", "table", "Tableau", "Toutes les maisons au tour choisi."],
+	["fights", "attack", "Combats", "Batailles, duels, conquêtes et territoire."],
 ]
+const MODES := [
+	["val", "Valeurs", "Les chiffres eux-mêmes."],
+	["gap", "Écart au premier", "Le retard sur la première maison : les courbes s'écartent."],
+	["rank", "Rang", "La place de chaque maison, de 1ᵉʳ à dernière."],
+]
+
+var view := "curves"
+var mode := "val"
+var sel_c: Array = ["pr", "r", "force"]
+var sel_r: Array = ["pr", "r", "inc", "prov", "units", "force"]
+var v := StatView.new()
+var playing := false
+var _timer: Timer
+var _crests := {}
+var _seen := false
+
+
 ## [keys of Game.TALLY, icon, header, explanation]
 const TALLY := [
 	[["bw", "bd", "bl"], "attack", "Batailles", "Gagnées, nulles, perdues"],
@@ -25,78 +38,172 @@ const TALLY := [
 	[["lost"], "warn", "Perdues", "Vos compagnies détruites en bataille"],
 ]
 
-var stat := "pr"
-var hidden := {}     # house -> true: its curve is hidden
-
 
 func _init(m: Main) -> void:
 	super(m, "stats")
 
 
+func one_page() -> bool:
+	return true
+
+
+func build() -> void:
+	super()
+	_timer = Timer.new()
+	_timer.wait_time = 0.45
+	_timer.timeout.connect(_tick)
+	root.add_child(_timer)
+
+
+func closed() -> void:
+	playing = false
+
+
 func fill() -> void:
 	main.clear_children(left)
 	main.clear_children(right)
+	_crests.clear()
 	var g := main.game
-	heading("Statistiques")
-	if not phone():
-		line(left, "Évolution", "SectionLabel")
-	var pick := row(left, UITheme.SP_4)
-	var ob := OptionButton.new()
-	ob.custom_minimum_size = Vector2(180 if phone() else 250, 46)
-	for i in STATS.size():
-		ob.add_item(STATS[i][1])
-		if STATS[i][0] == stat:
-			ob.select(i)
-			ob.tooltip_text = "%s\n%s" % [STATS[i][1], STATS[i][2]]
-	ob.item_selected.connect(func(i: int) -> void:
-		stat = STATS[i][0]
-		main.windows.refresh())
-	pick.add_child(ob)
-	text(pick, _rank_words(), "StrongLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var ch := LineChart.new()
-	ch.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	ch.over = g.over
-	ch.title = STATS.filter(func(s: Array) -> bool: return s[0] == stat)[0][1]
-	for f: String in g.order:
-		if not hidden.has(f):
-			ch.series.append({"v": _values(f), "col": UITheme.readable(Look.col(f), UITheme.VELLUM, 3.0), "me": f == main.acting_house, "name": g.fname(f)})
+	v.load_game(g, main.acting_house, not _seen)
+	_seen = true
+	if view == "table" and not phone():
+		view = "curves"
+	left.visible = true
 	if phone():
-		ch.custom_minimum_size.y = 150.0
-	left.add_child(ch)
-	var legend := row(left, UITheme.SP_2)
-	for f: String in g.order:
-		var m := Mark.of_house(f, 40.0, "%s\nClic : %s sa courbe." % [g.fname(f), "montrer" if hidden.has(f) else "cacher"]).linked(func() -> void:
-			if not hidden.erase(f):
-				hidden[f] = true
-			main.windows.refresh())
-		m.modulate.a = 0.35 if hidden.has(f) else 1.0
-		legend.add_child(m)
-	if not phone():
-		line(legend, "Cliquez sur un emblème pour cacher sa courbe.", "MutedLabel")
-	var r := scroll(right, UITheme.SP_3) if phone() else right
-	_fights(r)
-	_land(r)
+		right.get_parent().visible = view != "curves"
+		left.visible = view != "table" and view != "fights"
+	heading("Statistiques")
+	var host: VBoxContainer = left if left.visible else right
+	var top := row(host, UITheme.SP_3)
+	var specs: Array = VIEWS.filter(func(s: Array) -> bool: return phone() or s[0] != "table")
+	tiles(top, specs, view, _pick_view).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if view != "fights":
+		_crest_row(top)
+	match view:
+		"curves":
+			_curves(host)
+		"radar":
+			_radar(left)
+			right.add_child(Side.new(v, sel_r.slice(0, 3) if phone() else sel_r))
+		"table":
+			_chips(host, sel_r, 3, 6)
+			right.add_child(Side.new(v, sel_r))
+		"fights":
+			if phone():
+				var r := scroll(right, UITheme.SP_3)
+				_fights(r)
+				_land(r)
+			else:
+				_fights(left)
+				_land(right)
+	if view != "fights":
+		host.add_child(Transport.new(v, self))
+	if view == "curves" and not phone():
+		right.add_child(Side.new(v, _curve_stats()))
 
 
-## Your rank on the curve shown, and how far from the first.
-func _rank_words() -> String:
-	var g := main.game
-	var mine := g.stat_now(main.acting_house, stat)
-	var best := mine
-	var rank := 1
-	for f: String in g.order:
-		var n := g.stat_now(f, stat)
-		best = maxi(best, n)
-		rank += 1 if n > mine else 0
-	return "Vous êtes en tête" if rank == 1 else "Vous êtes %dᵉ, à %d du premier" % [rank, best - mine]
+func _pick_view(k: String) -> void:
+	view = k
+	main.windows.refresh()
 
 
-## Readings at the start of each turn, then now.
-func _values(f: String) -> Array:
-	var v: Array = Dictionary(main.game.hist.get(stat, {})).get(f, []).duplicate()
-	if not main.game.over:
-		v.append(main.game.stat_now(f, stat))
-	return v
+func _curve_stats() -> Array:
+	return sel_c.slice(0, 2 if phone() else 3)
+
+
+# --- Left part: charts ------------------------------------------------------------------------
+
+func _curves(into: VBoxContainer) -> void:
+	var f := _chips(into, sel_c, 1, 2 if phone() else 3)
+	var gap := Control.new()
+	gap.custom_minimum_size.x = UITheme.SP_4
+	f.add_child(gap)
+	for m: Array in MODES:
+		var b := Widgets.btn(m[1], _pick_mode.bind(m[0]), "", "%s\n%s" % [m[1], m[2]], "ChipButton")
+		b.toggle_mode = true
+		b.set_pressed_no_signal(m[0] == mode)
+		f.add_child(b)
+	for k: String in _curve_stats():
+		var c := StatChart.new(v, k, mode)
+		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		into.add_child(c)
+
+
+func _radar(into: VBoxContainer) -> void:
+	_chips(into, sel_r, 3, 6)
+	var r := StatRadar.new(v, sel_r)
+	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	into.add_child(r)
+
+
+func _pick_mode(m: String) -> void:
+	mode = m
+	main.windows.refresh()
+
+
+## Statistics to show: chips; at least `least`, at most `most` (the oldest choice leaves).
+func _chips(into: VBoxContainer, sel: Array, least: int, most: int) -> HFlowContainer:
+	var f := flow(into, UITheme.SP_1)
+	for s: Array in StatView.STATS:
+		var b := Widgets.btn(s[1], _toggle_stat.bind(sel, s[0], least, most), "", "%s\n%s" % [s[1], s[2]], "ChipButton")
+		b.toggle_mode = true
+		b.set_pressed_no_signal(sel.has(s[0]))
+		f.add_child(b)
+	return f
+
+
+func _toggle_stat(sel: Array, k: String, least: int, most: int) -> void:
+	if sel.has(k):
+		if sel.size() > least:
+			sel.erase(k)
+	else:
+		sel.append(k)
+		while sel.size() > most:
+			sel.pop_front()
+	main.windows.refresh()
+
+
+func _crest_row(into: Container) -> void:
+	var h := row(into, UITheme.SP_2)
+	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	for f: String in v.order:
+		var m := Mark.of_house(f, 38.0, "%s\nSurvol : la mettre en avant. Clic : la garder en avant." % v.nm(f)).linked(v.set_pin.bind(f))
+		m.mouse_entered.connect(v.set_focus.bind(f))
+		m.mouse_exited.connect(v.set_focus.bind(""))
+		h.add_child(m)
+		_crests[f] = m
+	if not v.focus_changed.is_connected(_dim):
+		v.focus_changed.connect(_dim)
+	_dim()
+
+
+func _dim() -> void:
+	for f: String in _crests:
+		if is_instance_valid(_crests[f]):
+			(_crests[f] as Mark).modulate.a = 1.0 if f == v.shown() else 0.45
+
+
+func _toggle_play() -> void:
+	playing = not playing
+	if playing:
+		if v.cur >= v.count() - 1:
+			v.set_cursor(0)
+		_timer.start()
+	else:
+		_timer.stop()
+
+
+func _stop() -> void:
+	playing = false
+	_timer.stop()
+
+
+func _tick() -> void:
+	if not playing or v.cur >= v.count() - 1:
+		_stop()
+		main.windows.refresh()
+		return
+	v.set_cursor(v.cur + 1)
 
 
 func _fights(into: VBoxContainer) -> void:
@@ -144,106 +251,6 @@ func _land(into: VBoxContainer) -> void:
 	spring(into)
 
 
-## Curves, one per house, its name at the end; yours thicker, dotted at each turn. The
-## turn under the mouse is marked and its bubble gives every value.
-class LineChart extends Control:
-	const PAD := Vector2(40, 12)
-
-	var series: Array[Dictionary] = []   # {v: values, col, me, name}
-	var over := false
-	var title := ""
-	var _hover := -1
-
-	func _init() -> void:
-		custom_minimum_size.y = 220.0
-		mouse_filter = Control.MOUSE_FILTER_STOP
-		mouse_exited.connect(func() -> void: _aim(-1))
-
-	func _count() -> int:
-		return series.reduce(func(n: int, s: Dictionary) -> int: return maxi(n, s.v.size()), 0)
-
-	func _area() -> Rect2:
-		return Rect2(PAD.x, PAD.y, size.x - PAD.x - 150.0, size.y - PAD.y - 30.0)
-
-	func _gui_input(ev: InputEvent) -> void:
-		if ev is InputEventMouseMotion:
-			var a := _area()
-			var n := _count()
-			_aim(clampi(roundi((ev.position.x - a.position.x) / maxf(a.size.x, 1.0) * (n - 1)), 0, n - 1) if n > 1 else -1)
-
-	func _aim(i: int) -> void:
-		if i == _hover:
-			return
-		_hover = i
-		var lines: Array[String] = [title if i < 0 else "%s, %s" % [title, ("fin de la partie" if over else "maintenant") if i == _count() - 1 else "début du tour %d" % (i + 1)]]
-		if i >= 0:
-			var at := series.filter(func(s: Dictionary) -> bool: return i < s.v.size())
-			at.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.v[i] > b.v[i])
-			for s: Dictionary in at:
-				lines.append("%s : %d" % [s.name, int(s.v[i])])
-		tooltip_text = "\n".join(lines)
-		queue_redraw()
-
-	func _draw() -> void:
-		var n := _count()
-		if n < 1:
-			return
-		var a := _area()
-		var top := 1
-		var low := 0
-		for s in series:
-			for x: Variant in s.v:
-				top = maxi(top, int(x))
-				low = mini(low, int(x))
-		var tick := _tick((top - low) / 4.0)
-		low = floori(low / float(tick)) * tick
-		top = maxi(low + tick, ceili(top / float(tick)) * tick)
-		var px := func(i: int) -> float: return a.position.x + a.size.x * i / maxf(n - 1, 1.0)
-		var py := func(v: float) -> float: return a.end.y - a.size.y * (v - low) / float(top - low)
-		for val in range(low, top + 1, tick):
-			var y: float = py.call(val)
-			draw_line(Vector2(a.position.x, y), Vector2(a.end.x, y), UITheme.INK_LINE, 1.0)
-			Paint.text(self, Vector2(0, y - 11.0), str(val), UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT, PAD.x - 10.0, HORIZONTAL_ALIGNMENT_RIGHT)
-		for i in n:
-			if i % maxi(1, ceili(n / 10.0)) == 0 or i == n - 1:
-				Paint.text(self, Vector2(px.call(i) - 24.0, a.end.y + 6.0), str(i + 1) if i < n - 1 or n == 1 else ("fin" if over else str(i + 1)), UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT, 48.0, HORIZONTAL_ALIGNMENT_CENTER)
-		if _hover >= 0:
-			draw_line(Vector2(px.call(_hover), a.position.y), Vector2(px.call(_hover), a.end.y), UITheme.INK_SOFT, 1.5)
-		var ends: Array = []   # [y, series]
-		for s in series:
-			var pts := PackedVector2Array()
-			for i: int in s.v.size():
-				pts.append(Vector2(px.call(i), py.call(float(s.v[i]))))
-			if pts.size() >= 2:
-				draw_polyline(pts, s.col, 5.0 if s.me else 3.0, true)
-			for i in pts.size():
-				if s.me or i == _hover or pts.size() == 1:
-					draw_circle(pts[i], 5.0, s.col, true, -1.0, true)
-			if not pts.is_empty():
-				ends.append([pts[-1].y, s])
-		_names(ends, a.end.x + 10.0)
-
-	## House names at the end of their curve, pushed apart when they meet.
-	func _names(ends: Array, x: float) -> void:
-		ends.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
-		var y := -INF
-		var over_by := 0.0
-		for e: Array in ends:
-			e[0] = maxf(e[0], y + 22.0)
-			y = e[0]
-		over_by = maxf(0.0, y - (size.y - 14.0))
-		for e: Array in ends:
-			var s: Dictionary = e[1]
-			Paint.text(self, Vector2(x, e[0] - 12.0 - over_by), "%s %d" % [s.name, int(s.v[-1])], UITheme.sans_bold, UITheme.FS_SMALL, UITheme.readable(s.col, UITheme.VELLUM))
-
-	## Round step (1, 2 or 5 × 10^k) at least as large as raw.
-	static func _tick(raw: float) -> int:
-		var t := 1
-		while t * 5 <= raw:
-			t *= 10
-		return t if t >= raw else (t * 2 if t * 2 >= raw else t * 5)
-
-
 ## Share of each house in the provinces.
 class ShareBar extends Control:
 	var parts: Array[Dictionary] = []   # {n, col, ink, name}
@@ -264,3 +271,82 @@ class ShareBar extends Control:
 				Paint.text(self, Vector2(x, size.y / 2.0 - 11.0), t, UITheme.sans_bold, UITheme.FS_SMALL, q.ink, w, HORIZONTAL_ALIGNMENT_CENTER)
 			x += w
 		draw_rect(Rect2(Vector2.ZERO, size), UITheme.INK, false, 2.0)
+
+
+## The table of the turn with its title and the sentence that reads it.
+class Side extends VBoxContainer:
+	var v: StatView
+	var keys: Array
+	var _title: Label
+	var _read: Label
+
+	func _init(view: StatView, k: Array) -> void:
+		v = view
+		keys = k
+		add_theme_constant_override("separation", UITheme.SP_3)
+		size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_title = GameScreen.line(self, "", "HeadingLabel")
+		add_child(TurnTable.new(v, keys))
+		_read = GameScreen.text(self, "", "BodyLabel")
+		GameScreen.spring(self)
+		v.cursor_moved.connect(update)
+		v.focus_changed.connect(update)
+		update()
+
+	func update() -> void:
+		_title.text = "À la fin" if v.cur == v.count() - 1 and v.over else ("Maintenant" if v.cur == v.count() - 1 else "Au %s" % v.short_when(v.cur))
+		var f := v.shown()
+		var parts: Array[String] = []
+		for k: String in keys.slice(0, 3):
+			var r := v.rank(k, f, v.cur)
+			parts.append("%s %d (%s)" % [StatView.name_of(k), v.value(k, f, v.cur), "en tête" if r == 1 else "%s, à %d du premier" % [StatView.ord(r), v.lead(k, v.cur) - v.value(k, f, v.cur)]])
+		_read.text = "%s : %s." % [v.nm(f), " ; ".join(parts)]
+
+
+## Previous, play, next, slider and the turn shown.
+class Transport extends HBoxContainer:
+	var v: StatView
+	var page: AccountsPage
+	var _slider: HSlider
+	var _when: Label
+
+	func _init(view: StatView, p: AccountsPage) -> void:
+		v = view
+		page = p
+		add_theme_constant_override("separation", UITheme.SP_2)
+		var prev := CommandTile.make("prev", "", _step.bind(-1)).sized(44.0)
+		prev.say("Tour précédent", "Raccourci : flèche gauche")
+		var nxt := CommandTile.make("next", "", _step.bind(1)).sized(44.0)
+		nxt.say("Tour suivant", "Raccourci : flèche droite")
+		var play := CommandTile.make("play", "", p._toggle_play).sized(44.0).toggled_on(p.playing)
+		play.say("Rejouer la partie", "Avance d'un tour toutes les demi-secondes. Clic : arrêter.")
+		for t: CommandTile in [prev, play, nxt]:
+			add_child(t)
+		_slider = HSlider.new()
+		_slider.min_value = 0
+		_slider.max_value = maxi(1, v.count() - 1)
+		_slider.step = 1
+		_slider.set_value_no_signal(v.cur)
+		_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_slider.custom_minimum_size.y = 34.0
+		_slider.tooltip_text = "Tour affiché\nGlissez, ou faites glisser un graphique."
+		_slider.value_changed.connect(_slid)
+		add_child(_slider)
+		_when = GameScreen.line(self, "", "StrongLabel")
+		_when.custom_minimum_size.x = 150.0
+		_when.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.cursor_moved.connect(update)
+		update()
+
+	func _step(by: int) -> void:
+		page._stop()
+		v.set_cursor(v.cur + by)
+
+	func _slid(x: float) -> void:
+		page._stop()
+		v.set_cursor(roundi(x))
+
+	func update() -> void:
+		_slider.set_value_no_signal(v.cur)
+		_when.text = v.short_when(v.cur)

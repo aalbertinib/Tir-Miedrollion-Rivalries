@@ -6,6 +6,10 @@ const BINDING := 12.0
 const LEATHER := Color("#5c2a1c")
 
 var plain := false        # phone: a sheet to the edges, without binding nor fold
+var fold := true          # false: one page, a thin line between its two parts (inset, gap, share)
+var inset := 0.0
+var gap := 0.0
+var share := 0.5
 var _shadow: StyleBoxFlat
 var _fold: GradientTexture2D
 
@@ -31,4 +35,8 @@ func _draw() -> void:
 		return
 	draw_style_box(_shadow, Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(Vector2.ZERO, size).grow(-BINDING), UITheme.VELLUM)
-	draw_texture_rect(_fold, Rect2(size.x / 2.0 - 18.0, BINDING, 36.0, size.y - BINDING * 2.0), false)
+	if fold:
+		draw_texture_rect(_fold, Rect2(size.x / 2.0 - 18.0, BINDING, 36.0, size.y - BINDING * 2.0), false)
+	else:
+		var x := inset + (size.x - inset * 2.0 - gap) * share + gap / 2.0
+		draw_line(Vector2(x, BINDING + 24.0), Vector2(x, size.y - BINDING - 24.0), UITheme.INK_LINE, 1.5)
