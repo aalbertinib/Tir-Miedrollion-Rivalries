@@ -26,6 +26,11 @@ func hugs() -> bool:
 	return true
 
 
+## True: one sheet, wider left part, a thin line instead of the fold.
+func one_page() -> bool:
+	return false
+
+
 func build() -> void:
 	if phone():
 		_build_phone()
@@ -48,10 +53,17 @@ func build() -> void:
 	pages.offset_right = -pad
 	pages.offset_top = 32.0 if small else 40.0
 	pages.offset_bottom = -26.0 if small else -36.0
-	pages.add_theme_constant_override("separation", 72 if small else 104)
+	var sep := (44 if small else 56) if one_page() else (72 if small else 104)
+	pages.add_theme_constant_override("separation", sep)
 	book.add_child(pages)
 	left = _page(pages)
 	right = _page(pages)
+	if one_page():
+		left.size_flags_stretch_ratio = 1.5
+		book.fold = false
+		book.inset = pad
+		book.gap = sep
+		book.share = 0.6
 	right.add_theme_constant_override("margin_top", 0)
 	var gap := Control.new()   # the tabs hang over the top of the right page
 	gap.custom_minimum_size.y = 62.0

@@ -193,6 +193,15 @@ func _staged_game() -> void:
 	main.snackbar.dismiss()
 
 
+func _stats_view(k: String, mode := "val") -> Callable:
+	return func() -> void:
+		main.windows.open("stats")
+		var page := main.windows.current() as AccountsPage
+		page.view = k
+		page.mode = mode
+		main.windows.refresh()
+
+
 func _hero() -> Dictionary:
 	return main.game.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)[0]
 
@@ -466,6 +475,7 @@ func _game_steps() -> Array:
 				(main.windows.current() as ChroniclePage).picked = fights[0]
 				main.windows.refresh()],
 		["realm", _open("info")], ["accounts", _open("stats")],
+		["accounts_radar", _stats_view("radar", "rank")], ["accounts_table", _stats_view("table")], ["accounts_fights", _stats_view("fights")],
 		["rules", _open("rules")],
 		["rules_actions", func() -> void: main.windows.open_rule("Actions d'Autorité")],
 		["rules_battle", func() -> void: main.windows.open_rule("Bataille")],
