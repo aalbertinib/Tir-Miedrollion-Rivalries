@@ -208,7 +208,7 @@ func _for_fingers(st: Array, cap: int, camp: int, cname: String, kname: String) 
 		["Vos héros sont à gauche. Chacun joue 1 fois par tour : 2 actions à la suite, sans dépenser vos Actions d'Autorité.", "touchez un de vos héros."],
 		["« Voyager » éclaire les provinces à portée : touchez la destination, puis « Voyager » pour confirmer. Ou tirez le grand portrait du héros jusqu'à elle.\n\nToutes ses compagnies partent avec lui ; seules, elles ne bougent pas.", "envoyez un héros et une compagnie de %s à %s." % [cname, kname]],
 		["Le jeton rouge donne vos chances de victoire. Choisissez ensuite vos compagnies et le héros qui les commande.\n\nLe sceau lance le dé et ne s'annule pas. Ici, la victoire est assurée.", "à %s, touchez le jeton d'attaque, puis le sceau." % kname],
-		["Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie. Palier 5 : une alliance. Palier 10 : leurs provinces. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.", "touchez Influence, à droite de l'écran."],
+		["Sept maisons neutres peuvent se rallier à vous. Palier 3 : une compagnie. Palier 5 : une alliance. Palier 10 : leurs provinces. Envoyez dans leur capitale un Diplomate, ou un Champion sans armée.", "touchez Influence, en bas à droite."],
 		["Les pièces indiquent vos Actions restantes, 2 par tour. Le sceau termine le tour ; s'il reste des ordres possibles, il les rappelle d'abord.\n\nLes autres maisons jouent, puis votre recrue arrive.", "terminez le tour."],
 		["Le menu en haut à droite mène aux règles, aux réglages et aux sauvegardes.\n\nTerminez la leçon pour continuer cette partie sur toute la carte ou revenir à l'écran titre."]]
 	for i in words.size():

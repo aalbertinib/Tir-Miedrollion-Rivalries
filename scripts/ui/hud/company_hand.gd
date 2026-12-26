@@ -299,7 +299,7 @@ func _lay_around() -> void:
 	var one := UnitCard.FULL * zoom(main.hud.small)
 	var step := one.x + GAP
 	if all.size() > 1 and not staged:
-		step = minf(step, (_widest() - one.x) / (all.size() - 1))
+		step = minf(step, (widest() - one.x) / (all.size() - 1))
 	var top := at + Vector2(0, HeroStage.CARDS_Y * main.hud.reach()) - position
 	var bar := main.hud.screens
 	if main.hud.small and not main.hud.phone and bar.visible and position.y + top.y + LIFT + one.y > bar.position.y:   # beside the row of screens
@@ -314,14 +314,16 @@ func _lay_around() -> void:
 		all[i].position = (top + Vector2(from * step - one.x / 2.0, LIFT - up)).round()
 
 
-func _widest() -> float:
-	return 440.0 if main.hud.phone else WIDEST * main.hud.reach()
+func widest() -> float:
+	if main.hud.phone:   # between the line of heroes and the row of screens
+		return clampf(main.hud.screens.position.x - Hud.PHONE_EDGE - HeroBench.TILE - 2.0 * Hud.CLEAR, 360.0, 440.0)
+	return WIDEST * main.hud.reach()
 
 
 ## Width of the cards lying on the map.
 func wide() -> float:
 	var one := UnitCard.FULL.x * zoom(main.hud.small)
-	return minf((cards.size() + slots.size()) * (one + GAP), maxf(one, _widest()))
+	return minf((cards.size() + slots.size()) * (one + GAP), maxf(one, widest()))
 
 
 ## Height of the recruiting hand, its title included.

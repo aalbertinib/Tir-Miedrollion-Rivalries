@@ -68,10 +68,10 @@ func _phone_spot() -> Vector2:
 	var at := hud.spot() if main.orders.aim < 0 else main.map.to_screen(main.game.provinces[main.orders.aim].pos)
 	if at == Vector2.INF:
 		return left
-	var end := hud.screens.position.x - 8.0 if hud.screens.visible else hud.layer.size.x - Hud.PHONE_EDGE
+	var end := hud.layer.size.x - Hud.PHONE_EDGE
 	var right := Vector2(org.x + end - phone_wide(), left.y)
 	var taken: Array[Rect2] = []
-	for c: Control in hud.ring.tokens + hud.bench.get_children() + hud.hand.cards + [hud.ring.more, hud.peek, hud.stage.figure]:
+	for c: Control in hud.ring.tokens + hud.bench.get_children() + hud.hand.cards + [hud.ring.more, hud.peek, hud.stage.figure, hud.screens, hud.corner.coins]:
 		if c != null and c.is_visible_in_tree():
 			taken.append(c.get_global_rect())
 	var sides: Array[Vector2] = [left, right]

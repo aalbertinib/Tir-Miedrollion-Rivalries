@@ -740,6 +740,7 @@ func show_hero(hid: int) -> void:
 	sel_hero = hid
 	sel_prov = h.prov
 	windows.close()
+	hud.hand.recruiting = false   # its band would shift the free part of the map
 	hud.sheet.recap = false
 	hud.sheet.fill()
 	sync_view_offset()

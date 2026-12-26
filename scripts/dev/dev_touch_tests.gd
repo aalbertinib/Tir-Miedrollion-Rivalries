@@ -34,6 +34,7 @@ func touchtest() -> void:
 	await _back()
 	await _quest_mark()
 	await _thumbs()
+	await _row()
 	await _room()
 	await _keyboard()
 	await _closed_away()
@@ -298,6 +299,7 @@ func _recentre() -> void:
 	var was: int = h.prov
 	var off_middle: Array[String] = []
 	var hidden: Array[String] = []
+	var crossed: Array[String] = []
 	for p: Dictionary in main.game.provinces:
 		h.prov = p.id
 		main.show_hero(h.id)
@@ -308,6 +310,7 @@ func _recentre() -> void:
 		var by := map.to_screen(p.pos).distance_to(hud.free_rect().get_center())
 		if by > 6.0:
 			off_middle.append("%s %.0f px" % [p.name, by])
+		crossed.append_array(_on_row(p.name))
 		var figure := hud.stage.figure.get_global_rect()
 		var free := 0
 		for x in range(-130, 131, 10):
@@ -319,6 +322,7 @@ func _recentre() -> void:
 			hidden.append("%s %d" % [p.name, free])
 	_check("touchtest héros retouché : au milieu, partout", off_middle.is_empty(), ", ".join(off_middle))
 	_check("touchtest son lieu reste touchable autour de lui", hidden.is_empty(), ", ".join(hidden))
+	_check("touchtest rien sur la rangée d'écrans, partout", crossed.is_empty(), ", ".join(crossed))
 	h.prov = was
 	main.show_hero(h.id)
 	await main.dev.wait_s(0.6)
@@ -437,6 +441,62 @@ func _refused(h: Dictionary, to: int) -> void:
 	main.mode_hero = h.id
 	main.mode = "hero_move"
 	main.refresh()
+
+
+## What lies on the row of screens, or the cards hidden for want of room.
+func _on_row(where: String) -> Array[String]:
+	var hud := main.hud
+	var out: Array[String] = []
+	if not hud.screens.visible:
+		return out
+	if hud.commands_alpha() < 0.99:
+		out.append("%s : ordres cachés (%s hors de %s)" % [where, hud.spot().round(), hud.room_for(hud.place_chosen())])
+	for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + hud.bench.get_children() + [hud.ring.more, hud.peek, hud.corner.seal, hud.corner.coins, hud.corner.undo, hud.more]:
+		if c.is_visible_in_tree() and c.get_global_rect().intersects(hud.screens.get_global_rect()):
+			out.append("%s : %s" % [where, c.name if c.tooltip_text == "" else c.tooltip_text.get_slice("\n", 0)])
+	return out
+
+
+## The row of screens stays clear on every phone: a full hero, a crowded place, « Plus », a march aimed.
+func _row() -> void:
+	var g := main.game
+	var was := main.get_window().size
+	var units := g.units.duplicate(true)
+	var h: Dictionary = main.hud.bench.mine()[0]
+	var cap := g.capital_of(main.acting_house)
+	for t: String in ["dhuir", "arch", "levee", "garde", "dhuir", "arch", "levee", "garde"]:
+		g._spawn(t, main.acting_house, cap)
+	var bad: Array[String] = []
+	var states := {
+		"héros": func() -> void: main.show_hero(h.id),
+		"lieu": func() -> void: main.go_capital(),
+		"plus": func() -> void:
+			main.show_hero(h.id)
+			main.hud.open_more(true),
+		"marche": func() -> void:
+			main.show_hero(h.id)
+			main.mode_hero = h.id
+			main.mode = "hero_move"
+			main.refresh()}
+	for dpi: float in [400.0, 520.0]:
+		Platform._dpi = dpi
+		for px: Vector2i in PHONES:
+			main.get_window().size = px
+			await main.dev.frames(6)
+			if not main.hud.phone:
+				continue
+			for k: String in states:
+				main.orders.cancel()
+				states[k].call()
+				await main.dev.wait_s(0.8)
+				bad.append_array(_on_row("%s à %d dpi, %s" % [px, dpi, k]))
+	main.orders.cancel()
+	g.units = units
+	Platform._dpi = -1.0
+	main.get_window().size = was
+	await main.dev.frames(6)
+	main.refresh()
+	_check("touchtest rangée d'écrans dégagée sur chaque téléphone", bad.is_empty(), "\n  ".join(bad))
 
 
 ## On every phone, whatever is open, some map stays free for what is touched (Hud.free_rect),

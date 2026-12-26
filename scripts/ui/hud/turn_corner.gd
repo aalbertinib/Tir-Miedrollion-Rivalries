@@ -91,7 +91,7 @@ func _fill_phone(can: bool) -> void:
 	home.queue_redraw()
 
 
-## Phone: the menu wears the red counter while the column has no room for the news.
+## Phone: the menu wears the red counter while the row has no room for the news.
 func count_news() -> void:
 	menu.count = "" if news.visible else news.count
 	menu.queue_redraw()

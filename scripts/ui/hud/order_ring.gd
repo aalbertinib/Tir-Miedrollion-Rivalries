@@ -269,7 +269,7 @@ func _by_goal() -> void:
 	var y := at.y - 46.0 - go.size.y
 	if y < 58.0:   # no room above
 		y = at.y + 40.0
-	var from := Vector2(clampf(at.x - wide / 2.0, 80.0, maxf(80.0, size.x - wide - 16.0)), clampf(y, 58.0, maxf(58.0, size.y - go.size.y - 64.0)))
+	var from := Vector2(clampf(at.x - wide / 2.0, 80.0, maxf(80.0, size.x - wide - 16.0)), clampf(y, 58.0, maxf(58.0, main.hud.screens.position.y - go.size.y - 8.0)))
 	stop.position = (from + Vector2(0, go.side - stop.side)).round()
 	go.position = (from + Vector2(stop.size.x + 14.0, 0)).round()
 

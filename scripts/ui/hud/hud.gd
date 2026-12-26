@@ -9,6 +9,7 @@ const EDGE := 24.0
 const PHONE_EDGE := 16.0   # phone: from the side of the screen, and from its top
 const PHONE_TOP := 10.0
 const PHONE_REACH := 0.58  # phone: scale of what lies round the hero
+const CLEAR := 14.0        # phone: between the cards and what stands at the bottom
 const MESSAGE := 84.0      # height kept for a short message above the line of heroes
 
 ## The main screen.
@@ -224,7 +225,9 @@ func _place_phone(v: Vector2) -> void:
 	corner.undo.position = Vector2(corner.coins.position.x - 24.0 - corner.undo.size.x, corner.coins.get_rect().get_center().y - corner.undo.size.y / 2.0)
 	corner.fast.size = corner.fast.get_combined_minimum_size()
 	corner.fast.position = v - corner.fast.size - Vector2(e, 6.0)
-	screens.stand(corner.menu.get_rect(), corner.coins.position.y, corner.news)
+	var seal := corner.seal.get_combined_minimum_size().x   # hidden or not: the row never moves
+	var right := v.x - e - seal - ScreenBar.GAP
+	screens.stand(Vector2(right, v.y - 8.0), right - e - HeroBench.TILE - 2.0 * CLEAR - 2.0 * (OrderRing.WIDE_FULL + 30.0), corner.news)
 	corner.count_news()
 	hand.place(Rect2(Vector2.ZERO, v))
 	bench.stand(e, v.y - 8.0, _cams)
@@ -348,7 +351,9 @@ func free_rect() -> Rect2:
 		if hand.recruiting or main.mode != "":
 			return _between(Vector2(from, 64.0), v - Vector2(20.0, hand.tall() + 8.0 if hand.recruiting else 96.0))
 		from = maxf(from, PHONE_EDGE + HeroBench.TILE)
-		var till := v.x - more.position.x + 4.0 if more.visible else maxf(90.0, v.x - screens.position.x)
+		var till := v.x - more.position.x + 4.0 if more.visible else 90.0
+		if not sheet.visible and _beside_row():   # centred where the most cards clear the row of screens: the same whatever is chosen
+			till = maxf(till, v.x - 2.0 * _cards_till(hand.widest()) + from)
 		return _between(Vector2(from, 10.0), v - Vector2(till, 39.0))   # orders above, cards below: the place a little high
 	var left := (sheet.get_minimum_size().x if sheet.visible else 0.0) + EDGE
 	var top := track.size.y + 12.0
@@ -449,6 +454,16 @@ func _held_point(p: int) -> Vector2:
 	return main.map.to_screen(main.game.provinces[p].pos).clamp(b.position, b.end)
 
 
+## Phone: how far right the middle of cards `wide` across goes, clear of the row of screens.
+func _cards_till(wide: float) -> float:
+	return screens.position.x - CLEAR - wide / 2.0
+
+
+## Phone: the cards lie left of the row of screens; a narrow, tall screen has them above it.
+func _beside_row() -> bool:
+	return _cards_till(hand.widest()) >= PHONE_EDGE + HeroBench.TILE + OrderRing.WIDE_FULL + 30.0
+
+
 ## Where the orders and cards may lie around a point (p: place chosen).
 func room_for(p: int) -> Rect2:
 	var k := reach()
@@ -461,7 +476,10 @@ func room_for(p: int) -> Rect2:
 		if not more.visible:   # cards clear of the Actions left
 			till = minf(till, corner.coins.position.x - 18.0 - hand.wide() / 2.0)
 			till = minf(till, pill.position.x - (150.0 if ring.full() else 128.0))
-			till = minf(till, screens.position.x - side)
+			if _beside_row():
+				till = minf(till, _cards_till(hand.wide()))
+			else:
+				under += layer.size.y - screens.position.y
 		from = maxf(from, minf(purse.get_rect().end.x + (150.0 if ring.full() else 118.0), till))   # the counters at the top clear the purse
 		return Rect2(from, high, maxf(0.0, till - from), maxf(0.0, layer.size.y - under - high))
 	var left := (sheet.position.x + sheet.size.x if sheet.visible else 0.0) + ring.radius() + 55.0
