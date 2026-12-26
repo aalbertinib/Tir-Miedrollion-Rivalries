@@ -31,7 +31,7 @@ var _idle := 0.0             # seconds since the last press: the hand shows afte
 var _nudge := 0.0            # time left of the « Pas encore » pulse
 var _cheer := ""             # what the gesture before did, said over the next step
 var _cheer_t := 0.0
-var _why_open := false
+var _why_open := true      # the rule behind the step, shown unless the player hides it
 var _lost := 0.0             # seconds the target has been out of sight
 var _said := ""
 var _shown := []             # what the card holds: rebuilt only when it changes
@@ -255,7 +255,7 @@ func _follow() -> void:
 		idx = i
 		_focus = -1
 		_idle = 0.0
-		_why_open = false
+		_why_open = true
 		_shown = []
 		if _card.visible:
 			_card.modulate.a = 0.0
@@ -363,7 +363,7 @@ func _fill(s: Dictionary) -> void:
 	_note.text = ("" if _nudge > 0.0 else "Bien joué : ") + note if note != "" else ""
 	_note.visible = note != ""
 	_note.add_theme_color_override("font_color", UITheme.INK_DANGER if _nudge > 0.0 else UITheme.INK_SUCCESS)
-	_say.text = (str(guide.get("say", "")) if _focus >= 0 else "Vos objectifs, dans l'ordre que vous voulez :") if free else str(guide.get("say", ""))
+	_say.text = (str(guide.get("say", "")) if _focus >= 0 else "Vos objectifs, dans l'ordre que vous voulez. « Montrer » vous guide.") if free else str(guide.get("say", ""))
 	_say.visible = _say.text != ""
 	for c in _list.get_children():
 		_list.remove_child(c)
@@ -383,7 +383,7 @@ func _fill(s: Dictionary) -> void:
 	for c in _why.get_children():
 		_why.remove_child(c)
 		c.queue_free()
-	var why: String = s.get("why", "")
+	var why: String = (steps[_focus].get("why", "") if _focus >= 0 else chapters[ch].get("why", "")) if free else s.get("why", "")
 	_why_btn.visible = why != ""
 	_why_btn.text = "Masquer" if _why_open else "Pourquoi ?"
 	if _why_open and why != "":

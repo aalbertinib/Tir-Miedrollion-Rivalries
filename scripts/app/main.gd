@@ -73,7 +73,7 @@ var away := {}            # host: houses taken over by the computer when their p
 var settings := {"fullscreen": false, "scale": Platform.first_scale(),
 	"ai_pause": 0.7, "toast": 9.0, "confirm_end": true, "emblems": true, "map_cb": false, "first_steps": true,
 	"scale_mode": "native", "sharp": true, "text": "net", "tip_delay": 0.5, "sound_volume": 0.7, "mute": false, "music_volume": 0.5, "mute_music": false,
-	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "beta": false, "map_mode": "", "cmd_follow": "fade", "names": false, "player_name": ""}.merged(MapView.LOOK_DEFAULT)
+	"anim": true, "follow_others": true, "follow_sel": true, "tutorial_ask": true, "tutorial_done": false, "dice": "manual", "voices": true, "beta": false, "map_mode": "", "cmd_follow": "fade", "names": false, "player_name": "", "hints": true, "hints_seen": ""}.merged(MapView.LOOK_DEFAULT)
 var settings_io := true        # read and write SETTINGS_FILE (not during the tests)
 var end_ask := true       # ask for confirmation if Actions remain
 
@@ -88,6 +88,7 @@ var snackbar: Snackbar
 var tips: TipLayer              # hover bubbles, above everything else
 var sheets: Control             # layer of the vellum sheets (AskSheet, news, « Ordres encore possibles »)
 var tutorial: Tutorial
+var counsel: Hints              # one-time hints during play (HintFlow offers them)
 var dice_table: DiceTable                # game-start dice table (scripts/ui/dice/dice_table.gd). Build/open/close/fill/save_state/load_state.
 var updater: Updater               # Node (scripts/app/updater.gd): versions published on GitHub
 
@@ -133,6 +134,7 @@ var undo := UndoStack.new(self)                 # solo Ctrl+Z
 var dice := DiceFlow.new(self)                  # game-start turn-order dice
 var fights := FightDice.new(self)               # dice of battles and duels, thrown on screen
 var learn := LearningGame.new(self)             # learning game and its tutorial steps
+var counsel_flow := HintFlow.new(self)          # when a one-time hint has its moment
 var save_store := SaveStore.new(self)           # scripts/app/save_store.gd
 var online := OnlineSession.new(self)           # hosting, joining, seats, players gone
 var net_sync := NetSync.new(self)               # host order checks, state sync
@@ -294,6 +296,12 @@ func _build_overlay() -> void:
 	tutorial.safe = func() -> Variant: return hud.free_rect() if game != null and map != null else get_viewport_rect()
 	tutorial.finished.connect(learn.on_tutorial_end)
 	tutorial.step_changed.connect(learn.on_tutorial_step)
+	counsel = Hints.new()
+	overlay_root.add_child(counsel)
+	counsel.busy = func() -> bool: return game == null or windows.is_open() or ask.is_open() or dice_table.is_open() or fights.playing() or not my_turn() or (tutorial.running() and (not tutorial.free_chapter() or tutorial._focus >= 0))
+	counsel.avoid = func() -> Rect2: return tutorial._card.get_global_rect() if tutorial.running() and tutorial._card.visible else Rect2()
+	counsel.read.connect(counsel_flow.mark)
+	counsel.muted.connect(counsel_flow.mute)
 	dice_table = DiceTable.new()
 	dice_table.fx = fx
 	dice_table.sfx = sfx
@@ -407,6 +415,7 @@ func leave_game(what: String) -> void:
 ## Nothing of the screen being left stays over the next one.
 func clear_overlay() -> void:
 	tutorial.stop(false, true)
+	counsel.clear()
 	dice_table.close(false)
 	fights.reset()
 	windows.reset()
@@ -778,6 +787,7 @@ func refresh() -> void:
 	feedback.fill_ribbon()
 	online.fill_away()
 	notifs.show_popups()
+	counsel_flow.check()
 
 
 ## Another house plays: who acts on this screen, what the others did, the cue of my turn.
@@ -905,6 +915,7 @@ func act(method: String, args: Array = []) -> Variant:
 	var ok: Variant = game.callv(method, [acting_house] + args)
 	if learning and ok:
 		learn.note(method, args)
+		learn.after.call_deferred(method)
 	if snap and not ok:
 		undo.drop_last()
 	return ok

@@ -134,6 +134,7 @@ func on_tutorial_step(i: int) -> void:
 	if main.game == null or i < 0 or i >= main.tutorial.steps.size():
 		return
 	main.hud.show_all(true)
+	main.counsel_flow.check.call_deferred()   # the hints held back while the lesson guided
 	var p: int = main.tutorial.steps[i].get("prov", -1)
 	if p >= 0 and main.map and not main.windows.is_open():
 		main.map.ensure_visible(p, main.hud.free_rect())
@@ -146,8 +147,26 @@ func note(method: String, args: Array) -> void:
 		seen["move_%d" % int(args[0])] = true
 
 
-## Guided chapters: only the orders they teach are played ("": allowed). The rest is refused with
-## a word, and the lesson shows the way again. « Quitter la leçon » frees the game.
+## Orders of a hero that spend its actions, besides a journey.
+const LEAD_ACTS := ["duel", "do_quest"]
+
+
+## After an order the lesson lets through: one that leaves no Action for the battle is undone.
+func after(method: String) -> void:
+	var t := main.tutorial
+	if not main.learning or not t.running() or t.idx < 0 or t.idx >= t.steps.size() or not t.chapters[t.steps[t.idx].ch].get("strict", false):
+		return
+	var camp := main.learn_camp
+	var routiers := camp >= 0 and main.game.units_in(camp).any(func(u: Dictionary) -> bool: return u.fac == "routiers")
+	if method != "battle" and routiers and int(main.game.players[main.acting_house].acts) < 1 and main.undo.can_undo():
+		main.undo.undo_last()
+		t.nudge()
+		main.snack("Annulé : gardez une Action d'Autorité pour la bataille contre les Routiers.", "warn")
+
+
+## Guided chapters: only what would break the lesson is refused, with a word, and the lesson
+## shows the way again (the turn ending, the lead hero going elsewhere or spending his actions).
+## The rest is played. « Quitter la leçon » frees the game.
 func hold(method: String, args: Array) -> String:
 	var t := main.tutorial
 	if not main.learning or main.game == null or not t.running() or t.idx < 0 or t.idx >= t.steps.size():
@@ -155,18 +174,17 @@ func hold(method: String, args: Array) -> String:
 	if not t.chapters[t.steps[t.idx].ch].get("strict", false):
 		return ""
 	var lead := _lead()
-	match method:
-		"assign_company":
-			if args.size() >= 2 and int(args[1]) == int(lead.id):
-				return ""
-		"hero_move":
-			if args.size() >= 2 and int(args[0]) == int(lead.id) and int(args[1]) == main.learn_camp:
-				return ""
-		"battle":
-			if not args.is_empty() and int(args[0]) == main.learn_camp:
-				return ""
+	var why := ""
+	if method == "end_turn":
+		why = "Pas encore : chassez d'abord les Routiers, ou quittez la leçon pour jouer librement."
+	elif method == "hero_move" and args.size() >= 2 and int(args[0]) == int(lead.id) and int(args[1]) != main.learn_camp:
+		why = "Pas encore : votre %s doit aller à %s, où campent les Routiers." % [GameData.HERO_TYPES[lead.type].n, main.game.provinces[main.learn_camp].name]
+	elif method in LEAD_ACTS and not args.is_empty() and int(args[0]) == int(lead.id):
+		why = "Pas encore : gardez les actions de votre %s pour le voyage." % GameData.HERO_TYPES[lead.type].n
+	if why == "":
+		return ""
 	t.nudge()
-	return "Pas encore : suivez la leçon, ou quittez-la pour jouer librement."
+	return why
 
 
 ## The hero the lesson leads with: the Stratège, else the first one.
@@ -267,7 +285,7 @@ func steps() -> Array:
 	var phone := main.hud.phone
 	var lead := func() -> Dictionary: return main.game.hero(lead_id)
 	var pick_hero := func(say: String) -> Dictionary:
-		return {"say": say, "target": _figure(lead_id), "hand": "tap"}
+		return {"say": say, "target": _figure(lead_id), "also": [_on(main.hud.bench)], "hand": "tap"}
 	var armies := func() -> bool: return main.windows.open_key == "armies"
 	var battle := func() -> bool: return main.windows.open_key == "battle"
 	var garrison := func(n: Control) -> bool:
@@ -281,20 +299,8 @@ func steps() -> Array:
 	var intro := [
 		["Le trône d'Almyr est vacant. Vous menez %s : la partie dure 20 tours." % g.the(me), func() -> Rect2: return _on(hud.purse) if phone else _on(hud.track),
 			"Chaque tour, les maisons jouent l'une après l'autre ; les dés du premier tour fixent l'ordre."],
-		["Deux façons de gagner : le plus de Prestige à la fin du tour 20, ou 7 capitales sur 12 tenues à la fin de votre tour.", Callable(),
+		["Deux façons de gagner : le plus de Prestige à la fin du tour 20, ou 7 capitales sur 12 tenues à la fin de votre tour.", rank,
 			"Victoire militaire : les capitales de vos maisons alliées comptent. Égalité de Prestige : les alliances départagent, puis les capitales."],
-		["Le Prestige des maisons. Batailles, conquêtes, quêtes et alliances en rapportent.", rank,
-			"Bataille gagnée +2, capitale prise la première fois +3, quête +3 ou +2, alliance avec une maison neutre +3."],
-		["Vos Richesses : 1 par province, 2 par capitale, à chaque tour.", func() -> Rect2: return _on(hud.purse),
-			"Elles paient les recrues, le ravitaillement et l'Influence. Une province où campe un ennemi ne rapporte rien."],
-		["Vos 2 Actions d'Autorité du tour : recruter, attaquer, ravitailler, négocier.", func() -> Rect2: return _on(hud.corner.coins),
-			"Elles reviennent à chaque tour. Les héros, eux, ne les dépensent pas."],
-		["Vos héros. Chacun joue 1 fois par tour : voyager, combattre, gagner de l'Influence.", func() -> Rect2: return _on(hud.bench),
-			"2 actions de héros à la suite, sans dépenser d'Action d'Autorité. Les cœurs sont ses points de vie."],
-		["Vos écrans : les armées, l'Influence auprès des maisons neutres, la diplomatie.", func() -> Rect2: return _on(hud.screens),
-			"Tout se joue aussi depuis la carte : choisissez un héros ou une province, ses ordres l'entourent."],
-		["Le sceau finit votre tour. Jouez d'abord : des Routiers campent à %s." % kname, func() -> Rect2: return _on(hud.corner.seal),
-			"Rien n'est perdu à finir tôt, mais les Actions non jouées ne se gardent pas."],
 	]
 	for e: Array in intro:
 		var aim: Callable = e[1]
@@ -302,7 +308,7 @@ func steps() -> Array:
 	st.append({"ch": 1, "prov": cap, "did": "votre %s est choisi." % who,
 		"why": "Vos héros font tout : ils voyagent, combattent, gagnent de l'Influence. Chacun joue 1 fois par tour : 2 actions à la suite, sans dépenser vos Actions d'Autorité. Les cœurs sont ses points de vie.",
 		"own": func() -> bool: return _chosen(lead_id) or armies.call(),
-		"guide": pick_hero.bind("Tout passe par vos héros. %s votre %s." % ["Touchez" if phone else "Choisissez", who])})
+		"guide": pick_hero.bind("Vos héros, en bas : tout passe par eux. %s votre %s." % ["Touchez" if phone else "Choisissez", who])})
 	var undo_ok := func() -> bool: return main.undo.can_undo()
 	var undo := func() -> void:
 		main.windows.close()
@@ -357,7 +363,7 @@ func steps() -> Array:
 				return _back()
 			var r := _token("Attaquer", "attack")
 			if r.has_area():
-				return {"say": "Attaquez : le jeton montre vos chances.", "target": r, "hand": "tap"}
+				return {"say": "Attaquez : 1 Action d'Autorité, une de vos pièces. Le jeton montre vos chances.", "target": r, "also": [_on(main.hud.corner.coins)], "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s, à %s." % [who, kname])})
 	st.append({"ch": 1, "prov": camp, "did": "%s est libérée des Routiers." % kname,
 		"back_ok": func() -> bool: return main.windows.open_key == "battle",
@@ -370,10 +376,16 @@ func steps() -> Array:
 	var mate := _mate()
 	var mate_id: int = mate.get("id", -1)
 	var mate_n: String = GameData.HERO_TYPES[mate.type].n if not mate.is_empty() else "autre héros"
-	var realm := "Jouez librement : ces objectifs ferment la leçon, dans l'ordre que vous voulez. « Montrer » vous guide vers l'un d'eux. Sept maisons neutres peuvent se rallier à vous : envoyez dans leur capitale un Diplomate, ou un Champion sans armée. Palier 3 : une compagnie offerte. Palier 5 : une alliance. Palier 10 : leurs provinces. Une quête apparaît tous les 3 tours : sa marque est sur la carte."
+	var realm := {
+		"recruit": "Recruter se fait dans une capitale : 1 Action et des Richesses. La compagnie arrive au début de votre prochain tour.",
+		"inf": "Sept maisons neutres peuvent se rallier à vous : envoyez dans leur capitale un Diplomate, ou un Champion sans armée. Palier 3 : une compagnie offerte. Palier 5 : une alliance. Palier 10 : leurs provinces.",
+		"move": "« Voyager » éclaire les provinces à portée : 3 au plus. Chaque héros joue 1 fois par tour.",
+		"end": "Les Actions non jouées ne se gardent pas. Pendant la leçon, les autres maisons ne jouent pas.",
+		"quest": "Une quête apparaît tous les 3 tours : sa marque est sur la carte. Le bon héros la remplit en 2 actions.",
+	}
 	var back_map := func() -> Dictionary: return _back() if main.windows.is_open() else {}
-	st.append({"ch": 2, "prov": cap, "goal": "Recrutez une compagnie à %s." % cname, "did": "votre recrue arrive au prochain tour.", "why": realm,
-		"own": func() -> bool: return seen.has("recruit") or not main.game.players[me].pending.is_empty(),
+	st.append({"ch": 2, "prov": cap, "goal": "Recrutez une compagnie à %s." % cname, "did": "votre recrue arrive au prochain tour.", "why": realm.recruit,
+		"own": func() -> bool: return not main.game.players[me].pending.is_empty() or (main.game.turn > 1 and seen.has("recruit")),
 		"guide": func() -> Dictionary:
 			if main.windows.is_open():
 				return _back()
@@ -387,7 +399,7 @@ func steps() -> Array:
 				return {"say": "« Recruter » : 1 Action et des Richesses.", "target": _token("Recruter"), "hand": "tap"}
 			var home := _on(main.hud.corner.home)
 			return {"say": "Choisissez %s, votre capitale." % cname, "target": home if home.has_area() else _prov(cap), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Ouvrez Influence : les maisons neutres.", "did": "voici les maisons à rallier.", "why": realm,
+	st.append({"ch": 2, "goal": "Ouvrez Influence : les maisons neutres.", "did": "voici les maisons à rallier.", "why": realm.inf,
 		"own": func() -> bool:
 			if main.windows.open_key == "inf":
 				seen["inf"] = true
@@ -395,7 +407,7 @@ func steps() -> Array:
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
 			return b if not b.is_empty() else {"say": "Ouvrez « Influence ».", "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Faites voyager votre %s." % mate_n, "did": "votre %s a voyagé." % mate_n, "why": realm,
+	st.append({"ch": 2, "goal": "Faites voyager votre %s." % mate_n, "did": "votre %s a voyagé." % mate_n, "why": realm.move,
 		"own": func() -> bool: return mate_id < 0 or seen.has("move_%d" % mate_id),
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
@@ -408,12 +420,12 @@ func steps() -> Array:
 			if _chosen(mate_id):
 				return {"say": "Choisissez « Voyager ».", "target": _token("Voyager"), "hand": "tap"}
 			return {"say": "Choisissez votre %s." % mate_n, "target": _figure(mate_id), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Finissez le tour avec le sceau.", "did": "un nouveau tour commence.", "why": realm,
+	st.append({"ch": 2, "goal": "Finissez le tour avec le sceau.", "did": "un nouveau tour commence.", "why": realm.end,
 		"own": func() -> bool: return main.game.turn > 1,
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
 			return b if not b.is_empty() else {"say": "Le sceau finit le tour. Les autres maisons attendent pendant la leçon.", "target": _on(main.hud.corner.seal), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Allez jusqu'au tour 3 : une quête apparaît.", "did": "une quête est sur la carte.", "why": realm,
+	st.append({"ch": 2, "goal": "Allez jusqu'au tour 3 : une quête apparaît.", "did": "une quête est sur la carte.", "why": realm.quest,
 		"own": func() -> bool: return main.game.turn >= 3,
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary

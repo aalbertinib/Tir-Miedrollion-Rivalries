@@ -26,6 +26,7 @@ func on_turn_button() -> void:
 		main.sfx.play("error")
 		main.snack(held, "warn")
 		return
+	main.counsel_flow.on_end_turn()
 	if main.end_ask and not main.ask.is_open("todo") and not left_to_play().is_empty() and not main.todo_menu.items().is_empty():
 		main.todo_menu.open()
 		return

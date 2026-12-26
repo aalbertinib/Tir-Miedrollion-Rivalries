@@ -754,8 +754,13 @@ func _tuto_walk(w: int) -> int:
 		if T._hole.has_area() and T._card.get_global_rect().intersection(T._hole).get_area() > 0.15 * T._hole.get_area():
 			why += " bulle sur l'élément"
 		for r: Rect2 in T._lit.slice(1):
-			if T._card.get_global_rect().intersection(r).get_area() > 0.15 * r.get_area():
+			if T._card.get_global_rect().intersection(r.grow(-6.0)).get_area() > 0.3 * r.get_area():   # the element, not its glow; a phone's row is wider than drawn
 				why += " bulle sur un élément lié"
+		var note: Control = main.counsel._card
+		if note.visible and T._hole.has_area() and note.get_global_rect().intersection(T._hole).get_area() > 0.15 * T._hole.get_area():
+			why += " conseil sur l'élément"
+		if note.visible and T._card.visible and note.get_global_rect().intersects(T._card.get_global_rect()):
+			why += " conseil sur la bulle"
 		if why != "":
 			bad[0] += 1
 			print("tuto %d étape %d (%d) « %s » :%s" % [w, n, T.idx + 1, T.guide.get("say", ""), why])
@@ -763,7 +768,7 @@ func _tuto_walk(w: int) -> int:
 		T._hand_a = 1.0
 		await main.dev.frames(2)
 		main.dev.snap("shot_tuto_%d_%d" % [w, n])
-	for k in 8:   # the opening pages
+	for k in 2:   # the opening pages
 		await shot.call(k + 1, k != 1)
 		T._next.pressed.emit()
 	await shot.call(9)

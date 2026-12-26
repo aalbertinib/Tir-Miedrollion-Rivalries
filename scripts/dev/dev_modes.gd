@@ -87,6 +87,8 @@ func watch_squeezed() -> void:
 func run(args: PackedStringArray) -> void:
 	if DisplayServer.get_name() != "headless" and is_dev_run(args):
 		watch_squeezed()
+	if is_dev_run(args):   # hints would sit over what the tests click; the lesson tests turn them on
+		main.settings.hints = "--tutotest" in args or "--shot-tuto" in args
 	for flag: Variant in MODES:
 		if flag in args:
 			var target: Array = MODES[flag].split(".")

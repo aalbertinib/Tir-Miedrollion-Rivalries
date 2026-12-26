@@ -133,6 +133,7 @@ func _help(v: Node) -> void:
 		_rows.option(v, "tip_delay", "Délai des infobulles", "Temps de survol avant qu'une infobulle s'ouvre.")
 		_rows.check(v, "names", "Toujours afficher les noms", "Affiche le nom de chaque élément à côté de lui.", "Ou maintenez Alt pour les voir un instant.")
 	_rows.check(v, "tutorial_ask", "Proposer la leçon à la première partie", "Jusqu'à ce que vous l'ayez terminée.")
+	_rows.check(v, "hints", "Conseils au fil du jeu", "Une note, une seule fois, quand une partie de la table compte pour la première fois.")
 	var f := foot_tiles(v)
 	if main.game == null or main.learning:
 		f.add_child(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine."))

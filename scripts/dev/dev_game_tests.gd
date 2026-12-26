@@ -593,8 +593,8 @@ func tutotest() -> void:
 		if u.get("garrison", false) and int(u.prov) == cap:
 			garrison_uid = u.id
 	var n: int = T.steps.size()
-	if n != 18 or T.chapters.size() != 3:
-		bad.append("leçon : %d étapes, %d chapitres (attendu 18, 3)" % [n, T.chapters.size()])
+	if n != 12 or T.chapters.size() != 3:
+		bad.append("leçon : %d étapes, %d chapitres (attendu 12, 3)" % [n, T.chapters.size()])
 	# what the bubble shows at a step: its number, its target on screen, the card fitting and off it
 	var look := func(tag: String, want: int, target := true) -> void:
 		await main.dev.wait_s(0.7)   # the camera's glide, the orders fading back in
@@ -614,70 +614,73 @@ func tutotest() -> void:
 		elif target and T._card.get_global_rect().intersection(T._hole).get_area() > 0.15 * T._hole.get_area():
 			bad.append("%s : bulle sur la cible" % tag)
 	# the opening pages: each points at its part of the table; « Retour » goes back a page, « Passer » skips them
-	for k in 8:
-		await look.call("présentation %d" % (k + 1), k, k != 1)
-		if not T._next.visible:
-			bad.append("présentation %d : pas de « Suivant »" % (k + 1))
-		if k == 2:
-			if not T.can_back():
-				bad.append("présentation 3 : pas de retour")
-			T.go_back()
-			await look.call("présentation, retour", 1, false)
-			T._next.pressed.emit()
-			await main.dev.frames(2)
-		if k == 4:
-			T.skip_intro()
-			break
-		T._next.pressed.emit()
-	await look.call("début", 8)
+	await look.call("présentation 1", 0)
+	if T._why.get_child_count() == 0:
+		bad.append("présentation 1 : le « Pourquoi » n'est pas ouvert d'emblée")
+	T._next.pressed.emit()
+	await look.call("présentation 2", 1)
+	if not T.can_back():
+		bad.append("présentation 2 : pas de retour")
+	T.go_back()
+	await look.call("présentation, retour", 0)
+	T.skip_intro()
+	await look.call("début", 2)
 	# chapter 1 takes only its own orders: the rest is refused, and the lesson shows the way
 	var acts0: int = g.players[me].acts
 	var turn0: int = g.turn
 	var some: int = (g.hero_reach(g.hero(mate_id)).keys() as Array).filter(func(p: int) -> bool: return p != camp)[0] if mate_id >= 0 else -1
-	if mate_id >= 0 and main.act("hero_move", [mate_id, some]):
-		bad.append("chapitre 1 : un autre héros voyage")
-	if main.act("recruit", [cap, GameData.RECRUITABLE[0]]):
-		bad.append("chapitre 1 : recruter passe avant les Routiers")
+	var wrong: int = (g.hero_reach(g.hero(lead_id)).keys() as Array).filter(func(p: int) -> bool: return p != camp)[0]
+	if main.act("hero_move", [lead_id, wrong]):
+		bad.append("chapitre 1 : le Stratège part ailleurs que chez les Routiers")
 	main.turns.on_turn_button()
 	await main.dev.frames(3)
 	if g.turn != turn0 or g.players[me].acts != acts0:
 		bad.append("chapitre 1 : fin du tour ou Action jouée (tour %d, %d Actions)" % [g.turn, g.players[me].acts])
 	if T._nudge <= 0.0:
 		bad.append("chapitre 1 : un ordre refusé ne relance pas la leçon")
+	# an order that does not break the lesson goes through; one that spends the battle's Action is undone
+	if not main.act("recruit", [cap, GameData.RECRUITABLE[0]]):
+		bad.append("chapitre 1 : une recrue refusée alors qu'une Action reste pour la bataille")
+	main.act("recruit", [cap, GameData.RECRUITABLE[0]])
+	await main.dev.frames(3)
+	if int(g.players[me].acts) != 1 or g.players[me].pending.size() != 1:
+		bad.append("chapitre 1 : la dernière Action n'est pas rendue (%d Actions, %d recrues)" % [g.players[me].acts, g.players[me].pending.size()])
+	main.undo.undo_last()
+	await main.dev.frames(2)
 	# step 1 then 2: the hero, his « Armée », a company of the garrison dragged onto him
 	main.show_hero(lead_id)
-	await look.call("héros choisi", 9)
+	await look.call("héros choisi", 3)
 	main.windows.open("armies")
-	await look.call("Armées ouvert", 9)
+	await look.call("Armées ouvert", 3)
 	if not main.hud.phone and not T._from.has_area():
 		bad.append("Armées : la main n'a pas d'où partir")
 	if not main.act("assign_company", [garrison_uid, lead_id]):
 		bad.append("Armées : compagnie refusée au héros (%d)" % garrison_uid)
 	main.refresh()
-	await look.call("compagnie donnée, Armées encore ouvert", 10)
+	await look.call("compagnie donnée, Armées encore ouvert", 4)
 	if T._cheer == "":
 		bad.append("compagnie donnée : pas de « Bien joué »")
 	main.windows.close()
 	main.show_hero(lead_id)
-	await look.call("Voyager", 10)
+	await look.call("Voyager", 4)
 	main.mode = "hero_move"
 	main.mode_hero = lead_id
 	main.refresh()
-	await look.call("trajet visé", 10)
+	await look.call("trajet visé", 4)
 	main.orders.cancel()
 	if not main.act("hero_move", [lead_id, camp]):
 		bad.append("voyage vers les Routiers refusé (%s)" % g.hero_move_reason(me, lead_id, camp))
 	main.refresh()
 	await main.dev.wait_s(1.0)
 	main.show_hero(lead_id)
-	await look.call("arrivé chez les Routiers", 11)
+	await look.call("arrivé chez les Routiers", 5)
 	# « Retour » undoes the march: the step before is back, then the march again
 	if not T.can_back():
 		bad.append("arrivé : pas de retour")
 	T.go_back()
 	await main.dev.frames(4)
-	if int(main.game.hero(lead_id).prov) != cap or T.idx != 10:
-		bad.append("retour sur le voyage : étape %d (attendu 11), héros à %d" % [T.idx + 1, int(main.game.hero(lead_id).prov)])
+	if int(main.game.hero(lead_id).prov) != cap or T.idx != 4:
+		bad.append("retour sur le voyage : étape %d (attendu 5), héros à %d" % [T.idx + 1, int(main.game.hero(lead_id).prov)])
 	main.act("hero_move", [lead_id, camp])
 	main.refresh()
 	await main.dev.wait_s(1.0)
@@ -690,13 +693,13 @@ func tutotest() -> void:
 	else:
 		again.pressed.emit()
 		await main.dev.frames(4)
-		if not T.running() or T.idx != 11:
-			bad.append("reprise : %s, étape %d (attendu 12)" % ["active" if T.running() else "fermée", T.idx + 1])
+		if not T.running() or T.idx != 5:
+			bad.append("reprise : %s, étape %d (attendu 6)" % ["active" if T.running() else "fermée", T.idx + 1])
 	main.select_province(camp, true)
 	main.show_hero(lead_id)
 	await main.dev.frames(2)
 	main.orders.attack("routiers")
-	await look.call("écran de bataille", 12)
+	await look.call("écran de bataille", 6)
 	main.orders.do_attack(camp, [], "routiers", lead_id)
 	main.windows.close()
 	for k in 600:
@@ -707,13 +710,15 @@ func tutotest() -> void:
 		bad.append("bataille d'apprentissage : les Routiers sont encore là")
 	# chapter 3, free: goals in any order, « Montrer » guides to one
 	main.select_province(cap, true)
-	await look.call("le royaume", 13, false)
+	await look.call("le royaume", 7, false)
 	if not T.free_chapter():
 		bad.append("le royaume : pas libre")
 	if T.can_back():
 		bad.append("le royaume : un retour avant la bataille")
-	T.show_goal(13)
-	await look.call("montrer : recruter", 13)
+	if main.counsel.showing() == "":
+		bad.append("le royaume : aucun conseil (file %s, réglage %s, pr %s, actions %s)" % [main.counsel.queue.map(func(e: Dictionary) -> String: return e.key), main.settings.hints, g.players[me].pr, g.players[me].acts])
+	T.show_goal(7)
+	await look.call("montrer : recruter", 7)
 	var hired := false
 	for t: Variant in GameData.RECRUITABLE:
 		if not hired and g.recruit_reason(me, cap, t) == "":
@@ -734,8 +739,8 @@ func tutotest() -> void:
 		bad.append("le royaume : la bulle reste sur Influence")
 	main.windows.close()
 	await main.dev.frames(3)
-	if T.idx != 16:
-		bad.append("le royaume : recrue, Influence et voyage faits → étape %d (attendu 17)" % (T.idx + 1))
+	if T.idx != 10:
+		bad.append("le royaume : recrue, Influence et voyage faits → étape %d (attendu 11)" % (T.idx + 1))
 	await _end_turn_idle(bad, others_at)
 	await main.dev.frames(3)
 	if main.tutorial.running():
