@@ -86,10 +86,11 @@ func _row_of(parent: Node, f: String) -> void:
 	var n := line(r, str(g.players[main.acting_house].inf[f]), "ValueLabel")
 	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	n.custom_minimum_size.x = 26.0
-	var t := _track(f, 22.0 if small else 26.0)
+	var t := _track(f, 28.0 if small else 38.0)
+	t.centred = true
 	t.tooltip_text = "Les paliers\n%s\n%s" % [tip_of(f), _standing(f)]
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.size_flags_vertical = Control.SIZE_FILL
 	r.add_child(t)
 	line(_cell(r, 275.0 if small else 310.0), _goal(f), "MutedLabel" if small else "BodyLabel")
 	_buttons(_cell(r, 250.0 if small else 400.0), f)
@@ -106,9 +107,10 @@ func _name_of(parent: Node, f: String, w: float) -> void:
 	var g := main.game
 	var b := Widgets.btn("", show_place.bind(g.capital_of(f)), "", "%s\n%s" % [g.fname(f), "Montre sa capitale, %s, sur la carte." % g.provinces[g.capital_of(f)].name], "RowButton")
 	b.custom_minimum_size = Vector2(w, 50.0)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(b)
 	var r := row(b, UITheme.SP_3)
-	r.set_anchors_preset(Control.PRESET_FULL_RECT)
+	r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	r.offset_left = 6.0
 	r.add_child(Mark.of_house(f, 32.0 if compact() else 40.0))
 	var c := column(r, 0)
@@ -117,6 +119,12 @@ func _name_of(parent: Node, f: String, w: float) -> void:
 	if compact():
 		name.add_theme_font_size_override("font_size", UITheme.FS_NOTE)
 	line(c, _state(f), "SmallLabel")
+	if not compact():
+		var foot := Control.new()   # the name's font sits low: brings both lines back to the middle
+		foot.custom_minimum_size.y = 7.0
+		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		c.add_child(foot)
+	b.custom_minimum_size.y = maxf(50.0, r.get_combined_minimum_size().y + (6.0 if compact() else 2.0))
 	if not g.alive[f]:
 		r.modulate.a = 0.75
 
