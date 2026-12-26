@@ -364,14 +364,14 @@ static func _relief(sb: StyleBoxFlat, lip: Color, depth: int) -> void:
 
 
 static func _button(th: Theme, type: String, fill: Color, hi: Color, down: Color, fg: Color, edge: Color, c: Dictionary, pad := Vector4(14, 8, 14, 8), lip := Color(0, 0, 0, 0)) -> void:
-	var sunk := Vector4(pad.x, pad.y + 2, pad.z, pad.w - 2)
+	var sunk := Vector4(pad.x, pad.y + 1, pad.z, pad.w - 1)
 	th.set_stylebox("normal", type, box(fill, R_CTRL, pad, edge, 2))
 	th.set_stylebox("hover", type, box(hi, R_CTRL, pad, c.focus, 2))
 	th.set_stylebox("pressed", type, box(down, R_CTRL, sunk if lip.a > 0.0 else pad, c.focus, 2))
 	th.set_stylebox("hover_pressed", type, box(down, R_CTRL, sunk if lip.a > 0.0 else pad, c.focus, 2))
 	if lip.a > 0.0:
-		_relief(th.get_stylebox("normal", type), lip, 3)
-		_relief(th.get_stylebox("hover", type), lip, 4)
+		_relief(th.get_stylebox("normal", type), lip, 2)
+		_relief(th.get_stylebox("hover", type), lip, 3)
 		_relief(th.get_stylebox("pressed", type), lip, 1)
 		_relief(th.get_stylebox("hover_pressed", type), lip, 1)
 	th.set_stylebox("disabled", type, box(Color(0, 0, 0, 0), R_CTRL, pad, Color(c.off_line, 0.8), 1))
