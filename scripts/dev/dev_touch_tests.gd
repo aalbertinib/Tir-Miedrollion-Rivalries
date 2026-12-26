@@ -259,6 +259,33 @@ func _slides() -> void:
 	_check("touchtest glisser le livre : chapitre suivant", main.windows.is_open("saves"))
 	main.windows.close()
 	await main.dev.wait_s(0.3)
+	await _saves_asked()
+
+
+## Nine saves to delete: the list of the sheet follows the finger, the sheet stays on the screen.
+func _saves_asked() -> void:
+	var was := main.game_id
+	for i in 9:
+		main.game_id = "touch_%d" % i
+		main.save_store.save_game()
+	main.game_id = was
+	main.windows.open("saves")
+	main.saves_win.tick_all()
+	main.saves_win.ask_delete()
+	await main.dev.wait_s(0.5)
+	var sheet := main.ask.top()
+	var sc: ScrollContainer = sheet.find_children("*", "ScrollContainer", true, false)[0]
+	var at := sc.get_global_rect().get_center()
+	Input.emulate_touch_from_mouse = true   # a list follows the finger only where the system has a touch screen
+	await _pull(at + Vector2(0, 60), at - Vector2(0, 60))
+	Input.emulate_touch_from_mouse = false
+	_check("touchtest parties à supprimer : la liste suit le doigt", sc.scroll_vertical > 0 and main.ask.top() == sheet)
+	_check("touchtest parties à supprimer : feuille entière à l'écran", UITheme.fit_issue(sheet, main.get_viewport_rect()) == "", UITheme.fit_issue(sheet, main.get_viewport_rect()))
+	main.ask.clear()
+	for i in 9:
+		DirAccess.remove_absolute(main.save_store.save_dir + "touch_%d.save" % i)
+	main.windows.close()
+	await main.dev.wait_s(0.3)
 
 
 ## Several heroes in one region: arrows and slides go round those only; an open sheet stands alone.

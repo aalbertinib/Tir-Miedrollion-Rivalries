@@ -485,10 +485,7 @@ func _game_steps() -> Array:
 		["key_taken", func() -> void:
 			main.windows.open("keys")
 			main.ask.confirm("swap", "%s sert déjà" % "Entrée", "À « Fin du tour ». La donner à « Influence » ?", "Remplacer", func() -> void: pass)],
-		["delete", func() -> void:
-			main.windows.open("saves")
-			main.saves_win.tick_all()
-			main.saves_win.ask_delete()],
+		["delete_one", _ask_delete.bind(1)], ["delete_two", _ask_delete.bind(2)], ["delete_many", _ask_delete.bind(12)],
 		["lesson_end", func() -> void:
 			main.learning = true
 			main.learn.on_tutorial_end(true)
@@ -501,6 +498,27 @@ func _game_steps() -> Array:
 			main.windows.open("end")],
 		["title_saves", func() -> void: main.leave_game("main")],
 	]
+
+
+## Asks to delete n saves, the longest titles among them.
+func _ask_delete(n: int) -> void:
+	var store := main.save_store
+	DirAccess.make_dir_recursive_absolute(store.save_dir)
+	for f in DirAccess.get_files_at(store.save_dir):
+		DirAccess.remove_absolute(store.save_dir + f)
+	var was := [main.game_id, main.house_control, main.seat_names]
+	for i in n:
+		main.game_id = "shot_%02d" % i if i > 0 else was[0]
+		if i % 3 == 1:
+			main.house_control = {"contus": "player", "bravecoeur": "player", "framee": "player", "pertuisane": "player"}
+			main.seat_names = {"contus": "Innireg", "bravecoeur": "Doudou", "framee": "Bérénice", "pertuisane": "Aldric"}
+		store.save_game()
+		main.game_id = was[0]
+		main.house_control = was[1]
+		main.seat_names = was[2]
+	main.windows.open("saves")
+	main.saves_win.tick_all()
+	main.saves_win.ask_delete()
 
 
 func _open_settings(at: String) -> Callable:
