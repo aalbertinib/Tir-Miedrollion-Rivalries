@@ -5,6 +5,8 @@ extends BookPage
 ## what to delete.
 
 const FILTERS := [["all", "folder", "Toutes", "Toutes les parties enregistrées sur cet ordinateur."], ["live", "play", "En cours", "Parties que vous pouvez reprendre."], ["over", "crown", "Terminées", "Parties déjà gagnées ou perdues."]]
+const ASK_WIDTH := 600.0   # sheet that asks before deleting
+const ASK_AROUND := 290.0  # that sheet without its list, on a phone
 
 var filter := "all"
 var rows: Array = []       # SaveStore.rows()
@@ -68,6 +70,11 @@ func _save_row(parent: Node, r: Dictionary) -> void:
 	cb.tooltip_text = "Cocher\nMaj + clic : cocher plusieurs lignes à la suite."
 	cb.pressed.connect(func() -> void: tick(r.file, Input.is_key_pressed(KEY_SHIFT)))
 	h.add_child(cb)
+	_save_words(h, r)
+
+
+## Crest, title and date of a save.
+func _save_words(h: Node, r: Dictionary) -> void:
 	h.add_child(Mark.of_house(r.house, 40.0) if r.house != "" else Mark.sign("warn", 30.0, "", UITheme.INK_DANGER))
 	words(h, r.title, r.sub, Widgets.color_if(r.bad, UITheme.INK_DANGER))
 	if r.over:
@@ -136,13 +143,17 @@ func ask_delete() -> void:
 	if files.is_empty():
 		return
 	var gone := rows.filter(func(r: Dictionary) -> bool: return r.file in files)
-	var names := gone.slice(0, 6).map(func(r: Dictionary) -> String: return r.title)
-	if gone.size() > 6:
-		names.append("et %d autres" % (gone.size() - 6))
-	var body := "%s.\nLa suppression est définitive, sur cet %s seulement : les autres joueurs gardent leurs copies." % [", ".join(names), "appareil" if Platform.mobile() else "ordinateur"]
+	var note := "La suppression est définitive, sur cet %s seulement : les autres joueurs gardent leurs copies." % ("appareil" if Platform.mobile() else "ordinateur")
 	if gone.any(func(r: Dictionary) -> bool: return r.current):
-		body += "\nLa partie en cours sera réenregistrée au prochain tour."
-	main.ask.confirm("trash", "Supprimer %s ?" % ("cette partie" if files.size() == 1 else "%d parties" % files.size()), body, "Supprimer", main.save_store.delete_files.bind(files), "Annuler")
+		note += "\nLa partie en cours sera réenregistrée au prochain tour."
+	var width := minf(ASK_WIDTH, main.get_viewport_rect().size.x - 40.0)
+	var body := column(null, UITheme.SP_3)
+	var list := ShortList.make(0.4, 0, 0.0, ASK_AROUND)
+	body.add_child(list)
+	for r: Dictionary in gone:
+		_save_words(entry(list.col, "%s\n%s" % [r.title, r.sub]), r)
+	body.add_child(BriefView.make(Brief.read(note), width - 56.0, 26.0, main.hints.told))
+	main.ask.confirm("trash", "Supprimer %s ?" % ("cette partie" if files.size() == 1 else "%d parties" % files.size()), "", "Supprimer", main.save_store.delete_files.bind(files), "Annuler", Callable(), body, width)
 
 
 ## Del and Ctrl+A while the page is open.

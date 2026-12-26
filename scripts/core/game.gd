@@ -40,6 +40,7 @@ var start_rolls: Array = []  # turn-order roll: [{group: [houses], rolls: {house
 var truces := {}        # "a|b" (houses sorted) -> {"until": last turn, "kind": "truce" or "pact"}
 var sym := {}           # "a>b" -> how house a feels about b, -5..5
 var learn_camp := -1    # learning game: the Routiers' province, where the first battle is always won (not saved)
+var learn_pid := ""     # learning game: the player, whose quests are made doable (not saved)
 var tally := {}         # player house -> {TALLY key: count}: battles, duels, conquests…
 ## Statistics recorded every turn (see stat_now); the display names them.
 const STATS := ["pr", "r", "inc", "prov", "cap", "units", "force", "allies", "inf"]
@@ -184,6 +185,7 @@ func setup_learning(human_heroes: Dictionary, pid: String, seed_v := 0) -> int:
 	near.sort_custom(func(a: Variant, b: Variant) -> bool: return int(provinces[a].owner != pid) * 10000 + a < int(provinces[b].owner != pid) * 10000 + b)
 	var camp: int = near[0] if not near.is_empty() else -1
 	learn_camp = camp
+	learn_pid = pid
 	if camp >= 0:
 		_spawn("rout", "routiers", camp)
 		log_msg("Des Routiers campent à %s." % provinces[camp].name, "", camp, "event")
@@ -885,6 +887,9 @@ func _quest_pool() -> Array:
 
 
 func _new_quest() -> void:
+	if learn_pid != "":
+		_learn_quest()
+		return
 	@warning_ignore("integer_division")
 	var q := {"ann": turn, "closed": false, "done": [], "kind": "prov" if (turn / 3) % 2 == 1 else "duel", "prov": -1, "req": "", "title": "", "text": ""}
 	if q.kind == "prov":
@@ -917,6 +922,27 @@ func _new_quest() -> void:
 		log_msg(t, "", -1, "quest")
 		popup("Tour %d · Nouvelle quête" % turn, t, "quest")
 	quests.append(q)
+
+
+## Learning game: one quest for the player, any hero, where one of theirs stands (else beside
+## the capital), so the lesson can always finish it.
+func _learn_quest() -> void:
+	var cap := capital_of(learn_pid)
+	var at := -1
+	for h: Dictionary in heroes:
+		if h.fac == learn_pid and not provinces[h.prov].capital and (at < 0 or h.prov < at):
+			at = h.prov
+	if at < 0:
+		at = learn_camp if learn_camp >= 0 and not provinces[learn_camp].capital else -1
+	if at < 0 and cap >= 0:
+		var near: Array = provinces[cap].adj.filter(func(p: Variant) -> bool: return not provinces[p].capital)
+		at = near[0] if not near.is_empty() else -1
+	if at < 0:
+		return
+	quests.append({"ann": turn, "closed": false, "done": [], "kind": "prov", "prov": at, "req": "any", "title": "", "text": "", "for": learn_pid})
+	var t := "Quête de province : envoyez %s à %s et dépensez 2 actions de héros. +3 Prestige." % [quest_who("any"), provinces[at].name]
+	log_msg(t, learn_pid, at, "quest")
+	popup("Tour %d · Nouvelle quête" % turn, t, "quest", at, [learn_pid])
 
 
 ## One secret quest per house, each in its own province: only that house sees it.

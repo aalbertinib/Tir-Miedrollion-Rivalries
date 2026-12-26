@@ -485,10 +485,7 @@ func _game_steps() -> Array:
 		["key_taken", func() -> void:
 			main.windows.open("keys")
 			main.ask.confirm("swap", "%s sert déjà" % "Entrée", "À « Fin du tour ». La donner à « Influence » ?", "Remplacer", func() -> void: pass)],
-		["delete", func() -> void:
-			main.windows.open("saves")
-			main.saves_win.tick_all()
-			main.saves_win.ask_delete()],
+		["delete_one", _ask_delete.bind(1)], ["delete_two", _ask_delete.bind(2)], ["delete_many", _ask_delete.bind(12)],
 		["lesson_end", func() -> void:
 			main.learning = true
 			main.learn.on_tutorial_end(true)
@@ -501,6 +498,27 @@ func _game_steps() -> Array:
 			main.windows.open("end")],
 		["title_saves", func() -> void: main.leave_game("main")],
 	]
+
+
+## Asks to delete n saves, the longest titles among them.
+func _ask_delete(n: int) -> void:
+	var store := main.save_store
+	DirAccess.make_dir_recursive_absolute(store.save_dir)
+	for f in DirAccess.get_files_at(store.save_dir):
+		DirAccess.remove_absolute(store.save_dir + f)
+	var was := [main.game_id, main.house_control, main.seat_names]
+	for i in n:
+		main.game_id = "shot_%02d" % i if i > 0 else was[0]
+		if i % 3 == 1:
+			main.house_control = {"contus": "player", "bravecoeur": "player", "framee": "player", "pertuisane": "player"}
+			main.seat_names = {"contus": "Innireg", "bravecoeur": "Doudou", "framee": "Bérénice", "pertuisane": "Aldric"}
+		store.save_game()
+		main.game_id = was[0]
+		main.house_control = was[1]
+		main.seat_names = was[2]
+	main.windows.open("saves")
+	main.saves_win.tick_all()
+	main.saves_win.ask_delete()
 
 
 func _open_settings(at: String) -> Callable:
@@ -868,6 +886,32 @@ func _tuto_walk(w: int) -> int:
 	await shot.call(19)
 	T.show_goal(goal.call("Finissez"))
 	await shot.call(20)
+	T.show_goal(goal.call("Remplissez"))
+	await shot.call(21)
+	for k in 2:   # to turn 3, where the quest comes
+		var t0: int = g.turn
+		await main.turns.end_turn(true)
+		for f in 3000:
+			if main.my_turn() and g.turn != t0:
+				break
+			main.dev.hush()
+			await main.get_tree().process_frame
+	var q: Dictionary = main.learn._quest(me)
+	var doer := -1
+	for h: Dictionary in g.heroes:
+		if h.fac == me and not q.is_empty() and g.quest_reason(me, h.id) == "":
+			doer = h.id
+	if doer < 0:
+		bad[0] += 1
+		print("tuto %d : quête du tour 3 %s, aucun héros pour la remplir" % [w, q])
+		return bad[0]
+	main.show_hero(doer)
+	main.refresh()
+	if T._focus != goal.call("Remplissez"):
+		T.show_goal(goal.call("Remplissez"))
+	await shot.call(22)
+	main.windows.open("quest", doer)
+	await shot.call(23)
 	return bad[0]
 
 

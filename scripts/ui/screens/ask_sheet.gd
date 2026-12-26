@@ -67,9 +67,9 @@ func show(icon: String, title: String, body: String, answers: Array[Order], back
 	return sheet
 
 
-## « Yes » does cb; the way back changes nothing.
-func confirm(icon: String, title: String, body: String, yes: String, cb: Callable, no := "Annuler", back := Callable()) -> void:
-	show(icon, title, body, [Order.make("close", no, "Ne change rien.\nRaccourci : Échap", back), Order.make(icon, yes, "", cb)], back)
+## « Yes » does cb; the way back changes nothing. extra, width: as in show().
+func confirm(icon: String, title: String, body: String, yes: String, cb: Callable, no := "Annuler", back := Callable(), extra: Control = null, width := WIDTH) -> void:
+	show(icon, title, body, [Order.make("close", no, "Ne change rien.\nRaccourci : Échap", back), Order.make(icon, yes, "", cb)], back, extra, "", width)
 
 
 ## A list of orders to pick from.
