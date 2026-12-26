@@ -29,6 +29,7 @@ var foes: FoeCards
 var bench: HeroBench
 var hand: CompanyHand
 var ring: OrderRing
+const CRAMPED := 120.0   # « Cachés » mode: room for the orders below this, in px, follows instead
 const SLACK_PX := 160.0   # « Cachés » mode: the orders follow the hero this far past their place before they fade
 var _cmd_frame := -1
 var _cmd_alpha := 1.0
@@ -474,9 +475,9 @@ func commands_alpha() -> float:
 		_cmd_fresh = false
 	_cmd_last = cam
 	var target := 1.0
-	if main.settings.cmd_follow == "fade" and main.mode == "" and not hand.recruiting and place_chosen() >= 0 and not _cmd_fresh and not main.tutorial.running():   # the lesson points at them
+	if main.settings.cmd_follow == "fade" and main.mode == "" and not hand.recruiting and place_chosen() >= 0 and not _cmd_fresh:
 		var at := spot()
-		if not Rect2(Vector2.ZERO, layer.size).has_point(at) or _pushed():
+		if not Rect2(Vector2.ZERO, layer.size).has_point(at) or (_pushed() and not _cramped()):
 			target = 0.0
 	if stage.ghost != Vector2.INF:   # the hero is carried: the map alone
 		target = 0.0
@@ -513,6 +514,13 @@ func _pushed() -> bool:
 	var over := Vector2(maxf(at.x - b.end.x, 0.0), maxf(at.y - b.end.y, 0.0))
 	var under := Vector2(maxf(b.position.x - at.x, 0.0), maxf(b.position.y - at.y, 0.0))
 	return over.length() > 6.0 or under.length() > (10.0 if phone else SLACK_PX)
+
+
+## A small window: the room for the orders is too short for the hero to move in it, so they
+## keep to its edge (as when following) and fade only once the hero leaves the screen.
+func _cramped() -> bool:
+	var b := room_for(place_chosen())
+	return b.size.y < CRAMPED or b.size.x < CRAMPED
 
 
 ## The place chosen kept far enough from the edges for the orders and cards.

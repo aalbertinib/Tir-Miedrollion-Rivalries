@@ -150,7 +150,12 @@ func note(method: String, args: Array) -> void:
 ## a word, and the lesson shows the way again. « Quitter la leçon » frees the game.
 func hold(method: String, args: Array) -> String:
 	var t := main.tutorial
-	if not main.learning or main.game == null or not t.running() or t.idx < 0 or t.idx >= t.steps.size() or t.steps[t.idx].ch != 0:
+	if not main.learning or main.game == null or not t.running() or t.idx < 0 or t.idx >= t.steps.size():
+		return ""
+	if t.steps[t.idx].get("hire", false) and method == "end_turn" and _can_hire():   # the recruit before the turn ends
+		t.nudge()
+		return "Pas encore : recrutez d'abord une compagnie à votre capitale."
+	if t.steps[t.idx].ch != 0:
 		return ""
 	var lead := _lead()
 	match method:
@@ -165,6 +170,14 @@ func hold(method: String, args: Array) -> String:
 				return ""
 	t.nudge()
 	return "Pas encore : suivez la leçon, ou quittez-la pour jouer librement."
+
+
+## A company can still be raised in the capital this turn.
+func _can_hire() -> bool:
+	var g := main.game
+	var me := main.acting_house
+	var cap: int = g.capital_of(me)
+	return cap >= 0 and g.players[me].pending.is_empty() and g.recruitable_types().any(func(t: String) -> bool: return g.recruit_reason(me, cap, t) == "")
 
 
 ## The hero the lesson leads with: the Stratège, else the first one.
@@ -193,6 +206,11 @@ func _on(c: Control) -> Rect2:
 
 func _prov(p: int) -> Rect2:
 	return main.map.screen_rect(p) if p >= 0 and main.map else Rect2()
+
+
+## The point of province p a click lands on, as a small rect.
+func _spot(p: int) -> Rect2:
+	return Rect2(main.map.to_screen(main.game.provinces[p].pos) - Vector2(6, 6), Vector2(12, 12)) if p >= 0 and main.map else Rect2()
 
 
 ## The hero's figure in the line of heroes.
@@ -279,6 +297,9 @@ func steps() -> Array:
 			if armies.call():
 				var card := _in_screen(garrison)
 				var mine := func(n: Control) -> bool: return n.get_meta("hero", -1) == lead_id
+				var shown := main.windows.current()
+				if phone and shown is CampScreen and (shown as CampScreen)._who != "h%d" % lead_id and not ((shown as CampScreen)._who == "" and _chosen(lead_id)):
+					return {"say": "Touchez votre %s pour voir ses compagnies." % who, "target": _on(_in_screen(mine)), "hand": "tap"}
 				if phone:
 					return {"say": "Touchez une compagnie : votre %s la prend." % who, "target": _on(card), "also": [_on(_in_screen(mine))], "hand": "tap"}
 				var band := _in_screen(func(n: Control) -> bool: return n is DyedBand and mine.call(n))
@@ -303,7 +324,7 @@ func steps() -> Array:
 			if main.mode == "hero_move" and main.mode_hero == lead_id:
 				if phone and main.hud.ring.go and main.hud.ring.go.is_visible_in_tree():
 					return {"say": "Touchez « Voyager » pour partir.", "target": _on(main.hud.ring.go), "hand": "tap"}
-				return {"say": "%s %s, où campent les Routiers." % ["Touchez" if phone else "Cliquez sur", kname], "target": _prov(camp), "also": [_prov(cap)], "from": _prov(cap), "hand": "drag"}
+				return {"say": "%s %s, où campent les Routiers." % ["Touchez" if phone else "Cliquez sur", kname], "target": _prov(camp), "also": [_prov(cap)], "from": _spot(cap), "to": _spot(camp), "hand": "drag"}
 			if _chosen(lead_id):
 				return {"say": "Choisissez « Voyager ».", "target": _token("Voyager"), "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s." % who)})
@@ -323,7 +344,7 @@ func steps() -> Array:
 		"guide": func() -> Dictionary:
 			var seal := _in_screen(func(n: Control) -> bool: return n is WaxSeal)
 			return {"say": "%s le sceau : il lance le dé. Ici, la victoire est sûre." % ("Touchez" if phone else "Cliquez sur"), "target": _on(seal), "hand": "tap"}})
-	st.append({"ch": 1, "prov": cap, "did": "votre recrue arrive au prochain tour.",
+	st.append({"ch": 1, "prov": cap, "did": "votre recrue arrive au prochain tour.", "hire": true,
 		"why": "Recruter se fait dans une capitale : 1 Action et des Richesses. La compagnie arrive au début de votre prochain tour.",
 		"own": func() -> bool: return not main.game.players[me].pending.is_empty() or main.game.turn > 1,
 		"guide": func() -> Dictionary:
@@ -333,7 +354,8 @@ func steps() -> Array:
 			if hand.recruiting:
 				if phone and hand._hire and hand._hire.is_visible_in_tree() and hand._pick != "":
 					return {"say": "Touchez « Recruter » pour confirmer.", "target": _on(hand._hire), "hand": "tap"}
-				return {"say": "Choisissez une compagnie à recruter.", "target": _whole(hand.cards.map(func(c: UnitCard) -> Rect2: return _on(c))), "hand": "tap"}
+				var cards: Array = hand.cards.map(func(c: UnitCard) -> Rect2: return _on(c))
+				return {"say": "Choisissez une compagnie à recruter.", "target": _whole(cards), "to": cards[0] if not cards.is_empty() else Rect2(), "hand": "tap"}
 			if main.hud.ring.place() == cap and main.sel_kind == "prov":
 				return {"say": "Recrutez : c'est votre seconde Action.", "target": _token("Recruter"), "hand": "tap"}
 			var home := _on(main.hud.corner.home)
@@ -347,7 +369,7 @@ func steps() -> Array:
 			return {"say": "Finissez le tour avec le sceau.", "target": _on(main.hud.corner.seal), "hand": "tap"}})
 	st.append({"ch": 1, "prov": cap, "manual": true,
 		"why": "Une recrue rejoint seule un héros sur place s'il a de la place, sinon elle attend dans la province.",
-		"guide": func() -> Dictionary: return {"say": "Votre recrue est arrivée à %s." % cname, "target": _prov(cap)}})
+		"guide": func() -> Dictionary: return {"say": "Votre recrue est arrivée à %s." % cname if seen.has("recruit") else "Nouveau tour : vos Actions sont revenues.", "target": _prov(cap)}})
 	var mate := _mate()
 	var mate_id: int = mate.get("id", -1)
 	var mate_n: String = GameData.HERO_TYPES[mate.type].n if not mate.is_empty() else "autre héros"

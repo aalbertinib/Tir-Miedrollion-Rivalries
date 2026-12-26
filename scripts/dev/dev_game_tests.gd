@@ -690,6 +690,11 @@ func tutotest() -> void:
 	# chapter 2: recruit, end the turn, the recruit has come
 	main.select_province(cap, true)
 	await look.call("Recruter", 5)
+	T._nudge = 0.0
+	main.turns.on_turn_button()
+	await main.dev.frames(2)
+	if g.turn != 1 or T._nudge <= 0.0:
+		bad.append("chapitre 2 : fin du tour acceptée avant le recrutement")
 	var hired := false
 	for t: Variant in GameData.RECRUITABLE:
 		if not hired and g.recruit_reason(me, cap, t) == "":
