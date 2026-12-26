@@ -36,7 +36,7 @@ static func make(book: Control, forward: bool, area: Rect2, fold := 0.5) -> Page
 	p._fold = fold
 	img = img.get_region(px)
 	if fold > 0.0:
-		var edge := ceili(px.size.x / 2.0 + 36.0 * xf.get_scale().x)   # past the shadow of the fold
+		var edge := ceili(px.size.x / 2.0 + 24.0 * xf.get_scale().x)   # past the shadow of the fold
 		img.fill_rect(Rect2i(edge, 0, px.size.x - edge, ceili((TABS - area.position.y) * xf.get_scale().y)), UITheme.VELLUM)
 	p._was = ImageTexture.create_from_image(img)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -97,8 +97,8 @@ func _draw() -> void:
 		rim.append(pts[-1])
 	if _fold > 0.0:
 		_other_page(hinge, way, wide, near)
-		_shade(hinge, way * wide, near, -way * (12.0 + 90.0 * high), 0.34 * high)
-	_shade(hinge, way * wide, far, way * (12.0 + 90.0 * high), 0.34 * high)
+		_shade(hinge, way * wide, near, -way * (8.0 + 44.0 * high), 0.22 * high)
+	_shade(hinge, way * wide, far, way * (8.0 + 44.0 * high), 0.22 * high)
 	var front := PackedInt32Array()
 	var back := PackedInt32Array()
 	for j in DOWN:

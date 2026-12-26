@@ -5,6 +5,7 @@ extends FrontPage
 var _shown := {}      # choices as last drawn
 var _was := {}        # and before the last change: what moves starts from there
 var _since := 0       # when it changed (ms)
+var _gone := 0.0      # seconds since then, at this filling (0: just changed)
 
 
 func build() -> void:
@@ -24,14 +25,12 @@ func _look(k: String) -> Array:
 	return [st.set_of(st.pick_house) if st.pick_house != "" else "gray", "%s_%s" % [k, st.pick_gender[k]]]
 
 
-func _gone() -> float:
-	return (Time.get_ticks_msec() - _since) / 1000.0
-
-
 func fill() -> void:
 	wipe()
 	var now := _choices()
+	_gone = (Time.get_ticks_msec() - _since) / 1000.0
 	if now != _shown:
+		_gone = 0.0
 		_was = _shown
 		_shown = now
 		_since = Time.get_ticks_msec()
@@ -116,7 +115,7 @@ func _banners(h: HBoxContainer, most: float) -> void:
 			b.notes = ["Capitale : " + home[0], ", ".join(home.slice(1))]
 		h.add_child(b)
 		if _was.house != st.pick_house and f in [_was.house, st.pick_house]:
-			b.unroll(w * (1.0 if on else 1.5), most * (0.7 if on else 1.0), w * (0.5 if on else 1.5 * 0.42), _gone())
+			b.unroll(w * (1.0 if on else 1.5), most * (0.7 if on else 1.0), w * (0.5 if on else 1.5 * 0.42), _gone)
 	h.custom_minimum_size.y = most
 
 
@@ -175,11 +174,11 @@ func _pick(parent: Node, k: String, px: float) -> HeroPick:
 	b.pressed.connect(st.toggle_hero.bind(k))
 	parent.add_child(b)
 	if _was.heroes.has(k) != b.chosen:
-		b.step_up(_gone())
+		b.step_up(_gone)
 	var i := GameData.HERO_TYPES.keys().find(k)
 	var old: Array = _was.looks[i]
 	if old != _look(k):
-		b.change_from(Look.set_tex(old[0], old[1]), 0.05 * i, _gone())
+		b.change_from(Look.set_tex(old[0], old[1]), 0.05 * i, _gone)
 	return b
 
 
@@ -210,7 +209,7 @@ func _fill_phone() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		hang.add_child(b)
 		if _was.house != st.pick_house and f in [_was.house, st.pick_house]:
-			b.unroll(b.breadth, b.length + (-20.0 if b.mine else 20.0), b.crest_px, _gone())
+			b.unroll(b.breadth, b.length + (-20.0 if b.mine else 20.0), b.crest_px, _gone)
 	if st.resuming():
 		text(v, "Les héros et les couleurs sont ceux de la sauvegarde.", "MutedLabel")
 	else:
