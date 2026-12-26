@@ -753,10 +753,14 @@ func _tuto_walk(w: int) -> int:
 			why += " élément hors de l'écran"
 		if T._hole.has_area() and T._card.get_global_rect().intersection(T._hole).get_area() > 0.15 * T._hole.get_area():
 			why += " bulle sur l'élément"
+		for r: Rect2 in T._lit.slice(1):
+			if T._card.get_global_rect().intersection(r).get_area() > 0.15 * r.get_area():
+				why += " bulle sur un élément lié"
 		if why != "":
 			bad[0] += 1
 			print("tuto %d étape %d (%d) « %s » :%s" % [w, n, T.idx + 1, T.guide.get("say", ""), why])
 		T._idle = T.HAND_AFTER + T.HAND_LOOP * 0.5   # the hand mid-gesture
+		T._hand_a = 1.0
 		await main.dev.frames(2)
 		main.dev.snap("shot_tuto_%d_%d" % [w, n])
 	await shot.call(1)

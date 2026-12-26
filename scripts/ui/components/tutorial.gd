@@ -17,9 +17,15 @@ var busy: Callable           # -> bool: the lesson steps aside (a sheet, the dic
 var safe: Callable           # -> Rect2: free map area
 var acked := {}              # manual step index -> read
 var idx := -1
-var guide := {}              # the step shown, now: {say, target: Rect2, from: Rect2, hand: "tap" | "drag" | ""}
-var _hole := Rect2()
-var _from := Rect2()
+var guide := {}              # the step shown, now: {say, target: Rect2, also: [Rect2], from: Rect2, to: Rect2, hand: "tap" | "drag" | ""}
+var _hole := Rect2()         # the target, lit
+var _from := Rect2()         # where a drag starts
+var _to := Rect2()           # where a drag ends, in the target
+var _lit: Array[Rect2] = []  # target first, then what else the step involves
+var _lit_now: Array[Rect2] = []   # the same, gliding toward them
+var _veil := 0.0             # the dark, fading in
+var _hand_a := 0.0           # the hand, fading in and out
+var _slide: Tween
 var _t := 0.0
 var _idle := 0.0             # seconds since the last press: the hand shows after HAND_AFTER
 var _nudge := 0.0            # time left of the « Pas encore » pulse
@@ -194,13 +200,17 @@ func _follow() -> void:
 		_idle = 0.0
 		_why_open = false
 		_shown = []
-		if fx and _card.visible:
-			fx.pop_in(_card, 0.96, 0.18)
+		if _card.visible:
+			_card.modulate.a = 0.0
+			create_tween().tween_property(_card, "modulate:a", 1.0, 0.22)
 		step_changed.emit(idx)
 	var away: bool = busy.is_valid() and busy.call()
 	_card.visible = not away
 	if away:
 		_hole = Rect2()
+		_lit = []
+		_lit_now = []
+		_veil = 0.0
 		queue_redraw()
 		return
 	var s: Dictionary = steps[idx]
@@ -216,11 +226,41 @@ func _follow() -> void:
 		if _lost > 0.8 or _said != str(guide.get("say", "")):
 			_hole = Rect2()
 	_said = str(guide.get("say", ""))
-	var f: Variant = guide.get("from", Rect2())
-	_from = f as Rect2 if f is Rect2 else Rect2()
-	if before != _hole:
+	_from = _rect(guide.get("from"))
+	_to = _rect(guide.get("to"))
+	var lit: Array[Rect2] = []
+	if _hole.has_area():
+		lit.append(_hole)
+		for x: Variant in guide.get("also", []):
+			var e := _rect(x)
+			if e.has_area():
+				lit.append(e.grow(6.0))
+	var moved := lit != _lit
+	_lit = lit
+	_glide()
+	if before != _hole or moved:
 		_place_card()
 	queue_redraw()
+
+
+static func _rect(x: Variant) -> Rect2:
+	return x as Rect2 if x is Rect2 else Rect2()
+
+
+## The lit places glide to where they are now; a new one closes in on it from wider.
+func _glide() -> void:
+	var dt := get_process_delta_time()
+	var k := 1.0 - exp(-16.0 * dt)
+	var was := _lit_now
+	_lit_now = []
+	for i in _lit.size():
+		var r := _lit[i]
+		var from := was[i] if i < was.size() else r.grow(70.0)
+		_lit_now.append(Rect2(from.position.lerp(r.position, k), from.size.lerp(r.size, k)))
+	var on := 1.0 if not free_chapter() else 0.0
+	_veil = move_toward(_veil, on, dt * 4.0)
+	var show := 1.0 if guide.get("hand", "") != "" and _idle > HAND_AFTER and _hole.has_area() else 0.0
+	_hand_a = move_toward(_hand_a, show, dt * (3.0 if show > 0.0 else 6.0))
 
 
 func free_chapter() -> bool:
@@ -288,123 +328,202 @@ func _place_card() -> void:
 	elif not _hole.has_area():
 		pos = Vector2(area.get_center().x - cs.x / 2.0, area.position.y + 8.0)
 	else:
-		pos = _beside(area, cs)
-		if Rect2(pos, cs).intersects(_hole):
-			pos = _beside(full, cs)
+		pos = _spot(area, full, cs)
 	pos.x = clampf(pos.x, 10.0, maxf(10.0, size.x - cs.x - 10.0))
 	pos.y = clampf(pos.y, 10.0, maxf(10.0, size.y - cs.y - 10.0))
-	_card.position = pos.round()
+	_move_card(pos.round())
 
 
-## Card spot beside the hole, the side with room first (right, left, below, above).
-func _beside(area: Rect2, cs: Vector2) -> Vector2:
-	var h := _hole
-	var gap := 26.0
-	var pos := area.get_center() - cs / 2.0
+## Glides the bubble to its new place, or puts it there when it was hidden.
+func _move_card(pos: Vector2) -> void:
+	if _slide and _slide.is_valid():
+		_slide.kill()
+	if not _card.visible or _card.position.distance_to(pos) < 2.0 or not is_inside_tree():
+		_card.position = pos
+		return
+	_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_slide.tween_property(_card, "position", pos, 0.24)
+
+
+## The spot that covers the least of what is lit, the target counting most: beside the
+## target, then beside all that is lit, then the top or the bottom of the screen.
+func _spot(area: Rect2, full: Rect2, cs: Vector2) -> Vector2:
+	var all := _hole
+	for r: Rect2 in _lit:
+		all = all.merge(r)
+	var tries: Array[Vector2] = []
+	for room: Rect2 in [area, full]:
+		for around: Rect2 in _lit + [all]:
+			tries.append_array(_around(around, room, cs))
+		tries.append(Vector2(room.get_center().x - cs.x / 2.0, room.position.y + 8.0))
+		tries.append(Vector2(room.get_center().x - cs.x / 2.0, room.end.y - cs.y - 8.0))
+	var best := tries[0]
+	var least := INF
+	for p: Vector2 in tries:
+		var c := Rect2(p, cs).grow(6.0)
+		var cost := 0.0
+		for i in _lit.size():
+			cost += c.intersection(_lit[i]).get_area() * (8.0 if i == 0 else 1.0)
+		if cost < least - 1.0:
+			least = cost
+			best = p
+	return best
+
+
+## Bubble spots beside rect h, the sides with room first (right, left, above, below).
+static func _around(h: Rect2, area: Rect2, cs: Vector2) -> Array[Vector2]:
+	var gap := 22.0
+	var out: Array[Vector2] = []
+	var cy := clampf(h.get_center().y - cs.y / 2.0, area.position.y, maxf(area.position.y, area.end.y - cs.y))
+	var cx := clampf(h.get_center().x - cs.x / 2.0, area.position.x, maxf(area.position.x, area.end.x - cs.x))
 	if h.end.x + gap + cs.x < area.end.x:
-		pos = Vector2(h.end.x + gap, h.get_center().y - cs.y / 2.0)
-	elif h.position.x - gap - cs.x > area.position.x:
-		pos = Vector2(h.position.x - gap - cs.x, h.get_center().y - cs.y / 2.0)
-	elif h.position.y - gap - cs.y > area.position.y:
-		pos = Vector2(h.get_center().x - cs.x / 2.0, h.position.y - gap - cs.y)
-	elif h.end.y + gap + cs.y < area.end.y:
-		pos = Vector2(h.get_center().x - cs.x / 2.0, h.end.y + gap)
-	pos.x = clampf(pos.x, area.position.x, maxf(area.position.x, area.end.x - cs.x))
-	pos.y = clampf(pos.y, area.position.y, maxf(area.position.y, area.end.y - cs.y))
-	return pos
+		out.append(Vector2(h.end.x + gap, cy))
+	if h.position.x - gap - cs.x > area.position.x:
+		out.append(Vector2(h.position.x - gap - cs.x, cy))
+	if h.position.y - gap - cs.y > area.position.y:
+		out.append(Vector2(cx, h.position.y - gap - cs.y))
+	if h.end.y + gap + cs.y < area.end.y:
+		out.append(Vector2(cx, h.end.y + gap))
+	return out
 
 
 func _draw() -> void:
 	if not running() or not _card.visible or free_chapter():
 		return
 	var vp := Rect2(Vector2.ZERO, size)
-	var dim := Color(UITheme.VEIL, 0.5 if steps[idx].ch == 0 else 0.38)
-	if not _hole.has_area():
-		draw_rect(vp, Color(UITheme.VEIL, 0.25))
+	var dim := Color(UITheme.VEIL, (0.5 if steps[idx].ch == 0 else 0.38) * _veil)
+	if _lit_now.is_empty():
+		draw_rect(vp, Color(UITheme.VEIL, 0.25 * _veil))
 		return
-	var h := _hole.intersection(vp)
-	draw_rect(Rect2(0, 0, vp.size.x, h.position.y), dim)
-	draw_rect(Rect2(0, h.end.y, vp.size.x, vp.size.y - h.end.y), dim)
-	draw_rect(Rect2(0, h.position.y, h.position.x, h.size.y), dim)
-	draw_rect(Rect2(h.end.x, h.position.y, vp.size.x - h.end.x, h.size.y), dim)
-	var a := 0.55 + 0.45 * sin(_t * (9.0 if _nudge > 0.0 else 4.0))
-	var line := UITheme.DANGER if _nudge > 0.0 else UITheme.GOLD
-	var halo := StyleBoxFlat.new()
-	halo.draw_center = false
-	halo.set_corner_radius_all(14)
-	halo.set_border_width_all(int(3.0 + 3.0 * a))
-	halo.border_color = Color(UITheme.GOLD_HI if _nudge <= 0.0 else UITheme.DANGER, 0.3 * a)
-	draw_style_box(halo, h.grow(3.0 + 2.0 * a))
-	var edge := StyleBoxFlat.new()
-	edge.draw_center = false
-	edge.set_corner_radius_all(12)
-	edge.set_border_width_all(3)
-	edge.border_color = Color(line, 0.95)
-	draw_style_box(edge, h)
-	if not _phone:
-		_tail(h)
-	if guide.get("hand", "") != "" and _idle > HAND_AFTER:
-		_hand(h)
+	_dark(vp, dim)
+	var a := 0.5 + 0.5 * sin(_t * (9.0 if _nudge > 0.0 else 3.2))
+	var warn := _nudge > 0.0
+	for i in range(_lit_now.size() - 1, -1, -1):
+		var h := _lit_now[i].intersection(vp)
+		if i == 0:
+			var halo := StyleBoxFlat.new()
+			halo.draw_center = false
+			halo.set_corner_radius_all(16)
+			halo.set_border_width_all(int(2.0 + 4.0 * a))
+			halo.border_color = Color(UITheme.DANGER if warn else UITheme.GOLD_HI, 0.35 * a)
+			draw_style_box(halo, h.grow(3.0 + 3.0 * a))
+		var edge := StyleBoxFlat.new()
+		edge.draw_center = false
+		edge.set_corner_radius_all(12)
+		edge.set_border_width_all(3 if i == 0 else 2)
+		edge.border_color = Color(UITheme.DANGER_LINE if warn and i == 0 else UITheme.GOLD, 0.95 if i == 0 else 0.7)
+		draw_style_box(edge, h)
+	if _hand_a > 0.0 and guide.get("hand", "") != "":
+		_hand(_lit_now[0])
 
 
-## The bubble's point, toward the target.
-func _tail(h: Rect2) -> void:
-	var c := _card.get_rect()
-	var to := h.get_center()
-	var at := Vector2(clampf(to.x, c.position.x + 24.0, c.end.x - 24.0), clampf(to.y, c.position.y + 24.0, c.end.y - 24.0))
-	var n := Vector2.ZERO
-	if to.x < c.position.x:
-		at.x = c.position.x
-		n = Vector2.LEFT
-	elif to.x > c.end.x:
-		at.x = c.end.x
-		n = Vector2.RIGHT
-	elif to.y < c.position.y:
-		at.y = c.position.y
-		n = Vector2.UP
-	elif to.y > c.end.y:
-		at.y = c.end.y
-		n = Vector2.DOWN
-	else:
-		return
-	var side := Vector2(-n.y, n.x) * 12.0
-	draw_colored_polygon(PackedVector2Array([at + side - n * 2.0, at - side - n * 2.0, at + n * 16.0]), UITheme.VELLUM)
+## The veil with a hole for each lit place: cut in cells along their edges, the cells
+## outside every hole darkened.
+func _dark(vp: Rect2, dim: Color) -> void:
+	var xs: Array[float] = [0.0, vp.size.x]
+	var ys: Array[float] = [0.0, vp.size.y]
+	var holes: Array[Rect2] = []
+	for r: Rect2 in _lit_now:
+		var h := r.intersection(vp)
+		if not h.has_area():
+			continue
+		holes.append(h)
+		xs.append_array([h.position.x, h.end.x])
+		ys.append_array([h.position.y, h.end.y])
+	xs.sort()
+	ys.sort()
+	for j in ys.size() - 1:
+		var y0 := ys[j]
+		var y1 := ys[j + 1]
+		if y1 - y0 < 0.5:
+			continue
+		var run := -1.0   # cells of one row drawn as one rect
+		for i in xs.size() - 1:
+			var cell := Rect2(xs[i], y0, xs[i + 1] - xs[i], y1 - y0)
+			if cell.size.x < 0.5:
+				continue
+			var mid := cell.get_center()
+			var open := holes.any(func(h: Rect2) -> bool: return h.has_point(mid))
+			if not open and run < 0.0:
+				run = cell.position.x
+			elif open and run >= 0.0:
+				draw_rect(Rect2(run, y0, cell.position.x - run, y1 - y0), dim)
+				run = -1.0
+		if run >= 0.0:
+			draw_rect(Rect2(run, y0, vp.size.x - run, y1 - y0), dim)
 
 
-## The hand that shows the gesture: a press on the target, or a drag from `from` to it.
+## The hand that shows the gesture: a press on the target, or a drag from `from` to `to`.
 func _hand(h: Rect2) -> void:
-	var p := fmod(_idle - HAND_AFTER, HAND_LOOP) / HAND_LOOP
-	var to := h.get_center()
+	var p := fmod(maxf(0.0, _idle - HAND_AFTER), HAND_LOOP) / HAND_LOOP
+	var to := (_to if _to.has_area() else h).get_center()
 	var at := to
 	var press := 0.0
-	if guide.hand == "drag" and _from.has_area():
+	var fade := _hand_a
+	if guide.get("hand", "") == "drag" and _from.has_area():
 		var a := _from.get_center()
-		var k := clampf((p - 0.15) / 0.6, 0.0, 1.0)
-		k = k * k * (3.0 - 2.0 * k)
+		var k := _ease(clampf((p - 0.22) / 0.5, 0.0, 1.0))
 		var mid := (a + to) / 2.0 + (to - a).orthogonal().normalized() * minf(80.0, a.distance_to(to) * 0.25)
-		at = a.lerp(mid, k).lerp(mid.lerp(to, k), k)
-		for i in 12:   # the trail
-			var q := float(i) / 11.0 * k
-			draw_circle(a.lerp(mid, q).lerp(mid.lerp(to, q), q), 3.5, Color(UITheme.GOLD_HI, 0.7))
-		press = 1.0 if p > 0.12 and p < 0.82 else 0.0
+		at = _curve(a, mid, to, k)
+		press = _ease(clampf((p - 0.08) / 0.12, 0.0, 1.0)) * (1.0 - _ease(clampf((p - 0.76) / 0.1, 0.0, 1.0)))
+		for i in 16:   # the trail
+			var q := float(i) / 15.0 * k
+			draw_circle(_curve(a, mid, to, q), 2.0 + 2.0 * q / maxf(k, 0.01), Color(UITheme.GOLD_HI, 0.55 * fade * press))
+		if p > 0.76:   # dropped
+			_ripple(to, (p - 0.76) / 0.24, fade)
+		fade *= 1.0 - _ease(clampf((p - 0.88) / 0.12, 0.0, 1.0))
 	else:
-		at = to + Vector2(0, -10.0 * (1.0 - clampf((p - 0.2) / 0.2, 0.0, 1.0)))
-		press = 1.0 if p > 0.4 and p < 0.6 else 0.0
-		if p > 0.4:
-			var r := 14.0 + 40.0 * (p - 0.4) / 0.6
-			draw_arc(to, r, 0.0, TAU, 40, Color(1, 1, 1, 0.7 * (1.0 - (p - 0.4) / 0.6)), 3.0)
-	if press > 0.0:
-		draw_circle(at, 16.0, Color(1, 1, 1, 0.35))
-	if _phone:   # a fingertip
-		draw_circle(at, 20.0, Color(1, 1, 1, 0.85))
-		draw_arc(at, 20.0, 0.0, TAU, 32, UITheme.BG, 3.0)
-	else:   # the pointer
-		var pts := PackedVector2Array([Vector2(0, 0), Vector2(0, 40), Vector2(10, 30), Vector2(17, 46), Vector2(24, 43), Vector2(17, 27), Vector2(30, 27)])
-		for i in pts.size():
-			pts[i] = at + pts[i]
-		draw_colored_polygon(pts, Color.WHITE)
-		pts.append(pts[0])
-		draw_polyline(pts, UITheme.BG, 3.0)
+		var down := _ease(clampf((p - 0.15) / 0.2, 0.0, 1.0))
+		var up := _ease(clampf((p - 0.5) / 0.2, 0.0, 1.0))
+		press = down * (1.0 - up)
+		at = to + Vector2(14.0, 22.0) * (1.0 - down + up)
+		if p > 0.35:
+			_ripple(to, (p - 0.35) / 0.65, fade)
+	_pointer(at, press, fade)
+
+
+static func _ease(k: float) -> float:
+	return k * k * (3.0 - 2.0 * k)
+
+
+static func _curve(a: Vector2, mid: Vector2, b: Vector2, k: float) -> Vector2:
+	return a.lerp(mid, k).lerp(mid.lerp(b, k), k)
+
+
+func _ripple(c: Vector2, k: float, fade: float) -> void:
+	draw_arc(c, 12.0 + 34.0 * _ease(k), 0.0, TAU, 48, Color(UITheme.GOLD_HI, 0.8 * (1.0 - k) * fade), 3.0, true)
+
+
+## The pointing hand of the table: a vellum glove with a brass cuff, the fingertip on `at`;
+## it presses down (press 0..1) a little smaller.
+func _pointer(at: Vector2, press: float, fade: float) -> void:
+	var k := (1.2 if _phone else 1.0) * (1.0 - 0.1 * press)
+	var ink := Color(UITheme.INK, fade)
+	var skin := Color(UITheme.VELLUM, fade)
+	var parts := [   # [rect, radius, fill]: the finger's tip at 0,0, pointing up
+		[Rect2(-12, 20, 9, 18), 5, skin],      # thumb
+		[Rect2(-6, 0, 12, 34), 6, skin],       # finger
+		[Rect2(-7, 20, 31, 28), 9, skin],      # fist
+		[Rect2(-5, 45, 27, 10), 3, Color(UITheme.COIN, fade)],   # cuff
+	]
+	for shadow: bool in [true, false]:
+		draw_set_transform(at + (Vector2(3, 5) * k if shadow else Vector2.ZERO), -0.42, Vector2(k, k))
+		for e: Array in parts:
+			var sb := StyleBoxFlat.new()
+			sb.set_corner_radius_all(int(e[1]))
+			sb.anti_aliasing = true
+			if shadow:
+				sb.bg_color = Color(0, 0, 0, 0.3 * fade)
+			else:
+				sb.bg_color = e[2]
+				sb.set_border_width_all(2)
+				sb.border_color = Color(UITheme.COIN_RIM, fade) if e[2] != skin else ink
+			draw_style_box(sb, e[0])
+		if not shadow:   # knuckles and the cuff's seam
+			for x: float in [6.0, 14.0]:
+				draw_line(Vector2(x, 23), Vector2(x, 32), Color(UITheme.INK_SOFT, 0.8 * fade), 1.5, true)
+			draw_line(Vector2(-1, 50), Vector2(18, 50), Color(UITheme.COIN_RIM, fade), 1.5, true)
+	draw_set_transform(Vector2.ZERO)
 
 
 ## Progress in the chapter: one dot per step, green when done, brass for the one shown.

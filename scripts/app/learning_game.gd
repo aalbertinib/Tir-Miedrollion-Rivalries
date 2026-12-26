@@ -278,15 +278,17 @@ func steps() -> Array:
 		"guide": func() -> Dictionary:
 			if armies.call():
 				var card := _in_screen(garrison)
+				var mine := func(n: Control) -> bool: return n.get_meta("hero", -1) == lead_id
 				if phone:
-					return {"say": "Touchez une compagnie : votre %s la prend." % who, "target": _on(card), "hand": "tap"}
-				var band := _in_screen(func(n: Control) -> bool: return n is DyedBand)
+					return {"say": "Touchez une compagnie : votre %s la prend." % who, "target": _on(card), "also": [_on(_in_screen(mine))], "hand": "tap"}
+				var band := _in_screen(func(n: Control) -> bool: return n is DyedBand and mine.call(n))
 				var slot: Control = null
 				if band:
 					for c: Node in band.find_children("*", "DropSlot", true, false):
 						slot = c as Control
 						break
-				return {"say": "Glissez une compagnie de la garnison sur votre %s." % who, "target": _on(slot) if slot else _on(band), "from": _on(card), "hand": "drag"}
+				var posted: Array = card.get_parent().get_children().filter(func(n: Node) -> bool: return garrison.call(n)) if card else []
+				return {"say": "Glissez une compagnie de la garnison sur votre %s." % who, "target": _on(band), "also": [_whole(posted.map(func(n: Control) -> Rect2: return _on(n)))], "from": _on(card), "to": _on(slot), "hand": "drag"}
 			if main.windows.is_open():
 				return _back()
 			if _chosen(lead_id):
@@ -301,7 +303,7 @@ func steps() -> Array:
 			if main.mode == "hero_move" and main.mode_hero == lead_id:
 				if phone and main.hud.ring.go and main.hud.ring.go.is_visible_in_tree():
 					return {"say": "Touchez « Voyager » pour partir.", "target": _on(main.hud.ring.go), "hand": "tap"}
-				return {"say": "%s %s, où campent les Routiers." % ["Touchez" if phone else "Cliquez sur", kname], "target": _prov(camp), "from": _prov(cap), "hand": "drag"}
+				return {"say": "%s %s, où campent les Routiers." % ["Touchez" if phone else "Cliquez sur", kname], "target": _prov(camp), "also": [_prov(cap)], "from": _prov(cap), "hand": "drag"}
 			if _chosen(lead_id):
 				return {"say": "Choisissez « Voyager ».", "target": _token("Voyager"), "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s." % who)})
