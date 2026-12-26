@@ -1,6 +1,6 @@
 class_name PauseScreen
 extends GameScreen
-## Escape during a game: every screen as a tile, saving, the lesson, leaving. The seal
+## Escape during a game: every screen as a tile, saving, the lesson (learning game), leaving. The seal
 ## goes back to the game.
 
 ## Screen -> icon, name, sentence, shortcut.
@@ -11,7 +11,7 @@ const SCREENS := {"inf": ["influence", "Influence", "Vos paliers auprès des mai
 	"keys": ["keys", "Touches", "Raccourcis clavier et souris.", "p_keys"], "settings": ["settings", "Réglages", "Affichage, sons, aide, version.", "p_settings"]}
 
 ## Phone: title -> its row of four. The other screens are chapters of the book; "news", "save",
-## "saves", "help" (lesson or game master) and "sounds" are not screens.
+## "saves", "help" (statistics, lesson or game master) and "sounds" are not screens.
 const PHONE_GROUPS := {"Votre maison": ["armies", "embassy", "inf", "news"], "Royaume et règles": ["info", "lens", "rules", "help"],
 	"Partie et réglages": ["save", "saves", "settings", "sounds"]}
 
@@ -45,14 +45,18 @@ func fill() -> void:
 		var s: Array = SCREENS[key]
 		var t := CommandTile.make(s[0], s[1], main.windows.open.bind(key), s[2], "", s[3])
 		grid.add_child(t.sized(64.0 if compact() else 78.0))
-	var low := row(v, UITheme.SP_6, BoxContainer.ALIGNMENT_CENTER)
+	var low := row(v, UITheme.SP_6)
+	var left := row(low, UITheme.SP_6, BoxContainer.ALIGNMENT_END)
 	for t in _keep():
-		low.add_child(t)
+		left.add_child(t)
 	var seal := WaxSeal.make("Reprendre", main.windows.close, "Revient à la carte.\nRaccourci : Échap")
 	seal.house = main.acting_house
 	low.add_child(seal.sized(120.0 if compact() else 150.0))
+	var right := row(low, UITheme.SP_6)
 	for t in _leave():
-		low.add_child(t)
+		right.add_child(t)
+	for side: Control in [left, right]:   # the same width: the seal in the middle
+		side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 
 
 ## Left of the seal: the game itself.
@@ -62,9 +66,8 @@ func _keep() -> Array[CommandTile]:
 	out.append(CommandTile.make("folder", "Sauvegardes", main.save_store.open_window, "Reprendre ou supprimer une partie."))
 	if main.is_mj:
 		out.append(CommandTile.make("crown", "Maître du jeu", main.windows.open.bind("mj"), "Les outils du maître du jeu.", "", "p_mj"))
-	else:
-		out.append(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Reprend la leçon où elle en était.",
-			"" if main.learning else "La leçon se joue dans une partie d'apprentissage, depuis l'écran titre."))
+	elif main.learning:
+		out.append(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Reprend la leçon où elle en était."))
 	return out
 
 
@@ -120,7 +123,7 @@ func _fill_phone() -> void:
 	spring(head)
 	head.add_child(bare_tile("close", "Fermer", main.windows.close, "Revient à la carte."))
 	var keep := _keep()
-	var extra := {"news": _news(), "save": keep[0], "saves": keep[1], "help": keep[2], "sounds": _sounds()}
+	var extra := {"news": _news(), "save": keep[0], "saves": keep[1], "help": keep[2] if keep.size() > 2 else _screen("stats"), "sounds": _sounds()}
 	var small := tight()
 	for words: String in PHONE_GROUPS:
 		var group := column(v, UITheme.SP_1 if small else UITheme.SP_2)
@@ -131,7 +134,7 @@ func _fill_phone() -> void:
 		top.add_child(bar)
 		var tiles := row(group, UITheme.SP_2)
 		for key: String in PHONE_GROUPS[words]:
-			var t: CommandTile = extra[key] if extra.has(key) else CommandTile.make(SCREENS[key][0], SCREENS[key][1], main.windows.open.bind(key))
+			var t: CommandTile = extra[key] if extra.has(key) else _screen(key)
 			t.sized(46.0 if small else 54.0)
 			t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			t.custom_minimum_size.x = 102.0
@@ -144,6 +147,10 @@ func _fill_phone() -> void:
 		b.custom_minimum_size.y = 46.0
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		low.add_child(b)
+
+
+func _screen(key: String) -> CommandTile:
+	return CommandTile.make(SCREENS[key][0], SCREENS[key][1], main.windows.open.bind(key))
 
 
 func _news() -> CommandTile:

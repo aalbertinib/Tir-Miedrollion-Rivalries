@@ -134,8 +134,8 @@ func _help(v: Node) -> void:
 		_rows.check(v, "names", "Toujours afficher les noms", "Affiche le nom de chaque élément à côté de lui.", "Ou maintenez Alt pour les voir un instant.")
 	_rows.check(v, "tutorial_ask", "Proposer la leçon à la première partie", "Jusqu'à ce que vous l'ayez terminée.")
 	var f := foot_tiles(v)
-	f.add_child(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine.",
-		"La leçon se joue dans une partie d'apprentissage, depuis l'écran titre." if main.game != null and not main.learning else ""))
+	if main.game == null or main.learning:
+		f.add_child(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine."))
 	f.add_child(CommandTile.make("save", "Rapport", main.err_win.export_report, "Copie un rapport à coller dans un message au développeur." if Platform.mobile() else "Crée un fichier à envoyer au développeur : journaux, dernière partie, configuration."))
 	f.add_child(CommandTile.make("undo", "Par défaut", func() -> void:
 		main.ask.confirm("undo", "Rétablir les réglages par défaut ?", "Affichage, carte, sons, aide. Vos touches et vos parties ne changent pas.", "Rétablir", main.prefs.reset, "Annuler"),
