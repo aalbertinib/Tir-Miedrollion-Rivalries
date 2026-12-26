@@ -12,6 +12,9 @@ const LIFT := 14.0        # room above for a raised card
 const MOST := 440.0       # the same on a phone
 const LEAST := 360.0      # the same where room is short
 const WIDEST := 560.0     # cards under a place, before they overlap
+const GROUP_GAP := 22.0   # between two groups of cards
+const BAR_H := 26.0       # the bar of a group, under its cards
+const SLIDE := 0.3        # seconds a card takes to join its group
 
 var main: Main
 var recruiting := false
@@ -23,6 +26,12 @@ var _tools: VBoxContainer      # right of the hand: garrison or not, the way bac
 var _garrison: CheckBox
 var _leave: CommandTile
 var _room := Rect2()
+var _seen := {}               # unit id -> where its card lay last, to slide it from there
+var _slide := {}              # unit id -> {"from": offset, "t": 0..1} while a card glides
+var _zones := {}              # unit id -> zone and hero of the card at the last fill
+var _place := []              # what the cards were shown for
+var _groups: Array[Dictionary] = []   # bars under the cards: zone, name, x0, x1, pulse
+var _pulse := {}              # zone key -> 1..0 after a company joined it
 var _pick := ""               # phone: company touched, waiting for « Recruter »
 var _hire: CommandTile        # phone: « Recruter »
 
@@ -93,6 +102,14 @@ func stop_recruiting() -> void:
 
 
 func fill() -> void:
+	var had_slots := slots.any(func(sl: CardSlot) -> bool: return sl.tint.a > 0.0)
+	var key := [main.sel_kind, main.sel_prov, main.sel_hero]
+	if key != _place:   # another place: nothing to glide from
+		_place = key
+		_seen.clear()
+		_zones.clear()
+		_slide.clear()
+		_pulse.clear()
 	if recruiting and (not main.my_turn() or main.turns.ai_running or main.mode != "" or main.sel_prov < 0 or main.sel_kind != "prov"):
 		recruiting = false
 	for c in cards:
@@ -120,6 +137,7 @@ func fill() -> void:
 			for same: Array in _stacks(own()):
 				_add_company(same[0])
 				cards[-1].times = same.size()
+			_fill_destinations()
 	if main.hud.phone and not recruiting:
 		_title.text = ""
 		_note.text = ""
@@ -132,7 +150,12 @@ func fill() -> void:
 		add_child(c)
 	for sl in slots:
 		add_child(sl)
+	_note_changes()
 	_lay()
+	if not had_slots:
+		for sl in slots:
+			if sl.tint.a > 0.0:
+				_pop(sl)
 
 
 ## Phone: with the sheet open, the cards lie in it.
@@ -173,6 +196,42 @@ func _fill_escort() -> void:
 		slots.append(CardSlot.make(zoom(main.hud.small), main.windows.open.bind("armies")))
 
 
+## With companies chosen: a dashed place for each zone they can go to (PC; the phone has the ring).
+func _fill_destinations() -> void:
+	var g := main.game
+	var me := main.acting_house
+	if main.hud.phone or main.sel_kind != "prov" or not main.my_turn() or main.sel_units.is_empty():
+		return
+	var ids: Array = main.sel_here().filter(func(id: Variant) -> bool: return g.unit(id).fac == me)
+	if ids.is_empty():
+		return
+	for h: Dictionary in g.heroes_in(main.sel_prov):
+		if h.fac == me:
+			var ok: Array = ids.filter(func(id: int) -> bool: return g.assign_reason(me, id, h.id) == "")
+			if not ok.is_empty():
+				_dest("Sous %s" % String(h.name).get_slice(" de ", 0), "hero", "assign_company", ok, [h.id])
+	if ids.any(func(id: int) -> bool: return g.detach_reason(me, id) == ""):
+		_dest("Sans héros", "free", "detach_company", ids.filter(func(id: int) -> bool: return g.detach_reason(me, id) == ""), [])
+	var ok: Array = ids.filter(func(id: int) -> bool: return g.garrison_reason(me, id) == "")
+	if not ok.is_empty():
+		_dest("Garnison", "garrison", "garrison", ok, [], "gratuit" if g.garrison_free(me, main.sel_prov) else "1 Action")
+
+
+func _dest(words: String, z: String, method: String, ids: Array, more: Array, cost := "gratuit") -> void:
+	var sl := CardSlot.make(zoom(main.hud.small), func() -> void:
+		for id: int in ids:
+			if not main.act(method, [id] + more):
+				break
+		main.sel_units.clear()
+		main.refresh())
+	sl.words = words.replace("Sous ", "Sous\n")
+	sl.tint = UnitCard.zone_col(z)
+	sl.icon_name = UnitCard.zone_icon(z)
+	sl.set_meta("zone", z)
+	sl.say(words, ("Les compagnies choisies quittent leur héros et restent sur place." if z == "free" else "Place les compagnies choisies : %s." % words.to_lower()) + "\nCoût : %s." % cost)
+	slots.append(sl)
+
+
 func _add_company(u: Dictionary) -> void:
 	var g := main.game
 	var c := UnitCard.of(g, u, zoom(main.hud.small))
@@ -181,17 +240,21 @@ func _add_company(u: Dictionary) -> void:
 	c.chosen = main.sel_units.has(id)
 	var state := ""
 	if u.get("garrison", false):
-		c.state_icon = "garrison"
+		c.zone = "garrison"
 		state = "En garnison : défend la capitale. Un héros sur place peut la prendre."
 	elif u.get("stuck", false):
+		c.zone = "free"
 		c.state_icon = "warn"
 		c.state_red = true
 		state = "Immobilisée : un de vos héros doit venir la chercher."
 	elif u.get("hero", -1) < 0:
-		c.state_icon = "hourglass"
+		c.zone = "free"
 		state = "Sans héros : reste sur place." if u.fac == main.acting_house else "Fournie par %s, votre alliée." % g.the(u.fac)
 	else:
+		c.zone = "hero"
 		state = "Sous %s." % g.hero(u.hero).get("name", "un héros")
+	c.set_meta("zone_key", _zone_key(u))
+	c.set_meta("zone_name", zone_name(g, u))
 	if c.cohesion <= 1:
 		c.state_icon = "warn"
 		c.state_red = true
@@ -208,6 +271,49 @@ func _add_company(u: Dictionary) -> void:
 		main.sfx.play("select")
 		main.refresh())
 	cards.append(c)
+
+
+## What a card stands for: its zone, and the hero when it is under one.
+static func _zone_key(u: Dictionary) -> String:
+	return "garrison" if u.get("garrison", false) else "hero%d" % int(u.hero) if u.get("hero", -1) >= 0 and not u.get("stuck", false) else "free"
+
+
+## Written on the bar of its group: the hero's title, « Sans héros », « Garnison ».
+static func zone_name(g: Game, u: Dictionary) -> String:
+	if u.get("garrison", false):
+		return "Garnison"
+	if u.get("hero", -1) >= 0 and not u.get("stuck", false):
+		return String(g.hero(u.hero).get("name", "Héros")).get_slice(" de ", 0)
+	return "Sans héros"
+
+
+## Companies that changed zone since the last fill: their card flashes, the bar of their new group pulses.
+func _note_changes() -> void:
+	var now := {}
+	for c in cards:
+		if not c.has_meta("unit"):
+			continue
+		var id: int = c.get_meta("unit")
+		var k: String = c.get_meta("zone_key")
+		now[id] = k
+		if _zones.has(id) and _zones[id] != k and KitButton.animate:
+			c.flash_col = UnitCard.zone_col(c.zone).lightened(0.35)
+			c.create_tween().tween_method(func(v: float) -> void:
+				c.flash = v
+				c.queue_redraw(), 1.0, 0.0, 0.9).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_pulse[k] = 1.0
+	_zones = now
+
+
+func _pop(n: Control) -> void:
+	if not KitButton.animate or not is_instance_valid(n):
+		return
+	n.pivot_offset = n.size / 2.0
+	n.scale = Vector2(0.86, 0.86)
+	n.modulate.a = 0.0
+	var t := n.create_tween().set_parallel()
+	t.tween_property(n, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	t.tween_property(n, "modulate:a", 1.0, 0.15)
 
 
 func _fill_recruits() -> void:
@@ -258,7 +364,13 @@ static func zoom(small: bool) -> float:
 	return small_k if small else 0.84
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	for id: Variant in _slide.keys():
+		_slide[id].t += delta
+		if _slide[id].t >= SLIDE:
+			_slide.erase(id)
+	for k: Variant in _pulse.keys():
+		_pulse[k] = maxf(0.0, _pulse[k] - delta / 0.9)
 	var a := main.hud.commands_alpha() if main.game != null else 1.0
 	visible = a > 0.02
 	modulate.a = a
@@ -289,7 +401,8 @@ func _lay() -> void:
 	queue_redraw()
 
 
-## Under the hero's plate, slightly fanned, or under the circle of the place.
+## Under the hero's plate, slightly fanned, or under the circle of the place: one group per
+## zone (hero, no hero, garrison), each with its bar.
 func _lay_around() -> void:
 	var all: Array[Control] = []
 	all.append_array(cards)
@@ -301,19 +414,49 @@ func _lay_around() -> void:
 	var one := UnitCard.FULL * zoom(main.hud.small)
 	var step := one.x + GAP
 	if all.size() > 1 and not staged:
-		step = minf(step, (widest() - one.x) / (all.size() - 1))
+		step = minf(step, (widest() + (one.x * slots.size() if not main.hud.phone else 0.0) - one.x) / (all.size() - 1))
 	var top := at + Vector2(0, HeroStage.CARDS_Y * main.hud.reach()) - position
 	var bar := main.hud.screens
 	if main.hud.small and not main.hud.phone and bar.visible and position.y + top.y + LIFT + one.y > bar.position.y:   # beside the row of screens
 		var edge := position.x + top.x - (step * (all.size() - 1) + one.x) / 2.0
 		top.x += clampf(bar.get_rect().end.x + 14.0 - edge, 0.0, one.x * 1.5)
+	var gaps: Array[float] = []   # room added before each card, for the groups
+	var extra := 0.0
+	for i in all.size():
+		if i > 0 and not staged and _zone_of(all[i]) != _zone_of(all[i - 1]):
+			extra += GROUP_GAP
+		gaps.append(extra)
+	_groups.clear()
 	for i in all.size():
 		var from := i - (all.size() - 1) / 2.0
 		all[i].size = one
 		all[i].pivot_offset = one / 2.0
 		all[i].rotation_degrees = from * TILT if staged else 0.0
 		var up := 12.0 if all[i] is UnitCard and (all[i] as UnitCard).chosen else 0.0
-		all[i].position = (top + Vector2(from * step - one.x / 2.0, LIFT - up)).round()
+		var to := (top + Vector2(from * step - one.x / 2.0 + gaps[i] - extra / 2.0, LIFT - up)).round()
+		if all[i] is UnitCard and all[i].has_meta("unit"):
+			var id: int = all[i].get_meta("unit")
+			if _seen.has(id) and KitButton.animate and not _slide.has(id) and (_seen[id] as Vector2).distance_to(to) > 6.0:
+				_slide[id] = {"from": _seen[id] - to, "t": 0.0}
+			_seen[id] = to
+			if _slide.has(id):
+				var e: float = 1.0 - pow(1.0 - clampf(_slide[id].t / SLIDE, 0.0, 1.0), 3.0)
+				to += ((_slide[id].from as Vector2) * (1.0 - e)).round()
+		all[i].position = to
+		if all[i] is UnitCard and not staged:
+			var c := all[i] as UnitCard
+			var k: String = c.get_meta("zone_key", "")
+			if _groups.is_empty() or _groups[-1].key != k:
+				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y - 4.0})
+			else:
+				_groups[-1].x1 = to.x + one.x
+	queue_redraw()
+
+
+func _zone_of(c: Control) -> String:
+	if c is UnitCard:
+		return (c as UnitCard).get_meta("zone_key", "")
+	return "slot"
 
 
 func widest() -> float:
@@ -374,9 +517,28 @@ func _lay_hand() -> void:
 	_tools.position = Vector2(x + step * (cards.size() - 1) + one.x + UITheme.SP_5, y + (one.y - _tools.size.y) / 2.0).round()
 
 
+## The bar under a group: what its companies are, once, in words and with a sign.
+func _bar(gr: Dictionary) -> void:
+	var col := UnitCard.zone_col(gr.zone)
+	var pulse: float = _pulse.get(gr.key, 0.0)
+	var label: String = gr.name
+	if main.hud.phone and gr.zone == "free":
+		label = "Libre"
+	var r := Rect2(float(gr.x0) + 6.0, gr.y, float(gr.x1) - float(gr.x0) - 12.0, BAR_H)
+	draw_style_box(UITheme.box(col.lightened(pulse * 0.3), 9, Vector4.ZERO, UITheme.GOLD_HI if pulse > 0.0 else UITheme.INK, 2 + int(pulse * 2.0)), r.grow(pulse * 3.0))
+	var fs := UITheme.FS_SMALL
+	var tw := Paint.width(label, UITheme.sans_bold, fs) + 24.0
+	var x0 := r.position.x + (r.size.x - tw) / 2.0
+	Paint.icon(self, Vector2(x0 + 9.0, r.position.y + BAR_H / 2.0), UnitCard.zone_icon(gr.zone), 16, UITheme.IVORY)
+	Paint.text(self, Vector2(x0 + 24.0, r.position.y + BAR_H / 2.0 - UITheme.sans_bold.get_height(fs) / 2.0), label, UITheme.sans_bold, fs, UITheme.IVORY)
+
+
 ## Dark ground under the recruiting hand.
 func _draw() -> void:
 	if not recruiting:
+		if not main.hud.phone or not main.hud.sheet.visible:
+			for gr: Dictionary in _groups:
+				_bar(gr)
 		return
 	var across := get_viewport_rect().size.x
 	var from := size.y - tall() - 90.0

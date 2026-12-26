@@ -50,6 +50,9 @@ const INK_ETHER := Color("#5d3a99")
 
 const IVORY := Color("#fff8e6")         # on cloth, wax and dark provinces
 const WAX := Color("#a5281e")
+const ZONE_GARRISON := Color("#4b5f7a")   # company: in the garrison, free of any hero, under a hero
+const ZONE_FREE := Color("#6f675a")
+const ZONE_HERO := Color("#8a5a14")
 const COIN := Color("#d8a441")
 const COIN_RIM := Color("#6e4a12")
 const COIN_INK := Color("#3a2506")

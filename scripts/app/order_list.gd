@@ -83,6 +83,8 @@ func _of_own_place(pr: Dictionary, here: Array, own: bool) -> Array[Order]:
 	if own:
 		if pr.capital:
 			out.append(garrison(here))
+		if g.heroes_in(p).any(func(h: Dictionary) -> bool: return h.fac == me):
+			out.append(entrust(here))
 		out.append(Order.make("supply", "Ravitailler", "Rend 1 de Cohésion à vos compagnies affaiblies (3 au plus hors d'une capitale) et 1 point de vie à vos héros sur place.\nCoût : 1 Action, plus 2 Richesses par compagnie.",
 			_act("resupply", [p, here]), g.resupply_reason(me, p, here)))
 	if not pr.capital:
@@ -94,25 +96,36 @@ func _of_own_place(pr: Dictionary, here: Array, own: bool) -> Array[Order]:
 	return out
 
 
-## The selected companies go in garrison, or from the garrison to a hero on the spot.
+## The selected companies go in garrison.
 func garrison(here: Array) -> Order:
 	var g := main.game
 	var me := main.acting_house
-	var post := "La compagnie défend la capitale. Un héros sur place peut la prendre."
+	var post := "Les compagnies défendent la capitale. Un héros sur place peut les reprendre."
 	if here.is_empty():
-		return Order.make("garrison", "Garnison", post, func() -> void: pass, "Sélectionnez d'abord une compagnie.")
-	var u := g.unit(here[0])
-	if not u.get("garrison", false):
-		return Order.make("garrison", "Garnison", "%s\nCoût : %s." % [post, "gratuit" if g.garrison_free(me, u.prov) else "1 Action"],
-			_each("garrison", here, []), g.garrison_reason(me, u.id))
+		return Order.make("garrison", "Mettre en\ngarnison", post, func() -> void: pass, "Sélectionnez d'abord une compagnie.")
+	var ids: Array = here.filter(func(id: int) -> bool: return g.garrison_reason(me, id) == "")
+	var free := g.garrison_free(me, g.unit(here[0]).prov)
+	var why := "" if not ids.is_empty() else "Déjà en garnison." if here.all(func(id: int) -> bool: return g.unit(id).get("garrison", false)) else g.garrison_reason(me, here[0])
+	return Order.make("garrison", "Mettre en\ngarnison", "%s\nCoût : %s." % [post, "gratuit" if free else "1 Action"], _each("garrison", ids, []), why)
+
+
+## The selected companies pass under a hero standing in the same place.
+func entrust(here: Array) -> Order:
+	var g := main.game
+	var me := main.acting_house
+	var heroes: Array = g.heroes_in(main.sel_prov).filter(func(h: Dictionary) -> bool: return h.fac == me)
+	var one := heroes.size() == 1
+	var title := "Confier à\n%s" % String(heroes[0].name).get_slice(" de ", 0) if one else "Confier à\nun héros"
+	if here.is_empty():
+		return Order.make("helm", title, "La compagnie suit ce héros.\nCoût : gratuit.", func() -> void: pass, "Sélectionnez d'abord une compagnie.")
 	var rows: Array[Order] = []
-	for h: Dictionary in g.heroes_in(u.prov):
-		if h.fac == me:
-			rows.append(Order.make("helm", "Sous %s" % h.name, "", _each("assign_company", here, [h.id]), g.assign_reason(me, u.id, h.id)))
+	for h: Dictionary in heroes:
+		var ids: Array = here.filter(func(id: int) -> bool: return g.assign_reason(me, id, h.id) == "")
+		var why := "" if not ids.is_empty() else g.assign_reason(me, here[0], h.id)
+		rows.append(Order.make("helm", "Sous %s" % h.name, "", _each("assign_company", ids, [h.id]), why))
 	var ok := rows.any(func(o: Order) -> bool: return o.allowed())
-	var give: Callable = rows[0].play if rows.size() == 1 else main.ask.choose.bind("Confier à un héros", "Quel héros prend la compagnie ?", rows)
-	return Order.make("garrison", "Confier à\nun héros", "La compagnie suit ce héros.\nCoût : gratuit.", give,
-		"" if ok else "Aucun de vos héros n'est dans cette capitale." if rows.is_empty() else rows[0].reason)
+	var give: Callable = rows[0].play if one else main.ask.choose.bind("Confier à un héros", "Quel héros prend la compagnie ?", rows)
+	return Order.make("helm", title, "La compagnie suit ce héros.\nCoût : gratuit.", give, "" if ok else rows[0].reason)
 
 
 ## The same order for each of these companies, as far as the rules allow.

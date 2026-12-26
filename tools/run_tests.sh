@@ -19,7 +19,7 @@ done
 [ ${#SEL[@]} -eq 0 ] && SEL=(quick)
 
 HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest ruletest)
-WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest monkeytest dragtest phone-touch phone-drag)
+WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest monkeytest dragtest zonetest phone-touch phone-drag)
 NET=(net-lobby net-rejoin net-relay net-cross net-cross-rejoin net-cross-relay)
 SHOTS=(shot shot-sizes shot-catalog shot-look shot-march shot-tuto phone-shot phone-small phone-tuto phone-play)
 

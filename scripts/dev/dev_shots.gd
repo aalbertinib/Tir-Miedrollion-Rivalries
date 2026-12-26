@@ -300,6 +300,10 @@ func _game_steps() -> Array:
 			main.orders.cancel()
 			main.map.reset_view()],
 		["capital", func() -> void: main.go_capital()],
+		["zones", func() -> void: _zones(0)],
+		["zones_garrison", func() -> void: _zones(1)],
+		["zones_hero", func() -> void: _zones(2)],
+
 		["recruit", func() -> void:
 			main.go_capital()
 			main.hud.open_recruit()],
@@ -984,3 +988,28 @@ func _catalog_part(v: Container) -> void:
 	signs.add_child(Mark.of_house("contus"))
 	signs.add_child(Mark.coin("12", 54.0))
 	signs.add_child(KeyCap.make("Entrée"))
+
+
+## The capital with a company in each zone (under the hero, no hero, garrison); k: 0 a free one
+## chosen, 1 the garrison one chosen, 2 the hero chosen.
+func _zones(k: int) -> void:
+	var g := main.game
+	main.orders.cancel()
+	var cap := main.my_capital()
+	var h := _hero()
+	h.prov = cap
+	var here := g.units_in(cap).filter(func(u: Dictionary) -> bool: return u.fac == main.acting_house)
+	while here.size() < 4:
+		here.append(g._spawn("levee", main.acting_house, cap))
+	for u: Dictionary in here:
+		u.erase("hero")
+		u.erase("garrison")
+	here[0]["garrison"] = true
+	here[3]["hero"] = h.id
+	main.sel_units.clear()
+	if k == 2:
+		here[2]["hero"] = h.id
+		main.show_hero(h.id)
+		return
+	main.sel_units[here[1 if k == 0 else 0].id] = true
+	main.select_province(cap, true)
