@@ -68,6 +68,7 @@ static func btn(t: String, cb: Callable, reason := "", tip := "", variation := "
 	if variation != "":
 		b.theme_type_variation = variation
 	b.pressed.connect(cb)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER   # keeps its own height beside a tall neighbour
 	return b
 
 

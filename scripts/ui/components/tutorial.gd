@@ -403,10 +403,12 @@ func _fill(s: Dictionary) -> void:
 			r.add_child(Mark.sign("check" if made[j] else "target", 18.0, "", UITheme.INK_SUCCESS if made[j] else UITheme.INK_GOLD))
 			var l := GameScreen.text(r, steps[in_ch[j]].goal, "SmallLabel" if _phone else "StrongLabel" if in_ch[j] == _focus else "BodyLabel" if not made[j] else "MutedLabel")
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			GameScreen.widen(l, _room - 28.0 - (84.0 if not made[j] else 0.0))
+			GameScreen.widen(l, _room - 28.0 - (108.0 if not made[j] else 0.0))
 			if not made[j] and steps[in_ch[j]].has("guide"):
 				var on: bool = in_ch[j] == _focus
-				r.add_child(lesson_btn("Masquer" if on else "Montrer", "" if on else "target", "SoftButton" if on else "ShowButton", show_goal.bind(in_ch[j]), "Montre où cliquer pour cet objectif."))
+				var show := lesson_btn("Masquer" if on else "Montrer", "" if on else "target", "SoftButton" if on else "ShowButton", show_goal.bind(in_ch[j]), "Montre où cliquer pour cet objectif.")
+				show.custom_minimum_size.x = 104.0   # « Montrer » and « Masquer » line up in a column
+				r.add_child(show)
 	for c in _why.get_children():
 		_why.remove_child(c)
 		c.queue_free()
