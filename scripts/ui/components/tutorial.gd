@@ -26,6 +26,7 @@ var _lit_now: Array[Rect2] = []   # the same, gliding toward them
 var _veil := 0.0             # the dark, fading in
 var _hand_a := 0.0           # the hand, fading in and out
 var _slide: Tween
+var _held := false           # the player carried the bubble: it stays there until the next step
 var _t := 0.0
 var _idle := 0.0             # seconds since the last press: the hand shows after HAND_AFTER
 var _nudge := 0.0            # time left of the « Pas encore » pulse
@@ -78,6 +79,10 @@ func _make() -> void:
 	_room = _wide - pad * 2.0
 	_card = Vellum.make(_wide, pad)
 	add_child(_card)
+	Grip.attach(_card, func() -> void:
+		_held = true
+		if _slide and _slide.is_valid():
+			_slide.kill())
 	var v := _card.col
 	var top := GameScreen.row(v, UITheme.SP_2)
 	top.add_child(Mark.sign("tutorial", 20.0))
@@ -179,6 +184,7 @@ func skip_intro() -> void:
 
 ## Free chapter: shows the way to goal i (again: hides it).
 func show_goal(i: int) -> void:
+	_held = false
 	_focus = -1 if _focus == i else i
 	_idle = HAND_AFTER
 	_shown = []
@@ -268,6 +274,7 @@ func _follow() -> void:
 			sfx.play("confirm" if steps[idx].ch == steps[i].ch else "victory")
 		idx = i
 		_focus = -1
+		_held = false
 		_idle = 0.0
 		_why_open = true
 		_shown = []
@@ -301,6 +308,8 @@ func _follow() -> void:
 		_lost += get_process_delta_time()
 		if _lost > 0.8 or _said != str(guide.get("say", "")):
 			_hole = Rect2()
+	if _said != str(guide.get("say", "")):   # another sentence: the bubble goes back to its place
+		_held = false
 	_said = str(guide.get("say", ""))
 	_from = _rect(guide.get("from"))
 	_to = _rect(guide.get("to"))
@@ -428,6 +437,9 @@ func _fill(s: Dictionary) -> void:
 
 func _place_card() -> void:
 	if not _card:
+		return
+	if _held:   # where the player left it, inside the screen
+		_card.position = _card.position.clamp(Vector2.ZERO, (size - _card.size).max(Vector2.ZERO))
 		return
 	var cs := _card.get_combined_minimum_size()
 	cs.x = maxf(cs.x, _wide)

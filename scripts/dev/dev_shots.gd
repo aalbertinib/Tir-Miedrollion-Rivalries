@@ -770,6 +770,55 @@ func _tuto_walk(w: int) -> int:
 		main.dev.snap("shot_tuto_%d_%d" % [w, n])
 	for k in 2:   # the opening pages
 		await shot.call(k + 1, k != 1)
+		if k == 0:   # the bubble carried by the mouse stays put, the next page puts it back
+			var was: Vector2 = T._card.position
+			var grab: Vector2 = T._card.global_position + Vector2(6, 6)
+			var vp := main.get_viewport()
+			var ev := func(e: InputEvent) -> void:
+				vp.push_input(e, true)
+				await main.dev.frames(2)
+			var finger := Platform.mobile()   # by finger on a phone, else by mouse
+			var down: InputEvent
+			if finger:
+				var t := InputEventScreenTouch.new()
+				t.pressed = true
+				t.position = grab
+				down = t
+			else:
+				var m := InputEventMouseButton.new()
+				m.button_index = MOUSE_BUTTON_LEFT
+				m.pressed = true
+				m.position = grab
+				down = m
+			await ev.call(down)
+			for i in 4:
+				var at := grab + Vector2(-40, 30) * (i + 1)
+				var mv: InputEvent
+				if finger:
+					var d := InputEventScreenDrag.new()
+					d.position = at
+					d.relative = Vector2(-40, 30)
+					mv = d
+				else:
+					var m := InputEventMouseMotion.new()
+					m.position = at
+					m.button_mask = MOUSE_BUTTON_MASK_LEFT
+					mv = m
+				await ev.call(mv)
+			var up := down.duplicate() as InputEvent
+			up.set("pressed", false)
+			up.set("position", grab + Vector2(-160, 120))
+			await ev.call(up)
+			await main.dev.wait_s(0.4)
+			if not T._held or T._card.position.distance_to(was) < 60.0:
+				bad[0] += 1
+				print("tuto %d : bulle non déplacée (%s → %s)" % [w, was, T._card.position])
+			T._next.pressed.emit()
+			await main.dev.frames(3)
+			if T._held:
+				bad[0] += 1
+				print("tuto %d : la page suivante reste où la précédente a été posée" % w)
+			continue
 		T._next.pressed.emit()
 	await shot.call(9)
 	main.show_hero(lead)

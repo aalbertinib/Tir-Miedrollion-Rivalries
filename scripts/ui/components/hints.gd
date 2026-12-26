@@ -15,6 +15,7 @@ var _more: VBoxContainer
 var _aim := Rect2()
 var _t := 0.0
 var _shown := ""
+var _held := false       # carried by the player: stays there until the next note
 const WIDE := 330.0
 
 
@@ -24,6 +25,7 @@ func _ready() -> void:
 	_card = Vellum.make(WIDE, 14.0)
 	_card.visible = false
 	add_child(_card)
+	Grip.attach(_card, func() -> void: _held = true)
 	var top := GameScreen.row(_card.col, UITheme.SP_2)
 	top.add_child(Mark.sign("info", 18.0))
 	GameScreen.line(top, "Conseil", "SectionLabel")
@@ -78,6 +80,7 @@ func _process(delta: float) -> void:
 	_aim = r.grow(6.0) if r.has_area() else Rect2()
 	if _shown != e.key or not _card.visible:
 		_shown = e.key
+		_held = false
 		var parts := Brief.sentences(e.say)
 		_say.text = parts[0] if not parts.is_empty() else ""
 		for c in _more.get_children():
@@ -98,6 +101,9 @@ func _process(delta: float) -> void:
 
 ## Beside its part, on the side that keeps clear of the lesson's bubble; top centre without one.
 func _place() -> void:
+	if _held:
+		_card.position = _card.position.clamp(Vector2.ZERO, (size - _card.size).max(Vector2.ZERO))
+		return
 	var cs := _card.get_combined_minimum_size()
 	cs.x = maxf(cs.x, WIDE)
 	var keep: Rect2 = avoid.call() if avoid.is_valid() else Rect2()
