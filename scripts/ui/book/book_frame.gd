@@ -18,7 +18,7 @@ func _init() -> void:
 	_shadow.shadow_offset = Vector2(0, 10)
 	var g := Gradient.new()
 	g.offsets = PackedFloat32Array([0.0, 0.5, 1.0])
-	g.colors = PackedColorArray([Color(UITheme.INK, 0.0), Color(UITheme.INK, 0.42), Color(UITheme.INK, 0.0)])
+	g.colors = PackedColorArray([Color(UITheme.INK, 0.0), Color(UITheme.INK, 0.2), Color(UITheme.INK, 0.0)])
 	_fold = GradientTexture2D.new()
 	_fold.gradient = g
 	_fold.width = 64
@@ -31,4 +31,4 @@ func _draw() -> void:
 		return
 	draw_style_box(_shadow, Rect2(Vector2.ZERO, size))
 	draw_rect(Rect2(Vector2.ZERO, size).grow(-BINDING), UITheme.VELLUM)
-	draw_texture_rect(_fold, Rect2(size.x / 2.0 - 36.0, BINDING, 72.0, size.y - BINDING * 2.0), false)
+	draw_texture_rect(_fold, Rect2(size.x / 2.0 - 18.0, BINDING, 36.0, size.y - BINDING * 2.0), false)

@@ -27,7 +27,7 @@ static func make(book: Control, forward: bool) -> PageTurn:
 	p._on = forward
 	img = img.get_region(px)
 	var half := floori(px.size.x / 2.0)
-	var edge := ceili(half + 36.0 * xf.get_scale().x)   # past the shadow of the fold
+	var edge := ceili(half + 24.0 * xf.get_scale().x)   # past the shadow of the fold
 	img.fill_rect(Rect2i(edge, 0, px.size.x - edge, ceili((TABS - BookFrame.BINDING) * xf.get_scale().y)), UITheme.VELLUM)
 	p._was = ImageTexture.create_from_image(img)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -54,12 +54,12 @@ func _draw() -> void:
 	if k < 1.0:   # the leaf folds to the spine, the other page has not moved
 		_half(not _on, half)
 		var wide := half * cos(k * PI / 2.0)
-		_shade(half + (wide if _on else -wide), 46.0 if _on else -46.0)
+		_shade(half + (wide if _on else -wide), 24.0 if _on else -24.0)
 		_leaf(_on, wide, 0.3 * k)
 	else:         # it comes down on the other side
 		var bare := half * (1.0 - sin((k - 1.0) * PI / 2.0))
 		_half(not _on, bare)
-		_shade(bare if _on else size.x - bare, 46.0 if not _on else -46.0)
+		_shade(bare if _on else size.x - bare, 24.0 if not _on else -24.0)
 
 
 ## Old page (right or left), only `wide` pixels from its outer edge.
@@ -82,7 +82,7 @@ func _src(r: Rect2) -> Rect2:
 
 ## Shadow falling from x, `long` pixels to the right (left when negative).
 func _shade(x: float, long: float) -> void:
-	var dark := Color(UITheme.INK, 0.4)
+	var dark := Color(UITheme.INK, 0.2)
 	var clear := Color(UITheme.INK, 0.0)
 	var to := clampf(x + long, 0.0, size.x)
 	if absf(to - x) < 1.0:
