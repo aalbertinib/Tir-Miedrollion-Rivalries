@@ -104,9 +104,8 @@ func _build_phone() -> void:
 	pill = RankPill.new(main)
 	peek = PeekLine.new(main)
 	more = MoreOrders.new(main)
-	for c: Control in [pill, peek, more, corner.menu, corner.undo, corner.coins, corner.fast]:
+	for c: Control in [pill, peek, more, corner.home, corner.menu, corner.undo, corner.coins, corner.fast]:
 		layer.add_child(c)
-	bench.add_child(corner.home)
 	screens.take_news(corner.news)
 	layer.move_child(more, -1)
 	for c: Control in [foes, herald, track, banners]:
@@ -186,6 +185,7 @@ func _fill_phone() -> void:
 	var quiet := main.turns.ai_running
 	for c: Control in [purse, pill, bench]:
 		c.visible = not quiet and not (c == bench and hand.recruiting) and not (c == purse and more.visible and small)
+	corner.home.visible = corner.home.visible and bench.visible
 	if hand.recruiting:
 		corner.seal.visible = false
 		corner.coins.visible = false
@@ -230,20 +230,31 @@ func _place_phone(v: Vector2) -> void:
 	screens.stand(Vector2(right, v.y - 8.0), right - e - HeroBench.TILE - 2.0 * CLEAR - 2.0 * (OrderRing.WIDE_FULL + 30.0), corner.news)
 	corner.count_news()
 	hand.place(Rect2(Vector2.ZERO, v))
-	bench.stand(e, v.y - 8.0, _cams)
+	_stand_heroes(e, v.y - 8.0)
 	more.reset_size()
 	more.position = Vector2(v.x - e - more.size.x, maxf(corner.menu.get_rect().end.y + 6.0, corner.position.y - 8.0 - more.size.y))
 	sheet.reset_size()
 	var top := purse.position.y + Purse.PILL + 10.0
 	var k := clampf((v.y - PeekLine.TALL - 16.0 - top) / maxf(sheet.size.y, 1.0), 0.55, 1.0)
 	sheet.scale = Vector2.ONE * k
-	sheet.position = Vector2(e + HeroBench.TILE + 12.0, top)
+	sheet.position = Vector2(e + HeroBench.TILE + 18.0, top)   # past the name of the capital
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 64.0)
 	ring.refit()
 	peek.follow()
 	main.sync_view_offset()
 	main.notifs.place()
+
+
+## Phone: the capital on the line of the row of screens, above a camera in that corner; the heroes above it.
+func _stand_heroes(x: float, low: float) -> void:
+	var home := corner.home
+	home.size = home.get_combined_minimum_size()
+	home.position = Vector2(x + (HeroBench.TILE - home.size.x) / 2.0, low - home.size.y).round()
+	for cam in _cams:
+		if cam.grow(4.0).intersects(home.get_rect()):
+			home.position.y = roundf(cam.position.y - 4.0 - home.size.y)
+	bench.stand(x, home.position.y - HeroBench.GAP if home.visible else home.position.y + home.side, _cams)
 
 
 ## Every part follows the game and the selection.

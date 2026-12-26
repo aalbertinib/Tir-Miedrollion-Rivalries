@@ -451,7 +451,10 @@ func _on_row(where: String) -> Array[String]:
 		return out
 	if hud.commands_alpha() < 0.99:
 		out.append("%s : ordres cachés (%s hors de %s)" % [where, hud.spot().round(), hud.room_for(hud.place_chosen())])
-	for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + hud.bench.get_children() + [hud.ring.more, hud.peek, hud.corner.seal, hud.corner.coins, hud.corner.undo, hud.more]:
+	var home := hud.corner.home
+	if home.visible and (absf(home.global_position.y - hud.screens.tile("armies").global_position.y) > 0.6 or absf(home.get_rect().get_center().x - hud.bench.get_rect().get_center().x) > 0.6):
+		out.append("%s : capitale hors de la ligne" % where)
+	for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + hud.bench.get_children() + [home, hud.ring.more, hud.peek, hud.corner.seal, hud.corner.coins, hud.corner.undo, hud.more]:
 		if c.is_visible_in_tree() and c.get_global_rect().intersects(hud.screens.get_global_rect()):
 			out.append("%s : %s" % [where, c.name if c.tooltip_text == "" else c.tooltip_text.get_slice("\n", 0)])
 	return out

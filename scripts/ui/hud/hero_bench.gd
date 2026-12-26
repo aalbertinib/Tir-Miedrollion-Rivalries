@@ -9,8 +9,8 @@ var alone: Button         # companies without a hero
 var _count := 0
 var _gap: Control         # phone: keeps the line off the camera
 
-const TILE := 50.0        # phone: side of a tile of the line
-const GAP := 6.0
+const TILE := 46.0        # phone: side of a tile of the line, as in the row of screens
+const GAP := 8.0
 
 
 func _init(m: Main) -> void:
@@ -52,7 +52,7 @@ func seat(wide: float, limit: float, edge: float) -> float:
 	return roundf(maxf(edge, minf((wide - size.x) / 2.0, limit - size.x)))
 
 
-## Phone: the line stands on `low` at the left edge x, its tiles above the cameras `cams`.
+## Phone: the line stands above the capital on `low` at the left edge x, its tiles above the cameras `cams`.
 func stand(x: float, low: float, cams: Array[Rect2]) -> void:
 	_gap.visible = false
 	move_child(_gap, -1)
@@ -106,8 +106,6 @@ func fill() -> void:
 		add_child(f)
 		figures.append(f)
 	move_child(alone, -1)
-	if main.hud.phone and main.hud.corner.home.get_parent() == self:
-		move_child(main.hud.corner.home, -1)
 	for i in heroes.size():
 		figures[i].show_hero(heroes[i])
 	var n := _alone().size()

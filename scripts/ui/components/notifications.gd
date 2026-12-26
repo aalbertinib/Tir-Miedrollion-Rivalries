@@ -71,7 +71,7 @@ func _phone_spot() -> Vector2:
 	var end := hud.layer.size.x - Hud.PHONE_EDGE
 	var right := Vector2(org.x + end - phone_wide(), left.y)
 	var taken: Array[Rect2] = []
-	for c: Control in hud.ring.tokens + hud.bench.get_children() + hud.hand.cards + [hud.ring.more, hud.peek, hud.stage.figure, hud.screens, hud.corner.coins]:
+	for c: Control in hud.ring.tokens + hud.bench.get_children() + hud.hand.cards + [hud.ring.more, hud.peek, hud.stage.figure, hud.screens, hud.corner.coins, hud.corner.home]:
 		if c != null and c.is_visible_in_tree():
 			taken.append(c.get_global_rect())
 	var sides: Array[Vector2] = [left, right]

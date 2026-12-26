@@ -48,13 +48,12 @@ func _scatter(gone: Node) -> void:
 	fast = CommandTile.token("end_turn", "Accélérer", func() -> void:
 		main.turns.ai_fast = true
 		fast.visible = false, "Passe vite le tour des autres maisons.").sized(58.0)
-	for t: CommandTile in [home, menu, undo]:
+	for t: CommandTile in [menu, undo]:
 		t.halo = false
 		t.caption = ""
 		t.bare = true
 		t.touch = 6.0
 		t.sized(46.0)
-	home.sized(HeroBench.TILE)
 	undo.shape = CommandTile.Shape.TOKEN
 	seal.touch = 6.0
 	coins.draw.connect(func() -> void:
