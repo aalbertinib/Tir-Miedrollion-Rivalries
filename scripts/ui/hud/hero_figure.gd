@@ -64,7 +64,7 @@ func show_hero(h: Dictionary) -> void:
 func set_tight(on: bool) -> void:
 	tight = on
 	if main.hud.phone:
-		touch = 3.0
+		touch = Hud.PHONE_SIDE
 		custom_minimum_size = Vector2(HeroBench.TILE, HeroBench.TILE)
 		size = custom_minimum_size
 		queue_redraw()

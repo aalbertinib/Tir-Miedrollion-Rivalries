@@ -56,6 +56,8 @@ func _scatter(gone: Node) -> void:
 		t.sized(46.0)
 	undo.shape = CommandTile.Shape.TOKEN
 	seal.touch = 6.0
+	home.lean = true
+	home.touch = Hud.PHONE_SIDE
 	coins.draw.connect(func() -> void:
 		coins.draw_style_box(UITheme.box(UITheme.PLATE, 13, Vector4.ZERO), Rect2(Vector2(-10, -4), coins.size + Vector2(20, 8))))
 	for c: Control in [home, menu, news, undo, coins]:

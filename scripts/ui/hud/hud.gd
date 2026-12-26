@@ -7,6 +7,7 @@ extends RefCounted
 
 const EDGE := 24.0
 const PHONE_EDGE := 16.0   # phone: from the side of the screen, and from its top
+const PHONE_SIDE := 4.0    # phone: the capital and the heroes, against the side
 const PHONE_TOP := 10.0
 const PHONE_REACH := 0.58  # phone: scale of what lies round the hero
 const CLEAR := 14.0        # phone: between the cards and what stands at the bottom
@@ -230,7 +231,7 @@ func _place_phone(v: Vector2) -> void:
 	screens.stand(Vector2(right, v.y - 8.0), right - e - HeroBench.TILE - 2.0 * CLEAR - 2.0 * (OrderRing.WIDE_FULL + 30.0), corner.news)
 	corner.count_news()
 	hand.place(Rect2(Vector2.ZERO, v))
-	_stand_heroes(e, v.y - 8.0)
+	_stand_heroes(PHONE_SIDE, v.y - 8.0)
 	more.reset_size()
 	more.position = Vector2(v.x - e - more.size.x, maxf(corner.menu.get_rect().end.y + 6.0, corner.position.y - 8.0 - more.size.y))
 	sheet.reset_size()
@@ -250,7 +251,7 @@ func _place_phone(v: Vector2) -> void:
 func _stand_heroes(x: float, low: float) -> void:
 	var home := corner.home
 	home.size = home.get_combined_minimum_size()
-	home.position = Vector2(x + (HeroBench.TILE - home.size.x) / 2.0, low - home.size.y).round()
+	home.position = Vector2(x, low - home.size.y).round()
 	for cam in _cams:
 		if cam.grow(4.0).intersects(home.get_rect()):
 			home.position.y = roundf(cam.position.y - 4.0 - home.size.y)

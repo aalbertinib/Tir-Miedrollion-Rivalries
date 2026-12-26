@@ -16,6 +16,7 @@ var halo := false        # over the map: words on a dark plate
 var inside := ""         # TOKEN: figure under the icon (chances of an attack)
 var hue := Color(0, 0, 0, 0)   # TOKEN: its ground, for the order that matters most
 var flat := false         # phone: icon and name on one line
+var lean := false         # icon at the left end of its name, for the side of a screen
 var short := false        # flat: the icon alone, the name is in the bubble
 var bare := false        # small: may be less than UITheme.HIT, `touch` makes up for it
 
@@ -94,7 +95,7 @@ func _paint(off: Vector2) -> void:
 	if flat:
 		_paint_flat()
 		return
-	var box := Rect2(Vector2((size.x - side) / 2.0, 0) + off, Vector2(side, side))
+	var box := Rect2(Vector2(0.0 if lean else (size.x - side) / 2.0, 0) + off, Vector2(side, side))
 	var c := box.get_center()
 	var hot := _lift > 0.01
 	var on := toggle_mode and button_pressed
