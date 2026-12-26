@@ -7,10 +7,10 @@ var main: Main
 var figures: Array[HeroFigure] = []
 var alone: Button         # companies without a hero
 var _count := 0
-var _gap: Control         # phone: keeps the line off the camera
 
 const TILE := 46.0        # phone: side of a tile of the line, as in the row of screens
 const GAP := 8.0
+const GAP_LEAST := 4.0   # to stay clear of a camera
 
 
 func _init(m: Main) -> void:
@@ -29,10 +29,6 @@ func _init(m: Main) -> void:
 	vertical = main.hud.phone
 	if vertical:
 		add_theme_constant_override("separation", int(GAP))
-		_gap = Control.new()
-		_gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_gap.visible = false
-		add_child(_gap)
 
 
 ## The most told that holds in `room`: everything, then the tile down to its number, then the
@@ -52,44 +48,35 @@ func seat(wide: float, limit: float, edge: float) -> float:
 	return roundf(maxf(edge, minf((wide - size.x) / 2.0, limit - size.x)))
 
 
-## Phone: the heroes with their name under them or not; width of them all side by side.
+## Phone: the heroes with their name under them or not; width of them all side by side, as lie() sets them.
 func name_all(on: bool) -> float:
 	var w := 0.0
 	for f in figures:
 		f.named_under = on
 		f.set_tight(f.tight)
 		w += f.custom_minimum_size.x
-	return w
+	return w if on or figures.is_empty() else w + GAP * (figures.size() - 1)
 
 
-## Phone: the heroes side by side from x, on `low`.
-func lie(x: float, low: float) -> void:
+## Phone: the heroes side by side from x, on `low`, `gap` apart.
+func lie(x: float, low: float, gap: float) -> void:
 	vertical = false
-	_gap.visible = false
-	add_theme_constant_override("separation", 0)
+	add_theme_constant_override("separation", int(gap))
 	reset_size()
 	position = Vector2(x, low - size.y).round()
 
 
-## Phone: the line stands above the capital on `low` at the left edge x, its tiles above the cameras `cams`.
-func stand(x: float, low: float, cams: Array[Rect2]) -> void:
+## Phone: the heroes stand above the capital, from `low` up at the left edge x, `gap` apart.
+func stand(x: float, low: float, gap: float) -> void:
 	vertical = true
-	add_theme_constant_override("separation", int(GAP))
-	_gap.visible = false
-	move_child(_gap, -1)
-	var tiles := get_children().filter(func(c: Node) -> bool: return c != _gap and (c as Control).visible)
-	var y := low
-	for i in range(tiles.size() - 1, -1, -1):
-		var r := Rect2(x, y - TILE, TILE, TILE)
-		for cam in cams:
-			if cam.grow(4.0).intersects(r):
-				_gap.custom_minimum_size.y = maxf(0.0, r.end.y - cam.position.y - GAP)
-				_gap.visible = true
-				move_child(_gap, (tiles[i] as Node).get_index() + 1)
-				y = cam.position.y - 4.0
-		y -= TILE + GAP
+	add_theme_constant_override("separation", int(gap))
 	reset_size()
 	position = Vector2(x, low - size.y)
+
+
+## Phone: how tall the heroes stand, `gap` apart.
+func tall(gap: float) -> float:
+	return figures.size() * (TILE + gap) - gap
 
 
 func mine() -> Array:

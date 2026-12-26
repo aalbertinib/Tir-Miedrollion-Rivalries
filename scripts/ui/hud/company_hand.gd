@@ -10,6 +10,7 @@ const MANY := 4
 const TILT := 4.0         # degrees between two cards of a hero
 const LIFT := 14.0        # room above for a raised card
 const MOST := 440.0       # the same on a phone
+const LEAST := 360.0      # the same where room is short
 const WIDEST := 560.0     # cards under a place, before they overlap
 
 var main: Main
@@ -317,7 +318,7 @@ func _lay_around() -> void:
 
 func widest() -> float:
 	if main.hud.phone:   # between the line of heroes and the row of screens
-		return clampf(main.hud.screens.position.x - main.hud.left_end() - 2.0 * Hud.CLEAR, 360.0, MOST)
+		return clampf(main.hud.screens.position.x - main.hud.left_end() - 2.0 * Hud.CLEAR, LEAST, MOST)
 	return WIDEST * main.hud.reach()
 
 

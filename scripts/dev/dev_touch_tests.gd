@@ -453,6 +453,13 @@ func _on_row(where: String) -> Array[String]:
 	for c: Control in hud.hand.cards + hud.hand.slots + hud.ring.tokens + hud.bench.get_children() + [home, hud.ring.more, hud.peek, hud.sheet, hud.shut, hud.corner.seal, hud.corner.coins, hud.corner.undo, hud.more]:
 		if c.is_visible_in_tree() and c.get_global_rect().intersects(hud.screens.get_global_rect()):
 			out.append("%s : %s" % [where, c.name if c.tooltip_text == "" else c.tooltip_text.get_slice("\n", 0)])
+	if home.visible and not hud.in_row and hud.bench.figures.size() > 0:
+		var figs := hud.bench.figures
+		var gaps: Array[float] = [home.global_position.y - figs[-1].get_global_rect().end.y]
+		for i in range(1, figs.size()):
+			gaps.append(figs[i].global_position.y - figs[i - 1].get_global_rect().end.y)
+		if gaps.max() - gaps.min() > 0.6:
+			out.append("%s : héros mal espacés %s" % [where, gaps])
 	var left: Array[Control] = [home]
 	left.assign([home] + hud.bench.figures)
 	for f in left:

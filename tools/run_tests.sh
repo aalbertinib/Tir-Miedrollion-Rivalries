@@ -56,7 +56,7 @@ run_one() {
 		phone-touch) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --touchtest ;;
 		phone-drag) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --dragtest ;;
 		phone-shot) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --camera=20,484,74,74 --shot ;;
-		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --shot ;;
+		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --camera=16,410,60,60 --ui=1.0 --shot ;;
 		phone-tuto) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --shot-tuto ;;
 		phone-play) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps 20 --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --playtest --turns=5 ;;
 		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;

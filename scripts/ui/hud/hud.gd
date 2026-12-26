@@ -10,6 +10,7 @@ const PHONE_EDGE := 16.0   # phone: from the side of the screen, and from its to
 const PHONE_SIDE := 2.0    # phone: the capital and the heroes, against the side
 const PHONE_TOP := 10.0
 const PHONE_REACH := 0.58  # phone: scale of what lies round the hero
+const TINY := 460.0        # phone: under this height of the canvas, very small
 const CLEAR := 14.0        # phone: between the cards and what stands at the bottom
 const MESSAGE := 84.0      # height kept for a short message above the line of heroes
 
@@ -238,7 +239,7 @@ func _place_phone(v: Vector2) -> void:
 	var top := purse.position.y + Purse.PILL + 10.0
 	var k := clampf((sheet_low() - top) / maxf(sheet.size.y, 1.0), 0.55, 1.0)
 	sheet.scale = Vector2.ONE * k
-	sheet.position = Vector2(clear_x() if in_row else e + HeroBench.TILE + 18.0, top)   # column: past the name of the capital
+	sheet.position = Vector2(clear_x() if in_row else maxf(e + HeroBench.TILE + 18.0, corner.home.get_rect().end.x + 6.0), top)   # column: past the name of the capital
 	shut.position = (sheet.position + Vector2(sheet.size.x * k, 0.0) - shut.size * Vector2(0.6, 0.4)).round()
 	halt.reset_size()
 	halt.position = Vector2(roundf((v.x - halt.size.x) / 2.0), 64.0)
@@ -248,8 +249,8 @@ func _place_phone(v: Vector2) -> void:
 	main.notifs.place()
 
 
-## Phone: the capital, then the heroes, on the line of the row of screens; where the cards leave no
-## room for that (very small phone), the heroes stand above the capital.
+## Phone: the capital, then the heroes, on the line of the row of screens, without their names
+## where the cards leave less room; on a very small phone the heroes stand above the capital.
 func _stand_heroes(low: float) -> void:
 	var home := corner.home
 	var side := -layer.global_position.x if not _cams.is_empty() else 0.0   # beside a known camera the edge itself is free
@@ -258,27 +259,52 @@ func _stand_heroes(low: float) -> void:
 		if cam.position.x < side + 80.0 and cam.end.y > low - home.get_combined_minimum_size().y - 4.0:
 			x = cam.end.x + 4.0
 	var from := x + (home.get_combined_minimum_size().x if home.visible else 0.0)
-	in_row = from + bench.name_all(true) + CLEAR + CompanyHand.MOST + CLEAR <= screens.position.x
+	var room := screens.position.x - from - 2.0 * CLEAR
+	var named := bench.name_all(true) + CompanyHand.MOST <= room
+	in_row = named or (layer.get_viewport_rect().size.y >= TINY and HeroBench.GAP + bench.name_all(false) + CompanyHand.LEAST <= room)
 	home.lean = not in_row
 	home.queue_redraw()
 	if in_row:
 		home.size = home.get_combined_minimum_size()
 		home.position = Vector2(x, low - home.size.y).round()
-		bench.lie(from, low)
+		if named:
+			bench.lie(from, low, 0.0)
+		else:   # faces alone, level with the tile of the capital
+			bench.lie(from + HeroBench.GAP, home.position.y + home.side, HeroBench.GAP)
 		return
 	bench.name_all(false)
 	x = side + PHONE_SIDE
 	home.size = home.get_combined_minimum_size()
 	home.position = Vector2(x, low - home.size.y).round()
+	var gap := HeroBench.GAP
+	while gap > HeroBench.GAP_LEAST and _camera_on(x, gap) != Rect2():
+		gap -= 1.0
+	var cam := _camera_on(x, gap)
+	if cam != Rect2():   # no room below it: the whole column goes beside it, evenly spaced
+		gap = HeroBench.GAP
+		x = roundf(cam.end.x + 4.0)
+		home.position.x = x
+	bench.stand(x, _heroes_low(gap), gap)
+
+
+func _heroes_low(gap: float) -> float:
+	return corner.home.position.y - gap if corner.home.visible else corner.home.position.y + corner.home.side
+
+
+## Phone: the camera that a column at x, its heroes `gap` apart, would lie on (empty: none).
+## A few px of its box are let go: the lens is round.
+func _camera_on(x: float, gap: float) -> Rect2:
+	var top := _heroes_low(gap) - bench.tall(gap)
+	var box := Rect2(x, top, HeroBench.TILE, corner.home.position.y + corner.home.side - top)
 	for cam in _cams:
-		if cam.grow(4.0).intersects(home.get_rect()):
-			home.position.y = roundf(cam.position.y - 4.0 - home.size.y)
-	bench.stand(x, home.position.y - HeroBench.GAP if home.visible else home.position.y + home.side, _cams)
+		if cam.grow(-4.0).intersects(box):
+			return cam
+	return Rect2()
 
 
 ## Phone: right end of what stands at the bottom left.
 func left_end() -> float:
-	return bench.get_rect().end.x if in_row else PHONE_EDGE + HeroBench.TILE
+	return bench.get_rect().end.x if in_row else maxf(PHONE_EDGE, corner.home.position.x + 4.0) + HeroBench.TILE
 
 
 ## Phone: how low an open sheet goes.
