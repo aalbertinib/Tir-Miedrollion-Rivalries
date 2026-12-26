@@ -17,6 +17,7 @@ const EASE := 1.5           # mouse follow, 1/s
 const ALOFT := 0.09         # height of the clouds, in screen heights
 const SKY_GROW := 0.12      # clouds past the edge of the map, in map widths
 const BREATH := 0.018       # a figure at rest, part of its height
+const STEP := 1.0 / 30.0     # phone: time between two updates
 const POSES: Array[String] = ["str_m", "cha_f", "dip_m", "str_f", "cha_m"]
 
 var main: Main
@@ -24,6 +25,7 @@ var _sheet: ArrayMesh
 var _rim: ArrayMesh
 var _clouds: ArrayMesh
 var _look := Vector2.ZERO   # smoothed mouse, -1..1
+var _idle := 0.0
 var _t := 78.0              # seconds: weather and figures
 var _table: Node2D          # layers, from the table up
 var _ground: Node2D
@@ -76,6 +78,12 @@ func _weather(aloft: bool) -> ShaderMaterial:
 func _process(dt: float) -> void:
 	if not main.fx.anim or size.x <= 0.0:
 		return
+	if Platform.mobile():   # slow drift: 30 images a second look the same and halve the cloud shader's work
+		_idle += dt
+		if _idle < STEP:
+			return
+		dt = _idle
+		_idle = 0.0
 	var aim := (get_local_mouse_position() / size * 2.0 - Vector2.ONE).clamp(-Vector2.ONE, Vector2.ONE)
 	_look = _look.lerp(aim, 1.0 - exp(-dt * EASE))
 	_t += dt

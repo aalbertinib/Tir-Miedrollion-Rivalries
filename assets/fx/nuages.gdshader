@@ -48,6 +48,9 @@ float cloud(vec2 p) {
 
 void fragment() {
 	if (aloft) {
+		if (SCREEN_UV.x <= clear_x.x) {
+			discard;   // alpha is 0 there: skip the clouds
+		}
 		vec2 p = (UV - 0.5) * (1.0 + grown * 2.0) + 0.5;
 		float d = cloud(p);
 		float relief = clamp(0.75 + (d - cloud(p - SUN * 0.5)) * 0.9, 0.0, 1.0);
