@@ -872,7 +872,11 @@ msgid "Recruter"
 msgstr ""
 
 #: scripts/app/learning_game.gd:405
-msgid "Choisissez %s, votre capitale : la maison près du sceau."
+msgid "Choisissez %s, votre capitale : la tour en bas à gauche."
+msgstr ""
+
+#: scripts/app/learning_game.gd:405
+msgid "Choisissez %s, votre capitale : la tour près du sceau."
 msgstr ""
 
 #: scripts/app/learning_game.gd:405
@@ -888,11 +892,11 @@ msgid "voici les maisons à rallier."
 msgstr ""
 
 #: scripts/app/learning_game.gd:413
-msgid "Ouvrez Influence : l'étoile %s (touche %s)."
+msgid "Ouvrez Influence : la couronne de laurier, %s (touche %s)."
 msgstr ""
 
 #: scripts/app/learning_game.gd:413
-msgid "Ouvrez Influence : l'étoile en bas."
+msgid "Ouvrez Influence : la couronne de laurier, en bas."
 msgstr ""
 
 #: scripts/app/learning_game.gd:413

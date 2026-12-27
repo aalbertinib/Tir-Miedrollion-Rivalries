@@ -402,7 +402,7 @@ func steps() -> Array:
 			if main.hud.ring.place() == cap and main.sel_kind == "prov":
 				return {"say": tr("Choisissez « Recruter » : 1 Action d'Autorité et des Richesses."), "target": _token(tr("Recruter")), "hand": "tap"}
 			var home := _on(main.hud.corner.home)
-			return {"say": (tr("Choisissez %s, votre capitale : la maison près du sceau.") if home.has_area() else tr("Choisissez %s, votre capitale.")) % cname, "target": home if home.has_area() else _prov(cap), "hand": "tap"}})
+			return {"say": ((tr("Choisissez %s, votre capitale : la tour en bas à gauche.") if main.hud.phone else tr("Choisissez %s, votre capitale : la tour près du sceau.")) if home.has_area() else tr("Choisissez %s, votre capitale.")) % cname, "target": home if home.has_area() else _prov(cap), "hand": "tap"}})
 	st.append({"ch": 2, "goal": tr("Ouvrez Influence : les maisons neutres."), "did": tr("voici les maisons à rallier."), "why": realm.inf,
 		"own": func() -> bool:
 			if main.windows.open_key == "inf":
@@ -410,7 +410,7 @@ func steps() -> Array:
 			return seen.has("inf"),
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
-			return b if not b.is_empty() else {"say": tr("Ouvrez Influence : l'étoile en bas.") if phone else tr("Ouvrez Influence : l'étoile %s (touche %s).") % [tr("à gauche") if main.hud.screens.vertical else tr("en bas"), Keybinds.first_label("p_inf")], "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
+			return b if not b.is_empty() else {"say": tr("Ouvrez Influence : la couronne de laurier, en bas.") if phone else tr("Ouvrez Influence : la couronne de laurier, %s (touche %s).") % [tr("à gauche") if main.hud.screens.vertical else tr("en bas"), Keybinds.first_label("p_inf")], "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
 	st.append({"ch": 2, "goal": tr("Faites voyager votre %s.") % mate_n, "did": tr("votre %s a voyagé.") % mate_n, "why": realm.move,
 		"own": func() -> bool: return mate_id < 0 or seen.has("move_%d" % mate_id),
 		"guide": func() -> Dictionary:
