@@ -2,7 +2,7 @@ class_name HeroPick
 extends KitButton
 ## A hero to raise: figure in the chosen dye, name, talent, Combativité.
 
-const TELLS := {"dip": "Gagne l'Influence deux fois plus vite.", "str": "+3 en bataille au lieu de +2.", "cha": "Un duel gratuit par tour. Gagne de l'Influence sans armée."}
+const TELLS := {"dip": "Gagne l'Influence deux fois plus vite, jusqu'au palier 5.", "str": "+3 en bataille au lieu de +2.", "cha": "Un duel gratuit par tour. Gagne de l'Influence sans armée."}
 
 var profile := ""
 var chosen := false

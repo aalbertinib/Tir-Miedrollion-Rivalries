@@ -5,7 +5,7 @@ extends RefCounted
 ## Kinds told one by one (the others are only counted).
 const TOLD := ["battle", "conquest", "duel", "influence", "quest", "event", "end", "mj"]
 const SKIPPED := ["turn", "income", ""]
-const NOUN := {"battle": "bataille", "conquest": "conquête", "duel": "duel", "move": "marche",
+const NOUN := {"battle": "bataille", "conquest": "conquête", "duel": "duel", "move": "voyage",
 	"recruit": "recrue", "influence": "Influence", "hero": "voyage de héros", "quest": "quête",
 	"supply": "ravitaillement", "ether": "Éther", "event": "événement", "mj": "intervention du maître du jeu", "end": "fin"}
 const INVARIABLE := ["influence", "hero", "ether", "mj"]

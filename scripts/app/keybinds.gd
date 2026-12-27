@@ -17,7 +17,7 @@ const ACTIONS := [
 	["undo", "Annuler l'ordre", "Partie", [{"k": KEY_Z, "ctrl": true}]],
 	["next_ready", "Armées prêtes", "Partie", [{"k": KEY_N}]],
 	["select_all", "Tout sélectionner", "Partie", [{"k": KEY_A, "ctrl": true}]],
-	["todo", "Actions restantes", "Partie", [{"k": KEY_A}]],
+	["todo", "Ordres encore possibles", "Partie", [{"k": KEY_A}]],
 	["next_prov", "Votre province suivante", "Partie", [{"k": KEY_PAGEDOWN}]],
 	["prev_prov", "Votre province précédente", "Partie", [{"k": KEY_PAGEUP}]],
 	["next_prov_all", "Province suivante (toutes)", "Partie", [{"k": KEY_PAGEDOWN, "shift": true}]],
@@ -49,14 +49,14 @@ const ACTIONS := [
 	["pan_right", "Défiler vers la droite", "Carte", [{"k": KEY_RIGHT}]],
 ]
 ## Hover explanation of the name, when the short name is not enough.
-const HINTS := {"undo": "Annule la dernière action (en solo, si aucun dé n'a été lancé)", "next_ready": "Choisit le prochain héros qui peut voyager avec des compagnies",
-	"select_all": "Sélectionne toutes vos compagnies du lieu, ou les désélectionne",
-	"next_prov": "Vos provinces et celles où se trouvent vos troupes", "prev_prov": "Vos provinces et celles où se trouvent vos troupes",
-	"next_prov_all": "Toutes les provinces, une à une", "prev_prov_all": "Toutes les provinces, une à une",
-	"p_heroes": "Sélectionne vos héros l'un après l'autre", "recenter": "Recentre la carte sur la province sélectionnée",
-	"next_path": "Pendant un déplacement, propose un autre trajet vers la province survolée",
-	"mute": "Effets sonores et voix ; la musique a sa propre touche", "mute_music": "Musique de fond ; les effets sonores ont leur propre touche", "hide": "Masque ou réaffiche l'interface",
-	"todo": "Liste les actions encore possibles ce tour ; un clic les joue ou y mène"}
+const HINTS := {"undo": "Annule le dernier ordre (en solo, si aucun dé n'a été lancé).", "next_ready": "Choisit le prochain héros qui peut voyager avec des compagnies.",
+	"select_all": "Sélectionne toutes vos compagnies du lieu, ou les désélectionne.",
+	"next_prov": "Vos provinces et celles où se trouvent vos troupes.", "prev_prov": "Vos provinces et celles où se trouvent vos troupes.",
+	"next_prov_all": "Toutes les provinces, une à une.", "prev_prov_all": "Toutes les provinces, une à une.",
+	"p_heroes": "Sélectionne vos héros l'un après l'autre.", "recenter": "Recentre la carte sur la province sélectionnée.",
+	"next_path": "Pendant un voyage, propose un autre trajet vers la province survolée.",
+	"mute": "Effets sonores et voix ; la musique a sa propre touche.", "mute_music": "Musique de fond ; les effets sonores ont leur propre touche.", "hide": "Masque ou réaffiche l'interface.",
+	"todo": "Liste les ordres encore possibles ce tour ; un clic les joue ou y mène."}
 
 
 static func action(id: String) -> StringName:

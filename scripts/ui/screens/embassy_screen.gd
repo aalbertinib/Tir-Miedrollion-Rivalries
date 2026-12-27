@@ -67,7 +67,7 @@ func _house(parent: Node, o: String) -> void:
 		text(mind, BETWEEN_PLAYERS, "MutedLabel")
 	else:
 		var s := g.sympathy(o, me)
-		mind.add_child(RegardScale.make(s, "Sympathie : %+d\nLes trêves et les échanges l'augmentent, vos attaques la diminuent." % s))
+		mind.add_child(RegardScale.make(s, "Sympathie : %s\nLes trêves et les échanges l'augmentent, vos attaques la diminuent." % Game.signed(s)))
 	_pact(mind, o)
 	for order in main.order_list.diplomacy(o):
 		r.add_child(tile_of(order))
@@ -92,7 +92,7 @@ func _fill_phone() -> void:
 	var list := column(r, UITheme.SP_2)
 	list.custom_minimum_size.x = 290.0
 	for o: String in others:
-		var t := PickRow.make(g.fname(o), "%+d" % g.sympathy(o, me) if not g.humans.get(o, false) else "", _seen == o, func() -> void:
+		var t := PickRow.make(g.fname(o), Game.signed(g.sympathy(o, me)) if not g.humans.get(o, false) else "", _seen == o, func() -> void:
 			_seen = o
 			main.sfx.play("select")
 			main.windows.refresh())
@@ -124,8 +124,8 @@ func _phone_house(parent: Node, o: String) -> void:
 	else:
 		var mind := row(parent, UITheme.SP_4)
 		var s := g.sympathy(o, me)
-		mind.add_child(RegardScale.make(s, "Sympathie : %+d\nLes trêves et les échanges l'augmentent, vos attaques la diminuent. À −3 ou moins, cette maison refuse tout." % s))
-		line(mind, "Sympathie %+d" % s, "StrongLabel")
+		mind.add_child(RegardScale.make(s, "Sympathie : %s\nLes trêves et les échanges l'augmentent, vos attaques la diminuent. À −3 ou moins, cette maison refuse tout." % Game.signed(s)))
+		line(mind, "Sympathie %s" % Game.signed(s), "StrongLabel")
 	_pact(parent, o)
 	var grid := GridContainer.new()
 	grid.columns = 2
