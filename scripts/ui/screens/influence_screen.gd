@@ -289,9 +289,7 @@ func _fill_phone() -> void:
 			c.extra = _state(f).left(1).to_lower() + _state(f).substr(1)
 			var now := _offers_of(f).filter(func(o: Dictionary) -> bool: return o.why == "")
 			c.act = _short(now[0]) if not now.is_empty() else ""
-			var t := _track(f, 16.0 if tight() else 20.0)
-			t.low = tight()
-			c.hold(t)
+			c.hold(_track(f, 16.0))
 		c.say(g.fname(f), "Touchez : ce que vous pouvez faire.")
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
