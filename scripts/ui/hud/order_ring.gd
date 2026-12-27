@@ -96,6 +96,8 @@ func fill() -> void:
 	var orders := main.order_list.current()
 	if main.hud.hand.recruiting or (main.hud.phone and main.hud.sheet.visible):
 		orders.clear()
+	if main.sel_kind == "hero":   # a hero's orders: only those possible now
+		orders = orders.filter(func(o: Order) -> bool: return o.allowed())
 	if main.hud.phone:
 		orders = _at_hand(orders)
 	var key := [main.sel_kind, main.sel_hero, place(), main.sel_units.keys(), main.hud.small]
