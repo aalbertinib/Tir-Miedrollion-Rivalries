@@ -4,6 +4,7 @@ extends KitButton
 ## track under them (`track`, laid here).
 
 const PAD := 12.0
+const TOP := 34.0         # name, goal and what can be done, over the track
 
 var house := ""
 var name_of := ""
@@ -33,8 +34,11 @@ func _get_minimum_size() -> Vector2:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_RESIZED and track:
-		var h := track.get_combined_minimum_size().y
-		track.position = Vector2(PAD + 34.0, size.y - h - (7.0 if tight else 10.0))
+		var low := 5.0 if tight else 10.0
+		track.cell = clampf(size.y - low - (TOP - 4.0 if tight else TOP) - FavourTrack.HEAD, 16.0, FavourTrack.TALLEST)
+		track.update_minimum_size()
+		var h := track.cell + FavourTrack.HEAD
+		track.position = Vector2(PAD + 34.0, size.y - h - low)
 		track.size = Vector2(size.x - PAD * 2.0 - 34.0, h)
 
 
@@ -42,7 +46,7 @@ func _paint(off: Vector2) -> void:
 	var on := act != "" or has_focus(true)
 	var ground := UITheme.BG if fallen else UITheme.CURIE_CARD if house == "curie" else UITheme.RAISED_HI if _lift > 0.0 else UITheme.CARD
 	draw_style_box(UITheme.box(ground, UITheme.R_CARD, Vector4.ZERO, UITheme.GOLD if on else UITheme.BORDER, 2 if on else 1), Rect2(Vector2.ZERO, size))
-	var y := size.y / 2.0 if track == null else track.position.y / 2.0 + 3.0
+	var y := size.y / 2.0 if track == null else track.position.y / 2.0 + (2.0 if tight else 3.0)
 	y += off.y * 0.5
 	var small := UITheme.sans
 	var right := size.x - PAD
