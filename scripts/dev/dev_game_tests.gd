@@ -93,6 +93,12 @@ func unpacktest() -> void:
 	check.call("signature lue dans les notes", ent.sig_b64 == b64 and Updater.sig_ok(zip, Marshalls.base64_to_raw(ent.sig_b64), pk))
 	check.call("notes : signature d'une autre archive ignorée", Updater.note_sig(rl.body, "T-v9.0.0-macos.zip") == "")
 	check.call("signature d'une archive absente ignorée", Updater._entry(rl, "9.0.0", "linux", rb).sig == "")
+	var al := {"tag_name": "v9.0.0", "html_url": rb + "releases/tag/v9.0.0", "assets": [
+		{"name": "T-v9.0.0-windows.zip", "browser_download_url": rb + "releases/download/v9.0.0/T-v9.0.0-windows.zip", "digest": "sha256:" + "a".repeat(64)},
+		{"name": "T-v9.0.0-android.apk", "browser_download_url": rb + "releases/download/v9.0.0/T-v9.0.0-android.apk", "digest": "sha256:" + "b".repeat(64)}]}
+	ent = Updater._entry(al, "9.0.0", "android", rb)
+	check.call("android : l'apk de la version est choisi, pas le zip", ent.zip.ends_with("-android.apk") and ent.digest == "sha256:" + "b".repeat(64))
+	check.call("android : sans digest, pas d'apk", Updater._entry({"assets": [{"name": "T-android.apk", "browser_download_url": rb + "releases/download/v9.0.0/T-android.apk"}]}, "9.0.0", "android", rb).zip == "")
 	_rm_tree(ProjectSettings.globalize_path("user://test_unpack"))
 	for f: Variant in fails:
 		print("unpacktest ÉCHEC : ", f)

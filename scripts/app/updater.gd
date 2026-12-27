@@ -9,12 +9,14 @@ extends Node
 ## replaces the game files next to the executable, then relaunches the game. Unsigned or badly
 ## signed: nothing is installed, the release page opens.
 ## Protected folder (Program Files…) or unknown system: opens the release page.
-## Phone: the same check, but it only opens the release page (page_only), and a failure stays quiet.
+## Android: the .apk of the release goes to the system downloader (the user taps its notice, then Install;
+## Android itself refuses an .apk not signed with the installed key). Other phones: the release page (page_only).
 signal changed
 
 const API := "https://api.github.com/repos/%s/releases/%s"
 const LIST := "https://api.github.com/repos/%s/releases?per_page=30"
 const RECHECK_S := 30 * 60   # new check as long as the game stays open…
+const RESUME_CHECK_S := 300  # back in front after this long: new check
 const RETRY_S := 90          # … or much sooner after a failure (network, GitHub limit, archives not there yet)
 const UA := "Tir-Miedrollion-updater"
 const DIR := "user://update/"
@@ -34,6 +36,7 @@ var _why_auto := ""   # reason for the last hand-started check (kept for the fol
 var beta := false     # setting « beta »: pre-releases (RC) offered too
 var failed := false   # last check got no answer (network, GitHub limit)
 var checked := false  # at least one check answered
+var _last_check := 0  # Time.get_ticks_msec() of the last answered check
 
 
 func _ready() -> void:
@@ -44,6 +47,13 @@ func _ready() -> void:
 	_timer.one_shot = true
 	_timer.timeout.connect(func() -> void: check_latest(_why_auto))
 	add_child(_timer)
+
+
+## A phone keeps the game in memory for days and pauses its timers in the background: back in front, look again.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED and Platform.mobile() and not _busy and is_inside_tree() \
+			and (_last_check == 0 or Time.get_ticks_msec() - _last_check > RESUME_CHECK_S * 1000):
+		check_latest(_why_auto)
 
 
 ## One line on the last check, for the title screen and settings.
@@ -66,9 +76,14 @@ func enabled() -> bool:
 	return OS.has_feature("template") and repo() != "" and (_os_suffix() != "" or page_only())
 
 
-## Phone: never downloads; a newer version only opens its page in the browser.
+## Phone without a system downloader we can drive: a newer version only opens its page in the browser.
 static func page_only() -> bool:
-	return Platform.mobile()
+	return Platform.mobile() and not apk_install()
+
+
+## Android: the .apk of the release is handed to the system downloader (DownloadManager).
+static func apk_install() -> bool:
+	return OS.get_name() == "Android" and Engine.has_singleton("AndroidRuntime")
 
 
 static func _os_suffix() -> String:
@@ -79,6 +94,8 @@ static func _os_suffix() -> String:
 			return "linux"
 		"macOS":
 			return "macos"
+		"Android":
+			return "android"
 	return ""
 
 
@@ -108,6 +125,7 @@ func check_latest(why := "") -> void:
 		_schedule(RECHECK_S if page_only() else RETRY_S)
 		return
 	checked = true
+	_last_check = Time.get_ticks_msec()
 	var best := pick(r, Version.current(), _os_suffix(), _base(), beta_on())
 	if not best.is_empty() and (offer.is_empty() or Version.compare(str(best.v), str(offer.v)) >= 0):
 		best["why"] = why if why != "" else str(offer.get("why", ""))
@@ -183,7 +201,7 @@ static func _entry(r: Dictionary, v: String, suffix: String, base: String) -> Di
 			continue   # only files of this repo: otherwise manual install
 		if n.ends_with(".zip.sig"):
 			sigs[n] = url
-		elif n.ends_with("-%s.zip" % suffix):
+		elif n.ends_with("-%s.%s" % [suffix, "apk" if suffix == "android" else "zip"]):
 			var dg := str(a.get("digest", "")) if a.get("digest") != null else ""
 			if _digest_ok(dg):
 				zip = url
@@ -287,6 +305,9 @@ func install() -> void:
 		_schedule(RETRY_S)
 		changed.emit()
 		return
+	if apk_install():
+		_install_apk(offer.duplicate())
+		return
 	var root := install_root()
 	if root == "" or not writable(root):
 		_by_hand(tr("Le dossier du jeu est protégé en écriture : installez la nouvelle version manuellement."))
@@ -341,6 +362,55 @@ func install() -> void:
 	else:
 		OS.create_process(OS.get_executable_path(), [])
 	get_tree().quit()
+
+
+## Android: the system downloader fetches the .apk into Downloads and notifies when it is there;
+## a tap on that notice opens the installer. Any failure on the way: the .apk address opens in the browser,
+## which downloads it the same way. The key check is Android's own (an update must carry the installed key).
+func _install_apk(o: Dictionary) -> void:
+	var url := str(o.get("zip", ""))
+	var file := url.get_file()
+	if not _digest_ok(str(o.get("digest", ""))) or not file.ends_with(".apk") or not file.is_valid_filename():
+		_by_hand(tr("Le fichier de la version %s n'est pas vérifiable : rien n'a été modifié.") % o.v)
+		return
+	if _download_apk(url, file):
+		state = "downloading"
+		message = tr("Le téléchargement a commencé. Quand il est fini, touchez la notification d'Android pour installer.")
+		changed.emit()
+		await get_tree().create_timer(20.0).timeout
+		if state == "downloading" and is_inside_tree():
+			state = ""
+			changed.emit()
+		return
+	if OS.shell_open(url) != OK:
+		_by_hand(tr("Téléchargement impossible."))
+		return
+	state = "downloading"
+	message = tr("Le téléchargement a commencé dans le navigateur. Quand il est fini, ouvrez le fichier pour installer.")
+	changed.emit()
+
+
+## Queues url in Android's DownloadManager (public Download folder, notice when done). False if anything fails.
+static func _download_apk(url: String, file: String) -> bool:
+	if not url.to_lower().begins_with("https://github.com/"):
+		return false
+	var rt: Variant = Engine.get_singleton("AndroidRuntime")
+	if rt == null:
+		return false
+	var Uri: Variant = JavaClassWrapper.wrap("android.net.Uri")
+	var Req: Variant = JavaClassWrapper.wrap("android.app.DownloadManager$Request")
+	var ctx: Variant = rt.getApplicationContext()
+	if Uri == null or Req == null or ctx == null:
+		return false
+	var dm: Variant = ctx.getSystemService("download")
+	var req: Variant = Req.Request(Uri.parse(url))
+	if dm == null or req == null:
+		return false
+	req.setMimeType("application/vnd.android.package-archive")
+	req.setNotificationVisibility(1)   # DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+	req.setDestinationInExternalPublicDir("Download", file)
+	var id: Variant = dm.enqueue(req)
+	return (id is int or id is float) and int(id) > 0
 
 
 ## The signature of archive name hidden in release notes ("" if none): `<!-- tm-sig <name> <base64> -->`.
