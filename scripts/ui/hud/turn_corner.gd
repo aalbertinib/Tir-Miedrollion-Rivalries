@@ -29,6 +29,7 @@ func _init(m: Main) -> void:
 	undo = CommandTile.make("undo", "Annuler", main.undo.undo_last, "", "", "undo").sized(46.0)
 	for t: CommandTile in [home, menu, news, undo]:
 		t.halo = true
+		t.caption = ""
 		tiles.add_child(t)
 	coins = GameScreen.row(v, 6, BoxContainer.ALIGNMENT_END)
 	coins.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -68,6 +69,12 @@ func _scatter(gone: Node) -> void:
 
 func fill() -> void:
 	var g := main.game
+	if not main.hud.phone:
+		home.keycap = Keybinds.first_label("home")
+		undo.keycap = Keybinds.first_label("undo")
+		menu.keycap = "Échap"
+		for t: CommandTile in [home, undo, menu]:
+			t.update_minimum_size()
 	seal.sized(66.0 if main.hud.phone else 92.0 if small else 126.0)
 	seal.house = main.acting_house
 	_fill_coins()

@@ -261,17 +261,13 @@ func _stand_heroes(low: float) -> void:
 			x = cam.end.x + 4.0
 	var from := x + (home.get_combined_minimum_size().x if home.visible else 0.0)
 	var room := screens.position.x - from - 2.0 * CLEAR
-	var named := bench.name_all(true) + CompanyHand.MOST <= room
-	in_row = named or (layer.get_viewport_rect().size.y >= TINY and HeroBench.GAP + bench.name_all(false) + CompanyHand.LEAST <= room)
+	in_row = layer.get_viewport_rect().size.y >= TINY and HeroBench.GAP + bench.name_all(false) + CompanyHand.LEAST <= room
 	home.lean = not in_row
 	home.queue_redraw()
 	if in_row:
 		home.size = home.get_combined_minimum_size()
 		home.position = Vector2(x, low - home.size.y).round()
-		if named:
-			bench.lie(from, low, 0.0)
-		else:   # faces alone, level with the tile of the capital
-			bench.lie(from + HeroBench.GAP, home.position.y + home.side, HeroBench.GAP)
+		bench.lie(from + HeroBench.GAP, home.position.y + home.side, HeroBench.GAP)   # faces alone, level with the tile of the capital
 		return
 	bench.name_all(false)
 	x = side + PHONE_SIDE

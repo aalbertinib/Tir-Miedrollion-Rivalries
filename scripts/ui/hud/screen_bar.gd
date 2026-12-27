@@ -15,11 +15,12 @@ func _init(m: Main) -> void:
 	main = m
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var phone := main.hud.phone
-	add_theme_constant_override("separation", 0 if phone else UITheme.SP_4)
+	add_theme_constant_override("separation", UITheme.SP_2 if phone else UITheme.SP_4)
 	for key: String in PHONE_SCREENS if phone else SCREENS:
 		var s: Array = PauseScreen.SCREENS[key]
 		var t := CommandTile.make(s[0], s[1], main.windows.open.bind(key), s[2], "", s[3])
 		t.halo = true
+		t.caption = ""
 		_by_key[key] = t
 		add_child(t.sized(46.0))
 
@@ -37,6 +38,9 @@ func take_news(news: CommandTile) -> void:
 
 func fill() -> void:
 	var hud := main.hud
+	for t: CommandTile in _by_key.values():
+		t.keycap = "" if hud.phone else Keybinds.first_label(String(t.get_meta("key", "")))
+		t.update_minimum_size()
 	if hud.phone:
 		visible = not hud.hand.recruiting and not hud.away()
 	else:
