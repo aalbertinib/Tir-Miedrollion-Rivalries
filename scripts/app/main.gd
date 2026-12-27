@@ -148,6 +148,7 @@ var dev := DevModes.new(self)
 ## Launch: theme and window, settings, permanent layer and nodes (net, updater),
 ## then the title screen, or the test / capture mode named on the command line.
 func _ready() -> void:
+	Lang.use()
 	UserMigration.run()
 	var args := OS.get_cmdline_user_args()
 	get_window().theme = UITheme.build()

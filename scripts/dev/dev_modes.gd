@@ -15,7 +15,7 @@ const MODES := {
 	"--shot-march": "shots.shot_march", "--shot-tuto": "shots.shot_tuto", "--shot-mine": "shots.shot_mine",
 	"--tutotest": "game_tests.tutotest", "--lifetest": "game_tests.lifetest", "--paneltest": "game_tests.paneltest", "--watchtest": "game_tests.watchtest",
 	"--savetest": "game_tests.savetest", "--ruletest": "rule_tests.ruletest", "--updatetest": "game_tests.updatetest", "--unpacktest": "game_tests.unpacktest",
-	"--cfgtest": "game_tests.cfgtest", "--routetest": "ui_tests.routetest", "--followtest": "ui_tests.followtest", "--edgetest": "ui_tests.edgetest",
+	"--cfgtest": "game_tests.cfgtest", "--langtest": "game_tests.langtest", "--routetest": "ui_tests.routetest", "--followtest": "ui_tests.followtest", "--edgetest": "ui_tests.edgetest",
 	"--stilltest": "ui_tests.stilltest", "--toasttest": "ui_tests.toasttest", "--animtest": "ui_tests.animtest", "--tiptest": "ui_tests.tiptest",
 	"--focustest": "ui_tests.focustest", "--questtest": "ui_tests.questtest", "--clicktest": "ui_tests.clicktest", "--turnlocktest": "ui_tests.turnlocktest",
 	"--dragtest": "ui_tests.dragtest", "--zonetest": "ui_tests.zonetest", "--monkeytest": "monkey.monkeytest", "--touchtest": "touch_tests.touchtest", "--playtest": "play_test.playtest",
