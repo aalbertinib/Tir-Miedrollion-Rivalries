@@ -4,7 +4,7 @@ extends BookPage
 ## on the right page, with its place.
 
 const BATCH := 50      # entries listed at first, then added by « Plus ancien »
-const FILTERS := [["all", "journal", "Tout", "Toute la partie."], ["war", "attack", "Combats", "Batailles, duels, conquêtes."], ["move", "move", "Marches", "Marches, recrutements, ravitaillements."],
+const FILTERS := [["all", "journal", "Tout", "Toute la partie."], ["war", "attack", "Combats", "Batailles, duels, conquêtes."], ["move", "move", "Voyages", "Voyages, recrutements, ravitaillements."],
 	["inf", "influence", "Politique", "Influence et diplomatie."], ["quest", "quest", "Quêtes", "Quêtes, événements et héros."], ["me", "player", "Ma maison", "Ce qui concerne votre maison."]]
 const KINDS := {"war": ["battle", "duel", "conquest", "end"], "move": ["move", "recruit", "supply"], "inf": ["influence"], "quest": ["quest", "event", "ether", "hero"]}
 const ICONS := {"battle": "attack", "duel": "duel", "conquest": "flag_down", "end": "crown", "move": "move", "recruit": "recruit", "supply": "supply", "influence": "influence",

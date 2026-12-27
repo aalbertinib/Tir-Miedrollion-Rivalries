@@ -1130,13 +1130,13 @@ func march_refusal(scan: Dictionary, dest: int) -> Dictionary:
 	if dest == scan.start or scan.dist.has(dest):
 		return {}
 	if rng_ <= 0:
-		return {"kind": "spent", "text": "plus de déplacement possible ce tour", "short": "Déjà marché", "blockers": [], "near": false}
+		return {"kind": "spent", "text": "plus de déplacement possible ce tour", "short": "Plus de trajet", "blockers": [], "near": false}
 	var open: int = scan.open.get(dest, 999)
 	var near := open <= rng_
 	if entry_barred(dest, c):
 		return {"kind": "truce", "text": "la trêve avec %s vous ferme cette province" % fname(ctrl(provinces[dest].owner)), "short": "Trêve", "blockers": [], "near": near}
 	if open == 999:
-		return {"kind": "none", "text": "aucun chemin n'y mène", "short": "Aucun chemin", "blockers": [], "near": false}
+		return {"kind": "none", "text": "aucun trajet n'y mène", "short": "Aucun trajet", "blockers": [], "near": false}
 	if not near:
 		return {"kind": "far", "text": "trop loin (distance : %s, portée : %d)" % [nb(open, "province"), rng_], "short": "Trop loin : %d" % open, "blockers": [], "near": false}
 	var troops: bool = scan.free.get(dest, 999) <= rng_   # else a truce closes the way
@@ -1202,7 +1202,7 @@ func _company_still(u: Dictionary) -> String:
 	if u.get("stuck", false):
 		return "compagnie immobilisée (%s), un de vos héros doit la rejoindre" % n
 	if not u.has("hero"):
-		return "compagnie sans héros (%s), il en faut un pour marcher" % n
+		return "compagnie sans héros (%s), il en faut un pour voyager" % n
 	return ""
 
 

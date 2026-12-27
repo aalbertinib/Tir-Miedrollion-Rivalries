@@ -139,7 +139,7 @@ def turn_sections(src: str):
         lines += ["• " + no_app(inline(r)) for r in a["rules"]]
         lines.append("")
         tips[a["n"]] = "%s Coût : %s. %s" % (a["what"], a["cost"], a["costTip"])
-    acts = ("Actions d'Autorité", "recruter, déplacer, combattre, influencer, ravitailler", "\n".join(lines).strip())
+    acts = ("Actions d'Autorité", "recruter, combattre, influencer, ravitailler", "\n".join(lines).strip())
     return [turn, acts], tips
 
 
