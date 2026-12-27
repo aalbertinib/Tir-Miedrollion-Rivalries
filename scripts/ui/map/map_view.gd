@@ -1471,8 +1471,7 @@ func _draw_objective(p: int, col: Color, icon: String, r: float, phase: float, l
 		aims.draw_circle(b, 26.0, Color(col, 0.35))
 	elif anim:   # halo that breathes around the medallion
 		aims.draw_circle(b, 21.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
-	aims.draw_circle(b, MEDAL * k, BG)
-	aims.draw_arc(b, MEDAL * k, 0, TAU, 32, col, 3.0, true)
+	Paint.diamond(aims, b, MEDAL * 3.0 * k, Color.WHITE if col == GOLD else col.lightened(0.25))
 	var px := 24.0 * k
 	aims.draw_texture_rect(Icons.tex(icon, 24, col), Rect2(b - Vector2(px, px) / 2.0, Vector2(px, px)), false)
 

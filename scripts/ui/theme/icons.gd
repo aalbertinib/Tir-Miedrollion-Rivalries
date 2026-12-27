@@ -15,7 +15,7 @@ static var _cache := {}
 ## PICTURE keeps its colours, INK is shaded in the colour asked for, MASK is filled with it.
 enum Art { PICTURE, INK, MASK }
 const ART := {"attack": Art.PICTURE, "banner": Art.INK, "card_attack": Art.MASK, "card_defence": Art.MASK, "coin": Art.PICTURE,
-	"crown": Art.PICTURE, "dice": Art.PICTURE, "duel": Art.PICTURE, "ether": Art.PICTURE, "eye": Art.INK, "flag_down": Art.PICTURE,
+	"crown": Art.PICTURE, "diamond": Art.PICTURE, "dice": Art.PICTURE, "duel": Art.PICTURE, "ether": Art.PICTURE, "eye": Art.INK, "flag_down": Art.PICTURE,
 	"game": Art.PICTURE, "garrison": Art.PICTURE, "heart": Art.INK, "helm": Art.INK, "heroes": Art.PICTURE, "hide": Art.INK,
 	"home": Art.PICTURE, "hourglass": Art.PICTURE, "influence": Art.PICTURE, "influence_fill": Art.PICTURE, "letter": Art.PICTURE,
 	"lock": Art.PICTURE, "map": Art.PICTURE, "move": Art.PICTURE, "orders": Art.PICTURE, "prestige": Art.PICTURE, "quest": Art.PICTURE,

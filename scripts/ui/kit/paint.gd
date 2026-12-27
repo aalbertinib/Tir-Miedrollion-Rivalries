@@ -27,6 +27,15 @@ static func icon(ci: CanvasItem, c: Vector2, name: String, px: int, col: Color, 
 	ci.draw_texture_rect(Icons.tex(name, px, col, shade), Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false)
 
 
+## Painted diamond behind an icon, `wide` across, centred on c. light: its tint; fill: plain colour inside its frame.
+static func diamond(ci: CanvasItem, c: Vector2, wide: float, light := Color.WHITE, fill := Color(0, 0, 0, 0)) -> void:
+	ci.draw_texture_rect(Icons.tex("diamond", int(ceilf(wide / 16.0)) * 16, Color.WHITE), Rect2(c - Vector2(wide, wide) / 2.0, Vector2(wide, wide)), false, light)
+	if fill.a > 0.0:
+		var x := wide * 0.415
+		var y := wide * 0.4
+		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -y), c + Vector2(x, 0), c + Vector2(0, y), c + Vector2(-x, 0)]), fill)
+
+
 ## Emblem of a house in one flat colour, centred on c.
 static func crest(ci: CanvasItem, c: Vector2, f: String, px: float, col := UITheme.IVORY) -> void:
 	var r := Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px))

@@ -1,9 +1,10 @@
 class_name CommandTile
 extends KitButton
 ## A command as an icon with its name under it. TILE (rounded square) opens, sets or goes
-## back; TOKEN (round counter) is an order on the map, that can be undone or refused.
+## back; TOKEN (painted diamond) is an order on the map, that can be undone or refused.
 
 enum Shape { TILE, TOKEN }
+const DIAMOND := 1.42   # TOKEN: its diamond, in icon boxes
 
 var shape := Shape.TILE
 var icon := ""
@@ -135,7 +136,8 @@ func _paint(off: Vector2) -> void:
 	if has_focus(true):
 		var focus := UITheme.kit(self, "focus")
 		if shape == Shape.TOKEN:
-			draw_arc(c, side / 2.0 + 5.0, 0, TAU, 48, focus, 3.0, true)
+			var r := side * DIAMOND / 2.0 + 4.0
+			draw_polyline(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)]), focus, 3.0, true)
 		else:
 			draw_style_box(get_theme_stylebox("focus", "Button"), box)
 	var corner := box.position + Vector2(side - (6.0 if shape == Shape.TOKEN else 2.0), 6.0 if shape == Shape.TOKEN else 2.0)
@@ -203,16 +205,12 @@ func _paint_tile(box: Rect2, on: bool, hot: bool) -> void:
 
 
 func _paint_token(c: Vector2, on: bool, hot: bool) -> void:
-	var r := side / 2.0
-	draw_circle(c + Vector2(0, 4), r, Color(0, 0, 0, 0.4), true, -1.0, true)
+	var wide := side * DIAMOND
+	Paint.diamond(self, c + Vector2(0, 4), wide, Color(0, 0, 0, 0.4))
 	if disabled:
-		draw_circle(c, r, Color("#20272f"), true, -1.0, true)
-		for i in 16:
-			draw_arc(c, r - 1.5, TAU * i / 16.0, TAU * (i + 0.6) / 16.0, 5, UITheme.OFF_LINE, 2.5, true)
-		return
-	draw_circle(c, r, UITheme.GOLD if hot else UITheme.TOKEN_RIM, true, -1.0, true)
-	if hue.a > 0.0:
-		draw_circle(c, r - 2.0, hue.lightened(0.12) if hot else hue, true, -1.0, true)
-		return
-	draw_circle(c, r - 3.0, Color("#e9dcbc") if on else (UITheme.TOKEN_HI if hot else UITheme.TOKEN), true, -1.0, true)
-
+		Paint.diamond(self, c, wide, Color("#8a939c"))
+	elif on or hue.a > 0.0:
+		var dye := hue if hue.a > 0.0 else Color("#e9dcbc")
+		Paint.diamond(self, c, wide, Color.WHITE, dye.lightened(0.12) if hot else dye)
+	else:
+		Paint.diamond(self, c, wide, Color(1.35, 1.3, 1.2) if hot else Color.WHITE)
