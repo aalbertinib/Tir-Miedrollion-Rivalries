@@ -300,9 +300,6 @@ func _game_steps() -> Array:
 			main.orders.cancel()
 			main.map.reset_view()],
 		["capital", func() -> void: main.go_capital()],
-		["zones", func() -> void: _zones(0)],
-		["zones_garrison", func() -> void: _zones(1)],
-		["zones_hero", func() -> void: _zones(2)],
 
 		["recruit", func() -> void:
 			main.go_capital()
@@ -493,6 +490,9 @@ func _game_steps() -> Array:
 			main.windows.open("saves")
 			main.saves_win.tick_all()
 			main.saves_win.ask_delete()],
+		["zones", func() -> void: _zones(0)],
+		["zones_garrison", func() -> void: _zones(1)],
+		["zones_hero", func() -> void: _zones(2)],
 		["lesson_end", func() -> void:
 			main.learning = true
 			main.learn.on_tutorial_end(true)
@@ -1007,8 +1007,10 @@ func _zones(k: int) -> void:
 	here[0]["garrison"] = true
 	here[3]["hero"] = h.id
 	main.sel_units.clear()
-	if k == 2:
+	if k == 2:   # three companies: a hero of four fans out past the corner buttons in a small window
 		here[2]["hero"] = h.id
+		for u: Dictionary in g.attached_to(h.id).slice(3):
+			u.erase("hero")
 		main.show_hero(h.id)
 		return
 	main.sel_units[here[1 if k == 0 else 0].id] = true

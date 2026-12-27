@@ -413,19 +413,30 @@ func _lay_around() -> void:
 	var staged := main.sel_kind == "hero"
 	var one := UnitCard.FULL * zoom(main.hud.small)
 	var step := one.x + GAP
-	if all.size() > 1 and not staged:
-		step = minf(step, (widest() + (one.x * slots.size() if not main.hud.phone else 0.0) - one.x) / (all.size() - 1))
+	var apart := 0.0   # room the groups take between them
+	for i in range(1, all.size()):
+		if not staged and _zone_of(all[i]) != _zone_of(all[i - 1]):
+			apart += GROUP_GAP
+	if cards.size() > 1 and not staged:   # the cards close up; the places for them never do
+		var room := widest() - apart - slots.size() * (one.x + GAP) if not main.hud.phone else widest() - apart
+		step = minf(step, (room - one.x) / (cards.size() - 1))
 	var top := at + Vector2(0, HeroStage.CARDS_Y * main.hud.reach()) - position
 	var bar := main.hud.screens
 	if main.hud.small and not main.hud.phone and bar.visible and position.y + top.y + LIFT + one.y > bar.position.y:   # beside the row of screens
 		var edge := position.x + top.x - (step * (all.size() - 1) + one.x) / 2.0
 		top.x += clampf(bar.get_rect().end.x + 14.0 - edge, 0.0, one.x * 1.5)
-	var gaps: Array[float] = []   # room added before each card, for the groups
-	var extra := 0.0
-	for i in all.size():
-		if i > 0 and not staged and _zone_of(all[i]) != _zone_of(all[i - 1]):
-			extra += GROUP_GAP
-		gaps.append(extra)
+	var xs: Array[float] = [0.0]   # left edge of each card, groups apart and places at full width
+	for i in range(1, all.size()):
+		var by := step if all[i] is UnitCard and all[i - 1] is UnitCard else one.x + GAP
+		xs.append(xs[-1] + by + (GROUP_GAP if _zone_of(all[i]) != _zone_of(all[i - 1]) else 0.0))
+	var row := xs[-1] + one.x
+	var lift := 0.0   # the row (bars included) clears the line of heroes
+	var bench: Control = main.hud.bench
+	if not main.hud.phone and bench.visible and not staged:
+		var below := position.y + top.y + LIFT + one.y + BAR_H + 4.0
+		var rows := Rect2(position.x + top.x - row / 2.0, position.y + top.y, row, one.y + LIFT + BAR_H + 4.0)
+		if rows.intersects(bench.get_global_rect()):
+			lift = minf(0.0, bench.get_global_rect().position.y - 6.0 - below)
 	_groups.clear()
 	for i in all.size():
 		var from := i - (all.size() - 1) / 2.0
@@ -433,7 +444,7 @@ func _lay_around() -> void:
 		all[i].pivot_offset = one / 2.0
 		all[i].rotation_degrees = from * TILT if staged else 0.0
 		var up := 12.0 if all[i] is UnitCard and (all[i] as UnitCard).chosen else 0.0
-		var to := (top + Vector2(from * step - one.x / 2.0 + gaps[i] - extra / 2.0, LIFT - up)).round()
+		var to := (top + Vector2(from * step - one.x / 2.0 if staged else xs[i] - row / 2.0, LIFT - up + lift)).round()
 		if all[i] is UnitCard and all[i].has_meta("unit"):
 			var id: int = all[i].get_meta("unit")
 			if _seen.has(id) and KitButton.animate and not _slide.has(id) and (_seen[id] as Vector2).distance_to(to) > 6.0:
@@ -447,7 +458,7 @@ func _lay_around() -> void:
 			var c := all[i] as UnitCard
 			var k: String = c.get_meta("zone_key", "")
 			if _groups.is_empty() or _groups[-1].key != k:
-				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y - 4.0})
+				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y - 4.0 + lift})
 			else:
 				_groups[-1].x1 = to.x + one.x
 	queue_redraw()
