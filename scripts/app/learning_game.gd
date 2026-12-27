@@ -301,9 +301,9 @@ func steps() -> Array:
 	var hud := main.hud
 	var rank := func() -> Rect2: return _on(hud.pill) if phone else _on(hud.banners)
 	var intro := [
-		["Le trône d'Almyr est vacant. Vous dirigez %s, et la partie dure 20 tours." % g.the(me), func() -> Rect2: return _on(hud.purse) if phone else _on(hud.track),
+		[tr("Le trône d'Almyr est vacant. Vous dirigez %s, et la partie dure 20 tours.") % g.the(me), func() -> Rect2: return _on(hud.purse) if phone else _on(hud.track),
 			tr("Chaque tour, les maisons jouent l'une après l'autre ; les dés du premier tour fixent l'ordre.")],
-		["Deux façons de gagner : avoir le plus de Prestige à la fin du tour 20, ou tenir 7 des 12 capitales à la fin de votre tour.", rank,
+		[tr("Deux façons de gagner : avoir le plus de Prestige à la fin du tour 20, ou tenir 7 des 12 capitales à la fin de votre tour."), rank,
 			tr("Pour la victoire militaire, les capitales de vos maisons alliées comptent aussi. En cas d'égalité de Prestige, on compare les alliances, puis les capitales.")],
 	]
 	for e: Array in intro:
@@ -312,7 +312,7 @@ func steps() -> Array:
 	st.append({"ch": 1, "prov": cap, "did": tr("votre %s est choisi.") % who,
 		"why": tr("Vos héros agissent pour vous : ils voyagent, combattent et gagnent de l'Influence. Chacun joue une fois par tour : 2 actions d'affilée, sans coûter d'Action d'Autorité. Les cœurs indiquent ses points de vie."),
 		"own": func() -> bool: return _chosen(lead_id) or armies.call(),
-		"guide": pick_hero.bind(tr("Vos héros sont en bas de l'écran, et tout passe par eux. %s votre %s.") % ["Touchez" if phone else tr("Choisissez"), who])})
+		"guide": pick_hero.bind(tr("Vos héros sont en bas de l'écran, et tout passe par eux. %s votre %s.") % [tr("Touchez") if phone else tr("Choisissez"), who])})
 	var undo_ok := func() -> bool: return main.undo.can_undo()
 	var undo := func() -> void:
 		main.windows.close()
@@ -355,7 +355,7 @@ func steps() -> Array:
 			if main.mode == "hero_move" and main.mode_hero == lead_id:
 				if phone and main.hud.ring.go and main.hud.ring.go.is_visible_in_tree():
 					return {"say": tr("Touchez « Voyager » pour partir."), "target": _on(main.hud.ring.go), "hand": "tap"}
-				return {"say": tr("%s %s, où campent les Routiers.") % ["Touchez" if phone else tr("Cliquez sur"), kname], "target": _prov(camp), "also": [_prov(cap)], "from": _spot(cap), "to": _spot(camp), "hand": "drag"}
+				return {"say": tr("%s %s, où campent les Routiers.") % [tr("Touchez") if phone else tr("Cliquez sur"), kname], "target": _prov(camp), "also": [_prov(cap)], "from": _spot(cap), "to": _spot(camp), "hand": "drag"}
 			if _chosen(lead_id):
 				return {"say": tr("Choisissez « Voyager »."), "target": _token(tr("Voyager")), "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s." % who)})
@@ -410,7 +410,7 @@ func steps() -> Array:
 			return seen.has("inf"),
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
-			return b if not b.is_empty() else {"say": tr("Ouvrez Influence : l'étoile en bas.") if phone else tr("Ouvrez Influence : l'étoile %s (touche %s).") % ["à gauche" if main.hud.screens.vertical else tr("en bas"), Keybinds.first_label("p_inf")], "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
+			return b if not b.is_empty() else {"say": tr("Ouvrez Influence : l'étoile en bas.") if phone else tr("Ouvrez Influence : l'étoile %s (touche %s).") % [tr("à gauche") if main.hud.screens.vertical else tr("en bas"), Keybinds.first_label("p_inf")], "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
 	st.append({"ch": 2, "goal": tr("Faites voyager votre %s.") % mate_n, "did": tr("votre %s a voyagé.") % mate_n, "why": realm.move,
 		"own": func() -> bool: return mate_id < 0 or seen.has("move_%d" % mate_id),
 		"guide": func() -> Dictionary:
@@ -477,7 +477,7 @@ func _quest_guide(me: String, phone: bool) -> Dictionary:
 			if main.mode == "hero_move" and main.mode_hero == h.id:
 				if phone and main.hud.ring.go and main.hud.ring.go.is_visible_in_tree():
 					return {"say": tr("Touchez « Voyager » pour partir."), "target": _on(main.hud.ring.go), "hand": "tap"}
-				return {"say": tr("%s %s : la marque de la quête.") % ["Touchez" if phone else tr("Cliquez sur"), place], "target": _prov(at), "from": _spot(int(h.prov)), "to": _spot(at), "hand": "drag"}
+				return {"say": tr("%s %s : la marque de la quête.") % [tr("Touchez") if phone else tr("Cliquez sur"), place], "target": _prov(at), "from": _spot(int(h.prov)), "to": _spot(at), "hand": "drag"}
 			if _chosen(h.id):
 				return {"say": tr("Choisissez « Voyager » vers %s.") % place, "target": _token(tr("Voyager")), "hand": "tap"}
 			return {"say": tr("Envoyez %s à %s, où est la quête.") % [h.name, place], "target": _figure(h.id), "also": [_prov(at)], "hand": "tap"}

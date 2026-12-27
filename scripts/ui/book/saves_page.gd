@@ -47,7 +47,7 @@ func fill() -> void:
 	if shown.is_empty():
 		text(list, tr("Aucune partie. La sauvegarde est automatique à chaque tour ; en ligne, chaque joueur en reçoit une copie."), "MutedLabel")
 	var bar := flat(row(left, UITheme.SP_4))
-	line(bar, tr_n("%d partie cochée", tr("%d parties cochées"), n) % n if n > 0 else "", "StrongLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	line(bar, tr_n("%d partie cochée", "%d parties cochées", n) % n if n > 0 else "", "StrongLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bar.add_child(CommandTile.make("trash", tr("Supprimer"), ask_delete, tr("Supprime les parties cochées de cet ordinateur.\nRaccourci : Suppr"), tr("Cochez d'abord les parties à supprimer.") if n == 0 else "").red())
 	_tell()
 

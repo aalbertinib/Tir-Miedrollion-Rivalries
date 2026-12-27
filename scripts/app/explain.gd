@@ -122,7 +122,7 @@ func battle_brief(od: Dictionary, title := "") -> Brief:
 	else:
 		var top := _likely({"win": od.win, "draw": od.draw, "lose": od.lose})
 		var even: bool = od.win == od.lose and top != "draw"
-		out.lead("verdict", "%s : %d %%" % ["Chances égales" if even else WORDS[top], od[top] * 10], _needs(r.get("win", []), gap), {"key": "draw" if even else top})
+		out.lead("verdict", "%s : %d %%" % [tr("Chances égales") if even else WORDS[top], od[top] * 10], _needs(r.get("win", []), gap), {"key": "draw" if even else top})
 	_side(out, tr("Attaque"), od.A, od.get("att", []), od.get("att_hero", []), {"icon": "attack", "ink": UITheme.INK_GOLD})
 	_side(out, tr("Défense"), od.Df, od.get("def", []), od.get("def_hero", []), {"icon": "defense", "ink": UITheme.INK_PRESTIGE})
 	out.add("die", tr("Résultat : un dé à 10 faces, plus l'écart des forces (%s), ramené entre 2 et 10.") % BriefView.signed(gap), {"gap": gap})

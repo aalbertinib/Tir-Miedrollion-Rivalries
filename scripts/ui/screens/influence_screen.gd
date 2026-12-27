@@ -178,7 +178,7 @@ func _standing(f: String) -> String:
 	for pid: String in g.order:
 		var n: int = g.players[pid].inf[f]
 		if n > 0:
-			out.append("%s : palier %d." % ["Vous" if pid == main.acting_house else g.fname(pid), n])
+			out.append("%s : palier %d." % [tr("Vous") if pid == main.acting_house else g.fname(pid), n])
 	return " ".join(out) if not out.is_empty() else tr("Aucune maison n'y a d'Influence.")
 
 
@@ -318,7 +318,7 @@ func _acts(f: String) -> Array[Order]:
 	var g := main.game
 	var out: Array[Order] = []
 	for o in _offers_of(f):
-		var words := tr("Recruter un %s (%d Richesses)") % ["Dhuir à Demetras" if f == "curie" else tr("Clan Dhuir"), o.cost]
+		var words := tr("Recruter un %s (%d Richesses)") % [tr("Dhuir à Demetras") if f == "curie" else tr("Clan Dhuir"), o.cost]
 		if o.what == "influence":
 			words = "Gagner %s avec %s" % [Game.nb(o.steps, "palier"), HeroFigure.short_name(g, g.hero(o.args[1]))]
 		elif o.what == "curie_dhuir":

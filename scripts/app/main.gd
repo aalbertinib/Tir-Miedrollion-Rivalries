@@ -1017,7 +1017,7 @@ func seat_name(pid: String) -> String:
 ## Who plays the house, in plain words: [text, icon, colour].
 func seat_who(pid: String) -> Array:
 	if waiting.has(pid):
-		return ["%s · déconnecté" % waiting[pid], "warn", UITheme.DANGER]
+		return [tr("%s · déconnecté") % waiting[pid], "warn", UITheme.DANGER]
 	match house_control.get(pid, "ai"):
 		"player":
 			var nm := seat_name(pid)
@@ -1027,8 +1027,8 @@ func seat_who(pid: String) -> Array:
 		"mj":
 			return ["MJ" + ((" · %s" % mj_name) if mj_name != "" else ""), "crown", UITheme.GOLD_HI]
 		"idle":
-			return ["Vide", "close", UITheme.FAINT]
-	return ["Ordinateur" + (" (absent)" if away.has(pid) else ""), "bot", UITheme.MUTED]
+			return [tr("Vide"), "close", UITheme.FAINT]
+	return [tr("Ordinateur") + (" (absent)" if away.has(pid) else ""), "bot", UITheme.MUTED]
 
 
 # --- Screen helpers: banners, map area, small UI bricks (the rest: Widgets) ------------------

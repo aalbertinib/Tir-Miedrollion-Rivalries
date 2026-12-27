@@ -24,10 +24,10 @@ func fill() -> void:
 	var l := scroll(left, 0)
 	var head := row(l)
 	spring(head)
-	for t: String in ["Principale", tr("Secondaire")]:
+	for t: String in [tr("Principale"), tr("Secondaire")]:
 		line(head, t, "SmallLabel").custom_minimum_size.x = 120.0
-	_group(l, tr("Partie"))
-	_group(l, tr("Écrans"))
+	_group(l, "Partie")
+	_group(l, "Écrans")
 	var r := scroll(right, 0)
 	_group(r, tr("Carte"))
 	text(r, tr("Cliquez sur une touche, puis appuyez sur la nouvelle. Clic droit pour la retirer. Échap (menu) et Alt (noms) ne changent pas."), "SmallLabel")
@@ -38,14 +38,14 @@ func fill() -> void:
 
 
 func _group(parent: Node, group: String) -> void:
-	line(parent, group, "SectionLabel")
+	line(parent, tr(group), "SectionLabel")
 	for a: Array in Keybinds.ACTIONS:
 		if a[2] == group:
-			_action(parent, a[0], a[1])
+			_action(parent, a[0], tr(a[1]))
 
 
 func _action(parent: Node, id: String, name: String) -> void:
-	var h := entry(parent, "%s\n%s" % [name, Keybinds.HINTS.get(id, "")] if Keybinds.HINTS.has(id) else name)
+	var h := entry(parent, "%s\n%s" % [name, tr(Keybinds.HINTS.get(id, ""))] if Keybinds.HINTS.has(id) else name)
 	words(h, name, "", Widgets.color_if(capturing == id, UITheme.INK_GOLD))
 	if not Keybinds.is_default(id):
 		var by_default := ", ".join(Keybinds.defaults(id).map(Keybinds.label))

@@ -46,7 +46,7 @@ func _pact(parent: Node, o: String) -> void:
 		return
 	var r := row(parent, UITheme.SP_2)
 	r.add_child(Mark.sign("banner" if t.kind == "pact" else "treaty", 22.0, "", UITheme.INK_SUCCESS))
-	line(r, tr("%s jusqu'au tour %d") % ["Alliance" if t.kind == "pact" else tr("En trêve"), t.until], "StrongLabel", UITheme.INK_SUCCESS)
+	line(r, tr("%s jusqu'au tour %d") % [tr("Alliance") if t.kind == "pact" else tr("En trêve"), t.until], "StrongLabel", UITheme.INK_SUCCESS)
 
 
 func _house(parent: Node, o: String) -> void:

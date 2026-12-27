@@ -49,7 +49,7 @@ func _tell(told: Brief, q: Dictionary) -> void:
 		told.add("lore", q.text)
 	if not over:
 		told.line(tr("Envoyez %s sur place et dépensez 2 actions de héros. Le héros gagne un bonus au choix.") % g.quest_who(q.req), "quest")
-	told.line(tr("%s à %s, jusqu'au tour %d.") % ["Quête secrète" if secret else tr("Quête"), g.provinces[q.prov].name, Game.quest_end(q)], "hourglass")
+	told.line(tr("%s à %s, jusqu'au tour %d.") % [tr("Quête secrète") if secret else tr("Quête"), g.provinces[q.prov].name, Game.quest_end(q)], "hourglass")
 	if secret:
 		told.line(tr("Vous seul la connaissez."), "lock")
 	if over:

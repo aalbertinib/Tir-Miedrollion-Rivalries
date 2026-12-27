@@ -121,7 +121,7 @@ func _bubble(id: int) -> String:
 	var g := main.game
 	var me := main.acting_house
 	var p: Dictionary = g.provinces[id]
-	var lines := [p.name, tr("%s, %d par tour%s.") % ["À vous" if p.owner == me else g.house_name(p.owner), p.inc, ", capitale" if p.capital else ""]]
+	var lines := [p.name, tr("%s, %d par tour%s.") % [tr("À vous") if p.owner == me else g.house_name(p.owner), p.inc, ", capitale" if p.capital else ""]]
 	var by := {}   # house -> companies standing there
 	for u: Dictionary in g.units_in(id):
 		by[u.fac] = by.get(u.fac, 0) + 1

@@ -89,7 +89,7 @@ func say_waiting() -> void:
 			after.append(pid)
 	if after.is_empty():
 		return
-	main.snack(tr_n("Tour terminé. Encore %d joueur avant le tour %d : %s.", tr("Tour terminé. Encore %d joueurs avant le tour %d : %s."), after.size()) % [after.size(), main.game.turn + 1, ", ".join(after.map(main.player_label))], "info")
+	main.snack(tr_n("Tour terminé. Encore %d joueur avant le tour %d : %s.", "Tour terminé. Encore %d joueurs avant le tour %d : %s.", after.size()) % [after.size(), main.game.turn + 1, ", ".join(after.map(main.player_label))], "info")
 
 
 ## The computer's houses play one after the other, with a short pause:

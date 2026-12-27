@@ -114,7 +114,7 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 		b.name_under = fname.call(pid)
 		b.name_px = UITheme.FS_H1
 		b.mine = pid == _mine
-		b.notes = ["Vous" if pid == _mine else (str(who.call(pid)[0]) if who.is_valid() else "")]
+		b.notes = [tr("Vous") if pid == _mine else (str(who.call(pid)[0]) if who.is_valid() else "")]
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_ARROW
 		b.say(b.name_under, ("Joueur : %s." % b.notes[0]) if b.notes[0] != "" else "")

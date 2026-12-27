@@ -4,6 +4,8 @@ French is the source language: the texts stay in the code, written in French.
 - scripts/**/*.gd (scripts/dev/ left out): the constant strings of tr("…"[, "context"]) and
   tr_n("…", "…", n[, "context"]), and of Lang.t() / Lang.tn() (the same, in static functions); a « # NO_TRANSLATE » comment on the line drops it,
   « # TRANSLATORS: … » on the line or the line above becomes a note for the translator.
+- const lists of the other scripts: the strings that read as French sentences or names
+  (accents, several words), dictionary keys left out.
 - scripts/data/data.gd, flavour.gd, rules_data.gd: every string that reads as text (ids,
   colours and keys of one lowercase word are left out). These are shown through tr() where used.
 - locale/fr.po holds only the plural forms: Godot falls back to the English rule (n != 1)
@@ -157,6 +159,25 @@ def scan_data(cat, path):
                 cat.add(s, "%s:%d" % (rel(path), n))
 
 
+CONST_TEXT = re.compile(r"[éèàùêâôîçûœÉÈÀÇÊÔ«»’]|[A-Za-z]{2,} [A-Za-zÀ-ÿ]")
+
+
+def scan_consts(cat, path):
+    """Texts written in const lists of other scripts (shown through tr() where they are used)."""
+    depth = 0
+    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        code, comment = code_part(line)
+        if depth == 0 and not code.startswith("const "):
+            continue
+        depth = max(0, depth + sum(code.count(c) for c in "[{(") - sum(code.count(c) for c in "]})"))
+        if "NO_TRANSLATE" in comment:
+            continue
+        for m in STRING.finditer(code):
+            s = unescape(m.group(1))
+            if is_text(s) and CONST_TEXT.search(s) and not re.match(r"\s*:(?!=)", code[m.end():]) and not s.startswith(("^", "(?")):
+                cat.add(s, "%s:%d" % (rel(path), n))
+
+
 def gd_files():
     for p in sorted(SCRIPTS.rglob("*.gd")):
         if not any(rel(p).startswith(d) for d in SKIP_DIRS):
@@ -167,6 +188,8 @@ def build():
     cat = Catalog()
     for p in gd_files():
         scan_calls(cat, p)
+        if rel(p) not in DATA:
+            scan_consts(cat, p)
     for d in DATA:
         scan_data(cat, ROOT / d)
     return cat

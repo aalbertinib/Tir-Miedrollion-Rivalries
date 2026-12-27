@@ -39,7 +39,7 @@ func option(parent: Node, k: String, name: String, tip: String, under := "", why
 	for i in opts.size():
 		if (now is String and opts[i][0] == now) or (not now is String and absf(float(opts[i][0]) - float(now)) < absf(float(opts[best][0]) - float(now))):
 			best = i
-	pick(line(parent, name, tip, under), opts.map(func(o: Array) -> String: return o[1]), best,
+	pick(line(parent, name, tip, under), opts.map(func(o: Array) -> String: return tr(o[1])), best,
 		func(i: int) -> void: _change(k, type_convert(opts[i][0], typeof(now))), name + "\n" + tip, why)
 
 
@@ -120,7 +120,7 @@ func stepper(parent: Node, k: String, name: String, tip: String, under := "") ->
 			at = i
 	var h := line(parent, name, tip, under)
 	h.add_child(CommandTile.make("minus", tr("Moins"), func() -> void: _change(k, opts[at - 1][0]), tr("Plus petit."), tr("C'est le plus petit.") if at == 0 else "").sized(36.0))
-	var l := GameScreen.line(h, opts[at][1], "NameLabel")
+	var l := GameScreen.line(h, tr(opts[at][1]), "NameLabel")
 	l.custom_minimum_size.x = 84.0
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(CommandTile.make("plus", tr("Plus"), func() -> void: _change(k, opts[at + 1][0]), tr("Plus grand."), tr("C'est le plus grand.") if at == opts.size() - 1 else "").sized(36.0))

@@ -87,7 +87,7 @@ func _banners(parent: Node, ranked: Array) -> void:
 		b.crest_px = b.breadth * ((0.34 if small else 0.42) if first else (0.3 if small else 0.4))
 		b.top_pad = 14.0 if small else 26.0
 		b.crown = first
-		b.say("%s%s" % [g.fname(f), ", vous" if b.mine else ""], tr("%s au classement.\n%s") % ["Premier" if first else "%dᵉ" % (i + 1), main.explain.house(f).get_slice("\n", 1)])
+		b.say("%s%s" % [g.fname(f), ", vous" if b.mine else ""], tr("%s au classement.\n%s") % [tr("Premier") if first else "%dᵉ" % (i + 1), main.explain.house(f).get_slice("\n", 1)])
 		hung[PLACE[i]] = b
 	for at in PLACE.size():
 		if hung.has(at):

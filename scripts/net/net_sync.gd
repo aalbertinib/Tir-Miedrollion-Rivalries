@@ -304,7 +304,7 @@ func on_peer_lost(peer: int, e: Dictionary) -> void:
 	if pid != "" and main.house_control.get(pid, "") == "player":
 		main.away[pid] = true
 		main.waiting[pid] = who
-		t += tr(" La partie est suspendue : %s peut attendre son retour ou confier la maison %s.") % ["le maître du jeu" if main.net.mj_peer() != 0 else tr("l'hôte"), main.game.fname(pid)]
+		t += tr(" La partie est suspendue : %s peut attendre son retour ou confier la maison %s.") % [tr("le maître du jeu") if main.net.mj_peer() != 0 else tr("l'hôte"), main.game.fname(pid)]
 	main.game.log_msg(t, "", -1, "mj")
 	main.game.popup("Joueur déconnecté", t, "info")
 	if not main.turns.ai_running and not main.online.halted():

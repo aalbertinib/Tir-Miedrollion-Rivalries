@@ -174,7 +174,7 @@ func _other_lines(p: Dictionary) -> void:
 			_say("chat", tr("Sympathie envers vous : %s") % Game.signed(g.sympathy(f, me)), false, tr("Sympathie\nCe que cette maison pense de vous, de −5 à +5. Les attaques la font baisser, les échanges et les trêves respectées la font monter. À −3 ou moins, elle refuse toute proposition."))
 		var pact := g.truce_with(me, f)
 		if not pact.is_empty():
-			_say("treaty", tr("%s jusqu'au tour %d") % ["Trêve" if pact.kind == "truce" else tr("Alliance"), pact.until])
+			_say("treaty", tr("%s jusqu'au tour %d") % [tr("Trêve") if pact.kind == "truce" else tr("Alliance"), pact.until])
 	elif g.players[me].inf.has(f):
 		var ally: String = g.allies.get(f, "")
 		_say("influence", tr("Votre Influence : palier %d sur 10") % g.players[me].inf[f], false, "Influence\n" + InfluenceScreen.tip_of(f))
@@ -223,9 +223,9 @@ func hero_cost(hid: int) -> Array[String]:
 		other = tr(" Cela termine le tour de %s.") % g.hero(g.active_hero).name
 	match g.hero_cost(main.acting_house, hid):
 		"action":
-			return ["En train de jouer : il lui reste %s" % Game.nb(g.hap, "action"), tr("Un héros joue 2 actions à la suite. Une Action d'Autorité met fin à son tour.")]
+			return [tr("En train de jouer : il lui reste %s") % Game.nb(g.hap, "action"), tr("Un héros joue 2 actions à la suite. Une Action d'Autorité met fin à son tour.")]
 		"free":
-			return ["Peut jouer : 2 actions", tr("Chaque héros joue 1 fois par tour, sans dépenser d'Action d'Autorité.%s") % other]
+			return [tr("Peut jouer : 2 actions"), tr("Chaque héros joue 1 fois par tour, sans dépenser d'Action d'Autorité.%s") % other]
 	return [g.activate_reason(main.acting_house, hid), tr("Chaque héros joue 1 fois par tour, sans dépenser d'Action d'Autorité.")]
 
 

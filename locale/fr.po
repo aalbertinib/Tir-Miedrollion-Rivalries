@@ -44,7 +44,37 @@ msgid_plural "%d parties"
 msgstr[0] "%d partie"
 msgstr[1] "%d parties"
 
+msgid "%d partie cochée"
+msgid_plural "%d parties cochées"
+msgstr[0] "%d partie cochée"
+msgstr[1] "%d parties cochées"
+
+msgid "%d point de vie"
+msgid_plural "%d points de vie"
+msgstr[0] "%d point de vie"
+msgstr[1] "%d points de vie"
+
 msgid "%d province"
 msgid_plural "%d provinces"
 msgstr[0] "%d province"
 msgstr[1] "%d provinces"
+
+msgid "%d résultat"
+msgid_plural "%d résultats"
+msgstr[0] "%d résultat"
+msgstr[1] "%d résultats"
+
+msgid "%d sauvegarde n'a pas pu être effacée."
+msgid_plural "%d sauvegardes n'ont pas pu être effacées."
+msgstr[0] "%d sauvegarde n'a pas pu être effacée."
+msgstr[1] "%d sauvegardes n'ont pas pu être effacées."
+
+msgid "%d sauvegarde supprimée."
+msgid_plural "%d sauvegardes supprimées."
+msgstr[0] "%d sauvegarde supprimée."
+msgstr[1] "%d sauvegardes supprimées."
+
+msgid "Tour terminé. Encore %d joueur avant le tour %d : %s."
+msgid_plural "Tour terminé. Encore %d joueurs avant le tour %d : %s."
+msgstr[0] "Tour terminé. Encore %d joueur avant le tour %d : %s."
+msgstr[1] "Tour terminé. Encore %d joueurs avant le tour %d : %s."

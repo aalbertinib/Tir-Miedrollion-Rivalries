@@ -168,7 +168,7 @@ func fill() -> void:
 			Icons.img(main.hints.RULE_ICONS.get(s.t, "rules"), 28, UITheme.INK), UITheme.FS_H2, name, main.hex(UITheme.INK_SOFT), s.sub, body])
 	section_btns[0].set_pressed_no_signal(selected < 0)
 	_found.visible = q != "" or not phone()
-	_found.text = "" if q == "" else (tr_n("%d résultat", tr("%d résultats"), total) % total if total > 0 else tr("Aucun résultat"))
+	_found.text = "" if q == "" else (tr_n("%d résultat", "%d résultats", total) % total if total > 0 else tr("Aucun résultat"))
 	view.text = "\n\n".join(parts) if not parts.is_empty() else tr("Aucun résultat pour « %s ».") % search.text.replace("[", "[lb]")
 	(_nav.get_child(0) as CommandTile).refuse("" if selected > 0 else tr("C'est la première section."))
 	(_nav.get_child(1) as CommandTile).refuse("" if selected < secs.size() - 1 else tr("C'est la dernière section."))

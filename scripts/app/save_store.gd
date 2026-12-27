@@ -68,18 +68,18 @@ func save_title(d: Dictionary) -> String:
 ## Prestige first; what an old save does not hold shows as « — ».
 func save_details(d: Dictionary) -> Dictionary:
 	var st: Dictionary = d.state
-	var facts := [["Enregistrée", save_when(d.at)]]
+	var facts := [[tr("Enregistrée"), save_when(d.at)]]
 	if d.has("online"):
-		facts.append(["Partie", tr("en ligne (copie reçue de l'hôte)") if d.online else tr("seul contre l'ordinateur")])
+		facts.append([tr("Partie"), tr("en ligne (copie reçue de l'hôte)") if d.online else tr("seul contre l'ordinateur")])
 	if str(d.get("mj", "")) != "":
-		facts.append(["Maître du jeu", str(d.mj)])
+		facts.append([tr("Maître du jeu"), str(d.mj)])
 	if st.get("over", false):
 		var w := str(st.get("winner", ""))
-		facts.append(["Résultat", tr(GameData.FACTIONS[w].n) + " l'emporte" if GameData.FACTIONS.has(w) else tr("partie terminée")])
+		facts.append([tr("Résultat"), tr(GameData.FACTIONS[w].n) + " l'emporte" if GameData.FACTIONS.has(w) else tr("partie terminée")])
 		facts.append(["", str(st.get("win_reason", "")).split("\n")[0]])
 	var version := str(d.get("version", ""))
-	facts.append(["Version du jeu", version if version != "" else "—"])
-	facts.append(["Fichier", str(d.file)])
+	facts.append([tr("Version du jeu"), version if version != "" else "—"])
+	facts.append([tr("Fichier"), str(d.file)])
 	var names: Dictionary = d.get("names", {})
 	var houses := []
 	for pid: String in st.get("order", []):
@@ -145,9 +145,9 @@ func delete_files(files: Array) -> void:
 		else:
 			fail += 1
 	if fail > 0:
-		main.snack(tr_n("%d sauvegarde n'a pas pu être effacée.", tr("%d sauvegardes n'ont pas pu être effacées."), fail) % fail, "error")
+		main.snack(tr_n("%d sauvegarde n'a pas pu être effacée.", "%d sauvegardes n'ont pas pu être effacées.", fail) % fail, "error")
 	elif n > 0:
-		main.snack(tr_n("%d sauvegarde supprimée.", tr("%d sauvegardes supprimées."), n) % n, "ok")
+		main.snack(tr_n("%d sauvegarde supprimée.", "%d sauvegardes supprimées.", n) % n, "ok")
 	main.windows.refresh()
 	main.title.fill()
 

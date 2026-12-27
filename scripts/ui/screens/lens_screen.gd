@@ -25,11 +25,11 @@ func fill() -> void:
 		var pick := _choose.bind("map_mode", o[0])
 		var card := LensCard.make(o[0], main.map)
 		card.custom_minimum_size.y = 160.0 if compact() else 250.0
-		card.say(o[1], WORDS[o[0]][1] + tr("\nClic : appliquer ce filtre."))
+		card.say(tr(o[1]), tr(WORDS[o[0]][1]) + tr("\nClic : appliquer ce filtre."))
 		card.pressed.connect(pick)
 		col.add_child(card)
 		var under := row(col, UITheme.SP_4)
-		under.add_child(CommandTile.make(WORDS[o[0]][0], o[1], pick, WORDS[o[0]][1]).toggled_on(main.settings.map_mode == o[0]))
+		under.add_child(CommandTile.make(WORDS[o[0]][0], tr(o[1]), pick, tr(WORDS[o[0]][1])).toggled_on(main.settings.map_mode == o[0]))
 		var l := text(under, WORDS[o[0]][1], "MutedLabel")
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var low := row(v, UITheme.SP_6 * 2)
@@ -67,7 +67,7 @@ func _alone() -> void:
 ## The paces of the other houses, the one kept pressed.
 func _paces(parent: Node, high := 0.0) -> void:
 	for o: Array in SettingsController.OPT.ai_pause:
-		var b := Widgets.btn(o[1], _choose.bind("ai_pause", o[0]), "", tr("%s\nVitesse des marches et des pauses pendant leur tour.") % o[1], "ChipButton")
+		var b := Widgets.btn(tr(o[1]), _choose.bind("ai_pause", o[0]), "", tr("%s\nVitesse des marches et des pauses pendant leur tour.") % tr(o[1]), "ChipButton")
 		b.toggle_mode = true
 		b.set_pressed_no_signal(is_equal_approx(main.settings.ai_pause, o[0]))
 		if high > 0.0:
@@ -91,10 +91,10 @@ func _fill_phone() -> void:
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var card := LensCard.make(o[0], main.map)
 		card.custom_minimum_size = Vector2(240, clampf(root.size.y - 380.0, 70.0, 130.0))
-		card.say(o[1], WORDS[o[0]][1])
+		card.say(tr(o[1]), tr(WORDS[o[0]][1]))
 		card.pressed.connect(pick)
 		col.add_child(card)
-		var t := PickRow.make(o[1], "", main.settings.map_mode == o[0], pick)
+		var t := PickRow.make(tr(o[1]), "", main.settings.map_mode == o[0], pick)
 		t.icon = WORDS[o[0]][0]
 		t.under = SHORT[o[0]]
 		t.tall = 78.0

@@ -11,6 +11,14 @@ msgstr ""
 msgid "(?<=[.!?])\\s+(?=[A-ZÀ-ÖØ-Ý«0-9])"
 msgstr ""
 
+#: scripts/app/crash_report.gd:13
+msgid "Rapports de plantage"
+msgstr ""
+
+#: scripts/app/crash_report.gd:15
+msgid "Program crashed"
+msgstr ""
+
 #: scripts/app/crash_report.gd:170
 msgid "plantage de la session précédente"
 msgstr ""
@@ -161,11 +169,15 @@ msgstr ""
 msgid "Choisissez les compagnies qui attaquent."
 msgstr ""
 
+#: scripts/app/explain.gd:125
+msgid "Chances égales"
+msgstr ""
+
 #: scripts/app/explain.gd:126 scripts/app/explain.gd:254 scripts/data/rules_data.gd:43
 msgid "Attaque"
 msgstr ""
 
-#: scripts/app/explain.gd:127 scripts/app/explain.gd:255 scripts/data/rules_data.gd:44
+#: scripts/app/explain.gd:127 scripts/app/explain.gd:255 scripts/ui/components/rule_hints.gd:19 scripts/data/rules_data.gd:44
 msgid "Défense"
 msgstr ""
 
@@ -213,11 +225,11 @@ msgstr ""
 msgid "faces %d à %d"
 msgstr ""
 
-#: scripts/app/explain.gd:192 scripts/app/explain.gd:241 scripts/ui/kit/odds_bar.gd:18 scripts/ui/screens/duel_screen.gd:150
+#: scripts/app/explain.gd:192 scripts/app/explain.gd:241 scripts/app/explain.gd:137 scripts/ui/kit/odds_bar.gd:18 scripts/ui/screens/duel_screen.gd:150
 msgid "Défaite"
 msgstr ""
 
-#: scripts/app/explain.gd:192 scripts/app/explain.gd:241 scripts/ui/components/notifications.gd:173 scripts/ui/kit/odds_bar.gd:18 scripts/data/data.gd:87
+#: scripts/app/explain.gd:192 scripts/app/explain.gd:241 scripts/ui/components/notifications.gd:173 scripts/ui/kit/odds_bar.gd:18 scripts/ui/screens/duel_screen.gd:150 scripts/data/data.gd:87
 msgid "Victoire"
 msgstr ""
 
@@ -237,7 +249,7 @@ msgstr ""
 msgid "Armure"
 msgstr ""
 
-#: scripts/app/explain.gd:198 scripts/ui/front/hero_pick.gd:102 scripts/data/rules_data.gd:52
+#: scripts/app/explain.gd:198 scripts/ui/components/rule_hints.gd:20 scripts/ui/front/hero_pick.gd:102 scripts/data/rules_data.gd:52
 msgid "Combativité"
 msgstr ""
 
@@ -273,7 +285,7 @@ msgstr ""
 msgid " à %s"
 msgstr ""
 
-#: scripts/app/explain.gd:235 scripts/ui/kit/odds_bar.gd:18 scripts/data/data.gd:84 scripts/data/data.gd:85
+#: scripts/app/explain.gd:235 scripts/app/explain.gd:137 scripts/ui/kit/odds_bar.gd:18 scripts/data/data.gd:84 scripts/data/data.gd:85
 msgid "Statu quo"
 msgstr ""
 
@@ -349,6 +361,214 @@ msgstr ""
 msgid "Tour des autres maisons accéléré. Échap à nouveau : menu."
 msgstr ""
 
+#: scripts/app/keybinds.gd:16 scripts/ui/hud/turn_corner.gd:43 scripts/ui/hud/turn_corner.gd:147 scripts/ui/hud/turn_corner.gd:149 scripts/ui/hud/turn_corner.gd:152 scripts/ui/hud/turn_corner.gd:154
+msgid "Fin du tour"
+msgstr ""
+
+#: scripts/app/keybinds.gd:17
+msgid "Annuler l'ordre"
+msgstr ""
+
+#: scripts/app/keybinds.gd:18
+msgid "Armées prêtes"
+msgstr ""
+
+#: scripts/app/keybinds.gd:19
+msgid "Tout sélectionner"
+msgstr ""
+
+#: scripts/app/keybinds.gd:20 scripts/ui/components/todo_menu.gd:142
+msgid "Ordres encore possibles"
+msgstr ""
+
+#: scripts/app/keybinds.gd:21
+msgid "Votre province suivante"
+msgstr ""
+
+#: scripts/app/keybinds.gd:22
+msgid "Votre province précédente"
+msgstr ""
+
+#: scripts/app/keybinds.gd:23
+msgid "Province suivante (toutes)"
+msgstr ""
+
+#: scripts/app/keybinds.gd:24
+msgid "Province précédente (toutes)"
+msgstr ""
+
+#: scripts/app/keybinds.gd:25
+msgid "Votre héros suivant"
+msgstr ""
+
+#: scripts/app/keybinds.gd:26 scripts/ui/screens/camp_screen.gd:21 scripts/ui/screens/camp_screen.gd:299 scripts/ui/screens/pause_screen.gd:7
+msgid "Armées"
+msgstr ""
+
+#: scripts/app/keybinds.gd:26 scripts/app/keybinds.gd:27 scripts/app/keybinds.gd:28 scripts/app/keybinds.gd:29 scripts/app/keybinds.gd:30 scripts/app/keybinds.gd:31 scripts/app/keybinds.gd:32 scripts/app/keybinds.gd:33 scripts/app/keybinds.gd:34 scripts/app/keybinds.gd:35 scripts/app/keybinds.gd:37 scripts/app/keybinds.gd:38
+msgid "Écrans"
+msgstr ""
+
+#: scripts/app/keybinds.gd:32 scripts/ui/book/book_page.gd:7 scripts/ui/book/rules_page.gd:71 scripts/ui/front/house_page.gd:82 scripts/ui/front/house_page.gd:219 scripts/ui/front/title_menu.gd:61 scripts/ui/screens/pause_screen.gd:10
+msgid "Règles"
+msgstr ""
+
+#: scripts/app/keybinds.gd:33 scripts/app/save_store.gd:75 scripts/ui/front/table_page.gd:122 scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307 scripts/ui/front/table_page.gd:335 scripts/ui/screens/game_master_screen.gd:81 scripts/ui/screens/pause_screen.gd:68
+msgid "Maître du jeu"
+msgstr ""
+
+#: scripts/app/keybinds.gd:34 scripts/ui/book/book_page.gd:8 scripts/ui/book/credits_page.gd:22 scripts/ui/book/settings_page.gd:52 scripts/ui/front/table_page.gd:128 scripts/ui/front/title_menu.gd:62 scripts/ui/screens/pause_screen.gd:11
+msgid "Réglages"
+msgstr ""
+
+#: scripts/app/keybinds.gd:36 scripts/ui/screens/lens_screen.gd:42 scripts/ui/screens/lens_screen.gd:106
+msgid "Carte seule"
+msgstr ""
+
+#: scripts/app/keybinds.gd:37
+msgid "Couper les sons"
+msgstr ""
+
+#: scripts/app/keybinds.gd:38
+msgid "Couper la musique"
+msgstr ""
+
+#: scripts/app/keybinds.gd:39
+msgid "Vos capitales"
+msgstr ""
+
+#: scripts/app/keybinds.gd:40
+msgid "Vue d'ensemble"
+msgstr ""
+
+#: scripts/app/keybinds.gd:41
+msgid "Filtre suivant"
+msgstr ""
+
+#: scripts/app/keybinds.gd:43
+msgid "Autre trajet"
+msgstr ""
+
+#: scripts/app/keybinds.gd:44 scripts/ui/screens/lens_screen.gd:40
+msgid "Zoom avant"
+msgstr ""
+
+#: scripts/app/keybinds.gd:45 scripts/ui/screens/lens_screen.gd:40
+msgid "Zoom arrière"
+msgstr ""
+
+#: scripts/app/keybinds.gd:46
+msgid "Défiler vers le haut"
+msgstr ""
+
+#: scripts/app/keybinds.gd:47
+msgid "Défiler vers le bas"
+msgstr ""
+
+#: scripts/app/keybinds.gd:48
+msgid "Défiler vers la gauche"
+msgstr ""
+
+#: scripts/app/keybinds.gd:49
+msgid "Défiler vers la droite"
+msgstr ""
+
+#: scripts/app/keybinds.gd:52
+msgid "Annule le dernier ordre (en solo, si aucun dé n'a été lancé)."
+msgstr ""
+
+#: scripts/app/keybinds.gd:52
+msgid "Choisit le prochain héros qui peut voyager avec des compagnies."
+msgstr ""
+
+#: scripts/app/keybinds.gd:53
+msgid "Sélectionne toutes vos compagnies du lieu, ou les désélectionne."
+msgstr ""
+
+#: scripts/app/keybinds.gd:54
+msgid "Vos provinces et celles où se trouvent vos troupes."
+msgstr ""
+
+#: scripts/app/keybinds.gd:55
+msgid "Toutes les provinces, une à une."
+msgstr ""
+
+#: scripts/app/keybinds.gd:56
+msgid "Recentre la carte sur la province sélectionnée."
+msgstr ""
+
+#: scripts/app/keybinds.gd:56
+msgid "Sélectionne vos héros l'un après l'autre."
+msgstr ""
+
+#: scripts/app/keybinds.gd:57
+msgid "Pendant un voyage, propose un autre trajet vers la province survolée."
+msgstr ""
+
+#: scripts/app/keybinds.gd:58
+msgid "Effets sonores et voix ; la musique a sa propre touche."
+msgstr ""
+
+#: scripts/app/keybinds.gd:58
+msgid "Masque ou réaffiche l'interface."
+msgstr ""
+
+#: scripts/app/keybinds.gd:58
+msgid "Musique de fond ; les effets sonores ont leur propre touche."
+msgstr ""
+
+#: scripts/app/keybinds.gd:59
+msgid "Liste les ordres encore possibles ce tour ; un clic les joue ou y mène."
+msgstr ""
+
+#: scripts/app/keybinds.gd:215
+msgid "Clic droit"
+msgstr ""
+
+#: scripts/app/keybinds.gd:215
+msgid "Clic gauche"
+msgstr ""
+
+#: scripts/app/keybinds.gd:216
+msgid "Clic molette"
+msgstr ""
+
+#: scripts/app/keybinds.gd:216
+msgid "Molette haut"
+msgstr ""
+
+#: scripts/app/keybinds.gd:217
+msgid "Molette bas"
+msgstr ""
+
+#: scripts/app/keybinds.gd:217
+msgid "Molette gauche"
+msgstr ""
+
+#: scripts/app/keybinds.gd:218
+msgid "Molette droite"
+msgstr ""
+
+#: scripts/app/keybinds.gd:220
+msgid "Entrée"
+msgstr ""
+
+#: scripts/app/keybinds.gd:220
+msgid "Page suiv."
+msgstr ""
+
+#: scripts/app/keybinds.gd:220
+msgid "Pavé Entrée"
+msgstr ""
+
+#: scripts/app/keybinds.gd:221
+msgid "Page préc."
+msgstr ""
+
+#: scripts/app/keybinds.gd:222
+msgid "Retour arrière"
+msgstr ""
+
 #: scripts/app/keybinds.gd:237
 msgid "Maj"
 msgstr ""
@@ -359,6 +579,14 @@ msgstr ""
 
 #: scripts/app/keybinds.gd:246
 msgid "Pavé "
+msgstr ""
+
+#: scripts/app/learning_game.gd:10
+msgid "Chasser les Routiers"
+msgstr ""
+
+#: scripts/app/learning_game.gd:10
+msgid "Le royaume"
 msgstr ""
 
 #: scripts/app/learning_game.gd:22
@@ -471,8 +699,16 @@ msgstr ""
 msgid "la province voisine"
 msgstr ""
 
+#: scripts/app/learning_game.gd:304
+msgid "Le trône d'Almyr est vacant. Vous dirigez %s, et la partie dure 20 tours."
+msgstr ""
+
 #: scripts/app/learning_game.gd:305
 msgid "Chaque tour, les maisons jouent l'une après l'autre ; les dés du premier tour fixent l'ordre."
+msgstr ""
+
+#: scripts/app/learning_game.gd:306
+msgid "Deux façons de gagner : avoir le plus de Prestige à la fin du tour 20, ou tenir 7 des 12 capitales à la fin de votre tour."
 msgstr ""
 
 #: scripts/app/learning_game.gd:307
@@ -489,6 +725,10 @@ msgstr ""
 
 #: scripts/app/learning_game.gd:315
 msgid "Choisissez"
+msgstr ""
+
+#: scripts/app/learning_game.gd:315 scripts/app/learning_game.gd:358 scripts/app/learning_game.gd:379 scripts/app/learning_game.gd:423 scripts/app/learning_game.gd:461 scripts/app/learning_game.gd:480
+msgid "Touchez"
 msgstr ""
 
 #: scripts/app/learning_game.gd:315
@@ -515,7 +755,7 @@ msgstr ""
 msgid "Glissez une compagnie de la garnison sur votre %s."
 msgstr ""
 
-#: scripts/app/learning_game.gd:347
+#: scripts/app/learning_game.gd:347 scripts/app/order_list.gd:194
 msgid "Armée"
 msgstr ""
 
@@ -547,7 +787,7 @@ msgstr ""
 msgid "Choisissez « Voyager »."
 msgstr ""
 
-#: scripts/app/learning_game.gd:360 scripts/app/learning_game.gd:425 scripts/app/learning_game.gd:482 scripts/ui/hud/order_ring.gd:45
+#: scripts/app/learning_game.gd:360 scripts/app/learning_game.gd:425 scripts/app/learning_game.gd:482 scripts/app/order_list.gd:157 scripts/ui/hud/order_ring.gd:45
 msgid "Voyager"
 msgstr ""
 
@@ -555,7 +795,7 @@ msgstr ""
 msgid "« Attaquer » apparaît quand un ennemi est dans votre province ; le jeton donne vos chances. Le héros qui commande ajoute +2, le Stratège +3."
 msgstr ""
 
-#: scripts/app/learning_game.gd:368 scripts/ui/hud/order_ring.gd:155 scripts/ui/hud/phone/more_orders.gd:55
+#: scripts/app/learning_game.gd:368 scripts/app/order_list.gd:64 scripts/ui/hud/order_ring.gd:155 scripts/ui/hud/phone/more_orders.gd:55
 msgid "Attaquer"
 msgstr ""
 
@@ -573,10 +813,6 @@ msgstr ""
 
 #: scripts/app/learning_game.gd:379
 msgid "%s le sceau pour lancer le dé. Cette fois, la victoire est assurée."
-msgstr ""
-
-#: scripts/app/learning_game.gd:379 scripts/app/learning_game.gd:423 scripts/app/learning_game.gd:461 scripts/app/platform.gd:137
-msgid "Touchez"
 msgstr ""
 
 #: scripts/app/learning_game.gd:382
@@ -623,7 +859,7 @@ msgstr ""
 msgid "Choisissez « Recruter » : 1 Action d'Autorité et des Richesses."
 msgstr ""
 
-#: scripts/app/learning_game.gd:403 scripts/ui/hud/company_hand.gd:64 scripts/data/rules_data.gd:66
+#: scripts/app/learning_game.gd:403 scripts/app/order_list.gd:81 scripts/ui/hud/company_hand.gd:64 scripts/data/rules_data.gd:66
 msgid "Recruter"
 msgstr ""
 
@@ -653,6 +889,10 @@ msgstr ""
 
 #: scripts/app/learning_game.gd:413
 msgid "en bas"
+msgstr ""
+
+#: scripts/app/learning_game.gd:413
+msgid "à gauche"
 msgstr ""
 
 #: scripts/app/learning_game.gd:414
@@ -707,7 +947,7 @@ msgstr ""
 msgid "Choisissez « Quête » : elle prend les 2 actions du héros."
 msgstr ""
 
-#: scripts/app/learning_game.gd:472 scripts/ui/screens/quest_sheet.gd:34 scripts/ui/screens/quest_sheet.gd:52
+#: scripts/app/learning_game.gd:472 scripts/app/order_list.gd:163 scripts/ui/screens/quest_sheet.gd:34 scripts/ui/screens/quest_sheet.gd:52
 msgid "Quête"
 msgstr ""
 
@@ -861,16 +1101,28 @@ msgstr ""
 msgid "le héros"
 msgstr ""
 
-#: scripts/app/main.gd:932 scripts/ui/hud/turn_corner.gd:148
+#: scripts/app/main.gd:932 scripts/app/order_list.gd:259 scripts/ui/hud/turn_corner.gd:148
 msgid "Ce n'est pas votre tour : %s joue."
 msgstr ""
 
-#: scripts/app/main.gd:1025 scripts/ui/front/rivals_page.gd:27 scripts/ui/front/rivals_page.gd:31 scripts/ui/screens/influence_screen.gd:61
+#: scripts/app/main.gd:1020
+msgid "%s · déconnecté"
+msgstr ""
+
+#: scripts/app/main.gd:1025 scripts/ui/dice/dice_table.gd:117 scripts/ui/front/rivals_page.gd:27 scripts/ui/front/rivals_page.gd:31 scripts/ui/screens/influence_screen.gd:61 scripts/ui/screens/influence_screen.gd:181
 msgid "Vous"
 msgstr ""
 
 #: scripts/app/main.gd:1026
 msgid "Joueur"
+msgstr ""
+
+#: scripts/app/main.gd:1030 scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307
+msgid "Vide"
+msgstr ""
+
+#: scripts/app/main.gd:1031 scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307 scripts/ui/hud/halt_notice.gd:33
+msgid "Ordinateur"
 msgstr ""
 
 #: scripts/app/main.gd:1060
@@ -899,6 +1151,10 @@ msgstr ""
 msgid "%s, %d par tour%s."
 msgstr ""
 
+#: scripts/app/map_orders.gd:124
+msgid "À vous"
+msgstr ""
+
 #: scripts/app/map_orders.gd:129
 msgid "à vous"
 msgstr ""
@@ -919,8 +1175,330 @@ msgstr ""
 msgid "Plus aucune armée ne peut voyager ce tour."
 msgstr ""
 
-#: scripts/app/platform.gd:137
-msgid "Touchez ensuite "
+#: scripts/app/order_list.gd:47
+msgid "%s vos %d compagnies présentes ici."
+msgstr ""
+
+#: scripts/app/order_list.gd:47
+msgid "Aucune"
+msgstr ""
+
+#: scripts/app/order_list.gd:47
+msgid "Désélectionne"
+msgstr ""
+
+#: scripts/app/order_list.gd:47
+msgid "Sélectionne"
+msgstr ""
+
+#: scripts/app/order_list.gd:47
+msgid "Toutes"
+msgstr ""
+
+#: scripts/app/order_list.gd:52
+msgid "Négocier"
+msgstr ""
+
+#: scripts/app/order_list.gd:52
+msgid "Trêve, alliance, échange ou vente avec %s."
+msgstr ""
+
+#: scripts/app/order_list.gd:65
+msgid "%s : %d %% de victoire. Vous pourrez préparer la bataille avant de lancer le dé."
+msgstr ""
+
+#: scripts/app/order_list.gd:81
+msgid ""
+"Recrute une compagnie ici. Elle arrive au prochain tour.\n"
+"Coût : 1 Action, plus le prix de la compagnie."
+msgstr ""
+
+#: scripts/app/order_list.gd:88 scripts/data/rules_data.gd:69
+msgid "Ravitailler"
+msgstr ""
+
+#: scripts/app/order_list.gd:88
+msgid ""
+"Rend 1 de Cohésion à vos compagnies affaiblies (3 au plus hors d'une capitale) et 1 point de vie à vos héros sur place.\n"
+"Coût : 1 Action, plus 2 Richesses par compagnie."
+msgstr ""
+
+#: scripts/app/order_list.gd:94
+msgid "Vend cette province à une maison de l'ordinateur."
+msgstr ""
+
+#: scripts/app/order_list.gd:94 scripts/app/order_list.gd:272 scripts/app/order_list.gd:275 scripts/app/order_list.gd:277
+msgid "Vendre"
+msgstr ""
+
+#: scripts/app/order_list.gd:95
+msgid "La province change de propriétaire. Aucune troupe ni aucun héros ne doit s'y trouver."
+msgstr ""
+
+#: scripts/app/order_list.gd:103
+msgid "Les compagnies défendent la capitale. Un héros sur place peut les reprendre."
+msgstr ""
+
+#: scripts/app/order_list.gd:105 scripts/app/order_list.gd:109
+msgid ""
+"Mettre en\n"
+"garnison"
+msgstr ""
+
+#: scripts/app/order_list.gd:105 scripts/app/order_list.gd:120
+msgid "Sélectionnez d'abord une compagnie."
+msgstr ""
+
+#: scripts/app/order_list.gd:108 scripts/core/game.gd:2568
+msgid "Déjà en garnison."
+msgstr ""
+
+#: scripts/app/order_list.gd:109
+msgid ""
+"%s\n"
+"Coût : %s."
+msgstr ""
+
+#: scripts/app/order_list.gd:118 scripts/app/order_list.gd:187
+msgid ""
+"Confier à\n"
+"%s"
+msgstr ""
+
+#: scripts/app/order_list.gd:118 scripts/app/order_list.gd:187
+msgid ""
+"Confier à\n"
+"un héros"
+msgstr ""
+
+#: scripts/app/order_list.gd:120 scripts/app/order_list.gd:128
+msgid ""
+"La compagnie suit ce héros.\n"
+"Coût : gratuit."
+msgstr ""
+
+#: scripts/app/order_list.gd:127 scripts/app/order_list.gd:188
+msgid "Confier à un héros"
+msgstr ""
+
+#: scripts/app/order_list.gd:127 scripts/app/order_list.gd:188
+msgid "Quel héros prend la compagnie ?"
+msgstr ""
+
+#: scripts/app/order_list.gd:157
+msgid "3 provinces au plus, puis 2 s'il repart. Ses compagnies le suivent ; des troupes étrangères les arrêtent."
+msgstr ""
+
+#: scripts/app/order_list.gd:163
+msgid ""
+"Rapporte du Prestige, un bonus au héros et parfois un objet.\n"
+"Coût : 2 actions de héros."
+msgstr ""
+
+#: scripts/app/order_list.gd:167
+msgid "Une fois par partie : 3 Richesses, ou 2 paliers auprès d'une maison neutre."
+msgstr ""
+
+#: scripts/app/order_list.gd:167 scripts/app/recap.gd:10 scripts/app/undo_stack.gd:9 scripts/core/game.gd:2626 scripts/core/game.gd:1796
+msgid "Éther"
+msgstr ""
+
+#: scripts/app/order_list.gd:170
+msgid "Potion"
+msgstr ""
+
+#: scripts/app/order_list.gd:170
+msgid "Rend 1 point de vie. Action gratuite."
+msgstr ""
+
+#: scripts/app/order_list.gd:174
+msgid "Destinataire : un héros présent avec %s."
+msgstr ""
+
+#: scripts/app/order_list.gd:174
+msgid "Donne un objet à un autre de vos héros sur place."
+msgstr ""
+
+#: scripts/app/order_list.gd:174
+msgid "Donner"
+msgstr ""
+
+#: scripts/app/order_list.gd:174
+msgid "Donner un objet"
+msgstr ""
+
+#: scripts/app/order_list.gd:188
+msgid "Quel héros prend les compagnies ?"
+msgstr ""
+
+#: scripts/app/order_list.gd:190 scripts/app/order_list.gd:193
+msgid ""
+"\n"
+"Coût : gratuit."
+msgstr ""
+
+#: scripts/app/order_list.gd:190
+msgid "La compagnie choisie suit "
+msgstr ""
+
+#: scripts/app/order_list.gd:190
+msgid "Les compagnies choisies suivent "
+msgstr ""
+
+#: scripts/app/order_list.gd:190
+msgid "cet autre héros."
+msgstr ""
+
+#: scripts/app/order_list.gd:190
+msgid "un autre héros, à choisir."
+msgstr ""
+
+#: scripts/app/order_list.gd:193
+msgid "La compagnie choisie quitte ce héros et reste sur place."
+msgstr ""
+
+#: scripts/app/order_list.gd:193
+msgid "Les compagnies choisies quittent ce héros et restent sur place."
+msgstr ""
+
+#: scripts/app/order_list.gd:193
+msgid ""
+"Sans\n"
+"héros"
+msgstr ""
+
+#: scripts/app/order_list.gd:194
+msgid "Répartit vos compagnies entre vos héros. Il commande %s sur %d."
+msgstr ""
+
+#: scripts/app/order_list.gd:196
+msgid "Termine le tour de ce héros, même s'il lui reste une action."
+msgstr ""
+
+#: scripts/app/order_list.gd:196 scripts/ui/components/todo_menu.gd:124
+msgid "Terminer"
+msgstr ""
+
+#: scripts/app/order_list.gd:210
+msgid "Gagne un palier auprès d'une maison neutre."
+msgstr ""
+
+#: scripts/app/order_list.gd:210
+msgid "Il n'y a plus de maison neutre."
+msgstr ""
+
+#: scripts/app/order_list.gd:210 scripts/app/order_list.gd:212 scripts/ui/screens/embassy_screen.gd:31 scripts/ui/screens/embassy_screen.gd:107 scripts/ui/screens/influence_screen.gd:52 scripts/ui/screens/influence_screen.gd:268 scripts/data/rules_data.gd:15 scripts/data/rules_data.gd:68
+msgid "Influence"
+msgstr ""
+
+#: scripts/app/order_list.gd:212
+msgid ""
+"Gagne %s auprès de %s.\n"
+"Coût : 1 action de héros et %d Richesses."
+msgstr ""
+
+#: scripts/app/order_list.gd:220
+msgid "Chacun lance un dé et ajoute sa Combativité."
+msgstr ""
+
+#: scripts/app/order_list.gd:222 scripts/app/order_list.gd:228
+msgid "Duel"
+msgstr ""
+
+#: scripts/app/order_list.gd:239 scripts/ui/hud/place_sheet.gd:334
+msgid "%s à %s"
+msgstr ""
+
+#: scripts/app/order_list.gd:249
+msgid "2 paliers auprès de %s"
+msgstr ""
+
+#: scripts/app/order_list.gd:250
+msgid "L'émanation d'Éther"
+msgstr ""
+
+#: scripts/app/order_list.gd:250
+msgid "Une seule fois par partie. Que choisissez-vous ?"
+msgstr ""
+
+#: scripts/app/order_list.gd:261
+msgid ""
+"Aucune attaque entre vous pendant %d tours.\n"
+"Coût : 1 Action et %d Richesses."
+msgstr ""
+
+#: scripts/app/order_list.gd:261 scripts/core/game.gd:1155 scripts/ui/hud/place_sheet.gd:177
+msgid "Trêve"
+msgstr ""
+
+#: scripts/app/order_list.gd:262 scripts/ui/hud/place_sheet.gd:177 scripts/ui/screens/embassy_screen.gd:49
+msgid "Alliance"
+msgstr ""
+
+#: scripts/app/order_list.gd:262
+msgid ""
+"Une trêve de %d tours, avec droit de passage. Demande une sympathie d'au moins 2.\n"
+"Coût : 1 Action et %d Richesses."
+msgstr ""
+
+#: scripts/app/order_list.gd:263
+msgid "Échange"
+msgstr ""
+
+#: scripts/app/order_list.gd:263
+msgid "Échange des Richesses et des compagnies ; vous pouvez aussi céder une capitale. La maison accepte si elle n'y perd pas."
+msgstr ""
+
+#: scripts/app/order_list.gd:264 scripts/core/game.gd:1054 scripts/core/game.gd:1316 scripts/core/game.gd:1540 scripts/core/game.gd:1700 scripts/core/game.gd:1733 scripts/core/game.gd:2120 scripts/core/game.gd:2163 scripts/core/game.gd:2206 scripts/core/game.gd:2305
+msgid "Plus aucune Action d'Autorité."
+msgstr ""
+
+#: scripts/app/order_list.gd:264
+msgid "Un joueur dirige cette maison : négociez directement avec lui."
+msgstr ""
+
+#: scripts/app/order_list.gd:270
+msgid "%s, à %s, contre %d Richesses"
+msgstr ""
+
+#: scripts/app/order_list.gd:272
+msgid "Vend une de vos compagnies."
+msgstr ""
+
+#: scripts/app/order_list.gd:272
+msgid "Vendre à %s"
+msgstr ""
+
+#: scripts/app/order_list.gd:273
+msgid "Vous n'avez aucune compagnie."
+msgstr ""
+
+#: scripts/app/order_list.gd:275
+msgid "Sélectionnez d'abord une compagnie sur la carte du royaume."
+msgstr ""
+
+#: scripts/app/order_list.gd:275
+msgid "Vend la compagnie sélectionnée."
+msgstr ""
+
+#: scripts/app/recap.gd:8
+msgid "conquête"
+msgstr ""
+
+#: scripts/app/recap.gd:9 scripts/app/undo_stack.gd:9 scripts/core/game.gd:1796
+msgid "quête"
+msgstr ""
+
+#: scripts/app/recap.gd:9
+msgid "voyage de héros"
+msgstr ""
+
+#: scripts/app/recap.gd:10
+msgid "intervention du maître du jeu"
+msgstr ""
+
+#: scripts/app/recap.gd:10
+msgid "événement"
 msgstr ""
 
 #: scripts/app/save_store.gd:38
@@ -947,6 +1525,14 @@ msgstr ""
 msgid "Vous jouez déjà cette partie."
 msgstr ""
 
+#: scripts/app/save_store.gd:71
+msgid "Enregistrée"
+msgstr ""
+
+#: scripts/app/save_store.gd:73
+msgid "Partie"
+msgstr ""
+
 #: scripts/app/save_store.gd:73
 msgid "en ligne (copie reçue de l'hôte)"
 msgstr ""
@@ -956,7 +1542,19 @@ msgid "seul contre l'ordinateur"
 msgstr ""
 
 #: scripts/app/save_store.gd:78
+msgid "Résultat"
+msgstr ""
+
+#: scripts/app/save_store.gd:78
 msgid "partie terminée"
+msgstr ""
+
+#: scripts/app/save_store.gd:81
+msgid "Version du jeu"
+msgstr ""
+
+#: scripts/app/save_store.gd:82
+msgid "Fichier"
 msgstr ""
 
 #: scripts/app/save_store.gd:88
@@ -968,12 +1566,16 @@ msgid " (était %s)"
 msgstr ""
 
 #: scripts/app/save_store.gd:148
-msgid "%d sauvegardes n'ont pas pu être effacées."
-msgstr ""
+msgid "%d sauvegarde n'a pas pu être effacée."
+msgid_plural "%d sauvegardes n'ont pas pu être effacées."
+msgstr[0] ""
+msgstr[1] ""
 
 #: scripts/app/save_store.gd:150
-msgid "%d sauvegardes supprimées."
-msgstr ""
+msgid "%d sauvegarde supprimée."
+msgid_plural "%d sauvegardes supprimées."
+msgstr[0] ""
+msgstr[1] ""
 
 #: scripts/app/save_store.gd:175
 msgid "Sauvegarde impossible (%s)."
@@ -997,6 +1599,38 @@ msgstr ""
 
 #: scripts/app/save_store.gd:194
 msgid "La partie s'enregistre aussi automatiquement à chaque tour."
+msgstr ""
+
+#: scripts/app/settings_controller.gd:18
+msgid "Adaptée à la fenêtre"
+msgstr ""
+
+#: scripts/app/settings_controller.gd:18
+msgid "Taille réelle"
+msgstr ""
+
+#: scripts/app/settings_controller.gd:19
+msgid "Écran LCD"
+msgstr ""
+
+#: scripts/app/settings_controller.gd:20
+msgid "Immédiat"
+msgstr ""
+
+#: scripts/app/settings_controller.gd:20
+msgid "Très lent"
+msgstr ""
+
+#: scripts/app/settings_controller.gd:21
+msgid "Instantané"
+msgstr ""
+
+#: scripts/app/settings_controller.gd:24
+msgid "Cachés pendant le mouvement"
+msgstr ""
+
+#: scripts/app/settings_controller.gd:24
+msgid "Collés au héros"
 msgstr ""
 
 #: scripts/app/settings_controller.gd:249
@@ -1036,7 +1670,29 @@ msgid "Entrée à nouveau pour terminer le tour"
 msgstr ""
 
 #: scripts/app/turn_flow.gd:92
-msgid "Tour terminé. Encore %d joueurs avant le tour %d : %s."
+msgid "Tour terminé. Encore %d joueur avant le tour %d : %s."
+msgid_plural "Tour terminé. Encore %d joueurs avant le tour %d : %s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: scripts/app/undo_stack.gd:8 scripts/data/data.gd:36
+msgid "Dhuir de la Curie"
+msgstr ""
+
+#: scripts/app/undo_stack.gd:9
+msgid "déplacement du héros"
+msgstr ""
+
+#: scripts/app/undo_stack.gd:9
+msgid "trêve"
+msgstr ""
+
+#: scripts/app/undo_stack.gd:9
+msgid "échange"
+msgstr ""
+
+#: scripts/app/undo_stack.gd:9
+msgid "échange diplomatique"
 msgstr ""
 
 #: scripts/app/undo_stack.gd:55
@@ -1132,6 +1788,14 @@ msgid ""
 "Icon=%s\n"
 "Terminal=false\n"
 "Categories=Game;StrategyGame;\n"
+msgstr ""
+
+#: scripts/core/ai.gd:14 scripts/ui/map/map_view.gd:102
+msgid "Équilibré"
+msgstr ""
+
+#: scripts/core/ai.gd:15
+msgid "Conquérant"
 msgstr ""
 
 #: scripts/core/game.gd:119
@@ -1236,9 +1900,11 @@ msgid_plural "%d provinces"
 msgstr[0] ""
 msgstr[1] ""
 
-#: scripts/core/game.gd:588 scripts/core/game.gd:1992
-msgid "%d points de vie"
-msgstr ""
+#: scripts/core/game.gd:588
+msgid "%d point de vie"
+msgid_plural "%d points de vie"
+msgstr[0] ""
+msgstr[1] ""
 
 #: scripts/core/game.gd:763
 msgid "Victoire militaire : %s tient %d capitales sur 12."
@@ -1279,10 +1945,6 @@ msgstr ""
 msgid "Ce n'est pas votre tour."
 msgstr ""
 
-#: scripts/core/game.gd:1054 scripts/core/game.gd:1316 scripts/core/game.gd:1540 scripts/core/game.gd:1700 scripts/core/game.gd:1733 scripts/core/game.gd:2120 scripts/core/game.gd:2163 scripts/core/game.gd:2206 scripts/core/game.gd:2305
-msgid "Plus aucune Action d'Autorité."
-msgstr ""
-
 #: scripts/core/game.gd:1056
 msgid "Province ou compagnie inconnue."
 msgstr ""
@@ -1317,10 +1979,6 @@ msgstr ""
 
 #: scripts/core/game.gd:1151
 msgid "plus de déplacement possible ce tour"
-msgstr ""
-
-#: scripts/core/game.gd:1155
-msgid "Trêve"
 msgstr ""
 
 #: scripts/core/game.gd:1155
@@ -1401,6 +2059,10 @@ msgstr ""
 
 #: scripts/core/game.gd:1323
 msgid "La garnison n'attaque qu'avec un héros présent."
+msgstr ""
+
+#: scripts/core/game.gd:1356
+msgid "%s attaque %s à %s."
 msgstr ""
 
 #: scripts/core/game.gd:1357
@@ -1559,7 +2221,7 @@ msgstr ""
 msgid "Aucune quête pour ce héros dans cette province."
 msgstr ""
 
-#: scripts/core/game.gd:1906 scripts/core/game.gd:2012 scripts/ui/book/realm_page.gd:27 scripts/data/rules_data.gd:14
+#: scripts/core/game.gd:1906 scripts/core/game.gd:2012 scripts/ui/book/chronicle_page.gd:8 scripts/ui/book/chronicle_page.gd:12 scripts/ui/book/realm_page.gd:27 scripts/ui/components/rule_hints.gd:22 scripts/ui/components/rule_hints.gd:45 scripts/data/rules_data.gd:14
 msgid "Quêtes"
 msgstr ""
 
@@ -1587,8 +2249,16 @@ msgstr ""
 msgid "Votre Champion a déjà lancé son défi ce tour."
 msgstr ""
 
+#: scripts/core/game.gd:1975
+msgid "Duel à %s : %s (%d + %d = %d) contre %s (%d + %d = %d)."
+msgstr ""
+
 #: scripts/core/game.gd:1980
 msgid "Écart de %d : les deux héros perdent 1 point de vie."
+msgstr ""
+
+#: scripts/core/game.gd:1992
+msgid "%d points de vie"
 msgstr ""
 
 #: scripts/core/game.gd:1992
@@ -1771,10 +2441,6 @@ msgstr ""
 msgid "Ce héros porte déjà %d objets, son maximum."
 msgstr ""
 
-#: scripts/core/game.gd:2568
-msgid "Déjà en garnison."
-msgstr ""
-
 #: scripts/core/game.gd:2570
 msgid "Seulement dans une de vos capitales."
 msgstr ""
@@ -1797,10 +2463,6 @@ msgstr ""
 
 #: scripts/core/game.gd:2610
 msgid "Le héros doit être à %s."
-msgstr ""
-
-#: scripts/core/game.gd:2626
-msgid "Éther"
 msgstr ""
 
 #: scripts/core/game.gd:2652
@@ -1921,10 +2583,6 @@ msgstr ""
 
 #: scripts/data/data.gd:36
 msgid "Dhuir Curie"
-msgstr ""
-
-#: scripts/data/data.gd:36
-msgid "Dhuir de la Curie"
 msgstr ""
 
 #: scripts/data/data.gd:37
@@ -2215,10 +2873,6 @@ msgstr ""
 msgid "Bruc"
 msgstr ""
 
-#: scripts/data/data.gd:123 scripts/data/data.gd:148
-msgid "Capèle"
-msgstr ""
-
 #: scripts/data/data.gd:123
 msgid "Langon"
 msgstr ""
@@ -2241,10 +2895,6 @@ msgstr ""
 
 #: scripts/data/data.gd:126
 msgid "Carcans"
-msgstr ""
-
-#: scripts/data/data.gd:126
-msgid "Loyère"
 msgstr ""
 
 #: scripts/data/data.gd:126
@@ -2639,8 +3289,12 @@ msgstr ""
 msgid "À la cour, chacun compte ses amis."
 msgstr ""
 
-#: scripts/data/rules_data.gd:8
-msgid "Déroulé du tour"
+#: scripts/data/map_data.gd:60 scripts/data/map_data.gd:63 scripts/data/map_data.gd:64 scripts/data/map_data.gd:157 scripts/data/data.gd:123 scripts/data/data.gd:148
+msgid "Capèle"
+msgstr ""
+
+#: scripts/data/map_data.gd:127 scripts/data/map_data.gd:130 scripts/data/map_data.gd:131 scripts/data/map_data.gd:159 scripts/data/data.gd:126
+msgid "Loyère"
 msgstr ""
 
 #: scripts/data/rules_data.gd:8
@@ -2737,10 +3391,6 @@ msgid ""
 "• Dans chaque camp, un héros présent peut commander la bataille : +2 (Stratège : +3). Si son camp recule, il perd 1 PV.\n"
 "• Toutes les compagnies engagées perdent 1 [b]Cohésion[/b]. Selon le résultat, celles du perdant en perdent 1 ou 2 de plus. À 0, une compagnie est détruite.\n"
 "• Le repli se fait vers une province sans ennemi. Les héros du camp vaincu se replient avec leurs compagnies. S'il n'y a aucune province où aller, les compagnies sont détruites et le héros reste sur place."
-msgstr ""
-
-#: scripts/data/rules_data.gd:11
-msgid "Provinces et conquête"
 msgstr ""
 
 #: scripts/data/rules_data.gd:11
@@ -2967,10 +3617,6 @@ msgid ""
 msgstr ""
 
 #: scripts/data/rules_data.gd:23
-msgid "Mise en place"
-msgstr ""
-
-#: scripts/data/rules_data.gd:23
 msgid "avant le tour 1"
 msgstr ""
 
@@ -3006,10 +3652,6 @@ msgid "abréviations"
 msgstr ""
 
 #: scripts/data/rules_data.gd:25
-msgid "Choix de cette version"
-msgstr ""
-
-#: scripts/data/rules_data.gd:25
 msgid "comment sont lues les règles imprécises"
 msgstr ""
 
@@ -3031,19 +3673,11 @@ msgid ""
 msgstr ""
 
 #: scripts/data/rules_data.gd:30
-msgid "Victoire au Prestige"
-msgstr ""
-
-#: scripts/data/rules_data.gd:30
 msgid "À la fin du tour 20, la maison qui a le plus de Prestige l'emporte. En cas d'égalité, le nombre d'alliances départage, puis le nombre de capitales."
 msgstr ""
 
 #: scripts/data/rules_data.gd:31
 msgid "Tenez 7 capitales sur 12 à la fin de votre tour pour gagner aussitôt la partie. Celles de vos maisons alliées comptent."
-msgstr ""
-
-#: scripts/data/rules_data.gd:31
-msgid "Victoire militaire"
 msgstr ""
 
 #: scripts/data/rules_data.gd:32
@@ -3106,10 +3740,6 @@ msgstr ""
 msgid "5 au maximum. 4 : −1 Attaque. 3 : −1 Défense. 2 : −1 Attaque. 1 : −1 Défense. 0 : compagnie détruite. Les malus s'additionnent. Ravitailler (2 R par compagnie) rend 1 point."
 msgstr ""
 
-#: scripts/data/rules_data.gd:41
-msgid "Cohésion"
-msgstr ""
-
 #: scripts/data/rules_data.gd:42
 msgid "La monnaie du jeu. À chaque tour : 1 R par province, 2 R par capitale."
 msgstr ""
@@ -3138,10 +3768,6 @@ msgstr ""
 msgid "Chasseurs ou Soathairs en compagnies libres, souvent mercenaires. Ils appuient la mêlée à distance."
 msgstr ""
 
-#: scripts/data/rules_data.gd:47
-msgid "Compagnie-libre d'Archers"
-msgstr ""
-
 #: scripts/data/rules_data.gd:48
 msgid "Troupes d'élite des grandes maisons, bien équipées, bien entraînées et loyales à leur seigneur."
 msgstr ""
@@ -3152,10 +3778,6 @@ msgstr ""
 
 #: scripts/data/rules_data.gd:50
 msgid "Clans au service des quatre ordres de la Curie. Du palier 5 au palier 9 auprès de la Curie, vous pouvez en recevoir un pour 1 action et le prix de 3 paliers."
-msgstr ""
-
-#: scripts/data/rules_data.gd:50
-msgid "Dhuirs de la Curie"
 msgstr ""
 
 #: scripts/data/rules_data.gd:51
@@ -3170,28 +3792,12 @@ msgstr ""
 msgid "3 au départ, 6 au maximum. À 0, le héros rentre dans la capitale de sa maison."
 msgstr ""
 
-#: scripts/data/rules_data.gd:53
-msgid "Points de Vie"
-msgstr ""
-
-#: scripts/data/rules_data.gd:54
-msgid "Palier d'Influence"
-msgstr ""
-
 #: scripts/data/rules_data.gd:54
 msgid "Votre progression auprès d'une maison neutre ou de la Curie, de 0 à 10. Un héros la fait monter pour 2 R."
 msgstr ""
 
 #: scripts/data/rules_data.gd:55
 msgid "Améliorations gagnées en quête : 3 au plus par héros sur toute la partie."
-msgstr ""
-
-#: scripts/data/rules_data.gd:55
-msgid "Bonus de quête"
-msgstr ""
-
-#: scripts/data/rules_data.gd:56
-msgid "+1 Combativité"
 msgstr ""
 
 #: scripts/data/rules_data.gd:56
@@ -3247,10 +3853,6 @@ msgid "Écart"
 msgstr ""
 
 #: scripts/data/rules_data.gd:63
-msgid "Début de tour"
-msgstr ""
-
-#: scripts/data/rules_data.gd:63
 msgid "Une fois par tour, avant le premier joueur."
 msgstr ""
 
@@ -3276,10 +3878,6 @@ msgstr ""
 
 #: scripts/data/rules_data.gd:68
 msgid "Gagne des paliers auprès d'une maison neutre ou de la Curie, avec un héros. Coût : 1 action de héros + 2 R. 2 paliers avec un Diplomate (1 seul dès le palier 5), 1 palier avec un Champion sans armée."
-msgstr ""
-
-#: scripts/data/rules_data.gd:69
-msgid "Ravitailler"
 msgstr ""
 
 #: scripts/data/rules_data.gd:69
@@ -3543,6 +4141,10 @@ msgstr ""
 msgid "l'hôte"
 msgstr ""
 
+#: scripts/net/net_sync.gd:307 scripts/net/online_session.gd:172 scripts/ui/screens/game_master_screen.gd:59
+msgid "le maître du jeu"
+msgstr ""
+
 #: scripts/net/net_sync.gd:322
 msgid "%s revient dans la partie."
 msgstr ""
@@ -3572,11 +4174,75 @@ msgid ""
 msgstr ""
 
 #: scripts/net/online_session.gd:172 scripts/ui/screens/game_master_screen.gd:59
-msgid "le maître du jeu"
+msgid "personne (elle passe ses tours)"
 msgstr ""
 
-#: scripts/net/online_session.gd:172 scripts/ui/screens/game_master_screen.gd:59
-msgid "personne (elle passe ses tours)"
+#: scripts/ui/book/accounts_page.gd:9
+msgid "Les statistiques choisies, maison par maison, tour par tour."
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:10
+msgid "Plusieurs statistiques d'un coup d'œil, au tour choisi."
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:11
+msgid "Toutes les maisons au tour choisi."
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:12
+msgid "Batailles, duels, conquêtes et territoire."
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:15
+msgid "Les chiffres eux-mêmes."
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:16
+msgid "Le retard sur la première maison : les courbes s'écartent."
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:16
+msgid "Écart au premier"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:17
+msgid "La place de chaque maison, de 1ᵉʳ à dernière."
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:33
+msgid "Gagnées, nulles, perdues"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:34
+msgid "Gagnés, perdus"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:35
+msgid "Conquêtes"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:35
+msgid "Régions conquises, avec leur capitale"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:36
+msgid "Compagnies recrutées"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:36
+msgid "Recrutées"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:37
+msgid "Compagnies adverses détruites en bataille"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:37
+msgid "Détruites"
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:38
+msgid "Compagnies de cette maison détruites en bataille"
 msgstr ""
 
 #: scripts/ui/book/accounts_page.gd:75 scripts/ui/book/realm_page.gd:23 scripts/ui/screens/end_screen.gd:58
@@ -3643,6 +4309,22 @@ msgid ""
 "Glissez, ou faites glisser un graphique."
 msgstr ""
 
+#: scripts/ui/book/book_page.gd:6
+msgid "Classement, quêtes, événements."
+msgstr ""
+
+#: scripts/ui/book/book_page.gd:6 scripts/ui/screens/pause_screen.gd:9
+msgid "Tout ce qui s'est passé, tour par tour."
+msgstr ""
+
+#: scripts/ui/book/book_page.gd:7 scripts/ui/front/title_menu.gd:61 scripts/ui/screens/pause_screen.gd:10
+msgid "Toutes les règles, avec recherche."
+msgstr ""
+
+#: scripts/ui/book/book_page.gd:8 scripts/ui/screens/pause_screen.gd:66
+msgid "Reprendre ou supprimer une partie."
+msgstr ""
+
 #: scripts/ui/book/book_page.gd:77
 msgid ""
 "Ferme le livre.\n"
@@ -3659,6 +4341,50 @@ msgstr ""
 
 #: scripts/ui/book/book_page.gd:120
 msgid "Ferme le livre."
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:7
+msgid "Batailles, duels, conquêtes."
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:7
+msgid "Toute la partie."
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:8
+msgid "Ce qui concerne votre maison."
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:8
+msgid "Influence et diplomatie."
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:8
+msgid "Ma maison"
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:8
+msgid "Quêtes, événements et héros."
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:12 scripts/ui/book/chronicle_page.gd:13 scripts/ui/components/rule_hints.gd:16 scripts/ui/components/rule_hints.gd:20 scripts/ui/components/rule_hints.gd:21 scripts/ui/components/rule_hints.gd:45 scripts/ui/hud/company_hand.gd:297 scripts/data/rules_data.gd:13
+msgid "Héros"
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:12 scripts/ui/components/rule_hints.gd:14 scripts/ui/components/rule_hints.gd:44 scripts/data/rules_data.gd:11
+msgid "Provinces et conquête"
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:12 scripts/ui/book/realm_page.gd:29 scripts/ui/components/rule_hints.gd:27 scripts/ui/components/rule_hints.gd:43 scripts/ui/hud/place_sheet.gd:250 scripts/data/rules_data.gd:18
+msgid "Événements"
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:13 scripts/ui/components/rule_hints.gd:15 scripts/ui/components/rule_hints.gd:25 scripts/ui/components/rule_hints.gd:26 scripts/ui/components/rule_hints.gd:44 scripts/ui/hud/phone/more_orders.gd:61 scripts/data/rules_data.gd:9 scripts/data/rules_data.gd:64
+msgid "Actions d'Autorité"
+msgstr ""
+
+#: scripts/ui/book/chronicle_page.gd:13 scripts/ui/components/rule_hints.gd:11 scripts/ui/components/rule_hints.gd:12 scripts/ui/components/rule_hints.gd:43 scripts/data/rules_data.gd:8
+msgid "Déroulé du tour"
 msgstr ""
 
 #: scripts/ui/book/chronicle_page.gd:44 scripts/ui/components/notifications.gd:329 scripts/ui/screens/end_screen.gd:58
@@ -3717,16 +4443,48 @@ msgstr ""
 msgid "Suivant"
 msgstr ""
 
+#: scripts/ui/book/credits_page.gd:5
+msgid "Adrien Albertini"
+msgstr ""
+
+#: scripts/ui/book/credits_page.gd:5
+msgid "Carte, figurines, blasons, icône du jeu, voix"
+msgstr ""
+
+#: scripts/ui/book/credits_page.gd:5
+msgid "Jeu, une voix"
+msgstr ""
+
+#: scripts/ui/book/credits_page.gd:5
+msgid "Maxime Gutierrez"
+msgstr ""
+
+#: scripts/ui/book/credits_page.gd:5
+msgid "Musique « Medieval Music »"
+msgstr ""
+
+#: scripts/ui/book/credits_page.gd:6
+msgid "Lucide et Feather"
+msgstr ""
+
+#: scripts/ui/book/credits_page.gd:6
+msgid "Moteur du jeu, licence MIT"
+msgstr ""
+
+#: scripts/ui/book/credits_page.gd:6
+msgid "Polices, SIL Open Font License 1.1"
+msgstr ""
+
+#: scripts/ui/book/credits_page.gd:6
+msgid "Une partie des icônes, licences ISC et MIT"
+msgstr ""
+
 #: scripts/ui/book/credits_page.gd:17
 msgid "Crédits"
 msgstr ""
 
 #: scripts/ui/book/credits_page.gd:22
 msgid "Revient aux réglages."
-msgstr ""
-
-#: scripts/ui/book/credits_page.gd:22 scripts/ui/book/settings_page.gd:52 scripts/ui/front/table_page.gd:128 scripts/ui/front/title_menu.gd:62
-msgid "Réglages"
 msgstr ""
 
 #: scripts/ui/book/credits_page.gd:23 scripts/ui/book/settings_page.gd:155
@@ -3738,15 +4496,11 @@ msgid "Touches"
 msgstr ""
 
 #: scripts/ui/book/keys_page.gd:27
+msgid "Principale"
+msgstr ""
+
+#: scripts/ui/book/keys_page.gd:27
 msgid "Secondaire"
-msgstr ""
-
-#: scripts/ui/book/keys_page.gd:29
-msgid "Partie"
-msgstr ""
-
-#: scripts/ui/book/keys_page.gd:30
-msgid "Écrans"
 msgstr ""
 
 #: scripts/ui/book/keys_page.gd:32 scripts/ui/screens/end_screen.gd:37 scripts/ui/screens/lens_screen.gd:20 scripts/ui/screens/lens_screen.gd:86
@@ -3849,10 +4603,6 @@ msgstr ""
 msgid "Courbes de chaque maison, combats, territoire."
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:29 scripts/ui/hud/place_sheet.gd:250 scripts/data/rules_data.gd:18
-msgid "Événements"
-msgstr ""
-
 #: scripts/ui/book/realm_page.gd:70 scripts/ui/screens/quest_sheet.gd:35
 msgid "Quête à %s"
 msgstr ""
@@ -3913,8 +4663,8 @@ msgstr ""
 msgid "À venir"
 msgstr ""
 
-#: scripts/ui/book/rules_page.gd:71 scripts/ui/front/house_page.gd:82 scripts/ui/front/house_page.gd:219 scripts/ui/front/title_menu.gd:61
-msgid "Règles"
+#: scripts/ui/book/rules_page.gd:8 scripts/ui/book/rules_page.gd:9
+msgid "att · déf"
 msgstr ""
 
 #: scripts/ui/book/rules_page.gd:75
@@ -3944,8 +4694,10 @@ msgid "Revient à la page d'avant."
 msgstr ""
 
 #: scripts/ui/book/rules_page.gd:171
-msgid "%d résultats"
-msgstr ""
+msgid "%d résultat"
+msgid_plural "%d résultats"
+msgstr[0] ""
+msgstr[1] ""
 
 #: scripts/ui/book/rules_page.gd:171
 msgid "Aucun résultat"
@@ -3975,6 +4727,26 @@ msgstr ""
 msgid "[pulse freq=1.4 color=#%s ease=-2.0]%s[/pulse]"
 msgstr ""
 
+#: scripts/ui/book/saves_page.gd:7
+msgid "En cours"
+msgstr ""
+
+#: scripts/ui/book/saves_page.gd:7
+msgid "Parties déjà gagnées ou perdues."
+msgstr ""
+
+#: scripts/ui/book/saves_page.gd:7
+msgid "Parties que vous pouvez reprendre."
+msgstr ""
+
+#: scripts/ui/book/saves_page.gd:7
+msgid "Terminées"
+msgstr ""
+
+#: scripts/ui/book/saves_page.gd:7
+msgid "Toutes les parties enregistrées sur cet ordinateur."
+msgstr ""
+
 #: scripts/ui/book/saves_page.gd:37 scripts/ui/front/title_menu.gd:89 scripts/ui/screens/pause_screen.gd:66
 msgid "Sauvegardes"
 msgstr ""
@@ -3998,8 +4770,10 @@ msgid "Aucune partie. La sauvegarde est automatique à chaque tour ; en ligne, c
 msgstr ""
 
 #: scripts/ui/book/saves_page.gd:50
-msgid "%d parties cochées"
-msgstr ""
+msgid "%d partie cochée"
+msgid_plural "%d parties cochées"
+msgstr[0] ""
+msgstr[1] ""
 
 #: scripts/ui/book/saves_page.gd:51
 msgid "Cochez d'abord les parties à supprimer."
@@ -4151,6 +4925,30 @@ msgstr ""
 
 #: scripts/ui/book/setting_rows.gd:150
 msgid "Mer et terres hors du royaume, plus sombres et plus grises."
+msgstr ""
+
+#: scripts/ui/book/settings_page.gd:5
+msgid "Fenêtre, taille, texte, couleurs."
+msgstr ""
+
+#: scripts/ui/book/settings_page.gd:5
+msgid "Filtre et aspect de la carte."
+msgstr ""
+
+#: scripts/ui/book/settings_page.gd:6
+msgid "Changer chaque raccourci."
+msgstr ""
+
+#: scripts/ui/book/settings_page.gd:6
+msgid "Infobulles, noms, leçon."
+msgstr ""
+
+#: scripts/ui/book/settings_page.gd:6
+msgid "Mises à jour et licences."
+msgstr ""
+
+#: scripts/ui/book/settings_page.gd:6
+msgid "Rythme, dés, notifications."
 msgstr ""
 
 #: scripts/ui/book/settings_page.gd:80
@@ -4471,6 +5269,42 @@ msgid ""
 "Glissez pour changer de tour."
 msgstr ""
 
+#: scripts/ui/book/stat_view.gd:11
+msgid "À la fin du tour 20, la maison qui en a le plus monte sur le trône."
+msgstr ""
+
+#: scripts/ui/book/stat_view.gd:12
+msgid "Total au début de chaque tour."
+msgstr ""
+
+#: scripts/ui/book/stat_view.gd:13
+msgid "Richesses gagnées par tour. Une province disputée ne rapporte rien."
+msgstr ""
+
+#: scripts/ui/book/stat_view.gd:14
+msgid "Provinces possédées."
+msgstr ""
+
+#: scripts/ui/book/stat_view.gd:15
+msgid "Vos capitales et celles de vos alliés. Sept donnent la victoire militaire."
+msgstr ""
+
+#: scripts/ui/book/stat_view.gd:16
+msgid "Les vôtres et celles de vos alliés."
+msgstr ""
+
+#: scripts/ui/book/stat_view.gd:17
+msgid "Attaque et Défense de toutes vos compagnies, alliés compris."
+msgstr ""
+
+#: scripts/ui/book/stat_view.gd:18
+msgid "Maisons neutres et Curie alliées."
+msgstr ""
+
+#: scripts/ui/book/stat_view.gd:19
+msgid "Total des paliers auprès des autres maisons."
+msgstr ""
+
 #: scripts/ui/book/stat_view.gd:42
 msgid "Alli."
 msgstr ""
@@ -4655,6 +5489,88 @@ msgid ""
 "%s sur la carte."
 msgstr ""
 
+#: scripts/ui/components/rule_hints.gd:11 scripts/data/rules_data.gd:63
+msgid "Début de tour"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:13 scripts/data/rules_data.gd:30
+msgid "Victoire au Prestige"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:14 scripts/data/rules_data.gd:31
+msgid "Victoire militaire"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:16
+msgid "Tour des héros"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:17 scripts/data/rules_data.gd:41
+msgid "Cohésion"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:21 scripts/data/rules_data.gd:53
+msgid "Points de Vie"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:22 scripts/data/rules_data.gd:55
+msgid "Bonus de quête"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:23 scripts/data/rules_data.gd:54
+msgid "Palier d'Influence"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:29 scripts/data/rules_data.gd:47
+msgid "Compagnie-libre d'Archers"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:29 scripts/data/rules_data.gd:50
+msgid "Dhuirs de la Curie"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:39 scripts/ui/components/rule_hints.gd:47
+msgid "Dans ce prototype"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:39
+msgid "précisions"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:39
+msgid ""
+"• [b]Jet de bataille[/b] : un total inférieur à 2 compte comme 2 ; supérieur à 10, comme 10.\n"
+"• [b]Retraite[/b] : le camp vaincu, héros compris, recule automatiquement vers une province voisine.\n"
+"• [b]Héros à 0 PV[/b] : il rentre à sa capitale et retrouve tous ses PV.\n"
+"• [b]Tour des héros[/b] : chaque héros joue 1 fois par tour, 2 actions à la suite. Donner un ordre à un autre héros ou dépenser une Action d'Autorité termine son tour.\n"
+"• [b]Actions de héros[/b] : un héros fait chaque action (Influence, duel, quête, Éther) 1 fois par tour au plus ; seuls les déplacements se répètent. Deux héros peuvent chacun gagner de l'Influence le même tour. Le Défi du Champion compte comme son duel du tour.\n"
+"• [b]Maisons sans joueur[/b] : l'ordinateur les joue."
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:43
+msgid "La partie"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:43 scripts/data/rules_data.gd:23
+msgid "Mise en place"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:44
+msgid "Armées et territoire"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:46 scripts/ui/front/house_page.gd:82 scripts/ui/front/house_page.gd:219 scripts/data/rules_data.gd:16
+msgid "Maisons neutres"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:47 scripts/data/rules_data.gd:25
+msgid "Choix de cette version"
+msgstr ""
+
+#: scripts/ui/components/rule_hints.gd:47
+msgid "Références"
+msgstr ""
+
 #: scripts/ui/components/rule_hints.gd:155 scripts/ui/components/rule_hints.gd:185 scripts/data/rules_data.gd:12
 msgid "Troupes"
 msgstr ""
@@ -4728,6 +5644,10 @@ msgstr ""
 msgid "Affiche %s et ses ordres."
 msgstr ""
 
+#: scripts/ui/components/todo_menu.gd:89
+msgid "Quête "
+msgstr ""
+
 #: scripts/ui/components/todo_menu.gd:117
 msgid "Afficher ce rappel avant la fin du tour"
 msgstr ""
@@ -4746,14 +5666,6 @@ msgstr ""
 
 #: scripts/ui/components/todo_menu.gd:124
 msgid "Termine le tour sans jouer ces ordres."
-msgstr ""
-
-#: scripts/ui/components/todo_menu.gd:124
-msgid "Terminer"
-msgstr ""
-
-#: scripts/ui/components/todo_menu.gd:142
-msgid "Ordres encore possibles"
 msgstr ""
 
 #: scripts/ui/components/todo_menu.gd:142
@@ -4812,6 +5724,26 @@ msgstr ""
 
 #: scripts/ui/components/tutorial.gd:433
 msgid "Objectifs"
+msgstr ""
+
+#: scripts/ui/dice/dice_table.gd:17
+msgid "En ligne, on ne peut pas passer : attendez que toutes les maisons aient lancé."
+msgstr ""
+
+#: scripts/ui/dice/dice_table.gd:18
+msgid "Cinquième"
+msgstr ""
+
+#: scripts/ui/dice/dice_table.gd:18
+msgid "Deuxième"
+msgstr ""
+
+#: scripts/ui/dice/dice_table.gd:18
+msgid "Quatrième"
+msgstr ""
+
+#: scripts/ui/dice/dice_table.gd:18
+msgid "Troisième"
 msgstr ""
 
 #: scripts/ui/dice/dice_table.gd:63
@@ -4890,6 +5822,18 @@ msgstr ""
 msgid "Couleur de la bannière et des figurines. Purement visuel."
 msgstr ""
 
+#: scripts/ui/front/hero_pick.gd:5
+msgid "+3 en bataille au lieu de +2."
+msgstr ""
+
+#: scripts/ui/front/hero_pick.gd:5
+msgid "Gagne l'Influence deux fois plus vite, jusqu'au palier 5."
+msgstr ""
+
+#: scripts/ui/front/hero_pick.gd:5
+msgid "Un duel gratuit par tour. Gagne de l'Influence sans armée."
+msgstr ""
+
 #: scripts/ui/front/hero_pick.gd:30
 msgid ""
 "%s. Combativité %d, 3 Points de Vie.\n"
@@ -4944,10 +5888,6 @@ msgstr ""
 
 #: scripts/ui/front/house_page.gd:81 scripts/ui/front/house_page.gd:221 scripts/ui/front/table_page.gd:118
 msgid "Votre nom à la table."
-msgstr ""
-
-#: scripts/ui/front/house_page.gd:82 scripts/ui/front/house_page.gd:219 scripts/data/rules_data.gd:16
-msgid "Maisons neutres"
 msgstr ""
 
 #: scripts/ui/front/house_page.gd:82 scripts/ui/front/house_page.gd:219
@@ -5270,6 +6210,10 @@ msgstr ""
 msgid "Aléatoire"
 msgstr ""
 
+#: scripts/ui/front/table_page.gd:10
+msgid "Autre adresse ou serveur relais, si le lien ne fonctionne pas chez vos amis."
+msgstr ""
+
 #: scripts/ui/front/table_page.gd:108
 msgid ""
 "Quitte la table.\n"
@@ -5302,10 +6246,6 @@ msgstr ""
 
 #: scripts/ui/front/table_page.gd:122
 msgid "Il voit tout, peut mettre la partie en pause et jouer les maisons libres."
-msgstr ""
-
-#: scripts/ui/front/table_page.gd:122 scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307 scripts/ui/front/table_page.gd:335 scripts/ui/screens/game_master_screen.gd:81 scripts/ui/screens/pause_screen.gd:68
-msgid "Maître du jeu"
 msgstr ""
 
 #: scripts/ui/front/table_page.gd:123
@@ -5390,16 +6330,8 @@ msgstr ""
 msgid "Absente de la sauvegarde"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307 scripts/ui/hud/halt_notice.gd:33
-msgid "Ordinateur"
-msgstr ""
-
 #: scripts/ui/front/table_page.gd:222 scripts/ui/kit/card_slot.gd:15
 msgid "Place libre"
-msgstr ""
-
-#: scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307
-msgid "Vide"
 msgstr ""
 
 #: scripts/ui/front/table_page.gd:223
@@ -5672,10 +6604,6 @@ msgstr ""
 msgid "Le trône d'Almyr est vacant. Cinq maisons le veulent."
 msgstr ""
 
-#: scripts/ui/front/title_menu.gd:61
-msgid "Toutes les règles, avec recherche."
-msgstr ""
-
 #: scripts/ui/front/title_menu.gd:64
 msgid "Ferme le jeu."
 msgstr ""
@@ -5780,6 +6708,10 @@ msgstr ""
 msgid "Masque ce message jusqu'au prochain lancement."
 msgstr ""
 
+#: scripts/ui/fx/render_warm.gd:7
+msgid "AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz 0123456789 éèêàçùôî « » ★ → % + − :"
+msgstr ""
+
 #: scripts/ui/fx/turn_feedback.gd:156 scripts/ui/screens/game_master_screen.gd:124 scripts/ui/theme/icons.gd:176 scripts/data/rules_data.gd:17
 msgid "Prestige"
 msgstr ""
@@ -5875,10 +6807,6 @@ msgstr ""
 
 #: scripts/ui/hud/company_hand.gd:273
 msgid "Clic : sélectionner."
-msgstr ""
-
-#: scripts/ui/hud/company_hand.gd:297 scripts/data/rules_data.gd:13
-msgid "Héros"
 msgstr ""
 
 #: scripts/ui/hud/company_hand.gd:335
@@ -6084,10 +7012,6 @@ msgstr ""
 msgid "Vos chances, avant de préparer la bataille."
 msgstr ""
 
-#: scripts/ui/hud/phone/more_orders.gd:61 scripts/data/rules_data.gd:9 scripts/data/rules_data.gd:64
-msgid "Actions d'Autorité"
-msgstr ""
-
 #: scripts/ui/hud/phone/more_orders.gd:61
 msgid "Règles des ordres"
 msgstr ""
@@ -6202,10 +7126,6 @@ msgstr ""
 msgid "%s jusqu'au tour %d"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:177
-msgid "Alliance"
-msgstr ""
-
 #: scripts/ui/hud/place_sheet.gd:180
 msgid "Votre Influence : palier %d sur 10"
 msgstr ""
@@ -6233,11 +7153,19 @@ msgid " Cela termine le tour de %s."
 msgstr ""
 
 #: scripts/ui/hud/place_sheet.gd:226
+msgid "En train de jouer : il lui reste %s"
+msgstr ""
+
+#: scripts/ui/hud/place_sheet.gd:226
 msgid "Un héros joue 2 actions à la suite. Une Action d'Autorité met fin à son tour."
 msgstr ""
 
 #: scripts/ui/hud/place_sheet.gd:228
 msgid "Chaque héros joue 1 fois par tour, sans dépenser d'Action d'Autorité.%s"
+msgstr ""
+
+#: scripts/ui/hud/place_sheet.gd:228
+msgid "Peut jouer : 2 actions"
 msgstr ""
 
 #: scripts/ui/hud/place_sheet.gd:229
@@ -6266,10 +7194,6 @@ msgstr ""
 msgid ""
 "En face\n"
 "Leurs compagnies et vos chances."
-msgstr ""
-
-#: scripts/ui/hud/place_sheet.gd:334
-msgid "%s à %s"
 msgstr ""
 
 #: scripts/ui/hud/place_sheet.gd:351
@@ -6346,10 +7270,6 @@ msgstr ""
 msgid "Tout ce qui vous concerne depuis le début de la partie."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:43 scripts/ui/hud/turn_corner.gd:147 scripts/ui/hud/turn_corner.gd:149 scripts/ui/hud/turn_corner.gd:152 scripts/ui/hud/turn_corner.gd:154
-msgid "Fin du tour"
-msgstr ""
-
 #: scripts/ui/hud/turn_corner.gd:55
 msgid "Accélérer"
 msgstr ""
@@ -6418,6 +7338,10 @@ msgstr ""
 msgid "Vous avez tout joué. Au tour des autres maisons."
 msgstr ""
 
+#: scripts/ui/kit/brief_view.gd:147
+msgid "écart"
+msgstr ""
+
 #: scripts/ui/kit/card_slot.gd:15
 msgid ""
 "Ce héros peut commander une compagnie de plus : une recrue sur place le rejoint.\n"
@@ -6428,6 +7352,14 @@ msgstr ""
 msgid ""
 "Points de vie\n"
 "%d sur %d."
+msgstr ""
+
+#: scripts/ui/kit/outcome_dice.gd:7
+msgid "défaite"
+msgstr ""
+
+#: scripts/ui/kit/outcome_dice.gd:8
+msgid "statu quo"
 msgstr ""
 
 #: scripts/ui/kit/tip_layer.gd:322
@@ -6441,6 +7373,34 @@ msgstr ""
 msgid ""
 "Attaque %d, Défense %d.\n"
 "Cohésion %d sur %d : à 0, la compagnie se disperse."
+msgstr ""
+
+#: scripts/ui/map/map_view.gd:55
+msgid "Influence · Or : vos paliers auprès des maisons neutres. Rouge : une maison rivale vous devance ou est déjà alliée."
+msgstr ""
+
+#: scripts/ui/map/map_view.gd:56
+msgid "Menaces · De l'ambre au rouge : risque qu'un voisin prenne votre province en attaquant avec toutes ses troupes proches, sans héros."
+msgstr ""
+
+#: scripts/ui/map/map_view.gd:102
+msgid "Couleurs nettes, frontières légèrement lumineuses (par défaut)"
+msgstr ""
+
+#: scripts/ui/map/map_view.gd:104
+msgid "Couleurs vives"
+msgstr ""
+
+#: scripts/ui/map/map_view.gd:104
+msgid "Provinces très colorées, lueur discrète : chaque maison se repère d'un coup d'œil"
+msgstr ""
+
+#: scripts/ui/map/map_view.gd:106
+msgid "La carte peinte avant tout : couleurs légères, frontières vives"
+msgstr ""
+
+#: scripts/ui/map/map_view.gd:108
+msgid "Halo lumineux le long des frontières"
 msgstr ""
 
 #: scripts/ui/map/map_view.gd:1099
@@ -6573,10 +7533,6 @@ msgstr ""
 msgid ""
 "Attaque %d, Cohésion %d.\n"
 "Touchez : %s."
-msgstr ""
-
-#: scripts/ui/screens/camp_screen.gd:21 scripts/ui/screens/camp_screen.gd:299
-msgid "Armées"
 msgstr ""
 
 #: scripts/ui/screens/camp_screen.gd:21
@@ -6750,6 +7706,10 @@ msgid "Défaite : votre héros perd 1 ou 2 points de vie."
 msgstr ""
 
 #: scripts/ui/screens/duel_screen.gd:47
+msgid "Victoire : l'adversaire perd 1 ou 2 points de vie."
+msgstr ""
+
+#: scripts/ui/screens/duel_screen.gd:47
 msgid "Égalité (écart de 3 au plus) : chacun perd 1 point de vie."
 msgstr ""
 
@@ -6792,11 +7752,19 @@ msgid "chacun perd 1 vie"
 msgstr ""
 
 #: scripts/ui/screens/duel_screen.gd:151
+msgid "il perd 1 ou 2 vies"
+msgstr ""
+
+#: scripts/ui/screens/duel_screen.gd:151
 msgid "vous perdez 1 ou 2 vies"
 msgstr ""
 
 #: scripts/ui/screens/duel_screen.gd:155
 msgid "Changer d'adversaire"
+msgstr ""
+
+#: scripts/ui/screens/embassy_screen.gd:6
+msgid "Trêves et alliances se négocient directement entre joueurs : le jeu ne les gère pas encore."
 msgstr ""
 
 #: scripts/ui/screens/embassy_screen.gd:19
@@ -6807,11 +7775,7 @@ msgstr ""
 msgid "Diplomatie"
 msgstr ""
 
-#: scripts/ui/screens/embassy_screen.gd:31 scripts/ui/screens/embassy_screen.gd:107 scripts/ui/screens/influence_screen.gd:52 scripts/ui/screens/influence_screen.gd:268 scripts/data/rules_data.gd:15 scripts/data/rules_data.gd:68
-msgid "Influence"
-msgstr ""
-
-#: scripts/ui/screens/embassy_screen.gd:31 scripts/ui/screens/embassy_screen.gd:107
+#: scripts/ui/screens/embassy_screen.gd:31 scripts/ui/screens/embassy_screen.gd:107 scripts/ui/screens/pause_screen.gd:7
 msgid "Vos paliers auprès des maisons neutres et de la Curie."
 msgstr ""
 
@@ -6891,6 +7855,10 @@ msgstr ""
 msgid ""
 "%s au classement.\n"
 "%s"
+msgstr ""
+
+#: scripts/ui/screens/end_screen.gd:90
+msgid "Premier"
 msgstr ""
 
 #: scripts/ui/screens/end_screen.gd:111
@@ -7001,6 +7969,10 @@ msgstr ""
 
 #: scripts/ui/screens/exchange_screen.gd:245
 msgid "Une compagnie ou une capitale."
+msgstr ""
+
+#: scripts/ui/screens/game_master_screen.gd:8
+msgid "Son joueur"
 msgstr ""
 
 #: scripts/ui/screens/game_master_screen.gd:59
@@ -7157,6 +8129,36 @@ msgstr ""
 msgid "Ouvre le livre à « %s »."
 msgstr ""
 
+#: scripts/ui/screens/influence_screen.gd:7
+msgid "ses provinces"
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:7
+msgid "une compagnie offerte"
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:8
+msgid "droit de passage"
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:8
+msgid "ses Dhuirs à acheter"
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:9
+msgid "Palier 3 : une compagnie offerte. Palier 5 : alliance, 3 Prestige. Palier 10 : ses provinces sont à vous."
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:10
+msgid ""
+"Palier 3 : droit de passage. Paliers 5 à 9 : un Dhuir de la Curie par action, contre des Richesses. Palier 10 : alliance sacrée, 3 Prestige, vous commandez ses troupes et elle recrute à Demetras. Les autres maisons perdent alors ces avantages.\n"
+"La Curie ne peut pas être intégrée : Demetras reste indépendante."
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:11
+msgid "Palier 3 : passage. 5 à 9 : ses Dhuirs. 10 : alliance, 3 Prestige, sans intégration."
+msgstr ""
+
 #: scripts/ui/screens/influence_screen.gd:44 scripts/ui/screens/influence_screen.gd:298
 msgid "Trêves, alliances et échanges avec les maisons rivales."
 msgstr ""
@@ -7267,11 +8269,39 @@ msgid "Clan Dhuir"
 msgstr ""
 
 #: scripts/ui/screens/influence_screen.gd:321
+msgid "Dhuir à Demetras"
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:321
 msgid "Recruter un %s (%d Richesses)"
 msgstr ""
 
 #: scripts/ui/screens/influence_screen.gd:325
 msgid "Appeler un Dhuir (%d Richesses)"
+msgstr ""
+
+#: scripts/ui/screens/lens_screen.gd:6
+msgid "Les couleurs de chaque maison : qui possède quoi."
+msgstr ""
+
+#: scripts/ui/screens/lens_screen.gd:7
+msgid "Vos paliers auprès des maisons neutres. En rouge, une maison rivale vous devance."
+msgstr ""
+
+#: scripts/ui/screens/lens_screen.gd:8
+msgid "Vos provinces menacées par un voisin, de l'ambre au rouge."
+msgstr ""
+
+#: scripts/ui/screens/lens_screen.gd:11
+msgid "Qui possède quoi."
+msgstr ""
+
+#: scripts/ui/screens/lens_screen.gd:11
+msgid "Vos paliers. En rouge, un rival vous devance."
+msgstr ""
+
+#: scripts/ui/screens/lens_screen.gd:11
+msgid "Vos provinces menacées, de l'ambre au rouge."
 msgstr ""
 
 #: scripts/ui/screens/lens_screen.gd:20
@@ -7313,19 +8343,7 @@ msgid "Tout voir"
 msgstr ""
 
 #: scripts/ui/screens/lens_screen.gd:40
-msgid "Zoom arrière"
-msgstr ""
-
-#: scripts/ui/screens/lens_screen.gd:40
-msgid "Zoom avant"
-msgstr ""
-
-#: scripts/ui/screens/lens_screen.gd:40
 msgid "Éloigne la carte. Aussi à la molette."
-msgstr ""
-
-#: scripts/ui/screens/lens_screen.gd:42 scripts/ui/screens/lens_screen.gd:106
-msgid "Carte seule"
 msgstr ""
 
 #: scripts/ui/screens/lens_screen.gd:42 scripts/ui/screens/lens_screen.gd:106
@@ -7342,6 +8360,26 @@ msgid ""
 "Vitesse des marches et des pauses pendant leur tour."
 msgstr ""
 
+#: scripts/ui/screens/pause_screen.gd:7
+msgid "Vos héros et les compagnies qu'ils commandent."
+msgstr ""
+
+#: scripts/ui/screens/pause_screen.gd:8
+msgid "Classement, quêtes et événements."
+msgstr ""
+
+#: scripts/ui/screens/pause_screen.gd:8
+msgid "Trêves, alliances, échanges et ventes."
+msgstr ""
+
+#: scripts/ui/screens/pause_screen.gd:10
+msgid "Filtres, vues et vitesse des autres maisons."
+msgstr ""
+
+#: scripts/ui/screens/pause_screen.gd:11
+msgid "Raccourcis clavier et souris."
+msgstr ""
+
 #: scripts/ui/screens/pause_screen.gd:29
 msgid " En ligne : la partie continue."
 msgstr ""
@@ -7352,10 +8390,6 @@ msgstr ""
 
 #: scripts/ui/screens/pause_screen.gd:33
 msgid " Partie enregistrée."
-msgstr ""
-
-#: scripts/ui/screens/pause_screen.gd:66
-msgid "Reprendre ou supprimer une partie."
 msgstr ""
 
 #: scripts/ui/screens/pause_screen.gd:68
@@ -7388,6 +8422,18 @@ msgstr ""
 
 #: scripts/ui/screens/pause_screen.gd:144
 msgid "Quitter le jeu"
+msgstr ""
+
+#: scripts/ui/screens/quest_screen.gd:6 scripts/data/rules_data.gd:56
+msgid "+1 Combativité"
+msgstr ""
+
+#: scripts/ui/screens/quest_screen.gd:6
+msgid "+1 compagnie à commander"
+msgstr ""
+
+#: scripts/ui/screens/quest_screen.gd:6
+msgid "+1 point de vie"
 msgstr ""
 
 #: scripts/ui/screens/quest_screen.gd:36 scripts/ui/screens/quest_screen.gd:142
@@ -7488,6 +8534,10 @@ msgstr ""
 msgid "%s à %s, jusqu'au tour %d."
 msgstr ""
 
+#: scripts/ui/screens/quest_sheet.gd:52
+msgid "Quête secrète"
+msgstr ""
+
 #: scripts/ui/screens/quest_sheet.gd:54
 msgid "Vous seul la connaissez."
 msgstr ""
@@ -7502,4 +8552,20 @@ msgstr ""
 
 #: scripts/ui/screens/quest_sheet.gd:61
 msgid "sur place"
+msgstr ""
+
+#: scripts/ui/theme/look.gd:14
+msgid "Vieux rose"
+msgstr ""
+
+#: scripts/ui/theme/look.gd:16
+msgid "Bleu nuit"
+msgstr ""
+
+#: scripts/ui/theme/look.gd:16
+msgid "Brun sombre"
+msgstr ""
+
+#: scripts/ui/theme/look.gd:16
+msgid "Vert noir"
 msgstr ""

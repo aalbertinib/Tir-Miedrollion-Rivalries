@@ -86,7 +86,7 @@ func _heroes() -> Array[Todo]:
 		var quest := g.quest_reason(me, h.id) == ""
 		if quest or g.hero_ready_reason(me, h.id) == "":
 			var cost: String = Game.nb(g.hap, "action") if g.hero_cost(me, h.id) == "action" else "2 actions"
-			out.append(_todo("quest" if quest else "heroes", tr("%s peut agir") % h.name, tr("%sà %s, %s") % ["Quête " if quest else "", g.provinces[h.prov].name, cost], tr("Affiche %s et ses ordres.") % h.name, main.show_hero.bind(int(h.id))))
+			out.append(_todo("quest" if quest else "heroes", tr("%s peut agir") % h.name, tr("%sà %s, %s") % [tr("Quête ") if quest else "", g.provinces[h.prov].name, cost], tr("Affiche %s et ses ordres.") % h.name, main.show_hero.bind(int(h.id))))
 	return out
 
 

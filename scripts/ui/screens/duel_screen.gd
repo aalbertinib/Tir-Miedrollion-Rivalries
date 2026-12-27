@@ -44,7 +44,7 @@ func fill() -> void:
 	var outs := row(mid, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
 	for i in od.size():
 		var c := _outcome(outs, od[i], 150.0 if compact() else 210.0, 24.0)
-		text(c, ["Victoire : l'adversaire perd 1 ou 2 points de vie.", tr("Égalité (écart de 3 au plus) : chacun perd 1 point de vie."), tr("Défaite : votre héros perd 1 ou 2 points de vie.")][i], "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text(c, [tr("Victoire : l'adversaire perd 1 ou 2 points de vie."), tr("Égalité (écart de 3 au plus) : chacun perd 1 point de vie."), tr("Défaite : votre héros perd 1 ou 2 points de vie.")][i], "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fighter(ring, o, "armure", true)
 	var free := _free(h.id)
 	var seal := _seal(h.id, free)
@@ -147,8 +147,8 @@ func _fill_phone(h: Dictionary, o: Dictionary, foes: Array, ids: Array) -> void:
 	var od := _odds(h.id)
 	for i in od.size():
 		var c := _outcome(outs, od[i], 148.0, 22.0, -2)
-		line(c, ["Victoire", tr("Égalité"), tr("Défaite")][i], "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		text(c, ["il perd 1 ou 2 vies", tr("chacun perd 1 vie"), tr("vous perdez 1 ou 2 vies")][i], "SmallLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		line(c, [tr("Victoire"), tr("Égalité"), tr("Défaite")][i], "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		text(c, [tr("il perd 1 ou 2 vies"), tr("chacun perd 1 vie"), tr("vous perdez 1 ou 2 vies")][i], "SmallLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_phone_fighter(r, o, "armure", true)
 	var free := _free(h.id)
 	if foes.size() > 1:

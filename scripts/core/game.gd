@@ -585,7 +585,7 @@ static func nb(n: int, words: String) -> String:
 
 ## « 1 point de vie », « 3 points de vie ».
 static func pv(n: int) -> String:
-	return Lang.tn("%d point de vie", Lang.t("%d points de vie"), n) % n
+	return Lang.tn("%d point de vie", "%d points de vie", n) % n
 
 
 ## « +2 », « −2 » (true minus sign), « 0 ».
@@ -1353,7 +1353,7 @@ func battle(pid: String, p: int, att_ids: Array, target: String, hid := -2) -> D
 	for u: Variant in att + dfn:
 		_set_coh(u, coh_of(u) - 1)
 	var res: Array = GameData.OUTCOMES[eff]
-	var lines := ["%s attaque %s à %s." % [fname(pid), the(target), provinces[p].name],
+	var lines := [tr("%s attaque %s à %s.") % [fname(pid), the(target), provinces[p].name],
 		tr("Attaque %d%s contre Défense %d%s. Dé : %d, résultat : %d%s. %s.") % [A, (tr(" (héros +%d)") % ha.b) if ha.b else "", Df, (tr(" (héros +%d)") % hd.b) if hd.b else "", roll, total, (tr(" (ramené à %d)") % eff) if eff != total else "", res[0]]]
 	var loser := ""
 	var winner_c := ""
@@ -1972,7 +1972,7 @@ func duel(pid: String, hid: int, tid: int, free: bool) -> Dictionary:
 	var ta := da + ca
 	var tb := db + cb
 	var gap := absi(ta - tb)
-	var lines := ["Duel à %s : %s (%d + %d = %d) contre %s (%d + %d = %d)." % [provinces[h.prov].name, h.name, da, ca, ta, o.name, db, cb, tb]]
+	var lines := [tr("Duel à %s : %s (%d + %d = %d) contre %s (%d + %d = %d).") % [provinces[h.prov].name, h.name, da, ca, ta, o.name, db, cb, tb]]
 	var won := false
 	var victor := ""   # player house that commands the winning hero ("": draw, or a lone neutral)
 	var loser_comb := 0   # the duel quest needs a beaten hero of Combativity 2 or more
