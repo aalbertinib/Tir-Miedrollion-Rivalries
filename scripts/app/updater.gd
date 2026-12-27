@@ -459,7 +459,11 @@ func _by_hand(why: String) -> void:
 	state = "error"
 	message = why
 	changed.emit()
-	if not offer.is_empty() and offer.page.to_lower().begins_with(_base().to_lower()):
+	if apk_install():   # Android: never the release page, the .apk itself
+		var apk := str(offer.get("zip", ""))
+		if apk.to_lower().begins_with((_base() + "releases/download/").to_lower()):
+			OS.shell_open(apk)
+	elif not offer.is_empty() and offer.page.to_lower().begins_with(_base().to_lower()):
 		OS.shell_open(offer.page)
 
 

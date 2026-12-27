@@ -118,6 +118,7 @@ func fill_notice() -> void:
 		_say("down", tr("Téléchargement : %s") % o.get("v", tr("nouvelle version")), u.message, [])
 	elif is_instance_valid(u) and u.state == "error" and not _late:
 		_say("warn", tr("Mise à jour impossible"), u.message + tr(" Vous pouvez continuer à jouer avec votre version."), [_later(),
+			CommandTile.make("undo", tr("Réessayer"), u.install, tr("Recommence le téléchargement."))] if Updater.apk_install() else [_later(),
 			CommandTile.make("folder", tr("Dossier"), func() -> void: OS.shell_open(OS.get_executable_path().get_base_dir()), tr("Ouvre le dossier du jeu pour le mettre à jour à la main.")),
 			CommandTile.make("undo", tr("Réessayer"), u.install, tr("Recommence le téléchargement."))])
 	elif not o.is_empty() and not _late and Updater.apk_install():
