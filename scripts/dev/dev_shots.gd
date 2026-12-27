@@ -1074,11 +1074,17 @@ func _zones(k: int) -> void:
 		here[2]["hero"] = h.id
 		for u: Dictionary in g.attached_to(h.id).slice(3):
 			u.erase("hero")
+		if k == 3:
+			for x: Dictionary in main.hud.bench.mine():
+				if x.id != h.id:
+					x.prov = cap
 		main.show_hero(h.id)
 		if k == 3:
 			await main.dev.frames(6)
 			main.sel_units[g.attached_to(h.id)[0].id] = true
 			main.refresh()
+			if main.hud.phone:
+				main.hud.open_more(true)
 	else:
 		main.sel_units[here[1 if k == 0 else 0].id] = true
 		main.select_province(cap, true)
