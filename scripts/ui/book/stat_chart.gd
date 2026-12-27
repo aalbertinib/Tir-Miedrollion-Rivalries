@@ -20,6 +20,7 @@ func _init(v: StatView, k: String, m: String) -> void:
 	custom_minimum_size.y = 96.0
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_HSIZE
+	add_to_group("keeps_slide")
 	tooltip_text = tr("%s\nGlissez pour changer de tour.") % StatView.name_of(k)
 	v.cursor_moved.connect(queue_redraw)
 	v.focus_changed.connect(queue_redraw)

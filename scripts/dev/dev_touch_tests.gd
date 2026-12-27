@@ -273,7 +273,26 @@ func _slides() -> void:
 	_check("touchtest glisser le livre : chapitre suivant", main.windows.is_open("saves"))
 	main.windows.close()
 	await main.dev.wait_s(0.3)
+	await _stats_slides()
 	await _saves_asked()
+
+
+## Statistics: a slide on the chips, the turn slider or a chart does not turn the page.
+func _stats_slides() -> void:
+	main.windows.open("stats")
+	await main.dev.wait_s(0.5)
+	var kinds := {"ScrollContainer": "les étiquettes", "HSlider": "le curseur de tours", "Control": "un graphique"}
+	for k: String in kinds:
+		var found := main.get_tree().root.find_children("*", k, true, false).filter(func(n: Node) -> bool:
+			return (n as Control).is_visible_in_tree() and (k != "Control" or n is StatChart))
+		_check("touchtest stats : %s trouvé" % kinds[k], not found.is_empty())
+		if found.is_empty():
+			continue
+		var at := (found[0] as Control).get_global_rect().get_center()
+		await _pull(at + Vector2(80, 0), at - Vector2(80, 0))
+		_check("touchtest stats : glisser sur %s ne tourne pas la page" % kinds[k], main.windows.is_open("stats"))
+	main.windows.close()
+	await main.dev.wait_s(0.3)
 
 
 ## Nine saves to delete: the list of the sheet follows the finger, the sheet stays on the screen.

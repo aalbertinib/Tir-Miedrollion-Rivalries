@@ -21,7 +21,7 @@ const ART := {"attack": Art.PICTURE, "banner": Art.INK, "card_attack": Art.MASK,
 	"lock": Art.PICTURE, "map": Art.PICTURE, "move": Art.PICTURE, "orders": Art.PICTURE, "prestige": Art.PICTURE, "quest": Art.PICTURE,
 	"recruit": Art.PICTURE, "rules": Art.PICTURE, "supply": Art.PICTURE, "tutorial": Art.PICTURE, "warn": Art.INK}
 ## Dark pictures: how much lighter they get on the slate.
-const LIFT := {"flag_down": 2.6, "lock": 1.9, "garrison": 1.5, "home": 1.4, "hourglass": 1.4, "rules": 1.4, "attack": 1.5, "duel": 1.4, "recruit": 1.4, "heroes": 1.3, "quest": 1.3}
+const LIFT := {"flag_down": 2.6, "lock": 1.9, "garrison": 1.5, "home": 1.4, "hourglass": 1.4, "rules": 2.4, "attack": 1.5, "duel": 1.4, "recruit": 1.4, "heroes": 1.3, "quest": 1.3}
 ## Asked in one of these colours, a picture is greyed.
 const OFF: Array[Color] = [UITheme.DISABLED, UITheme.OFF_LINE, UITheme.FAINT, UITheme.INK_OFF, UITheme.INK_OFF_LINE]
 

@@ -4281,7 +4281,7 @@ msgstr ""
 msgid "%s, à %d du premier"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:316 scripts/ui/book/stat_chart.gd:127
+#: scripts/ui/book/accounts_page.gd:316 scripts/ui/book/stat_chart.gd:128
 msgid "en tête"
 msgstr ""
 
@@ -5269,7 +5269,7 @@ msgstr ""
 msgid "Recherche impossible. Vous pouvez continuer à jouer."
 msgstr ""
 
-#: scripts/ui/book/stat_chart.gd:23
+#: scripts/ui/book/stat_chart.gd:24
 msgid ""
 "%s\n"
 "Glissez pour changer de tour."

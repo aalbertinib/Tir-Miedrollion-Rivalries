@@ -1,7 +1,8 @@
 class_name Swipe
 extends Node
 ## Phone: a straight slide of one finger over `on` (its parent by default). What lies
-## under the finger is not pressed. Sliders and text fields keep their own slides.
+## under the finger is not pressed. Sliders, text fields, rows that scroll sideways and
+## controls in the group `keeps_slide` keep their own slides.
 
 signal swiped(dir: Vector2)   # Vector2.LEFT, RIGHT, UP or DOWN
 
@@ -42,8 +43,22 @@ func _input(ev: InputEvent) -> void:
 func _start(p: Vector2) -> Vector2:
 	if not on.is_visible_in_tree() or not on.get_global_rect().has_point(p):
 		return Vector2.INF
-	var under := on.get_viewport().gui_get_hovered_control()
-	return Vector2.INF if under is Range or under is LineEdit else p
+	return Vector2.INF if _keeps(on, p) else p
+
+
+## A touch gives no hover first: the controls under the point are searched, not asked.
+static func _keeps(n: Node, p: Vector2) -> bool:
+	for c in n.get_children():
+		var k := c as Control
+		if k == null or not k.visible or not k.get_global_rect().has_point(p):
+			continue
+		if k is Range or k is LineEdit or k.is_in_group("keeps_slide"):
+			return true
+		if k is ScrollContainer and (k as ScrollContainer).horizontal_scroll_mode != ScrollContainer.SCROLL_MODE_DISABLED:
+			return true
+		if _keeps(k, p):
+			return true
+	return false
 
 
 ## Direction of a slide that is long and straight enough, else zero.
