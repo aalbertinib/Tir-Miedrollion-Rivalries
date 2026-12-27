@@ -30,8 +30,11 @@ func _init(m: Main) -> void:
 		t.halo = true
 		t.caption = ""
 		tiles.add_child(t)
-	coins = GameScreen.row(v, 6, BoxContainer.ALIGNMENT_END)
-	v.move_child(coins, 0)
+	var w: BoxContainer = v   # PC: the Actions stand over the seal, in its own column
+	if not main.hud.phone:
+		w = GameScreen.column(self, UITheme.SP_1)
+		w.alignment = BoxContainer.ALIGNMENT_END
+	coins = GameScreen.row(w, 6, BoxContainer.ALIGNMENT_CENTER if w != v else BoxContainer.ALIGNMENT_END)
 	coins.mouse_filter = Control.MOUSE_FILTER_STOP
 	coins.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	coins.gui_input.connect(func(ev: InputEvent) -> void:
@@ -39,7 +42,10 @@ func _init(m: Main) -> void:
 			main.todo_menu.toggle())
 	seal = WaxSeal.make("Fin du tour", main.turns.on_turn_button, "", "", "end_turn")
 	seal.size_flags_vertical = Control.SIZE_SHRINK_END
-	add_child(seal)
+	if w == v:
+		add_child(seal)
+	else:
+		w.add_child(seal)
 	if main.hud.phone:
 		_scatter(v)
 
