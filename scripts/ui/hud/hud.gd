@@ -383,12 +383,12 @@ func place() -> void:
 	corner.reset_size()
 	corner.position = v - corner.size - Vector2(EDGE * (0.4 if small else 1.0), 10)
 	var left := 12.0 if small else EDGE
+	screens.vertical = small   # a small window: a column on the left edge, the heroes beside it
 	screens.reset_size()
-	if not small:   # beside the line of heroes; small window: above it
-		left += screens.size.x + UITheme.SP_4
+	left += screens.size.x + UITheme.SP_4
 	bench.fit(corner.position.x - 24.0 - left)
 	bench.position = Vector2(bench.seat(v.x, corner.position.x - 24.0, left), v.y - bench.size.y - (8.0 if small else 14.0))
-	screens.position = Vector2(12.0 if small else EDGE, (bench.position.y - 8.0 if small else v.y - 14.0) - screens.size.y)
+	screens.position = Vector2(12.0 if small else EDGE, v.y - (8.0 if small else 14.0) - screens.size.y)
 	sheet.reset_size()
 	sheet.position = Vector2(12.0 if small else EDGE, herald.position.y + 40.0)
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
