@@ -18,7 +18,7 @@ func fill() -> void:
 	var g := main.game
 	var me := main.acting_house
 	var v := page(56.0, 24.0, UITheme.SP_3)
-	title(v, "Armées", "Glissez une compagnie vers un héros ou une garnison de la même province.")
+	title(v, tr("Armées"), tr("Glissez une compagnie vers un héros ou une garnison de la même province."))
 	var list := scroll(v, UITheme.SP_3)
 	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	for h: Dictionary in g.heroes:
@@ -27,16 +27,16 @@ func fill() -> void:
 	for p: int in g.owned_capitals(me):
 		var posted := _posted(p)
 		if not posted.is_empty() or g.units_in(p).any(func(u: Dictionary) -> bool: return u.fac == me):
-			_box(list, "Garnison, à %s" % g.provinces[p].name, "Défend la capitale. Un héros sur place peut la prendre.", posted, "garnison", _to_garrison.bind(p), _garrison_no.bind(p))
+			_box(list, tr("Garnison, à %s") % g.provinces[p].name, tr("Défend la capitale. Un héros sur place peut la prendre."), posted, "garnison", _to_garrison.bind(p), _garrison_no.bind(p))
 	var loose := _loose()
 	for p: int in loose:
 		var stuck: bool = loose[p].any(func(u: Dictionary) -> bool: return u.get("stuck", false))
-		_box(list, "Sans héros, à %s" % g.provinces[p].name, "Immobilisée : un de vos héros doit venir la chercher." if stuck else "Défend sur place en attendant un héros.", loose[p], "", _to_loose.bind(p), _loose_no.bind(p))
+		_box(list, tr("Sans héros, à %s") % g.provinces[p].name, tr("Immobilisée : un de vos héros doit venir la chercher.") if stuck else tr("Défend sur place en attendant un héros."), loose[p], "", _to_loose.bind(p), _loose_no.bind(p))
 	var foot_row := row(v, UITheme.SP_4)
 	foot_row.add_child(back())
-	foot_row.add_child(CommandTile.make("target", "Voir", func() -> void:
+	foot_row.add_child(CommandTile.make("target", tr("Voir"), func() -> void:
 		main.windows.close()
-		main.go_capital(), "Affiche votre capitale sur la carte."))
+		main.go_capital(), tr("Affiche votre capitale sur la carte.")))
 	foot_row.add_child(rule_tile("Héros"))
 
 
@@ -56,7 +56,7 @@ func _loose() -> Dictionary:
 
 
 static func _bonus(h: Dictionary) -> String:
-	return "+3 en bataille" if h.type == "str" else "+2 en bataille"
+	return Lang.t("+3 en bataille") if h.type == "str" else Lang.t("+2 en bataille")
 
 
 ## Marks the card of a company that cannot march or is about to break.
@@ -78,12 +78,12 @@ func _hero_band(parent: Node, h: Dictionary) -> void:
 	band.set_meta("hero", h.id)
 	parent.add_child(band)
 	var r := row(band, UITheme.SP_5)
-	r.add_child(Mark.figure(Look.hero_tex(h), 110.0 if compact() else 170.0, "%s\nClic : voir sur la carte." % h.name).linked(_show_hero.bind(h)))
+	r.add_child(Mark.figure(Look.hero_tex(h), 110.0 if compact() else 170.0, tr("%s\nClic : voir sur la carte.") % h.name).linked(_show_hero.bind(h)))
 	var who := column(r, UITheme.SP_1)
 	who.custom_minimum_size.x = 210.0 if compact() else 280.0
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	line(who, h.name, "HeadingLabel", UITheme.IVORY)
-	text(who, "%s, à %s. %s." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, _bonus(h)], "SmallLabel", UITheme.IVORY)
+	text(who, tr("%s, à %s. %s.") % [tr(GameData.HERO_TYPES[h.type].n), g.provinces[h.prov].name, _bonus(h)], "SmallLabel", UITheme.IVORY)
 	who.add_child(Mark.hearts(h.pv, g.max_pv(h)))
 	line(who, "Commande %s sur %d" % [Game.nb(led.size(), "compagnie"), room], "StrongLabel", UITheme.IVORY)
 	var cards := flow(r, UITheme.SP_2)
@@ -92,10 +92,10 @@ func _hero_band(parent: Node, h: Dictionary) -> void:
 	for u: Dictionary in led:
 		cards.add_child(_card(u))
 	for i in maxi(0, room - led.size()):
-		_slot(cards, "place\nlibre", "Place libre\n%s peut commander une compagnie de plus présente à %s." % [h.name, g.provinces[h.prov].name])
+		_slot(cards, "place\nlibre", tr("Place libre\n%s peut commander une compagnie de plus présente à %s.") % [h.name, g.provinces[h.prov].name])
 	var bag := column(r, UITheme.SP_1)
 	bag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	line(bag, "Objets", "SmallLabel", UITheme.IVORY)
+	line(bag, tr("Objets"), "SmallLabel", UITheme.IVORY)
 	var things := row(bag, UITheme.SP_4)
 	var items: Array = h.get("items", [])
 	for i in GameData.ITEM_MAX:
@@ -120,11 +120,11 @@ func _thing(h: Dictionary, it: String) -> CommandTile:
 			main.act("use_potion", [h.id])
 			main.refresh(), spec.d + "\nClic : boire.", g.potion_reason(main.acting_house, h.id))
 	var gifts := main.order_list.give(h).filter(func(o: Order) -> bool: return o.name.begins_with(spec.n))
-	var why := "Aucun autre de vos héros n'est dans la même province." if gifts.is_empty() else (gifts[0] as Order).reason
+	var why := tr("Aucun autre de vos héros n'est dans la même province.") if gifts.is_empty() else (gifts[0] as Order).reason
 	return CommandTile.token(Icons.ITEMS[it], spec.n.replace(" d", "\nd"), func() -> void:
 		var rows: Array[Order] = []
 		rows.assign(gifts)
-		main.ask.choose("Donner : %s" % spec.n, spec.d, rows), spec.d + "\nClic : donner à un autre de vos héros sur place.", why)
+		main.ask.choose("Donner : %s" % spec.n, spec.d, rows), spec.d + tr("\nClic : donner à un autre de vos héros sur place."), why)
 
 
 func _box(parent: Node, name: String, under: String, list: Array, free: String, drop: Callable, no: Callable) -> void:
@@ -143,7 +143,7 @@ func _box(parent: Node, name: String, under: String, list: Array, free: String, 
 	for u: Dictionary in list:
 		cards.add_child(_card(u))
 	if free != "":
-		_slot(cards, "déposez\nici", "Garnison\nDéposez ici une compagnie de cette capitale.")
+		_slot(cards, tr("déposez\nici"), tr("Garnison\nDéposez ici une compagnie de cette capitale."))
 	_takes(band, drop, no)
 
 
@@ -161,7 +161,7 @@ func _card(u: Dictionary) -> UnitCard:
 	var c := UnitCard.of(g, u, _zoom())
 	if not _warn(c, u) and u.get("garrison", false):
 		c.state_icon = "garrison"
-	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d, Cohésion %d sur %d. À %s.\nGlissez-la vers un héros de la même province, ou cliquez pour choisir." % [c.attack, c.defence, c.cohesion, UnitCard.PIPS, g.provinces[u.prov].name])
+	c.say(tr(GameData.UNITS[u.type].n), tr("Attaque %d, Défense %d, Cohésion %d sur %d. À %s.\nGlissez-la vers un héros de la même province, ou cliquez pour choisir.") % [c.attack, c.defence, c.cohesion, UnitCard.PIPS, g.provinces[u.prov].name])
 	c.pressed.connect(_ask_place.bind(id))
 	_lift(c, id, _zoom())
 	return c
@@ -171,7 +171,7 @@ func _card(u: Dictionary) -> UnitCard:
 func _lift(c: UnitCard, uid: int, k: float) -> void:
 	var grab := func(_at: Vector2) -> Variant:
 		if not main.my_turn():
-			main.snack("Ce n'est pas votre tour.", "warn")
+			main.snack(tr("Ce n'est pas votre tour."), "warn")
 			return null
 		var ghost := UnitCard.of(main.game, main.game.unit(uid), k)
 		ghost.rotation = 0.08
@@ -210,13 +210,13 @@ func _accept(c: Control, to: Callable) -> void:
 func _hero_no(uid: int, h: Dictionary) -> String:
 	var o := _to_hero(uid, h.id)
 	if not o.allowed() and main.game.unit(uid).prov == h.prov and main.game.unit(uid).get("hero", NONE) != h.id and main.game.attached_to(h.id).size() >= main.game.hero_cmd(h):
-		return "Complet"
+		return tr("Complet")
 	return _no(uid, h.prov, main.game.unit(uid).get("hero", NONE) == h.id, o)
 
 
 func _garrison_no(uid: int, p: int) -> String:
 	var u := main.game.unit(uid)
-	return "Vos compagnies seulement" if u.fac != main.acting_house else _no(uid, p, u.get("garrison", false) and u.prov == p, _to_garrison(uid, p))
+	return tr("Vos compagnies seulement") if u.fac != main.acting_house else _no(uid, p, u.get("garrison", false) and u.prov == p, _to_garrison(uid, p))
 
 
 func _loose_no(uid: int, p: int) -> String:
@@ -226,7 +226,7 @@ func _loose_no(uid: int, p: int) -> String:
 
 func _no(uid: int, p: int, here: bool, o: Order) -> String:
 	var u := main.game.unit(uid)
-	return "Déjà ici" if here else "" if o.allowed() else "Autre province" if u.prov != p else "Immobilisée" if u.get("stuck", false) else o.reason
+	return tr("Déjà ici") if here else "" if o.allowed() else tr("Autre province") if u.prov != p else tr("Immobilisée") if u.get("stuck", false) else o.reason
 
 
 func _to_hero(uid: int, hid: int) -> Order:
@@ -236,8 +236,8 @@ func _to_hero(uid: int, hid: int) -> Order:
 
 func _to_garrison(uid: int, p: int) -> Order:
 	var u := main.game.unit(uid)
-	var why := main.game.garrison_reason(main.acting_house, uid) if u.get("prov", -1) == p else "La compagnie doit se trouver à %s." % main.game.provinces[p].name
-	return _place("garrison", "En garnison à %s%s" % [main.game.provinces[p].name, "" if main.game.garrison_free(main.acting_house, p) else " (1 Action)"], "garrison", [uid], why)
+	var why := main.game.garrison_reason(main.acting_house, uid) if u.get("prov", -1) == p else tr("La compagnie doit se trouver à %s.") % main.game.provinces[p].name
+	return _place("garrison", tr("En garnison à %s%s") % [main.game.provinces[p].name, "" if main.game.garrison_free(main.acting_house, p) else " (1 Action)"], "garrison", [uid], why)
 
 
 ## Left on the spot without a hero; in one of your capitals the garrison is for that.
@@ -245,10 +245,10 @@ func _to_loose(uid: int, p: int) -> Order:
 	var g := main.game
 	var why := g.detach_reason(main.acting_house, uid)
 	if why == "" and g.unit(uid).prov != p:
-		why = "La compagnie doit se trouver à %s." % g.provinces[p].name
+		why = tr("La compagnie doit se trouver à %s.") % g.provinces[p].name
 	elif why == "" and g.provinces[p].capital and g.provinces[p].owner == main.acting_house and g.unit(uid).fac == main.acting_house:
-		why = "Posez-la en garnison"
-	return _place("close", "Sans héros", "detach_company", [uid], why)
+		why = tr("Posez-la en garnison")
+	return _place("close", tr("Sans héros"), "detach_company", [uid], why)
 
 
 func _place(icon: String, name: String, method: String, args: Array, why: String) -> Order:
@@ -260,12 +260,12 @@ func _place(icon: String, name: String, method: String, args: Array, why: String
 
 func _ask_place(uid: int) -> void:
 	if not main.my_turn():
-		main.snack("Ce n'est pas votre tour.", "warn")
+		main.snack(tr("Ce n'est pas votre tour."), "warn")
 		return
 	var u := main.game.unit(uid)
 	var rows := _places(uid)
 	if not rows.is_empty():
-		main.ask.choose(GameData.UNITS[u.type].n, "À %s. Où l'affecter ?" % main.game.provinces[u.prov].name, rows)
+		main.ask.choose(tr(GameData.UNITS[u.type].n), tr("À %s. Où l'affecter ?") % main.game.provinces[u.prov].name, rows)
 
 
 ## Where company uid can be put.
@@ -296,20 +296,20 @@ func hugs() -> bool:
 func _fill_phone() -> void:
 	var g := main.game
 	var me := main.acting_house
-	var v := phone_page("Armées")
+	var v := phone_page(tr("Armées"))
 	var groups: Array[Dictionary] = []
 	for h: Dictionary in g.heroes:
 		if h.fac == me:
-			groups.append({"key": "h%d" % h.id, "name": HeroFigure.short_name(g, h), "list": g.attached_to(h.id), "room": g.hero_cmd(h), "hero": h, "to": _to_hero.bind(h.id), "no": _hero_no.bind(h), "say": "À %s, %s" % [g.provinces[h.prov].name, _bonus(h)]})
+			groups.append({"key": "h%d" % h.id, "name": HeroFigure.short_name(g, h), "list": g.attached_to(h.id), "room": g.hero_cmd(h), "hero": h, "to": _to_hero.bind(h.id), "no": _hero_no.bind(h), "say": tr("À %s, %s") % [g.provinces[h.prov].name, _bonus(h)]})
 	for p: int in g.owned_capitals(me):
 		var posted := _posted(p)
 		if not posted.is_empty() or g.units_in(p).any(func(u: Dictionary) -> bool: return u.fac == me):
-			groups.append({"key": "g%d" % p, "name": "Garnison", "list": posted, "prov": p, "to": _to_garrison.bind(p), "no": _garrison_no.bind(p), "icon": "garrison", "say": "À %s. Défend la capitale." % g.provinces[p].name})
+			groups.append({"key": "g%d" % p, "name": tr("Garnison"), "list": posted, "prov": p, "to": _to_garrison.bind(p), "no": _garrison_no.bind(p), "icon": "garrison", "say": tr("À %s. Défend la capitale.") % g.provinces[p].name})
 	var loose := _loose()
 	for p: int in loose:
-		groups.append({"key": "l%d" % p, "name": "Sans héros", "list": loose[p], "prov": p, "to": _to_loose.bind(p), "no": _loose_no.bind(p), "icon": "hourglass", "say": "À %s. Attend un héros pour partir." % g.provinces[p].name})
+		groups.append({"key": "l%d" % p, "name": tr("Sans héros"), "list": loose[p], "prov": p, "to": _to_loose.bind(p), "no": _loose_no.bind(p), "icon": "hourglass", "say": tr("À %s. Attend un héros pour partir.") % g.provinces[p].name})
 	if groups.is_empty():
-		text(v, "Vous n'avez plus ni héros ni compagnie.", "MutedLabel")
+		text(v, tr("Vous n'avez plus ni héros ni compagnie."), "MutedLabel")
 		return
 	var at := groups.find_custom(func(e: Dictionary) -> bool: return e.key == _who)
 	if at < 0:   # at first the hero chosen on the map
@@ -343,12 +343,12 @@ func _fill_phone() -> void:
 		_takes(t, e.to, e.no)
 	var left := root.size.x - clear_x() - EDGE - 358.0 - UITheme.SP_5 - 36.0 if two else INF   # beside two columns of rows
 	_phone_group(r, groups[at], left)
-	phone_tile("target", "Voir sur la carte", func() -> void:
+	phone_tile("target", tr("Voir sur la carte"), func() -> void:
 		var e: Dictionary = groups[at]
 		if e.has("hero"):
 			_show_hero(e.hero)
 		else:
-			show_place(e.prov), "Montre ce groupe sur la carte.")
+			show_place(e.prov), tr("Montre ce groupe sur la carte."))
 	phone_rule("Héros")
 
 
@@ -392,7 +392,7 @@ func _phone_group(parent: Node, e: Dictionary, left: float) -> void:
 		_lift(c, id, k)
 		cards.add_child(c)
 	for i in maxi(0, room - e.list.size()):
-		var slot := CardSlot.make(k, main.snack.bind("Choisissez une compagnie de la garnison ou d'un autre héros de la même province, puis ce héros.", "info"))
+		var slot := CardSlot.make(k, main.snack.bind(tr("Choisissez une compagnie de la garnison ou d'un autre héros de la même province, puis ce héros."), "info"))
 		cards.add_child(slot)
 	var side := column(body, UITheme.SP_2)
 	side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -411,7 +411,7 @@ func _phone_group(parent: Node, e: Dictionary, left: float) -> void:
 		_phone_near(side, near, e.hero, k)
 		return
 	if _uid < 0 or not main.my_turn():
-		text(side, ("Touchez une compagnie, ou glissez-la vers un groupe à gauche." if not e.list.is_empty() else "Aucune compagnie. Touchez-en une dans un autre groupe, puis envoyez-la ici.") if main.my_turn() else "Ce n'est pas votre tour.", "MutedLabel")
+		text(side, (tr("Touchez une compagnie, ou glissez-la vers un groupe à gauche.") if not e.list.is_empty() else tr("Aucune compagnie. Touchez-en une dans un autre groupe, puis envoyez-la ici.")) if main.my_turn() else tr("Ce n'est pas votre tour."), "MutedLabel")
 		return
 	for o in _places(_uid):
 		var b := PickRow.make(o.name, "", false, func() -> void:
@@ -435,7 +435,7 @@ func _phone_near(col: VBoxContainer, stacks: Array, h: Dictionary, k: float) -> 
 	var r := row(col, UITheme.SP_3)
 	if stacks.any(func(same: Array) -> bool: return same.size() > 1):   # the count hangs below the card
 		column(col).custom_minimum_size.y = 6.0
-	line(col, "Sur place : touchez pour prendre", "StrongLabel")
+	line(col, tr("Sur place : touchez pour prendre"), "StrongLabel")
 	for same: Array in stacks:
 		var c := UnitCard.of(main.game, same[0], k)
 		c.times = same.size()
@@ -447,7 +447,7 @@ func _phone_near(col: VBoxContainer, stacks: Array, h: Dictionary, k: float) -> 
 func _phone_thing(h: Dictionary, it: String) -> Button:
 	var from := _thing(h, it)   # its order and its reason, as on a computer
 	var why := from.reason
-	var b := Widgets.btn(GameData.ITEMS[it].n, func() -> void: from.pressed.emit(), why, from.tooltip_text, "ChipButton")
+	var b := Widgets.btn(tr(GameData.ITEMS[it].n), func() -> void: from.pressed.emit(), why, from.tooltip_text, "ChipButton")
 	b.icon = Icons.tex(Icons.ITEMS[it], 20, Color.WHITE)
 	b.tree_exiting.connect(from.queue_free)
 	return b
@@ -457,7 +457,7 @@ func _phone_thing(h: Dictionary, it: String) -> Button:
 class ItemRing extends Control:
 	func _init() -> void:
 		custom_minimum_size = Vector2(62, 62 + 28)
-		tooltip_text = "Emplacement libre\nLes quêtes rapportent des objets."
+		tooltip_text = tr("Emplacement libre\nLes quêtes rapportent des objets.")
 		mouse_filter = Control.MOUSE_FILTER_PASS
 
 	func _draw() -> void:

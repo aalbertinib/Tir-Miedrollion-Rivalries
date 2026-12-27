@@ -36,16 +36,16 @@ func _init(m: Main) -> void:
 	main = m
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	stop = CommandTile.token("close", "Annuler", func() -> void:
+	stop = CommandTile.token("close", tr("Annuler"), func() -> void:
 		main.orders.cancel_mode()
-		main.refresh(), "Annule ce déplacement, sans aucun coût.\nRaccourci : Échap")
+		main.refresh(), tr("Annule ce déplacement, sans aucun coût.\nRaccourci : Échap"))
 	stop.visible = false
 	add_child(stop)
 	if main.hud.phone:
-		go = CommandTile.token("check", "Voyager", main.orders.confirm_aim, "Part pour la province touchée.").sized(66.0)
+		go = CommandTile.token("check", tr("Voyager"), main.orders.confirm_aim, tr("Part pour la province touchée.")).sized(66.0)
 		go.hue = UITheme.GOLD
-		more = CommandTile.token("next", "Plus", func() -> void:
-			main.hud.open_more(not main.hud.more.open), "Les autres ordres, et pourquoi certains sont impossibles.").sized(SIDE)
+		more = CommandTile.token("next", tr("Plus"), func() -> void:
+			main.hud.open_more(not main.hud.more.open), tr("Les autres ordres, et pourquoi certains sont impossibles.")).sized(SIDE)
 		stop.sized(SIDE)
 		for t: CommandTile in [go, more, stop]:
 			t.touch = 4.0
@@ -152,7 +152,7 @@ func _at_hand(all: Array[Order]) -> Array[Order]:
 	var foes: Array[Order] = all.filter(func(o: Order) -> bool: return o.icon == "attack" and o.allowed())
 	if foes.size() > 1:   # one counter, then whom
 		all = all.filter(func(o: Order) -> bool: return o not in foes)
-		all.append(Order.make("attack", "Attaquer", "%d camps ennemis ici : choisissez lequel." % foes.size(), main.ask.choose.bind("Attaquer qui ?", "Vos chances, avant de préparer la bataille.", foes)))
+		all.append(Order.make("attack", tr("Attaquer"), tr("%d camps ennemis ici : choisissez lequel.") % foes.size(), main.ask.choose.bind(tr("Attaquer qui ?"), tr("Vos chances, avant de préparer la bataille."), foes)))
 	for o in all:
 		if _rank(o) >= 0 and (o.allowed() or main.sel_kind == "hero") and not (main.sel_kind == "hero" and o.icon == "garrison"):   # moves of chosen companies wait behind « Plus »   # a hero's: all of them, as on a computer
 			near.append(o)
@@ -171,7 +171,7 @@ func _at_hand(all: Array[Order]) -> Array[Order]:
 	main.hud.more.show_orders(rest)
 	more.visible = not rest.is_empty()
 	more.icon = "down" if main.hud.more.open else "next"
-	more.set_caption("Fermer" if main.hud.more.open else "Plus")
+	more.set_caption(tr("Fermer") if main.hud.more.open else tr("Plus"))
 	more.queue_redraw()
 	return near
 

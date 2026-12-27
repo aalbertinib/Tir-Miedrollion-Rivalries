@@ -77,7 +77,7 @@ func go_back() -> void:
 		"house" when main.net.is_online():
 			go("table")
 		"table":
-			main.ask.confirm("exit", "Quitter la table ?", "Vous êtes l'hôte : la table se ferme pour tous." if main.net.role == "host" else "Votre place redevient libre. Le lien d'invitation reste valable.", "Quitter", leave_table, "Rester")
+			main.ask.confirm("exit", tr("Quitter la table ?"), tr("Vous êtes l'hôte : la table se ferme pour tous.") if main.net.role == "host" else tr("Votre place redevient libre. Le lien d'invitation reste valable."), tr("Quitter"), leave_table, tr("Rester"))
 		_:
 			main.reconnect.stop()
 			main.net_msg = ""
@@ -158,13 +158,13 @@ func resuming() -> bool:
 ## Why house f cannot be taken ("": it can).
 func house_reason(f: String) -> String:
 	if resuming() and f not in main.online.resume_houses():
-		return "Cette maison ne fait pas partie de la sauvegarde."
+		return tr("Cette maison ne fait pas partie de la sauvegarde.")
 	if main.net.is_online():
 		var holder := main.net.peer_of(f)
 		if holder != 0 and holder != main.net.my_id():
-			return "Prise par %s." % main.net.name_of(holder)
+			return tr("Prise par %s.") % main.net.name_of(holder)
 		if main.net.is_locked(f):
-			return "Réservée par l'hôte ou le maître du jeu."
+			return tr("Réservée par l'hôte ou le maître du jeu.")
 	return ""
 
 
@@ -172,21 +172,21 @@ func house_reason(f: String) -> String:
 func choice_reason() -> String:
 	if main.net.is_online():
 		if main.player_name == "":
-			return "Indiquez d'abord votre nom."
+			return tr("Indiquez d'abord votre nom.")
 		if _name_clash():
-			return "« %s » est déjà le nom d'un autre joueur." % main.player_name
+			return tr("« %s » est déjà le nom d'un autre joueur.") % main.player_name
 		if pick_mj and pick_house == "":
 			return ""
 	if pick_house == "":
-		return "Choisissez une maison."
+		return tr("Choisissez une maison.")
 	var why := house_reason(pick_house)
 	if why != "":
 		return why
 	if not resuming():
 		if pick_heroes.size() != 2:
-			return "Choisissez un second héros." if pick_heroes.size() == 1 else "Choisissez deux héros."
+			return tr("Choisissez un second héros.") if pick_heroes.size() == 1 else tr("Choisissez deux héros.")
 		if main.net.is_online() and pick_set != "" and pick_set in main.net.taken("set"):
-			return "Cette couleur est déjà prise."
+			return tr("Cette couleur est déjà prise.")
 	return ""
 
 
@@ -226,7 +226,7 @@ func ask_name() -> void:
 	name_asked = true
 	var e := LineEdit.new()
 	e.text = main.player_name
-	e.placeholder_text = "Obligatoire"
+	e.placeholder_text = tr("Obligatoire")
 	e.max_length = 20
 	var done := func() -> void:
 		main.player_name = e.text.strip_edges()
@@ -234,7 +234,7 @@ func ask_name() -> void:
 		pick_ready = false
 		check()
 	main.ask.close("name")
-	main.ask.show("player", "Votre nom", "Les autres joueurs le voient à la table.", [Order.make("check", "Valider", "Raccourci : Entrée", done)], Callable(), e, "name")
+	main.ask.show("player", tr("Votre nom"), tr("Les autres joueurs le voient à la table."), [Order.make("check", tr("Valider"), tr("Raccourci : Entrée"), done)], Callable(), e, "name")
 	e.text_submitted.connect(func(_t: String) -> void:
 		main.ask.close("name")
 		done.call())
@@ -245,13 +245,13 @@ func ask_name() -> void:
 
 ## Name of an AI style ("": at random).
 static func ai_style_name(k: String) -> String:
-	return AI.PROFILES[k].n if AI.PROFILES.has(k) else "Aléatoire"
+	return AI.PROFILES[k].n if AI.PROFILES.has(k) else Lang.t("Aléatoire")
 
 
 ## Picker of an AI style: « Au hasard » ("") then AI.PROFILES; on_pick(key).
 static func ai_style_button(cur: String, on_pick: Callable) -> OptionButton:
 	var ob := OptionButton.new()
-	ob.tooltip_text = "Style de jeu\nAléatoire : tiré au sort au début de la partie."
+	ob.tooltip_text = Lang.t("Style de jeu\nAléatoire : tiré au sort au début de la partie.")
 	for k: String in [""] + AI.PROFILES.keys():
 		ob.add_item(ai_style_name(k))
 		ob.set_item_metadata(ob.item_count - 1, k)

@@ -68,8 +68,8 @@ func show(icon: String, title: String, body: String, answers: Array[Order], back
 
 
 ## « Yes » does cb; the way back changes nothing. extra, width: as in show().
-func confirm(icon: String, title: String, body: String, yes: String, cb: Callable, no := "Annuler", back := Callable(), extra: Control = null, width := WIDTH) -> void:
-	show(icon, title, body, [Order.make("close", no, "Ne change rien.\nRaccourci : Échap", back), Order.make(icon, yes, "", cb)], back, extra, "", width)
+func confirm(icon: String, title: String, body: String, yes: String, cb: Callable, no := tr("Annuler"), back := Callable(), extra: Control = null, width := WIDTH) -> void:
+	show(icon, title, body, [Order.make("close", no, tr("Ne change rien.\nRaccourci : Échap"), back), Order.make(icon, yes, "", cb)], back, extra, "", width)
 
 
 ## A list of orders to pick from.
@@ -88,7 +88,7 @@ func choose(title: String, body: String, rows: Array[Order]) -> void:
 		b.custom_minimum_size.y = UITheme.HIT + 4.0
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		list.add_child(b)
-	held[0] = show(rows[0].icon, title, body, [Order.make("close", "Annuler", "Ne change rien.\nRaccourci : Échap", Callable())], Callable(), list, "", minf(WIDTH * 1.6, view.x - 40.0) if twin else WIDTH)
+	held[0] = show(rows[0].icon, title, body, [Order.make("close", tr("Annuler"), tr("Ne change rien.\nRaccourci : Échap"), Callable())], Callable(), list, "", minf(WIDTH * 1.6, view.x - 40.0) if twin else WIDTH)
 
 
 func is_open(tag := "") -> bool:

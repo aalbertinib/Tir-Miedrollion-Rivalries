@@ -49,12 +49,12 @@ func _ready() -> void:
 ## One line on the last check, for the title screen and settings.
 func status() -> String:
 	if state == "checking":
-		return "Recherche de mises à jour…"
+		return tr("Recherche de mises à jour…")
 	if failed and not page_only():
-		return "Vérification impossible (réseau ou limite GitHub). Nouvel essai automatique."
+		return tr("Vérification impossible (réseau ou limite GitHub). Nouvel essai automatique.")
 	if not offer.is_empty():
-		return "Nouvelle version %s disponible." % offer.v
-	return "Le jeu est à jour." if checked else ""
+		return tr("Nouvelle version %s disponible.") % offer.v
+	return tr("Le jeu est à jour.") if checked else ""
 
 
 func repo() -> String:
@@ -283,18 +283,18 @@ func install() -> void:
 	if offer.zip == "" or not enabled():
 		_busy = false
 		state = "error"
-		message = "L'archive de la version %s pour ce système n'est pas encore en ligne (comptez environ une minute après la publication). Réessayez dans un instant." % offer.v
+		message = tr("L'archive de la version %s pour ce système n'est pas encore en ligne (comptez environ une minute après la publication). Réessayez dans un instant.") % offer.v
 		_schedule(RETRY_S)
 		changed.emit()
 		return
 	var root := install_root()
 	if root == "" or not writable(root):
-		_by_hand("Le dossier du jeu est protégé en écriture : installez la nouvelle version manuellement.")
+		_by_hand(tr("Le dossier du jeu est protégé en écriture : installez la nouvelle version manuellement."))
 		return
 	var o := offer.duplicate()   # offer can be reset while downloading (channel changed)
 	_busy = true
 	state = "downloading"
-	message = "Téléchargement de la version %s…" % o.v
+	message = tr("Téléchargement de la version %s…") % o.v
 	changed.emit()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var file := ProjectSettings.globalize_path(DIR + "tir-miedrollion-%s.zip" % o.v)
@@ -310,11 +310,11 @@ func install() -> void:
 	_busy = false
 	if res[0] != HTTPRequest.RESULT_SUCCESS or res[1] != 200:
 		DirAccess.remove_absolute(file)
-		_by_hand("Téléchargement impossible (code %d)." % res[1])
+		_by_hand(tr("Téléchargement impossible (code %d).") % res[1])
 		return
 	if not _digest_ok(o.digest) or FileAccess.get_sha256(file) != o.digest.substr(7).to_lower():
 		DirAccess.remove_absolute(file)
-		_by_hand("Le fichier téléchargé est abîmé : rien n'a été modifié.")
+		_by_hand(tr("Le fichier téléchargé est abîmé : rien n'a été modifié."))
 		return
 	var b64 := str(o.get("sig_b64", ""))
 	var sig := Marshalls.base64_to_raw(b64)
@@ -322,10 +322,10 @@ func install() -> void:
 		sig = await _get_sig(str(o.get("sig", "")))
 	if not sig_ok(file, sig, UpdateKey.PEM):
 		DirAccess.remove_absolute(file)
-		_by_hand("La version %s n'a pas la signature du jeu : rien n'a été modifié. Installez-la à la main depuis sa page." % o.v)
+		_by_hand(tr("La version %s n'a pas la signature du jeu : rien n'a été modifié. Installez-la à la main depuis sa page.") % o.v)
 		return
 	state = "installing"
-	message = "Installation de la version %s…" % o.v
+	message = tr("Installation de la version %s…") % o.v
 	changed.emit()
 	var fail := _unpack(file, root)
 	DirAccess.remove_absolute(file)
@@ -333,7 +333,7 @@ func install() -> void:
 		_by_hand(fail)
 		return
 	_refresh_icons(root)
-	message = "Version %s installée : le jeu redémarre." % o.v
+	message = tr("Version %s installée : le jeu redémarre.") % o.v
 	changed.emit()
 	await get_tree().create_timer(0.8).timeout
 	if OS.get_name() == "macOS":
@@ -418,7 +418,7 @@ static func writable(root: String) -> bool:
 func _unpack(zip_path: String, root: String) -> String:
 	var z := ZIPReader.new()
 	if z.open(zip_path) != OK:
-		return "Archive illisible."
+		return tr("Archive illisible.")
 	var plan := []   # [path in the archive, destination]
 	for f in z.get_files():
 		if f.ends_with("/"):
@@ -431,15 +431,15 @@ func _unpack(zip_path: String, root: String) -> String:
 			rel = f.substr(cut + 5)
 		if rel == "" or rel.begins_with("/") or rel.contains("..") or rel.contains(":") or rel.contains("\\"):
 			z.close()
-			return "Archive suspecte (chemin %s) : rien n'a été modifié." % f
+			return tr("Archive suspecte (chemin %s) : rien n'a été modifié.") % f
 		plan.append([f, root.path_join(rel)])
 	if plan.is_empty():
 		z.close()
-		return "Archive vide pour ce système."
+		return tr("Archive vide pour ce système.")
 	var j := FileAccess.open(JOURNAL, FileAccess.WRITE)
 	if j == null:
 		z.close()
-		return "Impossible d'écrire dans le dossier de mise à jour : rien n'a été modifié."
+		return tr("Impossible d'écrire dans le dossier de mise à jour : rien n'a été modifié.")
 	j.store_string("\n".join(plan.map(func(p: Variant) -> String: return "%s\t%d" % [p[1], int(FileAccess.file_exists(p[1]))])))
 	j.close()
 	var done := []   # [destination, old file moved aside or ""]
@@ -450,7 +450,7 @@ func _unpack(zip_path: String, root: String) -> String:
 		var tmp := dest + ".new"
 		var w := FileAccess.open(tmp, FileAccess.WRITE)
 		if w == null:
-			fail = "Écriture impossible : %s." % dest.get_file()
+			fail = tr("Écriture impossible : %s.") % dest.get_file()
 			break
 		w.store_buffer(z.read_file(p[0]))
 		w.close()
@@ -463,12 +463,12 @@ func _unpack(zip_path: String, root: String) -> String:
 				DirAccess.remove_absolute(old)
 			if DirAccess.rename_absolute(dest, old) != OK:
 				DirAccess.remove_absolute(tmp)
-				fail = "Fichier verrouillé : %s." % dest.get_file()
+				fail = tr("Fichier verrouillé : %s.") % dest.get_file()
 				break
 		if DirAccess.rename_absolute(tmp, dest) != OK:
 			if old != "":
 				DirAccess.rename_absolute(old, dest)
-			fail = "Remplacement impossible : %s." % dest.get_file()
+			fail = tr("Remplacement impossible : %s.") % dest.get_file()
 			break
 		if OS.get_name() != "Windows":
 			var x: bool = dest.contains("/Contents/MacOS/") or dest.get_extension() in ["x86_64", "sh", "arm64"]
@@ -483,7 +483,7 @@ func _unpack(zip_path: String, root: String) -> String:
 			else:
 				DirAccess.remove_absolute(d[0])
 		DirAccess.remove_absolute(JOURNAL)
-		return fail + " Rien n'a été modifié."
+		return fail + tr(" Rien n'a été modifié.")
 	var olds := done.filter(func(d: Variant) -> bool: return d[1] != "").map(func(d: Variant) -> Variant: return d[1])
 	var c := FileAccess.open(CLEANUP, FileAccess.WRITE)
 	if c != null:
@@ -544,7 +544,7 @@ static func _linux_entry() -> void:
 	var f := FileAccess.open(apps.path_join("tir-miedrollion.desktop"), FileAccess.WRITE)
 	if f == null:
 		return
-	f.store_string("[Desktop Entry]\nType=Application\nName=%s\nExec=\"%s\"\nIcon=%s\nTerminal=false\nCategories=Game;StrategyGame;\n" % [
+	f.store_string(Lang.t("[Desktop Entry]\nType=Application\nName=%s\nExec=\"%s\"\nIcon=%s\nTerminal=false\nCategories=Game;StrategyGame;\n") % [
 		ProjectSettings.get_setting("application/config/name"), exe, icon])
 	f.close()
 

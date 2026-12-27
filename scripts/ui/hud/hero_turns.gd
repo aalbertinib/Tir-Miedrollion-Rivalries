@@ -57,7 +57,7 @@ func fill() -> void:
 		return
 	for a: Arrow in [before, after]:
 		var h := _other(all, -1 if a == before else 1)
-		a.say("Héros précédent" if a == before else "Héros suivant", "%s : dans la même province." % (h.name if h.name.contains(GameData.HERO_TYPES[h.type].n) else "%s (%s)" % [h.name, GameData.HERO_TYPES[h.type].n]))
+		a.say(tr("Héros précédent") if a == before else tr("Héros suivant"), tr("%s : dans la même province.") % (h.name if h.name.contains(tr(GameData.HERO_TYPES[h.type].n)) else "%s (%s)" % [h.name, tr(GameData.HERO_TYPES[h.type].n)]))
 	follow()
 
 

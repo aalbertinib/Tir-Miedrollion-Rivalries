@@ -56,9 +56,9 @@ func save_houses(d: Dictionary) -> Array:
 func on_version_refused(upgrade: String, v: String) -> void:
 	match upgrade:
 		"me":
-			main.updater.want(v, "Il faut au moins la version %s pour rejoindre cette partie." % v)
+			main.updater.want(v, tr("Il faut au moins la version %s pour rejoindre cette partie.") % v)
 		"both":
-			main.updater.check_latest("Installez tous deux la dernière version pour jouer ensemble.")
+			main.updater.check_latest(tr("Installez tous deux la dernière version pour jouer ensemble."))
 	if main.game == null:
 		main.title.fill_notice()
 		main.setup.check()
@@ -130,7 +130,7 @@ func register_link() -> void:
 	if FileAccess.file_exists(mark) and FileAccess.get_file_as_string(mark) == cmd:
 		return
 	var esc := cmd.replace("\\", "\\\\").replace("\"", "\\\"")
-	var reg := "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Classes\\%s]\r\n@=\"URL:Tir-Miedrollion\"\r\n\"URL Protocol\"=\"\"\r\n\r\n[HKEY_CURRENT_USER\\Software\\Classes\\%s\\shell\\open\\command]\r\n@=\"%s\"\r\n" % [Net.SCHEME, Net.SCHEME, esc]
+	var reg := tr("Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Classes\\%s]\r\n@=\"URL:Tir-Miedrollion\"\r\n\"URL Protocol\"=\"\"\r\n\r\n[HKEY_CURRENT_USER\\Software\\Classes\\%s\\shell\\open\\command]\r\n@=\"%s\"\r\n") % [Net.SCHEME, Net.SCHEME, esc]
 	var path := ProjectSettings.globalize_path("user://tir-miedrollion_link.reg")
 	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
@@ -169,7 +169,7 @@ func lead_away(args: Array) -> void:
 	main.waiting.erase(pid)
 	main.house_control[pid] = c
 	main.game.humans[pid] = c == "mj"
-	var to: String = {"ai": "l'ordinateur", "idle": "personne (elle passe ses tours)", "mj": "le maître du jeu" if main.net.mj_peer() != 0 else "l'hôte"}[c]
+	var to: String = {"ai": "l'ordinateur", "idle": tr("personne (elle passe ses tours)"), "mj": tr("le maître du jeu") if main.net.mj_peer() != 0 else tr("l'hôte")}[c]
 	main.game.log_msg("La maison %s est confiée à %s jusqu'au retour de son joueur." % [main.game.fname(pid), to], pid, -1, "mj")
 	if not main.turns.ai_running and not halted():
 		await main.turns.run_ai()

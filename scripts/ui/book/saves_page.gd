@@ -34,21 +34,21 @@ func fill() -> void:
 	var shown := visible_rows()
 	if not shown.any(func(r: Dictionary) -> bool: return r.file == picked):
 		picked = shown[0].file if not shown.is_empty() else ""
-	heading("Sauvegardes")
+	heading(tr("Sauvegardes"))
 	var f := tiles(left, FILTERS, filter, func(k: String) -> void:
 		filter = k
 		main.windows.refresh())
 	var n := ticked_files().size()
-	f.add_child(CommandTile.make("check", "Tout cocher", tick_all, "Coche ou décoche toutes les parties affichées.\nRaccourci : Ctrl+A",
-		"Rien à cocher." if shown.is_empty() else "").sized(44.0).toggled_on(n > 0 and n == shown.size()))
+	f.add_child(CommandTile.make("check", tr("Tout cocher"), tick_all, tr("Coche ou décoche toutes les parties affichées.\nRaccourci : Ctrl+A"),
+		tr("Rien à cocher.") if shown.is_empty() else "").sized(44.0).toggled_on(n > 0 and n == shown.size()))
 	var list := scroll(left, 0)
 	for r: Dictionary in shown:
 		_save_row(list, r)
 	if shown.is_empty():
-		text(list, "Aucune partie. La sauvegarde est automatique à chaque tour ; en ligne, chaque joueur en reçoit une copie.", "MutedLabel")
+		text(list, tr("Aucune partie. La sauvegarde est automatique à chaque tour ; en ligne, chaque joueur en reçoit une copie."), "MutedLabel")
 	var bar := flat(row(left, UITheme.SP_4))
-	line(bar, "%d partie%s cochée%s" % [n, "s" if n > 1 else "", "s" if n > 1 else ""] if n > 0 else "", "StrongLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.add_child(CommandTile.make("trash", "Supprimer", ask_delete, "Supprime les parties cochées de cet ordinateur.\nRaccourci : Suppr", "Cochez d'abord les parties à supprimer." if n == 0 else "").red())
+	line(bar, tr_n("%d partie cochée", "%d parties cochées", n) % n if n > 0 else "", "StrongLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.add_child(CommandTile.make("trash", tr("Supprimer"), ask_delete, tr("Supprime les parties cochées de cet ordinateur.\nRaccourci : Suppr"), tr("Cochez d'abord les parties à supprimer.") if n == 0 else "").red())
 	_tell()
 
 
@@ -67,7 +67,7 @@ func _save_row(parent: Node, r: Dictionary) -> void:
 		main.windows.refresh())
 	var cb := CheckBox.new()
 	cb.set_pressed_no_signal(ticked.has(r.file))
-	cb.tooltip_text = "Cocher\nMaj + clic : cocher plusieurs lignes à la suite."
+	cb.tooltip_text = tr("Cocher\nMaj + clic : cocher plusieurs lignes à la suite.")
 	cb.pressed.connect(func() -> void: tick(r.file, Input.is_key_pressed(KEY_SHIFT)))
 	h.add_child(cb)
 	_save_words(h, r)
@@ -78,7 +78,7 @@ func _save_words(h: Node, r: Dictionary) -> void:
 	h.add_child(Mark.of_house(r.house, 40.0) if r.house != "" else Mark.sign("warn", 30.0, "", UITheme.INK_DANGER))
 	words(h, r.title, r.sub, Widgets.color_if(r.bad, UITheme.INK_DANGER))
 	if r.over:
-		h.add_child(Mark.sign("crown", 22.0, "Terminée"))
+		h.add_child(Mark.sign("crown", 22.0, tr("Terminée")))
 
 
 ## Ticks or unticks a file; range: every line since the last one ticked takes its state.
@@ -134,8 +134,8 @@ func _tell() -> void:
 	if r.over:
 		return
 	var f := acts
-	f.add_child(CommandTile.make("play", "Reprendre", main.save_store.load_from_menu.bind(r.d, "solo"), "Reprend en solo : l'ordinateur joue les autres maisons.", r.solo_reason))
-	f.add_child(CommandTile.make("link", "Héberger", main.save_store.load_from_menu.bind(r.d, "host"), "Reprend en ligne : chaque joueur retrouve sa maison.", r.host_reason))
+	f.add_child(CommandTile.make("play", tr("Reprendre"), main.save_store.load_from_menu.bind(r.d, "solo"), tr("Reprend en solo : l'ordinateur joue les autres maisons."), r.solo_reason))
+	f.add_child(CommandTile.make("link", tr("Héberger"), main.save_store.load_from_menu.bind(r.d, "host"), tr("Reprend en ligne : chaque joueur retrouve sa maison."), r.host_reason))
 
 
 func ask_delete() -> void:
@@ -143,9 +143,9 @@ func ask_delete() -> void:
 	if files.is_empty():
 		return
 	var gone := rows.filter(func(r: Dictionary) -> bool: return r.file in files)
-	var note := "La suppression est définitive, sur cet %s seulement : les autres joueurs gardent leurs copies." % ("appareil" if Platform.mobile() else "ordinateur")
+	var note := tr("La suppression est définitive, sur cet %s seulement : les autres joueurs gardent leurs copies.") % ("appareil" if Platform.mobile() else "ordinateur")
 	if gone.any(func(r: Dictionary) -> bool: return r.current):
-		note += "\nLa partie en cours sera réenregistrée au prochain tour."
+		note += tr("\nLa partie en cours sera réenregistrée au prochain tour.")
 	var width := minf(ASK_WIDTH, main.get_viewport_rect().size.x - 40.0)
 	var body := column(null, UITheme.SP_3)
 	var list := ShortList.make(0.4, 0, 0.0, ASK_AROUND)
@@ -153,7 +153,7 @@ func ask_delete() -> void:
 	for r: Dictionary in gone:
 		_save_words(entry(list.col, "%s\n%s" % [r.title, r.sub]), r)
 	body.add_child(BriefView.make(Brief.read(note), width - 56.0, 26.0, main.hints.told))
-	main.ask.confirm("trash", "Supprimer %s ?" % ("cette partie" if files.size() == 1 else "%d parties" % files.size()), "", "Supprimer", main.save_store.delete_files.bind(files), "Annuler", Callable(), body, width)
+	main.ask.confirm("trash", tr("Supprimer %s ?") % (tr("cette partie") if files.size() == 1 else tr_n("%d partie", "%d parties", files.size()) % files.size()), "", tr("Supprimer"), main.save_store.delete_files.bind(files), tr("Annuler"), Callable(), body, width)
 
 
 ## Del and Ctrl+A while the page is open.

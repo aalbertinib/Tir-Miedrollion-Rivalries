@@ -16,7 +16,7 @@ func check() -> void:
 	var w := CrashReport.watch
 	if w == null or not w.fresh():
 		return
-	CrashReport.note("erreur (%d au total)" % w.count())
+	CrashReport.note(tr("erreur (%d au total)") % w.count())
 	if _muted or DisplayServer.get_name() == "headless" or main.ask.is_open("error"):
 		return
 	lay()
@@ -28,11 +28,11 @@ func lay() -> void:
 	t.custom_minimum_size = Vector2(620, clampf(main.get_viewport_rect().size.y - 340.0, 90.0, 200.0))
 	t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	t.text = details()
-	main.ask.show("warn", "Une erreur est survenue", "Vous pouvez continuer, mais la partie risque de mal fonctionner. Envoyez un rapport pour nous aider à corriger l'erreur.", [
-		Order.make("mute", "Masquer", "N'affiche plus les erreurs jusqu'au prochain lancement.", func() -> void: _muted = true),
-		Order.make("copy", "Copier", "Copie les détails de l'erreur.", func() -> void: main.copy_text(details(), "Erreur copiée.")),
-		Order.make("save", "Rapport", "Copie un rapport à coller dans un message au développeur." if Platform.mobile() else "Crée un fichier à envoyer au développeur.", export_report),
-		Order.make("close", "Fermer", "Revient à la partie.\nRaccourci : Échap", Callable())], Callable(), t, "error", 680.0)
+	main.ask.show("warn", tr("Une erreur est survenue"), tr("Vous pouvez continuer, mais la partie risque de mal fonctionner. Envoyez un rapport pour nous aider à corriger l'erreur."), [
+		Order.make("mute", tr("Masquer"), tr("N'affiche plus les erreurs jusqu'au prochain lancement."), func() -> void: _muted = true),
+		Order.make("copy", tr("Copier"), tr("Copie les détails de l'erreur."), func() -> void: main.copy_text(details(), tr("Erreur copiée."))),
+		Order.make("save", tr("Rapport"), tr("Copie un rapport à coller dans un message au développeur.") if Platform.mobile() else tr("Crée un fichier à envoyer au développeur."), export_report),
+		Order.make("close", tr("Fermer"), tr("Revient à la partie.\nRaccourci : Échap"), Callable())], Callable(), t, "error", 680.0)
 
 
 func details() -> String:
@@ -43,11 +43,11 @@ func details() -> String:
 
 func export_report() -> void:
 	if Platform.mobile():
-		main.copy_text(CrashReport.as_text(), "Rapport copié. Collez-le dans un message.")
+		main.copy_text(CrashReport.as_text(), tr("Rapport copié. Collez-le dans un message."))
 		return
 	var zip := CrashReport.export_now()
 	if zip == "":
-		main.snack("Impossible de créer le rapport.", "warn")
+		main.snack(tr("Impossible de créer le rapport."), "warn")
 		return
-	main.snack("Rapport créé : %s" % zip.get_file(), "ok")
+	main.snack(tr("Rapport créé : %s") % zip.get_file(), "ok")
 	CrashReport.open_folder(zip)

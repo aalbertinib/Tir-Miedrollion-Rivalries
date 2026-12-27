@@ -47,8 +47,8 @@ func items() -> Array[Todo]:
 	var me := main.acting_house
 	var near: Array = g.alive.keys().filter(func(f: String) -> bool: return g.influence_hero(me, f) >= 0)
 	if not near.is_empty():
-		out.append(_todo("influence", "Un héros peut gagner de l'Influence", "auprès de %s" % ", ".join(near.map(func(f: String) -> String: return g.fname(f))),
-			"Ouvre l'écran Influence.\nCoût : %d Richesses." % GameData.HERO_INFL_COST, main.windows.open.bind("inf")))
+		out.append(_todo("influence", tr("Un héros peut gagner de l'Influence"), tr("auprès de %s") % ", ".join(near.map(func(f: String) -> String: return g.fname(f))),
+			tr("Ouvre l'écran Influence.\nCoût : %d Richesses.") % GameData.HERO_INFL_COST, main.windows.open.bind("inf")))
 	return out
 
 
@@ -62,16 +62,16 @@ func _places() -> Array[Todo]:
 				continue
 			var od: Dictionary = g.battle_odds(me, pr.id, [], t, -1)
 			if od.win > 0:   # no face wins it: not a thing left to do
-				out.append(_todo("attack", "Bataille possible à %s" % pr.name, "contre %s, %d %%" % [g.fname(t), od.win * 10], "Affiche %s : choisissez ensuite « Attaquer »." % pr.name, main.select_province.bind(pr.id, true)))
+				out.append(_todo("attack", tr("Bataille possible à %s") % pr.name, "contre %s, %d %%" % [g.fname(t), od.win * 10], tr("Affiche %s : choisissez ensuite « Attaquer ».") % pr.name, main.select_province.bind(pr.id, true)))
 	for p: int in g.owned_capitals(me):
 		var types: Array = g.recruitable_types().filter(func(t: String) -> bool: return g.recruit_reason(me, p, t) == "")
 		if not types.is_empty():
-			out.append(_todo("recruit", "Recruter à %s" % g.provinces[p].name, "arrivée au prochain tour",
-				", ".join(types.map(func(t: String) -> String: return "%s %d Richesses" % [GameData.UNITS[t].s, GameData.UNITS[t].c])) + ".", _recruit.bind(p)))
+			out.append(_todo("recruit", tr("Recruter à %s") % g.provinces[p].name, tr("arrivée au prochain tour"),
+				", ".join(types.map(func(t: String) -> String: return "%s %d Richesses" % [tr(GameData.UNITS[t].s), GameData.UNITS[t].c])) + ".", _recruit.bind(p)))
 	for pr: Dictionary in g.provinces:
 		if g.resupply_reason(me, pr.id) == "":
 			var n: int = g.resupply_targets(me, pr.id).size()
-			out.append(_todo("supply", "Ravitailler à %s" % pr.name, "%s, %d Richesses" % [Game.nb(n, "compagnie"), 2 * n], "Rend 1 de Cohésion à chacune. Un clic suffit.",
+			out.append(_todo("supply", tr("Ravitailler à %s") % pr.name, "%s, %d Richesses" % [Game.nb(n, "compagnie"), 2 * n], tr("Rend 1 de Cohésion à chacune. Un clic suffit."),
 				func() -> void: main.act("resupply", [pr.id]), true))
 	return out
 
@@ -86,7 +86,7 @@ func _heroes() -> Array[Todo]:
 		var quest := g.quest_reason(me, h.id) == ""
 		if quest or g.hero_ready_reason(me, h.id) == "":
 			var cost: String = Game.nb(g.hap, "action") if g.hero_cost(me, h.id) == "action" else "2 actions"
-			out.append(_todo("quest" if quest else "heroes", "%s peut agir" % h.name, "%sà %s, %s" % ["Quête " if quest else "", g.provinces[h.prov].name, cost], "Affiche %s et ses ordres." % h.name, main.show_hero.bind(int(h.id))))
+			out.append(_todo("quest" if quest else "heroes", tr("%s peut agir") % h.name, tr("%sà %s, %s") % [tr("Quête ") if quest else "", g.provinces[h.prov].name, cost], tr("Affiche %s et ses ordres.") % h.name, main.show_hero.bind(int(h.id))))
 	return out
 
 
@@ -114,14 +114,14 @@ func open() -> void:
 	_list = ShortList.make(0.5)
 	sheet.col.add_child(_list)
 	var again := CheckBox.new()
-	again.text = "Afficher ce rappel avant la fin du tour"
-	again.tooltip_text = "Rappel avant la fin du tour\nSi des ordres restent possibles, cette liste s'affiche avant de terminer le tour. Se change aussi dans les réglages."
+	again.text = tr("Afficher ce rappel avant la fin du tour")
+	again.tooltip_text = tr("Rappel avant la fin du tour\nSi des ordres restent possibles, cette liste s'affiche avant de terminer le tour. Se change aussi dans les réglages.")
 	again.button_pressed = main.settings.confirm_end
 	again.toggled.connect(func(on: bool) -> void: main.prefs.set_value("confirm_end", on))
 	sheet.col.add_child(again)
 	_foot = GameScreen.row(sheet.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
-	_foot.add_child(CommandTile.make("close", "Rester", main.ask.cancel, "Revient à la carte et continue le tour.\nRaccourci : Échap"))
-	var end := CommandTile.make("end_turn", "Terminer", main.turns.on_turn_button, "Termine le tour sans jouer ces ordres.", "", "end_turn")
+	_foot.add_child(CommandTile.make("close", tr("Rester"), main.ask.cancel, tr("Revient à la carte et continue le tour.\nRaccourci : Échap")))
+	var end := CommandTile.make("end_turn", tr("Terminer"), main.turns.on_turn_button, tr("Termine le tour sans jouer ces ordres."), "", "end_turn")
 	_foot.add_child(end)
 	main.ask.lay(sheet, Callable(), "todo", func() -> void:
 		var view := main.get_viewport_rect().size
@@ -139,7 +139,7 @@ func refresh() -> void:
 		return
 	main.clear_children(_list.col)
 	var todo := items()
-	_head.text = "Ordres encore possibles" if not todo.is_empty() else "Plus rien à jouer ce tour"
+	_head.text = tr("Ordres encore possibles") if not todo.is_empty() else tr("Plus rien à jouer ce tour")
 	for t in todo:
 		if _list.col.get_child_count() > 0:
 			GameScreen.rule(_list.col)

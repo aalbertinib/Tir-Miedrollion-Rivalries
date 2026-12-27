@@ -246,7 +246,7 @@ func toggle_mute() -> void:
 	apply()
 	save_file()
 	main.sfx.play("confirm")
-	_tell_muted("Sons coupés" + _way_back("mute", "les") if sounds_muted() else "Sons rétablis")
+	_tell_muted(tr("Sons coupés") + _way_back("mute", "les") if sounds_muted() else tr("Sons rétablis"))
 
 
 ## Shift+M: music off or back on.
@@ -260,11 +260,11 @@ func toggle_music() -> void:
 	apply()
 	save_file()
 	main.sfx.play("confirm")
-	_tell_muted("Musique coupée" + _way_back("mute_music", "la") if music_muted() else "Musique rétablie")
+	_tell_muted(tr("Musique coupée") + _way_back("mute_music", "la") if music_muted() else tr("Musique rétablie"))
 
 
 static func _way_back(key: String, them: String) -> String:
-	return "" if Platform.mobile() else " (%s pour %s rétablir)" % [Keybinds.first_label(key), them]
+	return "" if Platform.mobile() else Lang.t(" (%s pour %s rétablir)") % [Keybinds.first_label(key), them]
 
 
 ## The settings page shows it itself; elsewhere, a short message.

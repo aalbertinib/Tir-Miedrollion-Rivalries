@@ -18,7 +18,7 @@ while [ $# -gt 0 ]; do
 done
 [ ${#SEL[@]} -eq 0 ] && SEL=(quick)
 
-HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest ruletest)
+HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest ruletest langtest texts)
 WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest monkeytest dragtest zonetest phone-touch phone-drag)
 NET=(net-lobby net-rejoin net-relay net-cross net-cross-rejoin net-cross-relay)
 SHOTS=(shot shot-sizes shot-catalog shot-look shot-march shot-tuto phone-shot phone-small phone-tuto phone-play)
@@ -43,7 +43,8 @@ run_one() {
 	export XDG_DATA_HOME="$d" XDG_CONFIG_HOME="$d" XDG_CACHE_HOME="$d"
 	s=$(date +%s.%N)
 	case "$m" in
-		autotest|tutotest|lifetest|paneltest|savetest|unpacktest|cfgtest|watchtest|ruletest) timeout "$TEST_TIMEOUT" "$GODOT_BIN" --headless --path . -- "--$m" ;;
+		autotest|tutotest|lifetest|paneltest|savetest|unpacktest|cfgtest|watchtest|ruletest|langtest) timeout "$TEST_TIMEOUT" "$GODOT_BIN" --headless --path . -- "--$m" ;;
+		texts) python3 -I tools/extract_texts.py --check ;;
 		net-lobby) bash tools/net_scenario.sh lobby 24680 ;;
 		net-rejoin) bash tools/net_scenario.sh rejoin 24690 ;;
 		net-relay) bash tools/net_scenario.sh relay 24700 ;;
@@ -78,7 +79,7 @@ START=$(date +%s)
 RUN=()
 for m in "${MODES[@]}"; do
 	case "$m" in
-		net-*|shot*|phone-*) RUN+=("$m") ;;
+		net-*|shot*|phone-*|texts) RUN+=("$m") ;;
 		*) if grep -qs -- "\"--$m\"" scripts/dev/dev_modes.gd scripts/app/main.gd; then RUN+=("$m"); else echo "$m skipped (not in this tree)"; fi ;;
 	esac
 done

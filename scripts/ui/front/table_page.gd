@@ -105,7 +105,7 @@ func fill() -> void:
 	_fill_seal()
 	main.clear_children(_left)
 	main.clear_children(_right)
-	_left.add_child(CommandTile.make("exit", "Quitter", main.setup.go_back, "Quitte la table.\nRaccourci : Échap").red())
+	_left.add_child(CommandTile.make("exit", tr("Quitter"), main.setup.go_back, tr("Quitte la table.\nRaccourci : Échap")).red())
 	_choices(_left, _right)
 	fill_chat()
 	_place.call_deferred()
@@ -114,18 +114,18 @@ func fill() -> void:
 ## Tiles: your own choices in mine, those of the whole table in all.
 func _choices(mine: Node, all: Node) -> void:
 	var net := main.net
-	mine.add_child(CommandTile.make("banner", "Maison", main.setup.go.bind("house"), "Change votre maison, sa couleur et vos héros."))
-	mine.add_child(CommandTile.make("player", "Nom", main.setup.ask_name, "Votre nom à la table."))
+	mine.add_child(CommandTile.make("banner", tr("Maison"), main.setup.go.bind("house"), tr("Change votre maison, sa couleur et vos héros.")))
+	mine.add_child(CommandTile.make("player", tr("Nom"), main.setup.ask_name, tr("Votre nom à la table.")))
 	var styles := net.resume.is_empty()   # a resumed game keeps its saved manners
-	all.add_child(CommandTile.make("bot", "Ordinateurs", _ask_computers, "Style de jeu et niveau des maisons sans joueur.",
-		"Une partie reprise garde ses réglages." if not styles else ("Réservé à l'hôte ou au maître du jeu." if not net.i_lead() else "")))
-	all.add_child(CommandTile.make("crown", "Maître du jeu", _ask_lead, "Il voit tout, peut mettre la partie en pause et jouer les maisons libres.",
-		"%s est déjà maître du jeu." % net.name_of(net.mj_peer()) if net.mj_peer() not in [0, net.my_id()] else "").toggled_on(main.setup.pick_mj))
-	var talk := CommandTile.make("chat", "Discussion", _open_chat, "Parler à toute la table.")
+	all.add_child(CommandTile.make("bot", tr("Ordinateurs"), _ask_computers, tr("Style de jeu et niveau des maisons sans joueur."),
+		tr("Une partie reprise garde ses réglages.") if not styles else (tr("Réservé à l'hôte ou au maître du jeu.") if not net.i_lead() else "")))
+	all.add_child(CommandTile.make("crown", tr("Maître du jeu"), _ask_lead, tr("Il voit tout, peut mettre la partie en pause et jouer les maisons libres."),
+		tr("%s est déjà maître du jeu.") % net.name_of(net.mj_peer()) if net.mj_peer() not in [0, net.my_id()] else "").toggled_on(main.setup.pick_mj))
+	var talk := CommandTile.make("chat", tr("Discussion"), _open_chat, tr("Parler à toute la table."))
 	var fresh := net.chat.size() - _read
 	talk.count = str(fresh) if fresh > 0 and _chat == null else ""
 	all.add_child(talk)
-	all.add_child(CommandTile.make("settings", "Réglages", main.windows.open.bind("settings"), "Affichage, sons, aide.", "", "p_settings"))
+	all.add_child(CommandTile.make("settings", tr("Réglages"), main.windows.open.bind("settings"), "Affichage, sons, aide.", "", "p_settings"))
 
 
 # --- Phone -----------------------------------------------------------------------------------
@@ -134,7 +134,7 @@ func _choices(mine: Node, all: Node) -> void:
 func _fill_phone() -> void:
 	var net := main.net
 	wipe()
-	var v := phone_page("Votre table" if net.role == "host" else "Table de %s" % net.name_of(1), 140.0, UITheme.SP_4, main.setup.go_back)
+	var v := phone_page(tr("Votre table") if net.role == "host" else tr("Table de %s") % net.name_of(1), 140.0, UITheme.SP_4, main.setup.go_back)
 	var top := row(root, UITheme.SP_4)
 	_choices(top, top)
 	for t: CommandTile in top.get_children():
@@ -158,15 +158,15 @@ func _fill_phone() -> void:
 		seats.add_child(s)
 		_fill_seat(f, Vector2.ZERO)
 	if net.role == "host":
-		phone_tile("copy", "Copier le lien", _copy, "Copie le lien d'invitation, à envoyer à vos amis.", _no_link())
-		phone_tile("link", "Options", _ask_link, LINK_TIP)
+		phone_tile("copy", tr("Copier le lien"), _copy, tr("Copie le lien d'invitation, à envoyer à vos amis."), _no_link())
+		phone_tile("link", tr("Options"), _ask_link, LINK_TIP)
 	var say := net.status
 	if say == "":
-		say = "Envoyez le lien à vos amis : il ouvre le jeu et rejoint cette table." if net.role == "host" else "Choisissez une maison et deux héros, puis « Je suis prêt »."
+		say = tr("Envoyez le lien à vos amis : il ouvre le jeu et rejoint cette table.") if net.role == "host" else tr("Choisissez une maison et deux héros, puis « Je suis prêt ».")
 	if "\n•" in say:   # the long advice: the rest is in « Options »
-		say = say.get_slice("\n", 0) + "\nSur le même Wi-Fi, le lien fonctionne tel quel. Sinon, voyez « Options »."
+		say = say.get_slice("\n", 0) + tr("\nSur le même Wi-Fi, le lien fonctionne tel quel. Sinon, voyez « Options ».")
 	if not net.resume.is_empty():
-		say = "Partie reprise au tour %d. %s" % [net.resume.turn, say]
+		say = tr("Partie reprise au tour %d. %s") % [net.resume.turn, say]
 	var words := text(root, say, "SmallLabel")
 	words.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	words.offset_left = clear_x()
@@ -202,28 +202,28 @@ func _fill_seat(f: String, spot: Vector2) -> void:
 		var done: bool = not net.resume.is_empty() or p.get("heroes", []).size() == 2
 		ready = done and (holder == 1 or p.get("ready", false))
 		if holder == 1:
-			s.state = "Hôte de la table" if done else "Hôte, fait ses choix"
+			s.state = tr("Hôte de la table") if done else tr("Hôte, fait ses choix")
 			s.state_icon = "crown"
 			s.tone = UITheme.GOLD
 		else:
-			s.state = "Prêt" if ready else ("Pas encore prêt" if done else "Fait ses choix")
+			s.state = tr("Prêt") if ready else (tr("Pas encore prêt") if done else tr("Fait ses choix"))
 			s.state_icon = "check" if ready else "hourglass"
 			s.tone = UITheme.SUCCESS if ready else UITheme.MUTED
 		if p.get("mj", false):
-			s.who += ", maître du jeu"
+			s.who += tr(", maître du jeu")
 	elif not main.online.resume_houses().is_empty() and f not in main.online.resume_houses():
-		s.who = "Hors sauvegarde"
-		s.state = "Absente de la sauvegarde"
+		s.who = tr("Hors sauvegarde")
+		s.state = tr("Absente de la sauvegarde")
 		s.state_icon = "lock"
 		s.pale = true
 	else:
 		var plays := net.seat(f)
 		var locked := net.is_locked(f)
-		s.who = {"ai": "Ordinateur", "mj": "Maître du jeu", "idle": "Vide"}[plays] if locked else "Place libre"
-		s.state = {"ai": "Sinon, ordinateur" if not locked else SetupScreen.ai_style_name(net.ai_style(f)), "mj": "Sinon, maître du jeu" if not locked else "Réservée", "idle": "Passera ses tours"}[plays]
+		s.who = {"ai": tr("Ordinateur"), "mj": tr("Maître du jeu"), "idle": tr("Vide")}[plays] if locked else tr("Place libre")
+		s.state = {"ai": "Sinon, ordinateur" if not locked else SetupScreen.ai_style_name(net.ai_style(f)), "mj": tr("Sinon, maître du jeu") if not locked else tr("Réservée"), "idle": tr("Passera ses tours")}[plays]
 		s.state_icon = {"ai": "bot", "mj": "player", "idle": "chair"}[plays]
 		s.pale = plays == "idle"
-	s.say(GameData.FACTIONS[f].n, "%s. %s.\nClic : %s." % [s.who, s.state, "changer vos choix" if s.mine else "voir les options"])
+	s.say(tr(GameData.FACTIONS[f].n), "%s. %s.\nClic : %s." % [s.who, s.state, tr("changer vos choix") if s.mine else tr("voir les options")])
 	s.queue_redraw()
 	s.heroes = figures
 	if not s.card:
@@ -238,15 +238,15 @@ func _fill_letter() -> void:
 		_mid.remove_child(c)
 		c.queue_free()
 	var host := net.role == "host"
-	line(_letter.col, "Invitation" if host else "Table de %s" % net.name_of(1), "HeadingLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var say := "Envoyez ce lien à vos amis : il ouvre le jeu et rejoint cette table." if host else "Choisissez une maison et deux héros, puis cliquez sur « Je suis prêt »."
+	line(_letter.col, tr("Invitation") if host else tr("Table de %s") % net.name_of(1), "HeadingLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var say := tr("Envoyez ce lien à vos amis : il ouvre le jeu et rejoint cette table.") if host else tr("Choisissez une maison et deux héros, puis cliquez sur « Je suis prêt ».")
 	if not net.resume.is_empty():
-		say = "Partie reprise au tour %d. " % net.resume.turn + ("Envoyez le lien à vos amis : chacun retrouve sa maison." if host else "Reprenez votre maison, puis cliquez sur « Je suis prêt ».")
+		say = tr("Partie reprise au tour %d. ") % net.resume.turn + (tr("Envoyez le lien à vos amis : chacun retrouve sa maison.") if host else tr("Reprenez votre maison, puis cliquez sur « Je suis prêt »."))
 	text(_letter.col, say).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if host:
 		var h := row(_mid, UITheme.SP_5, BoxContainer.ALIGNMENT_CENTER)
-		h.add_child(CommandTile.make("copy", "Copier", _copy, "Copie le lien d'invitation.", _no_link()))
-		h.add_child(CommandTile.make("link", "Options", _ask_link, LINK_TIP))
+		h.add_child(CommandTile.make("copy", tr("Copier"), _copy, tr("Copie le lien d'invitation."), _no_link()))
+		h.add_child(CommandTile.make("link", tr("Options"), _ask_link, LINK_TIP))
 	if net.status != "":
 		var l := text(_mid, net.status, "SmallLabel")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -254,12 +254,12 @@ func _fill_letter() -> void:
 
 
 func _copy() -> void:
-	main.copy_text(main.net.link(), "Lien copié : envoyez-le à vos amis.")
+	main.copy_text(main.net.link(), tr("Lien copié : envoyez-le à vos amis."))
 
 
 ## Why the link cannot be copied yet ("": it can).
 func _no_link() -> String:
-	return "Création du lien : un instant." if main.net.code == "" else ""
+	return tr("Création du lien : un instant.") if main.net.code == "" else ""
 
 
 func _fill_seal() -> void:
@@ -268,14 +268,14 @@ func _fill_seal() -> void:
 	var why := st.choice_reason()
 	_seal.house = st.pick_house
 	if net.role == "client":
-		_seal.words("Prêt" if st.pick_ready else "Je suis prêt", why if why != "" else ("Clic : annuler" if st.pick_ready else "Vos choix sont faits"))
-		_seal.say("Je suis prêt", "L'hôte lance la partie quand tout le monde est prêt.")
+		_seal.words(tr("Prêt") if st.pick_ready else tr("Je suis prêt"), why if why != "" else ("Clic : annuler" if st.pick_ready else tr("Vos choix sont faits")))
+		_seal.say(tr("Je suis prêt"), tr("L'hôte lance la partie quand tout le monde est prêt."))
 	else:
 		var left := net.problems()
 		if why == "" and not left.is_empty():
-			why = "En attente : %s." % left[0]
-		_seal.words("Reprendre le tour %d" % net.resume.turn if not net.resume.is_empty() else "Commencer", why if why != "" else ("Vous êtes seul à la table" if net.lobby.size() <= 1 else "Tout le monde est prêt"))
-		_seal.say(_seal.caption, "\n".join(left) if not left.is_empty() else "La partie commence pour tous.")
+			why = tr("En attente : %s.") % left[0]
+		_seal.words(tr("Reprendre le tour %d") % net.resume.turn if not net.resume.is_empty() else tr("Commencer"), why if why != "" else (tr("Vous êtes seul à la table") if net.lobby.size() <= 1 else tr("Tout le monde est prêt")))
+		_seal.say(_seal.caption, "\n".join(left) if not left.is_empty() else tr("La partie commence pour tous."))
 	_seal.refuse(why)
 
 
@@ -288,29 +288,29 @@ func _ask_chair(f: String) -> void:
 	if holder == net.my_id():
 		st.go("house")
 		return
-	var head: String = "%s, %s" % [GameData.FACTIONS[f].n, _seats[f].who.to_lower() if holder == 0 else net.name_of(holder)]
+	var head: String = "%s, %s" % [tr(GameData.FACTIONS[f].n), _seats[f].who.to_lower() if holder == 0 else net.name_of(holder)]
 	if holder != 0:
-		var acts: Array[Order] = [Order.make("chat", "Écrire", "Ouvre la discussion.", _open_chat)]
+		var acts: Array[Order] = [Order.make("chat", tr("Écrire"), tr("Ouvre la discussion."), _open_chat)]
 		if net.role == "host":
-			acts.append(Order.make("exit", "Retirer", "Sa place redevient libre.", func() -> void:
-				main.ask.confirm("exit", "Retirer %s de la table ?" % net.name_of(holder), "Sa place redevient libre. Le lien d'invitation reste valable.", "Retirer", net.exclude.bind(holder), "Annuler")))
-		acts.append(Order.make("close", "Fermer", "", Callable()))
+			acts.append(Order.make("exit", tr("Retirer"), tr("Sa place redevient libre."), func() -> void:
+				main.ask.confirm("exit", tr("Retirer %s de la table ?") % net.name_of(holder), tr("Sa place redevient libre. Le lien d'invitation reste valable."), tr("Retirer"), net.exclude.bind(holder), tr("Annuler"))))
+		acts.append(Order.make("close", tr("Fermer"), "", Callable()))
 		main.ask.show("player", head, _seats[f].state + ".", acts)
 		return
-	var opts: Array[Order] = [Order.make("chair", "Choisir", "Vous jouez cette maison.", st.choose_house.bind(f), st.house_reason(f))]
+	var opts: Array[Order] = [Order.make("chair", tr("Choisir"), tr("Vous jouez cette maison."), st.choose_house.bind(f), st.house_reason(f))]
 	if not net.i_lead() or (not main.online.resume_houses().is_empty() and f not in main.online.resume_houses()):
-		opts.append(Order.make("close", "Fermer", "", Callable()))
+		opts.append(Order.make("close", tr("Fermer"), "", Callable()))
 		main.ask.show("chair", head, _seats[f].state + ".", opts)
 		return
 	var locked := net.is_locked(f)
-	var body := "Si personne ne prend cette maison, %s." % {"ai": "l'ordinateur la joue", "mj": "le maître du jeu la joue, en plus de la sienne", "idle": "elle reste vide et passe ses tours"}[net.seat(f)]
-	for o: Array in [["bot", "Ordinateur", "L'ordinateur la joue.", "ai"], ["player", "Maître du jeu", "Le maître du jeu la joue, en plus de la sienne.", "mj"], ["flag_down", "Vide", "Elle passe tous ses tours.", "idle"]]:
-		opts.append(Order.make(o[0], o[1], o[2], net.set_seat.bind(f, o[3]), "C'est déjà le cas." if net.seat(f) == o[3] else ""))
-	opts.append(Order.make("lock", "Libérer" if locked else "Réserver", "Un joueur pourra de nouveau la choisir." if locked else "Aucun joueur ne pourra la choisir.", net.set_lock.bind(f, not locked)))
+	var body := tr("Si personne ne prend cette maison, %s.") % {"ai": tr("l'ordinateur la joue"), "mj": tr("le maître du jeu la joue, en plus de la sienne"), "idle": tr("elle reste vide et passe ses tours")}[net.seat(f)]
+	for o: Array in [["bot", tr("Ordinateur"), tr("L'ordinateur la joue."), "ai"], ["player", tr("Maître du jeu"), tr("Le maître du jeu la joue, en plus de la sienne."), "mj"], ["flag_down", tr("Vide"), tr("Elle passe tous ses tours."), "idle"]]:
+		opts.append(Order.make(o[0], o[1], o[2], net.set_seat.bind(f, o[3]), tr("C'est déjà le cas.") if net.seat(f) == o[3] else ""))
+	opts.append(Order.make("lock", tr("Libérer") if locked else tr("Réserver"), tr("Un joueur pourra de nouveau la choisir.") if locked else tr("Aucun joueur ne pourra la choisir."), net.set_lock.bind(f, not locked)))
 	var manner: Control = null
 	if net.resume.is_empty():
 		manner = column(null)
-		line(manner, "Style de jeu de l'ordinateur", "SmallLabel")
+		line(manner, tr("Style de jeu de l'ordinateur"), "SmallLabel")
 		manner.add_child(SetupScreen.ai_style_button(net.ai_style(f), func(k: String) -> void: net.set_ai_style(f, k)))
 	main.ask.show("chair", head, body, opts, Callable(), manner, "", 560.0)
 
@@ -318,7 +318,7 @@ func _ask_chair(f: String) -> void:
 func _ask_computers() -> void:
 	var net := main.net
 	var v := column(null, UITheme.SP_3)
-	line(v, "Style de jeu", "SmallLabel")
+	line(v, tr("Style de jeu"), "SmallLabel")
 	v.add_child(SetupScreen.ai_style_button(SetupScreen.common_ai_style(net.ai_styles), func(k: String) -> void: net.set_ai_style("*", k)))
 	var h := row(v, UITheme.SP_4)
 	SetupScreen.ai_level_tiles(h, str(net.ai_styles.get(AI.LEVEL_KEY, AI.LEVEL_DEFAULT)), func(k: String) -> void:
@@ -326,15 +326,15 @@ func _ask_computers() -> void:
 		for t: CommandTile in h.get_children():
 			t.set_pressed_no_signal(t.caption == AI.LEVELS[k].n)
 			t.queue_redraw())
-	main.ask.show("bot", "Maisons de l'ordinateur", "", [Order.make("check", "Fermer", "", Callable())], Callable(), v)
+	main.ask.show("bot", tr("Maisons de l'ordinateur"), "", [Order.make("check", tr("Fermer"), "", Callable())], Callable(), v)
 
 
 func _ask_lead() -> void:
 	var st := main.setup
 	var on := st.pick_mj
-	main.ask.show("crown", "Maître du jeu", "Il voit tout, peut modifier la partie ou la mettre en pause, et décide qui joue les maisons libres. Il peut aussi avoir sa propre maison. Un seul par table.", [
-		Order.make("close", "Annuler", "Ne change rien.\nRaccourci : Échap", fill),
-		Order.make("crown", "Laisser ce rôle" if on else "Prendre ce rôle", "", func() -> void:
+	main.ask.show("crown", tr("Maître du jeu"), tr("Il voit tout, peut modifier la partie ou la mettre en pause, et décide qui joue les maisons libres. Il peut aussi avoir sa propre maison. Un seul par table."), [
+		Order.make("close", tr("Annuler"), tr("Ne change rien.\nRaccourci : Échap"), fill),
+		Order.make("crown", tr("Laisser ce rôle") if on else tr("Prendre ce rôle"), "", func() -> void:
 			st.pick_mj = not on
 			st.pick_ready = false
 			st.check())], fill)
@@ -344,23 +344,23 @@ func _ask_link() -> void:
 	var net := main.net
 	var v := column(null, UITheme.SP_3)
 	var addr := LineEdit.new()
-	addr.placeholder_text = "exemple.fr ou adresse IP"
-	addr.tooltip_text = "Autre adresse\nVotre adresse IP publique si vous avez ouvert le port de votre box, ou votre adresse Tailscale ou ZeroTier."
-	field(v, "Autre adresse", addr)
+	addr.placeholder_text = tr("exemple.fr ou adresse IP")
+	addr.tooltip_text = tr("Autre adresse\nVotre adresse IP publique si vous avez ouvert le port de votre box, ou votre adresse Tailscale ou ZeroTier.")
+	field(v, tr("Autre adresse"), addr)
 	var relay := LineEdit.new()
-	relay.placeholder_text = "Aucun"
+	relay.placeholder_text = tr("Aucun")
 	relay.text = Net.saved_relay()
-	relay.tooltip_text = "Serveur relais\nSeulement si vous ou un ami en avez un (port %d par défaut). Gardé pour les prochaines parties. Laissez vide pour ne pas en utiliser." % Relay.DEFAULT_PORT
-	field(v, "Serveur relais", relay)
-	var why := "À remplir seulement si le lien ne fonctionne pas chez vos amis."
+	relay.tooltip_text = tr("Serveur relais\nSeulement si vous ou un ami en avez un (port %d par défaut). Gardé pour les prochaines parties. Laissez vide pour ne pas en utiliser.") % Relay.DEFAULT_PORT
+	field(v, tr("Serveur relais"), relay)
+	var why := tr("À remplir seulement si le lien ne fonctionne pas chez vos amis.")
 	if phone():
-		why = "Si le lien ne fonctionne pas : une adresse Tailscale ou ZeroTier, ou votre adresse IP publique, port UDP %d redirigé." % net.port()
-	main.ask.show("link", "Options du lien", why, [Order.make("close", "Fermer", "", Callable()),
-		Order.make("check", "Appliquer", "Crée un nouveau lien avec ces réglages.", func() -> void:
+		why = tr("Si le lien ne fonctionne pas : une adresse Tailscale ou ZeroTier, ou votre adresse IP publique, port UDP %d redirigé.") % net.port()
+	main.ask.show("link", tr("Options du lien"), why, [Order.make("close", tr("Fermer"), "", Callable()),
+		Order.make("check", tr("Appliquer"), tr("Crée un nouveau lien avec ces réglages."), func() -> void:
 			var err := net.set_public_addr(addr.text) if addr.text.strip_edges() != "" else ""
 			if err == "" and relay.text.strip_edges() != Net.saved_relay():
 				err = net.set_relay(relay.text)
-			main.snack(err if err != "" else "Nouveau lien prêt : copiez-le à nouveau.", "warn" if err != "" else "ok"))], Callable(), v)
+			main.snack(err if err != "" else tr("Nouveau lien prêt : copiez-le à nouveau."), "warn" if err != "" else "ok"))], Callable(), v)
 
 
 func _open_chat() -> void:
@@ -373,7 +373,7 @@ func _open_chat() -> void:
 	v.add_child(_chat)
 	var h := row(v)
 	var say := LineEdit.new()
-	say.placeholder_text = "Votre message…"
+	say.placeholder_text = tr("Votre message…")
 	say.max_length = 300
 	say.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(say)
@@ -381,13 +381,13 @@ func _open_chat() -> void:
 		main.net.say(say.text)
 		say.clear()
 	say.text_submitted.connect(func(_t: String) -> void: send.call())
-	h.add_child(CommandTile.make("next", "Envoyer", send, "Raccourci : Entrée").sized(40.0))
+	h.add_child(CommandTile.make("next", tr("Envoyer"), send, tr("Raccourci : Entrée")).sized(40.0))
 	var done := func() -> void:
 		_chat = null
 		_read = main.net.chat.size()
 		if is_open():
 			fill()
-	main.ask.show("chat", "Discussion", "", [Order.make("close", "Fermer", "Raccourci : Échap", done)], done, v, "chat", 560.0)
+	main.ask.show("chat", tr("Discussion"), "", [Order.make("close", tr("Fermer"), tr("Raccourci : Échap"), done)], done, v, "chat", 560.0)
 	fill_chat()
 	say.grab_focus.call_deferred()
 
@@ -406,4 +406,4 @@ func fill_chat() -> void:
 	for e: Dictionary in main.net.chat:
 		var t := str(e.text).replace("[", "[lb]")
 		out.append("[i]%s[/i]" % t if e.who == "" else "[b]%s[/b] : %s" % [str(e.who).replace("[", "[lb]"), t])
-	_chat.text = "\n".join(out) if not out.is_empty() else "[i]Aucun message.[/i]"
+	_chat.text = "\n".join(out) if not out.is_empty() else tr("[i]Aucun message.[/i]")

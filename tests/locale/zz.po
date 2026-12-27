@@ -1,0 +1,18 @@
+# Test language for --langtest: shows that a translation loads and replaces the French. Not exported.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zz\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Clan Dhuir"
+msgstr "Dhuir clan"
+
+msgctxt "test"
+msgid "Clan Dhuir"
+msgstr "Dhuir clan (context)"
+
+msgid "%d partie"
+msgid_plural "%d parties"
+msgstr[0] "%d game"
+msgstr[1] "%d games"

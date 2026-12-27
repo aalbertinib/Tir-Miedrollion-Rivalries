@@ -155,10 +155,10 @@ func show_popups() -> void:
 		var at: int = p.prov
 		main.map.focus(at)
 		main.map.burst(at, UITheme.ETHER)
-		answers.append(Order.make("target", "Voir", "Affiche %s sur la carte." % main.game.provinces[at].name, func() -> void:
+		answers.append(Order.make("target", tr("Voir"), tr("Affiche %s sur la carte.") % main.game.provinces[at].name, func() -> void:
 			main.select_province(at, true)
 			after.call()))
-	answers.append(Order.make("check", "Fermer", "Ferme ce message. Il reste dans les nouvelles.", after))
+	answers.append(Order.make("check", tr("Fermer"), tr("Ferme ce message. Il reste dans les nouvelles."), after))
 	_keep(p)
 	fresh -= 1   # read on its sheet
 	main.ask.show(ICONS.get(p.kind, "letter"), str(p.title), "", answers, after, null, "event", 540.0, main.explain.message(p))
@@ -170,7 +170,7 @@ func _crown(why: String) -> void:
 	var g := main.game
 	main.end_screen.reason = why
 	var won := g.winner == main.acting_house
-	main.feedback.ribbon(g.winner, "Victoire" if won else "Fin de la partie", "%s monte sur le trône d'Almyr" % g.fname(g.winner), "victory" if won else "defeat")
+	main.feedback.ribbon(g.winner, tr("Victoire") if won else tr("Fin de la partie"), tr("%s monte sur le trône d'Almyr") % g.fname(g.winner), "victory" if won else "defeat")
 	main.get_tree().create_timer(main.END_BANNER_S).timeout.connect(func() -> void:
 		if main.game == g:
 			main.windows.open("end"))
@@ -253,7 +253,7 @@ func _strip(p: Dictionary) -> Vellum:
 	x.icon = Icons.tex("close", 20, Color.WHITE)
 	x.focus_mode = Control.FOCUS_NONE
 	x.custom_minimum_size = Vector2(UITheme.HIT, 32)
-	x.tooltip_text = "Fermer\nLa notification reste dans les nouvelles."
+	x.tooltip_text = tr("Fermer\nLa notification reste dans les nouvelles.")
 	x.pressed.connect(leave)
 	head.add_child(x)
 	var on_link: Array[bool] = [false]   # a rule word took the click: the strip stays
@@ -265,7 +265,7 @@ func _strip(p: Dictionary) -> Vellum:
 	if BriefView.leads(brief):   # the result stands for the title
 		x.reparent(txt.head)
 		head.queue_free()
-	s.tooltip_text = "%s\n%s Clic droit : fermer." % [p.title, "Clic : voir le lieu." if p.prov >= 0 else "Clic : fermer."]
+	s.tooltip_text = tr("%s\n%s Clic droit : fermer.") % [p.title, tr("Clic : voir le lieu.") if p.prov >= 0 else "Clic : fermer."]
 	var prov: int = p.prov
 	var press := func(ev: InputEvent) -> void:
 		var mb := ev as InputEventMouseButton
@@ -317,19 +317,19 @@ func open() -> void:
 	var view := main.get_viewport_rect().size
 	var wide := minf(720.0, view.x - 80.0)
 	var sheet := Vellum.make(wide, 28.0)
-	GameScreen.text(sheet.col, "Nouvelles", "TitleLabel")
+	GameScreen.text(sheet.col, tr("Nouvelles"), "TitleLabel")
 	_list = ShortList.make(0.6, 0, 60.0)
 	sheet.col.add_child(_list)
 	var foot := GameScreen.row(sheet.col, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
-	foot.add_child(CommandTile.make("check", "Vider", func() -> void:
+	foot.add_child(CommandTile.make("check", tr("Vider"), func() -> void:
 		entries.clear()
 		fresh = 0
 		_fill()
-		main.hud.corner.fill(), "Efface cette liste. La chronique, elle, garde tout."))
-	foot.add_child(CommandTile.make("journal", "Chronique", func() -> void:
+		main.hud.corner.fill(), tr("Efface cette liste. La chronique, elle, garde tout.")))
+	foot.add_child(CommandTile.make("journal", tr("Chronique"), func() -> void:
 		close()
-		main.windows.open("journal"), "Tout ce qui s'est passé depuis le premier tour.", "", "p_journal"))
-	foot.add_child(CommandTile.make("close", "Fermer", main.ask.cancel, "Revient à la carte.\nRaccourci : Échap"))
+		main.windows.open("journal"), tr("Tout ce qui s'est passé depuis le premier tour."), "", "p_journal"))
+	foot.add_child(CommandTile.make("close", tr("Fermer"), main.ask.cancel, tr("Revient à la carte.\nRaccourci : Échap")))
 	main.ask.lay(sheet, Callable(), "news")
 	_fill()
 	fresh = 0
@@ -341,7 +341,7 @@ func _fill() -> void:
 		return
 	main.clear_children(_list.col)
 	if entries.is_empty():
-		GameScreen.text(_list.col, "Aucune nouvelle pour l'instant.", "MutedLabel")
+		GameScreen.text(_list.col, tr("Aucune nouvelle pour l'instant."), "MutedLabel")
 	for i in entries.size():
 		_row(entries[i], i < fresh)
 	_list.fit()
@@ -367,7 +367,7 @@ func _row(n: Dictionary, is_new: bool) -> void:
 		GameScreen.line(side, "nouveau", "SectionLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if n.prov >= 0:
 		var at: int = n.prov
-		var see := Mark.sign("target", 24.0, "Voir\n%s sur la carte." % main.game.provinces[at].name).linked(func() -> void:
+		var see := Mark.sign("target", 24.0, tr("Voir\n%s sur la carte.") % main.game.provinces[at].name).linked(func() -> void:
 			close()
 			main.select_province(at, true))
 		h.add_child(see)

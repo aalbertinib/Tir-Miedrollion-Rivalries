@@ -35,7 +35,7 @@ static func coin(t: String, side := 40.0, tip := "", icon_name := "") -> Mark:
 
 
 static func hearts(pv: int, m_pv: int, side := 18.0) -> Mark:
-	var m := _new(Kind.HEARTS, side, "Points de vie\n%d sur %d." % [pv, m_pv])
+	var m := _new(Kind.HEARTS, side, Lang.t("Points de vie\n%d sur %d.") % [pv, m_pv])
 	m.n = pv
 	m.most = m_pv
 	return m

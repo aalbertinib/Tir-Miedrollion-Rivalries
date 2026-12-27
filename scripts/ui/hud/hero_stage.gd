@@ -65,7 +65,7 @@ func fill() -> void:
 	plate.add_theme_stylebox_override("panel", UITheme.box(UITheme.BG, 20, Vector4(pad, 4, pad, 4), UITheme.GOLD, 1))
 	_row.add_theme_constant_override("separation", 5 if main.hud.small else UITheme.SP_3)
 	var nm := GameScreen.line(_row, HeroFigure.short_name(g, h), "HeadingLabel")
-	nm.tooltip_text = "%s\n%s, à %s.\n%s." % [h.name, GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, GameData.HERO_TYPES[h.type].tal]
+	nm.tooltip_text = tr("%s\n%s, à %s.\n%s.") % [h.name, tr(GameData.HERO_TYPES[h.type].n), g.provinces[h.prov].name, tr(GameData.HERO_TYPES[h.type].tal)]
 	nm.mouse_filter = Control.MOUSE_FILTER_PASS
 	if main.my_turn():
 		_rename(nm, h)
@@ -77,7 +77,7 @@ func fill() -> void:
 	force.add_child(Mark.sign("helm", 20.0, main.hints.tip("comb")))
 	GameScreen.line(force, str(g.comb(h)), "StrongLabel")
 	for it: String in h.get("items", []):
-		_row.add_child(Mark.sign(Icons.ITEMS[it], 20.0, "%s\n%s" % [GameData.ITEMS[it].n, GameData.ITEMS[it].d]))
+		_row.add_child(Mark.sign(Icons.ITEMS[it], 20.0, "%s\n%s" % [tr(GameData.ITEMS[it].n), tr(GameData.ITEMS[it].d)]))
 	if hero != before and main.settings.anim:
 		modulate.a = 0.0
 		create_tween().tween_property(self, "modulate:a", 1.0, UITheme.T_SHEET)
@@ -136,7 +136,7 @@ func _rename(nm: Label, h: Dictionary) -> void:
 	pen.theme_type_variation = "BareButton"
 	pen.icon = Icons.tex("feather", 18, Color.WHITE)
 	pen.custom_minimum_size = Vector2(28, UITheme.HIT)
-	pen.tooltip_text = "Renommer\nChange le nom de ce héros."
+	pen.tooltip_text = tr("Renommer\nChange le nom de ce héros.")
 	_row.add_child(pen)
 	_naming.assign([nm, pen, ed])
 	pen.pressed.connect(func() -> void:

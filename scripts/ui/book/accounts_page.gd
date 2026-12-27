@@ -72,7 +72,7 @@ func fill() -> void:
 	if phone():
 		right.get_parent().visible = view != "curves"
 		left.visible = view != "table" and view != "fights"
-	heading("Statistiques")
+	heading(tr("Statistiques"))
 	var host: VBoxContainer = left if left.visible else right
 	var top := row(host, UITheme.SP_3)
 	var specs: Array = VIEWS.filter(func(s: Array) -> bool: return phone() or s[0] != "table")
@@ -179,7 +179,7 @@ func _crest_row(into: Container) -> void:
 	var h := row(into, UITheme.SP_2)
 	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for f: String in v.order:
-		var m := Mark.of_house(f, 38.0, "%s\nSurvol : la mettre en avant. Clic : la garder en avant." % v.nm(f)).linked(v.set_pin.bind(f))
+		var m := Mark.of_house(f, 38.0, tr("%s\nSurvol : la mettre en avant. Clic : la garder en avant.") % v.nm(f)).linked(v.set_pin.bind(f))
 		m.mouse_entered.connect(v.set_focus.bind(f))
 		m.mouse_exited.connect(v.set_focus.bind(""))
 		h.add_child(m)
@@ -220,7 +220,7 @@ func _tick() -> void:
 
 func _fights(into: VBoxContainer) -> void:
 	var g := main.game
-	line(into, "Combats", "HeadingLabel")
+	line(into, tr("Combats"), "HeadingLabel")
 	var grid := GridContainer.new()
 	grid.columns = TALLY.size() + 1
 	grid.add_theme_constant_override("h_separation", 8 if compact() else 18)
@@ -249,7 +249,7 @@ func _fights(into: VBoxContainer) -> void:
 
 func _land(into: VBoxContainer) -> void:
 	var g := main.game
-	line(into, "Territoire", "HeadingLabel")
+	line(into, tr("Territoire"), "HeadingLabel")
 	var bar := ShareBar.new()
 	var rest: int = g.provinces.size()
 	for f: String in g.order:
@@ -308,12 +308,12 @@ class Side extends VBoxContainer:
 		update()
 
 	func update() -> void:
-		_title.text = "À la fin" if v.cur == v.count() - 1 and v.over else ("Maintenant" if v.cur == v.count() - 1 else "Au %s" % v.short_when(v.cur))
+		_title.text = tr("À la fin") if v.cur == v.count() - 1 and v.over else (tr("Maintenant") if v.cur == v.count() - 1 else "Au %s" % v.short_when(v.cur))
 		var f := v.shown()
 		var parts: Array[String] = []
 		for k: String in keys.slice(0, 3):
 			var r := v.rank(k, f, v.cur)
-			parts.append("%s %d (%s)" % [StatView.name_of(k), v.value(k, f, v.cur), "en tête" if r == 1 else "%s, à %d du premier" % [StatView.ord(r), v.lead(k, v.cur) - v.value(k, f, v.cur)]])
+			parts.append("%s %d (%s)" % [StatView.name_of(k), v.value(k, f, v.cur), tr("en tête") if r == 1 else tr("%s, à %d du premier") % [StatView.ord(r), v.lead(k, v.cur) - v.value(k, f, v.cur)]])
 		_read.text = "%s : %s." % [v.nm(f), " ; ".join(parts)]
 
 
@@ -329,11 +329,11 @@ class Transport extends HBoxContainer:
 		page = p
 		add_theme_constant_override("separation", UITheme.SP_2)
 		var prev := CommandTile.make("prev", "", _step.bind(-1)).sized(44.0)
-		prev.say("Tour précédent", "Raccourci : flèche gauche")
+		prev.say(tr("Tour précédent"), tr("Raccourci : flèche gauche"))
 		var nxt := CommandTile.make("next", "", _step.bind(1)).sized(44.0)
-		nxt.say("Tour suivant", "Raccourci : flèche droite")
+		nxt.say(tr("Tour suivant"), tr("Raccourci : flèche droite"))
 		var play := CommandTile.make("play", "", p._toggle_play).sized(44.0).toggled_on(p.playing)
-		play.say("Rejouer la partie", "Avance d'un tour toutes les demi-secondes. Clic : arrêter.")
+		play.say(tr("Rejouer la partie"), tr("Avance d'un tour toutes les demi-secondes. Clic : arrêter."))
 		for t: CommandTile in [prev, play, nxt]:
 			add_child(t)
 		_slider = HSlider.new()
@@ -344,7 +344,7 @@ class Transport extends HBoxContainer:
 		_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		_slider.custom_minimum_size.y = 34.0
-		_slider.tooltip_text = "Tour affiché\nGlissez, ou faites glisser un graphique."
+		_slider.tooltip_text = tr("Tour affiché\nGlissez, ou faites glisser un graphique.")
 		_slider.value_changed.connect(_slid)
 		add_child(_slider)
 		_when = GameScreen.line(self, "", "StrongLabel")

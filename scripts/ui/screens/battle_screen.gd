@@ -47,7 +47,7 @@ func fill() -> void:
 	_hang(me, Control.PRESET_TOP_LEFT)
 	_hang(foe, Control.PRESET_TOP_RIGHT)
 	var v := page(56.0, 24.0, UITheme.SP_2 if compact() else UITheme.SP_3)
-	title_centred(v, "Bataille à %s" % g.provinces[p].name)
+	title_centred(v, tr("Bataille à %s") % g.provinces[p].name)
 	if not compact():
 		var under := Control.new()   # clear of the banners
 		under.custom_minimum_size.y = 26.0
@@ -58,12 +58,12 @@ func fill() -> void:
 	_own_side(field, able)
 	_foe_side(field, od)
 	_forces(v, od)
-	var cost := "Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien."
+	var cost := tr("Coût : 1 Action. Chaque compagnie engagée perd 1 Cohésion ; les autres ne risquent rien.")
 	var seal := _seal()
 	seal.house = me
-	var calc := CommandTile.make("info", "Calcul", reckon).helped()
-	main.explain.battle_brief(od, "Calcul").hang(calc)
-	foot(v, [CommandTile.make("close", "Renoncer", main.windows.close, "Revient à la carte sans attaquer.\nRaccourci : Échap"), rule_tile("Bataille"), calc], seal, cost)
+	var calc := CommandTile.make("info", tr("Calcul"), reckon).helped()
+	main.explain.battle_brief(od, tr("Calcul")).hang(calc)
+	foot(v, [CommandTile.make("close", tr("Renoncer"), main.windows.close, tr("Revient à la carte sans attaquer.\nRaccourci : Échap")), rule_tile("Bataille"), calc], seal, cost)
 
 
 ## Companies there that obey house f.
@@ -75,8 +75,8 @@ func _side_of(f: String) -> Array:
 func _seal() -> WaxSeal:
 	var why := main.game.battle_reason(main.acting_house, arg.prov, arg.foe)
 	if why == "" and _in.is_empty():
-		why = "Engagez au moins une carte."
-	return WaxSeal.make("Donner l'assaut", _assault, "Lance le dé. Une bataille lancée ne s'annule pas.", why)
+		why = tr("Engagez au moins une carte.")
+	return WaxSeal.make(tr("Donner l'assaut"), _assault, tr("Lance le dé. Une bataille lancée ne s'annule pas."), why)
 
 
 ## Card of company u of yours: a click moves it in or out.
@@ -85,7 +85,7 @@ func _own_card(u: Dictionary, k: float, able: Array) -> UnitCard:
 	var c := UnitCard.of(main.game, u, k)
 	c.chosen = _in.has(id)
 	c.dim = not c.chosen
-	c.refuse("" if able.has(id) else ("Immobilisée : un héros doit d'abord la rejoindre." if u.get("stuck", false) else "Sans héros, elle n'attaque pas."))
+	c.refuse("" if able.has(id) else (tr("Immobilisée : un héros doit d'abord la rejoindre.") if u.get("stuck", false) else tr("Sans héros, elle n'attaque pas.")))
 	c.pressed.connect(func() -> void:
 		if _in.has(id):
 			_in.erase(id)
@@ -110,7 +110,7 @@ func _dice(parent: Node, od: Dictionary, face: float) -> void:
 	out.face = face
 	out.gap = 3.0
 	out.show_odds(od if not _in.is_empty() else {})
-	out.tooltip_text = "Un dé de 1 à 10\nIl s'ajoute à l'écart entre l'Attaque et la Défense. Rouge : vous reculez. Doré : statu quo. Vert : vous gagnez."
+	out.tooltip_text = tr("Un dé de 1 à 10\nIl s'ajoute à l'écart entre l'Attaque et la Défense. Rouge : vous reculez. Doré : statu quo. Vert : vous gagnez.")
 	out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(out)
 
@@ -147,12 +147,12 @@ func _own_side(parent: Node, able: Array) -> void:
 	var cards := CardRow.make(line_up, false, _lines)
 	for u: Dictionary in _side_of(me):
 		var c := _own_card(u, _zoom, able)
-		c.say(GameData.UNITS[u.type].n, "Attaque %d. Cohésion %d : %s\nClic : %s." % [c.attack, c.cohesion,
-			"elle se dispersera après cette bataille." if c.cohesion <= 1 else "elle en perdra 1, ou plus en cas de défaite.", "la retirer" if c.chosen else "l'engager"])
+		c.say(tr(GameData.UNITS[u.type].n), tr("Attaque %d. Cohésion %d : %s\nClic : %s.") % [c.attack, c.cohesion,
+			tr("elle se dispersera après cette bataille.") if c.cohesion <= 1 else tr("elle en perdra 1, ou plus en cas de défaite."), tr("la retirer") if c.chosen else "l'engager"])
 		cards.add_child(c)
 	if mine.is_empty():
 		if _lines == 1:
-			text(col, "Cliquez sur une compagnie pour l'engager ou la retirer.", "MutedLabel")
+			text(col, tr("Cliquez sur une compagnie pour l'engager ou la retirer."), "MutedLabel")
 		return
 	var who: Container
 	if tray:
@@ -172,10 +172,10 @@ func _commander(parent: Node, h: Dictionary) -> void:
 	var g := main.game
 	var id: int = h.get("id", -1)
 	var bonus: int = 0 if h.is_empty() else g.hero_bonus(main.acting_house, arg.prov, id, "a").b
-	var t := CommandTile.make("close" if h.is_empty() else "helm", "Sans héros" if h.is_empty() else "%s\n+%d" % [_called(h), bonus], func() -> void:
+	var t := CommandTile.make("close" if h.is_empty() else "helm", tr("Sans héros") if h.is_empty() else "%s\n+%d" % [_called(h), bonus], func() -> void:
 		_hero = id
-		main.windows.refresh(), "Attaque sans héros : aucun bonus, aucun risque pour eux." if h.is_empty() else "%s commande : +%d en Attaque. Si vous reculez, il se replie avec ses compagnies et perd 1 point de vie." % [h.name, bonus],
-		"" if h.is_empty() or bonus > 0 else "Sans compagnie, un héros n'apporte aucun bonus.")
+		main.windows.refresh(), tr("Attaque sans héros : aucun bonus, aucun risque pour eux.") if h.is_empty() else tr("%s commande : +%d en Attaque. Si vous reculez, il se replie avec ses compagnies et perd 1 point de vie.") % [h.name, bonus],
+		"" if h.is_empty() or bonus > 0 else tr("Sans compagnie, un héros n'apporte aucun bonus."))
 	parent.add_child(t.toggled_on(_hero == id))
 
 
@@ -188,13 +188,13 @@ func _foe_side(parent: Node, od: Dictionary) -> void:
 	var cards := CardRow.make(line_up, true, _lines)
 	for u: Dictionary in _side_of(arg.foe):
 		var c := _foe_card(u, _zoom)
-		c.say(GameData.UNITS[u.type].n, "Défense %d. Cohésion %d sur %d." % [c.defence, c.cohesion, UnitCard.PIPS])
+		c.say(tr(GameData.UNITS[u.type].n), tr("Défense %d. Cohésion %d sur %d.") % [c.defence, c.cohesion, UnitCard.PIPS])
 		cards.add_child(c)
 	var boss: Dictionary = g.hero_bonus(arg.foe, arg.prov, -2, "d").h
 	_figure(line_up, boss, true)
 	if _lines > 1:
 		return   # the bonus is written under the figure
-	var l := text(col, "%s défend avec +%d." % [boss.name, od.def_hero[2]] if not boss.is_empty() else "Aucun héros ne défend.", "MutedLabel")
+	var l := text(col, tr("%s défend avec +%d.") % [boss.name, od.def_hero[2]] if not boss.is_empty() else tr("Aucun héros ne défend."), "MutedLabel")
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
@@ -210,7 +210,7 @@ func _figure(parent: Node, h: Dictionary, theirs: bool) -> void:
 	var col := column(parent, 0)
 	col.size_flags_vertical = Control.SIZE_SHRINK_END if _lines == 1 else Control.SIZE_SHRINK_BEGIN
 	col.custom_minimum_size.x = px * 0.8
-	var m := Mark.figure(Look.hero_tex(h), px, "%s\nCombativité %d, %s." % [h.name, main.game.comb(h), Game.pv(h.pv)], theirs)
+	var m := Mark.figure(Look.hero_tex(h), px, tr("%s\nCombativité %d, %s.") % [h.name, main.game.comb(h), Game.pv(h.pv)], theirs)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(m)
 	line(col, _called(h), "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -251,12 +251,12 @@ func _scale_cards(p: int, foe: String) -> void:
 ## The whole reckoning, on a sheet.
 func reckon() -> void:
 	var od := main.game.battle_odds(main.acting_house, arg.prov, _in.keys(), arg.foe, _hero)
-	main.ask.show("info", "Le calcul", "", [Order.make("check", "Fermer", "", Callable())], Callable(), null, "", 700.0, main.explain.battle_brief(od))
+	main.ask.show("info", tr("Le calcul"), "", [Order.make("check", tr("Fermer"), "", Callable())], Callable(), null, "", 700.0, main.explain.battle_brief(od))
 
 
 func _forces(parent: Node, od: Dictionary) -> void:
 	var h := row(parent, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
-	main.explain.battle_brief(od, "Le calcul").hang(h)
+	main.explain.battle_brief(od, tr("Le calcul")).hang(h)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(Mark.sign("attack", 40.0, "", UITheme.GOLD))
 	line(h, str(od.A) if not _in.is_empty() else "0", "GameLabel")
@@ -285,7 +285,7 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	var me := main.acting_house
 	var foe: String = arg.foe
 	root.add_child(Arena.make(me, foe))
-	var v := phone_page("Bataille à %s" % g.provinces[arg.prov].name, LOW_SEAL)
+	var v := phone_page(tr("Bataille à %s") % g.provinces[arg.prov].name, LOW_SEAL)
 	var field := row(v, UITheme.SP_4)
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var left := column(field, UITheme.SP_3)
@@ -298,7 +298,7 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	_phone_foe(right, od)
 	var win: int = od.win if not _in.is_empty() else 0
 	line(mid, "%d %%" % (win * 10), "GameLabel", UITheme.SUCCESS if win >= 5 else UITheme.GOLD_HI if win >= 3 else UITheme.DANGER).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line(mid, "de victoire", "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	line(mid, tr("de victoire"), "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var force := row(mid, UITheme.SP_2, BoxContainer.ALIGNMENT_CENTER)
 	line(force, str(od.A) if not _in.is_empty() else "0", "HeadingLabel")
 	force.add_child(Mark.sign("attack", 22.0, "", UITheme.GOLD))
@@ -320,9 +320,9 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	var theirs := minf(sides - share, (free - left.get_combined_minimum_size().x) / wide)
 	_phone_cards(left, here, able, false, mine)
 	_phone_cards(right, there, [], true, theirs)
-	phone_tile("info", "Calcul", reckon, "Détaille l'Attaque et la Défense.", "", "HelpButton")
+	phone_tile("info", tr("Calcul"), reckon, tr("Détaille l'Attaque et la Défense."), "", "HelpButton")
 	phone_rule("Bataille")
-	line(_foot, "Coût : 1 Action, et 1 Cohésion par compagnie engagée.", "MutedLabel")
+	line(_foot, tr("Coût : 1 Action, et 1 Cohésion par compagnie engagée."), "MutedLabel")
 	phone_seal(_seal())
 
 
@@ -339,14 +339,14 @@ func _phone_boss(parent: Node) -> void:
 	var h := g.hero(_hero)
 	if not h.is_empty():
 		r.add_child(Mark.figure(Look.hero_tex(h), 78.0, h.name))
-	var words := "%s +%d" % [HeroFigure.short_name(g, h), g.hero_bonus(me, arg.prov, _hero, "a").b] if not h.is_empty() else "Sans héros"
+	var words := "%s +%d" % [HeroFigure.short_name(g, h), g.hero_bonus(me, arg.prov, _hero, "a").b] if not h.is_empty() else tr("Sans héros")
 	if ids.size() < 2:
 		line(r, words, "NameLabel")
 		return
 	var b := Widgets.btn(words, func() -> void:
 		_hero = ids[(ids.find(_hero) + 1) % ids.size()]
 		main.sfx.play("select")
-		main.windows.refresh(), "", "Qui commande\nTouchez pour changer. Si vous reculez, il se replie avec ses compagnies et perd 1 point de vie.", "ChipButton")
+		main.windows.refresh(), "", tr("Qui commande\nTouchez pour changer. Si vous reculez, il se replie avec ses compagnies et perd 1 point de vie."), "ChipButton")
 	b.icon = Icons.tex("swap", 20, Color.WHITE)
 	b.custom_minimum_size.y = 46.0
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -360,7 +360,7 @@ func _phone_foe(parent: Node, od: Dictionary) -> void:
 	var who := column(r, 0)
 	who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line(who, g.fname(arg.foe), "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	line(who, "%s +%d" % [HeroFigure.short_name(g, boss), od.def_hero[2]] if not boss.is_empty() else "Sans héros", "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	line(who, "%s +%d" % [HeroFigure.short_name(g, boss), od.def_hero[2]] if not boss.is_empty() else tr("Sans héros"), "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	if not boss.is_empty():
 		r.add_child(Mark.figure(Look.hero_tex(boss), 78.0, boss.name, true))
 	r.add_child(Mark.of_house(arg.foe, 46.0, g.fname(arg.foe)))
@@ -416,4 +416,4 @@ func _phone_cards(parent: Node, groups: Dictionary, able: Array, theirs: bool, s
 		c.times = list.size()
 		grid.add_child(c)
 		if not theirs:
-			c.say(GameData.UNITS[u.type].n, "Attaque %d, Cohésion %d.\nTouchez : %s." % [c.attack, c.cohesion, "la retirer" if c.chosen else "l'engager"])
+			c.say(tr(GameData.UNITS[u.type].n), tr("Attaque %d, Cohésion %d.\nTouchez : %s.") % [c.attack, c.cohesion, tr("la retirer") if c.chosen else "l'engager"])

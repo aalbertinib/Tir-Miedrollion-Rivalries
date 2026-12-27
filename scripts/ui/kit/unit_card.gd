@@ -34,7 +34,7 @@ static func make(f: String, t: String, coh := PIPS, zoom := 1.0) -> UnitCard:
 	var u: Dictionary = GameData.UNITS[t]
 	c.attack = u.a
 	c.defence = u.d
-	c.say(u.n, "Attaque %d, Défense %d.\nCohésion %d sur %d : à 0, la compagnie se disperse." % [u.a, u.d, coh, PIPS])
+	c.say(u.n, Lang.t("Attaque %d, Défense %d.\nCohésion %d sur %d : à 0, la compagnie se disperse.") % [u.a, u.d, coh, PIPS])
 	return c
 
 
@@ -43,7 +43,7 @@ static func of(game: Game, u: Dictionary, zoom := 1.0) -> UnitCard:
 	var c := make(u.fac, u.type, game.coh_of(u), zoom)
 	c.attack = game.stat_of(u, "a")
 	c.defence = game.stat_of(u, "d")
-	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d.\nCohésion %d sur %d : à 0, la compagnie se disperse." % [c.attack, c.defence, c.cohesion, PIPS])
+	c.say(Lang.t(GameData.UNITS[u.type].n), Lang.t("Attaque %d, Défense %d.\nCohésion %d sur %d : à 0, la compagnie se disperse.") % [c.attack, c.defence, c.cohesion, PIPS])
 	return c
 
 

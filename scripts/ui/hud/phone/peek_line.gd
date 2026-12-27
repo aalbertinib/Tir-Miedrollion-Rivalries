@@ -106,7 +106,7 @@ func _hero(h: Dictionary) -> void:
 	else:
 		var led := g.attached_to(h.id).map(func(u: Dictionary) -> Texture2D: return Look.unit_tex(u.fac, u.type))
 		_bits.append(["led", [led, g.hero_cmd(h)], UITheme.TEXT])
-	say(h.name, "%s, à %s.\nClic : sa fiche." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name])
+	say(h.name, tr("%s, à %s.\nClic : sa fiche.") % [tr(GameData.HERO_TYPES[h.type].n), g.provinces[h.prov].name])
 
 
 func _place(p: Dictionary) -> void:
@@ -123,7 +123,7 @@ func _place(p: Dictionary) -> void:
 	elif not near.is_empty():
 		_bits.append(["icon", "warn", UITheme.DANGER])
 		_bits.append(["word", near[0].get_slice(",", 0), UITheme.DANGER])
-	say(p.name, "Clic : sa fiche.")
+	say(p.name, tr("Clic : sa fiche."))
 
 
 func _aim() -> void:
@@ -131,7 +131,7 @@ func _aim() -> void:
 	var to := main.orders.aim
 	if to < 0:
 		_bits.append(["icon", "target", UITheme.GOLD])
-		_bits.append(["word", "Touchez une province éclairée", UITheme.TEXT])
+		_bits.append(["word", tr("Touchez une province éclairée"), UITheme.TEXT])
 		return
 	_bits.append(["name", g.provinces[to].name, UITheme.TEXT])
 	var led := g.hero_escort(main.mode_hero)
