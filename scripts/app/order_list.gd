@@ -179,7 +179,7 @@ func of_hero(h: Dictionary) -> Array[Order]:
 			out.append(away)
 		var ids: Array = chosen.filter(func(id: int) -> bool: return g.detach_reason(me, id) == "")
 		if not ids.is_empty():
-			out.append(Order.make("hourglass", "Sans\nhéros", "La compagnie ne suit plus ce héros.\nCoût : gratuit.", _each("detach_company", ids, [])))
+			out.append(Order.make("hourglass", "Sans\nhéros", ("Les compagnies choisies quittent ce héros et restent sur place." if ids.size() > 1 else "La compagnie choisie quitte ce héros et reste sur place.") + "\nCoût : gratuit.", _each("detach_company", ids, [])))
 	out.append(Order.make("flag_down", "Armée", "Répartit vos compagnies entre vos héros. Il commande %s sur %d." % [Game.nb(g.attached_to(hid).size(), "compagnie"), g.hero_cmd(h)], main.windows.open.bind("armies")))
 	if g.active_hero == hid and g.hap > 0:
 		out.append(Order.make("check", "Terminer", "Termine le tour de ce héros, même s'il lui reste une action.", _act("close_orders")))
