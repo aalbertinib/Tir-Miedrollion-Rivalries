@@ -18,16 +18,17 @@ while [ $# -gt 0 ]; do
 done
 [ ${#SEL[@]} -eq 0 ] && SEL=(quick)
 
-HEADLESS=(lifetest tutotest paneltest autotest savetest unpacktest cfgtest watchtest ruletest)
-WINDOWED=(followtest tiptest toasttest stilltest clicktest edgetest focustest routetest animtest turnlocktest monkeytest dragtest zonetest phone-touch phone-drag)
+# Longest first: the run lasts as long as its slowest mode, so those must start first.
+HEADLESS=(lifetest savetest autotest tutotest watchtest paneltest unpacktest ruletest cfgtest)
+WINDOWED=(phone-touch followtest clicktest tiptest animtest toasttest edgetest stilltest monkeytest routetest zonetest phone-drag turnlocktest focustest dragtest)
 NET=(net-lobby net-rejoin net-relay net-cross net-cross-rejoin net-cross-relay)
 SHOTS=(shot shot-sizes shot-catalog shot-look shot-march shot-tuto phone-shot phone-small phone-tuto phone-play)
 
 MODES=()
 for s in "${SEL[@]}"; do
 	case "$s" in
-		quick) MODES+=("${HEADLESS[@]}" "${WINDOWED[@]}") ;;
-		full) MODES+=("${HEADLESS[@]}" "${WINDOWED[@]}" "${SHOTS[@]}" "${NET[@]}") ;;
+		quick) MODES+=("${WINDOWED[@]}" "${HEADLESS[@]}") ;;
+		full) MODES+=("${SHOTS[@]}" "${WINDOWED[@]}" "${NET[@]}" "${HEADLESS[@]}") ;;
 		net) MODES+=("${NET[@]}") ;;
 		*) MODES+=("$s") ;;
 	esac
@@ -51,14 +52,17 @@ run_one() {
 		net-cross-rejoin) bash tools/net_scenario.sh cross-rejoin 24720 ;;
 		net-cross-relay) bash tools/net_scenario.sh cross-relay 24730 ;;
 		# fixed frame length: the paces compared do not depend on the machine's load
-		followtest|monkeytest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps 20 --path . -- "--$m" ;;
+		followtest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps 20 --path . -- --norender "--$m" ;;
+		monkeytest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps 20 --path . -- "--$m" ;;
 		# a 2400 × 1080 phone at 400 dpi, played on a computer (Platform: --mobile); the shots add a notch and a gesture bar
-		phone-touch) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --touchtest ;;
-		phone-drag) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --dragtest ;;
+		phone-touch) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --norender --touchtest ;;
+		phone-drag) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --norender --dragtest ;;
 		phone-shot) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --camera=20,484,74,74 --shot ;;
 		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --camera=16,410,60,60 --ui=1.0 --shot ;;
 		phone-tuto) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --shot-tuto ;;
 		phone-play) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps 20 --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --playtest --turns=5 ;;
+		# nothing drawn between pictures (--norender; dev.grab draws on demand); frames last 1/20 s of game time
+		clicktest|tiptest|stilltest|turnlocktest|focustest|dragtest|zonetest|edgetest|toasttest|routetest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender "--$m" ;;
 		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;
 	esac >"$OUT/$m.log" 2>&1
 	rc=$?
@@ -75,6 +79,8 @@ export OUT
 
 START=$(date +%s)
 "$GODOT" --headless --path . --import >"$OUT/import.log" 2>&1
+# a script that does not parse fails every mode: stop now
+if grep -qE "SCRIPT ERROR|Parse Error" "$OUT/import.log"; then grep -E "SCRIPT ERROR|Parse Error" -A2 "$OUT/import.log" | head -20; echo "script error at import, nothing run"; exit 1; fi
 RUN=()
 for m in "${MODES[@]}"; do
 	case "$m" in

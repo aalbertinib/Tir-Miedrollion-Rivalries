@@ -87,6 +87,8 @@ func watch_squeezed() -> void:
 func run(args: PackedStringArray) -> void:
 	if DisplayServer.get_name() != "headless" and is_dev_run(args):
 		watch_squeezed()
+	if "--norender" in args:   # tests that save no picture: no frame drawn; needs --fixed-fps (waits in frames), off with GPU particles
+		RenderingServer.render_loop_enabled = false
 	if is_dev_run(args):   # hints would sit over what the tests click; the lesson tests turn them on
 		main.settings.hints = "--tutotest" in args or "--shot-tuto" in args
 	for flag: Variant in MODES:
@@ -157,9 +159,16 @@ func hush() -> void:
 		main.clear_children(main.notifs.toasts)
 
 
+## The screen now; draws it first when --norender stopped the drawing.
+func grab() -> Image:
+	if not RenderingServer.render_loop_enabled:
+		RenderingServer.force_draw(false)
+	return main.get_viewport().get_texture().get_image()
+
+
 ## The screen as a PNG in the user data folder.
 func snap(name: String) -> void:
-	main.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OS.get_user_data_dir(), name])
+	grab().save_png("%s/%s.png" % [OS.get_user_data_dir(), name])
 
 
 ## Least shrink of a phone page: its smallest text stays near 12 sp (1.9 mm).

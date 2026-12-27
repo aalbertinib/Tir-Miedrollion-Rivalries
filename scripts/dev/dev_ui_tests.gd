@@ -151,7 +151,7 @@ func _follow_round(pace: float, bad: Array) -> Dictionary:
 			if why != "":
 				bad.append("rythme %s, action %d : %s" % [pace, out.follows, why])
 			if out.follows <= 3:
-				main.get_viewport().get_texture().get_image().save_png(OS.get_user_data_dir() + "/shot_follow_%s_%d.png" % [pace, out.follows])
+				main.dev.grab().save_png(OS.get_user_data_dir() + "/shot_follow_%s_%d.png" % [pace, out.follows])
 		was = now
 		await main.get_tree().process_frame
 		clock += main.get_process_delta_time() * 1000.0
@@ -421,7 +421,7 @@ func _page_turns() -> void:
 		for i in 6:
 			page.root.queue_redraw()   # an idle window draws nothing
 			await RenderingServer.frame_post_draw
-			var img := main.get_viewport().get_texture().get_image()
+			var img := main.dev.grab()
 			var at := Vector2i(page.book.get_global_rect().position * main.get_viewport().get_final_transform().get_scale()) + Vector2i(24, 24)
 			pale = pale and page.root.modulate.a == 1.0 and img.get_pixelv(at).get_luminance() > 0.5
 			await main.dev.frames(1)
@@ -893,7 +893,7 @@ func routetest() -> void:
 		m.relayout()
 		m.marks.queue_redraw()
 		await main.dev.frames(4)
-		main.get_viewport().get_texture().get_image().save_png(dir + "/" + view[2])
+		main.dev.grab().save_png(dir + "/" + view[2])
 	m.marks.draw.disconnect(draw_shown)
 	await _barante_check(dir, bad)
 	main.get_tree().quit(1 if bad else 0)
@@ -947,7 +947,7 @@ func _barante_check(dir: String, bad: Array) -> void:
 		print("Barante > %s (%s) : atteignable %s, chemin %s, portée %s%s" % [cs[1], cs[0], m.reach.has(t), nm.call(path), nm.call(m.reach.keys()), "" if ok else "  ÉCHEC"])
 		if not ok:
 			bad.append("Barante > " + cs[1])
-		main.get_viewport().get_texture().get_image().save_png(dir + "/shot_barante_%s_%s.png" % [cs[0].replace(" ", "_"), cs[1]])
+		main.dev.grab().save_png(dir + "/shot_barante_%s_%s.png" % [cs[0].replace(" ", "_"), cs[1]])
 	main.orders.cancel_mode()
 
 
