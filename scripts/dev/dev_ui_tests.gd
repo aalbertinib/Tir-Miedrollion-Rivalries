@@ -727,16 +727,35 @@ func tiptest() -> void:
 func _disc_tip() -> void:
 	var g := main.game
 	var rival: String = g.order.filter(func(x: String) -> bool: return x != main.acting_house)[0]
-	g.players[rival].inf.lanceau = 2
 	main.windows.close()
 	main.windows.open("inf")
+	var tracks := await _tracks(func(_t: FavourTrack) -> bool: return true)   # a loaded machine builds the screen later
+	_check("tiptest influence : pistes à l'écran", not tracks.is_empty())
+	if tracks.is_empty():
+		return
+	var house: String = (tracks[0] as FavourTrack).house   # a neutral house still in this game
+	g.players[rival].inf[house] = 2
+	main.windows.close()
+	main.windows.open("inf")
+	var found := await _tracks(func(t: FavourTrack) -> bool: return t.house == house and t.get_child_count() > 0)
+	_check("tiptest influence : disque de la rivale sur la piste", not found.is_empty(), house)
+	if found.is_empty():
+		return
 	await main.dev.wait_s(0.35)
-	var track: FavourTrack = main.get_tree().root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is FavourTrack and (n as FavourTrack).house == "lanceau" and not n.is_queued_for_deletion()).back()
-	var disc: Control = track.get_child(0)
+	var disc: Control = (found.back() as FavourTrack).get_child(0)
 	_move_to(disc.get_global_rect().get_center())
 	await main.dev.frames(6)
 	var said: String = main.tips._tip_of(main.tips._source()) if main.tips.shown() else ""
 	_check("tiptest influence : le disque d'une rivale dit qui elle est", said.begins_with("%s : palier 2" % g.fname(rival)), said)
+
+
+func _tracks(ok: Callable) -> Array:
+	for i in 120:
+		await main.dev.frames(1)
+		var out := main.get_tree().root.find_children("*", "FavourTrack", true, false).filter(func(n: Node) -> bool: return not n.is_queued_for_deletion() and ok.call(n))
+		if not out.is_empty():
+			return out
+	return []
 
 
 func _tips_of(name: String) -> void:
