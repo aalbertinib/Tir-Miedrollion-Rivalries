@@ -185,9 +185,9 @@ func of_hero(h: Dictionary) -> Array[Order]:
 				rows.append(Order.make("helm", "Sous %s" % x.name, "", _each("assign_company", to, [x.id]), "" if not to.is_empty() else g.assign_reason(me, chosen[0], x.id)))
 			var open := rows.any(func(o: Order) -> bool: return o.allowed())
 			var title := "Confier à\n%s" % String(others[0].name).get_slice(" de ", 0) if others.size() == 1 else "Confier à\nun héros"
-			var pass_on: Callable = rows[0].play if rows.size() == 1 else main.ask.choose.bind("Confier à un héros", "Quel héros prend la compagnie ?", rows)
+			var pass_on: Callable = rows[0].play if rows.size() == 1 else main.ask.choose.bind("Confier à un héros", "Quel héros prend les compagnies ?" if chosen.size() > 1 else "Quel héros prend la compagnie ?", rows)
 			if open:
-				out.append(Order.make("helm", title, "La compagnie suit cet autre héros.\nCoût : gratuit.", pass_on))
+				out.append(Order.make("helm", title, ("Les compagnies choisies suivent " if chosen.size() > 1 else "La compagnie choisie suit ") + ("cet autre héros." if others.size() == 1 else "un autre héros, à choisir.") + "\nCoût : gratuit.", pass_on))
 		var ids: Array = chosen.filter(func(id: int) -> bool: return g.detach_reason(me, id) == "")
 		if not ids.is_empty():
 			out.append(Order.make("hourglass", "Sans\nhéros", ("Les compagnies choisies quittent ce héros et restent sur place." if ids.size() > 1 else "La compagnie choisie quitte ce héros et reste sur place.") + "\nCoût : gratuit.", _each("detach_company", ids, [])))
