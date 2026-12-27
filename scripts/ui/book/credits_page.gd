@@ -31,7 +31,7 @@ func build() -> void:
 
 ## Lines of the licences, a few hundred a frame: the page opens at once, the wrapping is spread over frames.
 func _load_text(box: Variant, lines: PackedStringArray, from: int) -> void:
-	if not is_instance_valid(box):   # the page left meanwhile
+	if not is_instance_valid(box) or not (box as Node).is_inside_tree():   # the page left meanwhile
 		return
 	var t: TextEdit = box
 	var to := mini(from + CHUNK, lines.size())
