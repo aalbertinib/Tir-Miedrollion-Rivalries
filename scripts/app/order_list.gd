@@ -172,6 +172,14 @@ func of_hero(h: Dictionary) -> Array[Order]:
 	if not gifts.is_empty():
 		var ok := gifts.any(func(o: Order) -> bool: return o.allowed())
 		out.append(Order.make("swap", "Donner", "Donne un objet à un autre de vos héros sur place.", main.ask.choose.bind("Donner un objet", "Destinataire : un héros présent avec %s." % h.name, gifts), "" if ok else gifts[0].reason))
+	var chosen: Array = main.sel_units.keys().filter(func(id: int) -> bool: return g.unit(id).get("hero", -1) == hid)
+	if main.hud.phone and not chosen.is_empty():   # the computer has the places beside the cards
+		var away := garrison(chosen)
+		if away.allowed():
+			out.append(away)
+		var ids: Array = chosen.filter(func(id: int) -> bool: return g.detach_reason(me, id) == "")
+		if not ids.is_empty():
+			out.append(Order.make("hourglass", "Sans\nhéros", "La compagnie ne suit plus ce héros.\nCoût : gratuit.", _each("detach_company", ids, [])))
 	out.append(Order.make("flag_down", "Armée", "Répartit vos compagnies entre vos héros. Il commande %s sur %d." % [Game.nb(g.attached_to(hid).size(), "compagnie"), g.hero_cmd(h)], main.windows.open.bind("armies")))
 	if g.active_hero == hid and g.hap > 0:
 		out.append(Order.make("check", "Terminer", "Termine le tour de ce héros, même s'il lui reste une action.", _act("close_orders")))

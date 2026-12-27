@@ -981,7 +981,7 @@ func shot_catalog() -> void:
 		b.value = "14"
 		b.mine = f == "ceste"
 		foot.add_child(b)
-	await main.dev.frames(6)
+	await main.dev.wait_s(1.5)
 	main.dev.snap("shot_catalog")
 	print("catalogue : shot_catalog.png, %d contraste(s) trop faible(s)" % low)
 	main.get_tree().quit(mini(low, 1))
@@ -1076,7 +1076,8 @@ func _zones(k: int) -> void:
 			u.erase("hero")
 		main.show_hero(h.id)
 		if k == 3:
-			main.sel_units[here[3].id] = true
+			await main.dev.frames(6)
+			main.sel_units[g.attached_to(h.id)[0].id] = true
 			main.refresh()
 	else:
 		main.sel_units[here[1 if k == 0 else 0].id] = true
