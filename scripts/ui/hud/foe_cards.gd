@@ -4,6 +4,7 @@ extends VBoxContainer
 ## the forces face to face when you can fight there.
 
 var main: Main
+var _level := 0   # 1: the foreign heroes on one line; 2: smaller cards too (no room down to the corner)
 
 
 func _init(m: Main) -> void:
@@ -13,6 +14,20 @@ func _init(m: Main) -> void:
 
 
 func fill() -> void:
+	_level = 0
+	_build()
+
+
+## Too tall for the room down to the corner: a tighter layout; false once at the tightest.
+func tighten() -> bool:
+	if _level >= 2:
+		return false
+	_level += 1
+	_build()
+	return true
+
+
+func _build() -> void:
 	main.clear_children(self)
 	visible = false
 	var g := main.game
@@ -31,6 +46,8 @@ func fill() -> void:
 		zoom = 0.36 if main.hud.phone else 0.42 if main.hud.small else 0.5
 	elif main.hud.phone:
 		zoom = 0.5
+	if _level >= 2:
+		zoom *= 0.75
 	for f: String in by:
 		var foe: bool = g.players.has(f) or f == "routiers"
 		_word(("Ennemis : " if foe and not g.at_truce(main.acting_house, f) else "") + g.fname(f), "NameLabel")
@@ -50,12 +67,18 @@ func fill() -> void:
 		var l := _word("Attaque %d, Défense %d%s" % [od.A, od.Df, " avec %s" % with if with != "" and od.def_hero[2] > 0 else ""], "StrongLabel")
 		main.explain.battle_brief(od, "Forces en présence").hang(l)
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
-	for h: Dictionary in g.heroes_in(main.sel_prov):
-		if h.fac != main.acting_house:
-			visible = true
-			var l := _word(h.name if g.fname(h.fac) in h.name else "%s, %s" % [h.name, g.fname(h.fac)], "BodyLabel")
-			l.tooltip_text = "%s\n%s de %s. Combativité %d, %d points de vie sur %d." % [h.name, GameData.HERO_TYPES[h.type].n, g.fname(h.fac), g.comb(h), h.pv, g.max_pv(h)]
-			l.mouse_filter = Control.MOUSE_FILTER_STOP
+	var others: Array = g.heroes_in(main.sel_prov).filter(func(h: Dictionary) -> bool: return h.fac != main.acting_house)
+	if not others.is_empty():
+		visible = true
+	if _level >= 1 and others.size() > 1:
+		var l := _word("%d héros étrangers" % others.size(), "BodyLabel")
+		l.tooltip_text = "\n".join(others.map(func(h: Dictionary) -> String: return "%s (%s de %s)" % [h.name, GameData.HERO_TYPES[h.type].n, g.fname(h.fac)]))
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
+		return
+	for h: Dictionary in others:
+		var l := _word(h.name if g.fname(h.fac) in h.name else "%s, %s" % [h.name, g.fname(h.fac)], "BodyLabel")
+		l.tooltip_text = "%s\n%s de %s. Combativité %d, %d points de vie sur %d." % [h.name, GameData.HERO_TYPES[h.type].n, g.fname(h.fac), g.comb(h), h.pv, g.max_pv(h)]
+		l.mouse_filter = Control.MOUSE_FILTER_STOP
 
 
 func _word(t: String, variation: String) -> Label:
