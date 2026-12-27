@@ -72,6 +72,21 @@ func follow() -> void:
 	modulate.a = _line().modulate.a
 	after.position = Vector2(r.end.x + GAP, y).round()
 	before.position = Vector2(r.position.x - GAP - Arrow.SIDE, y).round()
+	for a: Arrow in [before, after]:
+		a.position.x = _clear_of_orders(a)
+
+
+## Where the arrow stands across: beside the name, past the order of the ring that covers it.
+func _clear_of_orders(a: Arrow) -> float:
+	var x := a.position.x
+	if main.hud.phone:
+		return x
+	for t: CommandTile in main.hud.ring.tokens:
+		var box := Rect2(global_position + Vector2(x, a.position.y), a.size)
+		var at := t.get_global_rect()
+		if t.visible and at.intersects(box):
+			x = (at.end.x + GAP if a == after else at.position.x - GAP - a.size.x) - global_position.x
+	return x
 
 
 func _process(_delta: float) -> void:
