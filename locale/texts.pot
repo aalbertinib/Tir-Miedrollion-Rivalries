@@ -2237,7 +2237,7 @@ msgstr ""
 msgid "Aucune quête pour ce héros dans cette province."
 msgstr ""
 
-#: scripts/core/game.gd:1906 scripts/core/game.gd:2012 scripts/ui/book/chronicle_page.gd:8 scripts/ui/book/chronicle_page.gd:12 scripts/ui/book/realm_page.gd:27 scripts/ui/components/rule_hints.gd:22 scripts/ui/components/rule_hints.gd:45 scripts/data/rules_data.gd:14
+#: scripts/core/game.gd:1906 scripts/core/game.gd:2012 scripts/ui/book/chronicle_page.gd:8 scripts/ui/book/chronicle_page.gd:12 scripts/ui/book/realm_page.gd:30 scripts/ui/components/rule_hints.gd:22 scripts/ui/components/rule_hints.gd:45 scripts/data/rules_data.gd:14
 msgid "Quêtes"
 msgstr ""
 
@@ -4261,7 +4261,7 @@ msgstr ""
 msgid "Compagnies de cette maison détruites en bataille"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:73 scripts/ui/book/realm_page.gd:23 scripts/ui/screens/end_screen.gd:58
+#: scripts/ui/book/accounts_page.gd:73 scripts/ui/book/realm_page.gd:26 scripts/ui/screens/end_screen.gd:58
 msgid "Statistiques"
 msgstr ""
 
@@ -4281,51 +4281,51 @@ msgstr ""
 msgid "Combats"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:252
+#: scripts/ui/book/accounts_page.gd:254
 msgid "Territoire"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:311
+#: scripts/ui/book/accounts_page.gd:318
 msgid "Maintenant"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:311
+#: scripts/ui/book/accounts_page.gd:318
 msgid "À la fin"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:316
+#: scripts/ui/book/accounts_page.gd:323
 msgid "%s, à %d du premier"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:316 scripts/ui/book/stat_chart.gd:128
+#: scripts/ui/book/accounts_page.gd:323 scripts/ui/book/stat_chart.gd:128
 msgid "en tête"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:332
+#: scripts/ui/book/accounts_page.gd:339
 msgid "Raccourci : flèche gauche"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:332
+#: scripts/ui/book/accounts_page.gd:339
 msgid "Tour précédent"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:334
+#: scripts/ui/book/accounts_page.gd:341
 msgid "Raccourci : flèche droite"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:334
+#: scripts/ui/book/accounts_page.gd:341
 msgid "Tour suivant"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:336
+#: scripts/ui/book/accounts_page.gd:343
 msgid "Avance d'un tour toutes les demi-secondes. Clic : arrêter."
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:336
+#: scripts/ui/book/accounts_page.gd:343
 msgid "Rejouer la partie"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:347
+#: scripts/ui/book/accounts_page.gd:354
 msgid ""
 "Tour affiché\n"
 "Glissez, ou faites glisser un graphique."
@@ -4397,7 +4397,7 @@ msgstr ""
 msgid "Provinces et conquête"
 msgstr ""
 
-#: scripts/ui/book/chronicle_page.gd:12 scripts/ui/book/realm_page.gd:29 scripts/ui/components/rule_hints.gd:27 scripts/ui/components/rule_hints.gd:43 scripts/ui/hud/place_sheet.gd:250 scripts/data/rules_data.gd:18
+#: scripts/ui/book/chronicle_page.gd:12 scripts/ui/book/realm_page.gd:32 scripts/ui/components/rule_hints.gd:27 scripts/ui/components/rule_hints.gd:43 scripts/ui/hud/place_sheet.gd:250 scripts/data/rules_data.gd:18
 msgid "Événements"
 msgstr ""
 
@@ -4613,71 +4613,71 @@ msgstr ""
 msgid "Royaume"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:21
+#: scripts/ui/book/realm_page.gd:24
 msgid "Deux façons de gagner : avoir le plus de Prestige à la fin du tour %d, ou tenir %d capitales à la fin de votre tour. Il vous en manque %d."
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:23 scripts/ui/screens/end_screen.gd:58
+#: scripts/ui/book/realm_page.gd:26 scripts/ui/screens/end_screen.gd:58
 msgid "Courbes de chaque maison, combats, territoire."
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:70 scripts/ui/screens/quest_sheet.gd:35
+#: scripts/ui/book/realm_page.gd:77 scripts/ui/screens/quest_sheet.gd:35
 msgid "Quête à %s"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:70
+#: scripts/ui/book/realm_page.gd:77
 msgid "Vaincre un héros aguerri"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:70 scripts/ui/screens/quest_sheet.gd:27
+#: scripts/ui/book/realm_page.gd:77 scripts/ui/screens/quest_sheet.gd:27
 msgid "« %s »"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:71
+#: scripts/ui/book/realm_page.gd:78
 msgid "%d de Combativité au moins : +2 Prestige"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:74
+#: scripts/ui/book/realm_page.gd:81
 msgid "Réussie par %s"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:75
+#: scripts/ui/book/realm_page.gd:82
 msgid "Clic : voir le lieu sur la carte."
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:81
+#: scripts/ui/book/realm_page.gd:88
 msgid "jusqu'au tour %d"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:81
+#: scripts/ui/book/realm_page.gd:88
 msgid "terminée"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:83
+#: scripts/ui/book/realm_page.gd:90
 msgid "Aucune quête en cours. Une nouvelle arrive tous les 3 tours."
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:91
+#: scripts/ui/book/realm_page.gd:98
 msgid "Vous le découvrirez à ce moment-là."
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:91
+#: scripts/ui/book/realm_page.gd:98
 msgid "Événement à venir"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:93
+#: scripts/ui/book/realm_page.gd:100
 msgid "Ce tour"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:93
+#: scripts/ui/book/realm_page.gd:100
 msgid "Encore inconnu"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:93
+#: scripts/ui/book/realm_page.gd:100
 msgid "Passé"
 msgstr ""
 
-#: scripts/ui/book/realm_page.gd:93
+#: scripts/ui/book/realm_page.gd:100
 msgid "À venir"
 msgstr ""
 

@@ -66,7 +66,7 @@ func _row(f: String) -> void:
 	var name_l := Widgets.nowrap(Widgets.label(view.nm(f), "StrongLabel", UITheme.INK_GOLD if f == view.me else null))
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.size_flags_stretch_ratio = 1.6 if stats.size() > 3 else 2.0
-	name_l.custom_minimum_size.x = 80.0
+	name_l.custom_minimum_size.x = 94.0
 	name_l.clip_text = true
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(name_l)
