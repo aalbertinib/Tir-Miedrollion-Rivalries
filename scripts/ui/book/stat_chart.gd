@@ -58,13 +58,13 @@ func _aim(px: float) -> void:
 
 func _draw() -> void:
 	var n := view.count()
-	var houses := view.order
+	var houses := view.houses()
 	var area := Rect2(L, T, size.x - L - _right(), size.y - T - B)
 	var lo := 0.0
 	var hi := 1.0
 	if mode == "rank":
 		lo = 0.6
-		hi = houses.size() + 0.4
+		hi = view.order.size() + 0.4
 	else:
 		for f: String in houses:
 			for i in n:
@@ -74,8 +74,8 @@ func _draw() -> void:
 			hi = maxf(hi, 1.0)
 	var ticks: Array = []
 	if mode == "rank":
-		for r in houses.size():
-			ticks.append(float(houses.size() - r))
+		for r in view.order.size():
+			ticks.append(float(view.order.size() - r))
 	else:
 		var step := _tick((hi - lo) / 3.0)
 		var v := ceili(lo / step) * step
@@ -89,7 +89,7 @@ func _draw() -> void:
 	for t: float in ticks:
 		var y: float = py.call(t)
 		draw_line(Vector2(area.position.x, y), Vector2(area.end.x, y), UITheme.INK_LINE, 1.0)
-		var words := str(roundi(houses.size() + 1 - t)) if mode == "rank" else str(roundi(t))
+		var words := str(roundi(view.order.size() + 1 - t)) if mode == "rank" else str(roundi(t))
 		Paint.text(self, Vector2(0, y - 11.0), words, UITheme.sans, UITheme.FS_SMALL, UITheme.INK_SOFT, L - 8.0, HORIZONTAL_ALIGNMENT_RIGHT)
 	var every := maxi(1, ceili(n / 10.0))
 	for i in n:

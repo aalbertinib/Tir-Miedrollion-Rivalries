@@ -20,6 +20,8 @@ const STATS := [
 ]
 
 var order: Array = []
+var hidden := {}         # house -> true: left out of charts, radar and table
+var _gid := 0
 var names := {}
 var me := ""
 var over := false
@@ -47,7 +49,12 @@ static func ord(n: int) -> String:
 
 
 ## Reads the game again; the cursor keeps its turn, or rests on the last reading at first.
-func load_game(g: Game, house: String, first: bool) -> void:
+func load_game(g: Game, house: String) -> void:
+	var first := g.get_instance_id() != _gid
+	if first:
+		_gid = g.get_instance_id()
+		hidden.clear()
+		pin = ""
 	order = g.order.duplicate()
 	for f: String in order:
 		names[f] = g.fname(f)
@@ -77,8 +84,35 @@ func count() -> int:
 	return _n
 
 
+func on(f: String) -> bool:
+	return not hidden.has(f)
+
+
+## Houses drawn, in the order of the game.
+func houses() -> Array:
+	return order.filter(on)
+
+
+## The house drawn thick: under the mouse, else kept in front, else yours, else the first shown.
 func shown() -> String:
-	return focus if focus != "" else pin
+	for f: String in [focus, pin, me]:
+		if f != "" and on(f) and order.has(f):
+			return f
+	var all := houses()
+	return all[0] if not all.is_empty() else me
+
+
+func toggle_house(f: String) -> void:
+	if hidden.has(f):
+		hidden.erase(f)
+	elif houses().size() > 1:
+		hidden[f] = true
+	focus_changed.emit()
+
+
+func show_all() -> void:
+	hidden.clear()
+	focus_changed.emit()
 
 
 func value(k: String, f: String, i: int) -> int:

@@ -25,7 +25,6 @@ var v := StatView.new()
 var playing := false
 var _timer: Timer
 var _crests := {}
-var _seen := false
 
 
 ## [keys of Game.TALLY, icon, header, explanation]
@@ -64,8 +63,7 @@ func fill() -> void:
 	main.clear_children(right)
 	_crests.clear()
 	var g := main.game
-	v.load_game(g, main.acting_house, not _seen)
-	_seen = true
+	v.load_game(g, main.acting_house)
 	if view == "table" and not phone():
 		view = "curves"
 	left.visible = true
@@ -179,11 +177,13 @@ func _crest_row(into: Container) -> void:
 	var h := row(into, UITheme.SP_2)
 	h.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	for f: String in v.order:
-		var m := Mark.of_house(f, 38.0, tr("%s\nSurvol : la mettre en avant. Clic : la garder en avant.") % v.nm(f)).linked(v.set_pin.bind(f))
+		var m := Mark.of_house(f, 38.0, tr("%s\nClic : afficher ou cacher cette maison. Survol : la mettre en avant.") % v.nm(f)).linked(v.toggle_house.bind(f))
 		m.mouse_entered.connect(v.set_focus.bind(f))
 		m.mouse_exited.connect(v.set_focus.bind(""))
 		h.add_child(m)
 		_crests[f] = m
+	var all := Widgets.btn(tr("Toutes"), v.show_all, "", tr("Toutes les maisons\nAffiche toutes les maisons."), "ChipButton")
+	h.add_child(all)
 	if not v.focus_changed.is_connected(_dim):
 		v.focus_changed.connect(_dim)
 	_dim()
@@ -192,7 +192,7 @@ func _crest_row(into: Container) -> void:
 func _dim() -> void:
 	for f: String in _crests:
 		if is_instance_valid(_crests[f]):
-			(_crests[f] as Mark).modulate.a = 1.0 if f == v.shown() else 0.45
+			(_crests[f] as Mark).modulate.a = 1.0 if v.on(f) else 0.3
 
 
 func _toggle_play() -> void:

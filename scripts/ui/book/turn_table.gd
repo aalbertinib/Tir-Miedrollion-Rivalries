@@ -90,7 +90,7 @@ func _row(f: String) -> void:
 
 func update() -> void:
 	var i := view.cur
-	var order := view.order.duplicate()
+	var order := view.houses()
 	var first: String = stats[0]
 	order.sort_custom(func(a: String, b: String) -> bool:
 		var va := view.value(first, a, i)
@@ -99,6 +99,7 @@ func update() -> void:
 	for j in order.size():
 		move_child(_rows[order[j]], j + 1)
 	for f: String in view.order:
+		_rows[f].visible = view.on(f)
 		_rows[f].add_theme_stylebox_override("panel", _lit if f == view.shown() else _plain)
 		for k: String in stats:
 			var v := view.value(k, f, i)
