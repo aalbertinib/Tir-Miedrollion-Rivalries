@@ -260,7 +260,7 @@ func _in_screen(pick: Callable) -> Control:
 
 ## The screen's « Retour », for a step that waits on the map.
 func _back() -> Dictionary:
-	var b := _in_screen(func(n: Control) -> bool: return n is CommandTile and (n as CommandTile).caption == "Retour")
+	var b := _in_screen(func(n: Control) -> bool: return n is CommandTile and (n as CommandTile).caption == tr("Retour"))
 	return {"say": tr("Revenez à la carte."), "target": _on(b), "hand": "tap"}
 
 

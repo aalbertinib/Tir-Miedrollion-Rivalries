@@ -178,7 +178,7 @@ func _at_hand(all: Array[Order]) -> Array[Order]:
 
 ## Place of an order among the useful ones, the hero's journey first; -1: behind « Plus ».
 static func _rank(o: Order) -> int:
-	return FIRST.find("travel" if o.icon == "move" and o.name == "Voyager" else o.icon)
+	return FIRST.find("travel" if o.icon == "move" and o.name == Lang.t("Voyager") else o.icon)
 
 
 ## The first order at the top of the arc, the next ones on either side; after: tiles that end the arc.
@@ -193,7 +193,7 @@ static func _best_on_top(near: Array[Order], after: int) -> Array[Order]:
 
 
 func _under_thumb(t: CommandTile, o: Order, first: bool) -> void:
-	var strong := first and (o.icon in ["attack", "quest", "influence", "recruit"] or o.name == "Voyager")
+	var strong := first and (o.icon in ["attack", "quest", "influence", "recruit"] or o.name == Lang.t("Voyager"))
 	t.sized(BIG if strong else SIDE)
 	t.touch = 4.0
 	if o.odds != "":
