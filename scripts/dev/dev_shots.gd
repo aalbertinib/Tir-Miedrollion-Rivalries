@@ -904,7 +904,7 @@ func _tuto_walk(w: int) -> int:
 	await shot.call(19)
 	T.show_goal(goal.call("Finissez"))
 	await shot.call(20)
-	T.show_goal(goal.call("Remplissez"))
+	T.show_goal(goal.call("Accomplissez"))
 	await shot.call(21)
 	for k in 2:   # to turn 3, where the quest comes
 		var t0: int = g.turn
@@ -925,8 +925,8 @@ func _tuto_walk(w: int) -> int:
 		return bad[0]
 	main.show_hero(doer)
 	main.refresh()
-	if T._focus != goal.call("Remplissez"):
-		T.show_goal(goal.call("Remplissez"))
+	if T._focus != goal.call("Accomplissez"):
+		T.show_goal(goal.call("Accomplissez"))
 	await shot.call(22)
 	main.windows.open("quest", doer)
 	await shot.call(23)

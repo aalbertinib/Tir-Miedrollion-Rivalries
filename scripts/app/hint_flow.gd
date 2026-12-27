@@ -50,17 +50,17 @@ func check() -> void:
 		if not seen.has(key):
 			main.counsel.offer(key, say, aim)
 	if int(P.pr) > 0:
-		add.call("prestige", "Votre Prestige monte. Au tour 20, la maison qui en a le plus gagne.", func() -> Rect2: return _on(hud.pill) if hud.phone else _on(hud.banners))
+		add.call("prestige", "Votre Prestige augmente. À la fin du tour 20, la maison qui en a le plus l'emporte.", func() -> Rect2: return _on(hud.pill) if hud.phone else _on(hud.banners))
 	if int(P.acts) < 2:
-		add.call("actions", "Une Action d'Autorité dépensée : vous en avez 2 par tour, elles reviennent au suivant.", func() -> Rect2: return _on(hud.corner.coins))
+		add.call("actions", "Vous venez de dépenser une Action d'Autorité. Vous en avez 2 par tour, et elles reviennent au tour suivant.", func() -> Rect2: return _on(hud.corner.coins))
 	if hud.hand.recruiting:
-		add.call("riches", "Vos Richesses paient la recrue : 1 par province, 2 par capitale, à chaque tour.", func() -> Rect2: return _on(hud.purse))
+		add.call("riches", "Vos Richesses servent à recruter des compagnies. Chaque tour, chacune de vos provinces en rapporte 1, et 2 pour une capitale ou une province marquée « 2 R ».", func() -> Rect2: return _on(hud.purse))
 	if g.turn >= 2:
-		add.call("screens", "Vos écrans : armées, Influence auprès des maisons neutres, diplomatie." + ("" if hud.phone else " Survolez une icône : son nom et sa touche."), func() -> Rect2: return _on(hud.screens))
+		add.call("screens", "Vos écrans : Armées, Influence (auprès des maisons neutres) et Diplomatie." + ("" if hud.phone else " Survolez une icône : son nom et sa touche."), func() -> Rect2: return _on(hud.screens))
 	if not g.quests.is_empty():
-		add.call("quest", "Une quête est apparue : sa marque est sur la carte. Le bon héros la remplit en 2 actions.", Callable())
+		add.call("quest", "Une nouvelle quête est apparue : sa marque est sur la carte. Envoyez-y le héros demandé, qui l'accomplit avec ses 2 actions.", Callable())
 	if unspent >= 2:
-		add.call("unspent", "Des Actions sont restées au dernier tour : elles ne se gardent pas, jouez-les avant le sceau.", func() -> Rect2: return _on(hud.corner.coins))
+		add.call("unspent", "Il vous restait des Actions d'Autorité au tour précédent. Elles ne se gardent pas : jouez-les avant de finir le tour.", func() -> Rect2: return _on(hud.corner.coins))
 
 
 static func _on(c: Control) -> Rect2:

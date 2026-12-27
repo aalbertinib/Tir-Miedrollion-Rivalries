@@ -386,7 +386,7 @@ func _fill(s: Dictionary) -> void:
 	_note.text = ("" if _nudge > 0.0 else "Bien joué : ") + note if note != "" else ""
 	_note.visible = note != ""
 	_note.add_theme_color_override("font_color", UITheme.INK_DANGER if _nudge > 0.0 else UITheme.INK_SUCCESS)
-	var said := (str(guide.get("say", "")) if _focus >= 0 else "Vos objectifs, dans l'ordre que vous voulez. « Montrer » vous guide.") if free else str(guide.get("say", ""))
+	var said := (str(guide.get("say", "")) if _focus >= 0 else "Vos objectifs, dans l'ordre de votre choix. « Montrer » vous guide.") if free else str(guide.get("say", ""))
 	var parts := Brief.sentences(said)
 	_say.text = parts[0] if not parts.is_empty() else ""
 	_say.visible = _say.text != ""
