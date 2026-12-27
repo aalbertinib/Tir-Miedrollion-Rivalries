@@ -19,14 +19,16 @@ func fill() -> void:
 	var pad := Control.new()
 	pad.custom_minimum_size.y = UITheme.SP_3
 	body.add_child(pad)
-	var ways := row(body)
+	var r: VBoxContainer = scroll(right) if phone() else null
+	var ways := row(r if phone() else body)
 	ways.add_child(Mark.sign("crown", 28.0))
-	text(ways, tr("Deux façons de gagner : avoir le plus de Prestige à la fin du tour %d, ou tenir %d capitales à la fin de votre tour. Il vous en manque %d.") % [GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, need]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text(ways, tr("Deux façons de gagner : avoir le plus de Prestige à la fin du tour %d, ou tenir %d capitales à la fin de votre tour. Il vous en manque %d.") % [GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, need], "SmallLabel" if tight() else "BodyLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var f := flat(row(left, UITheme.SP_2 if phone() else UITheme.SP_4))
 	f.add_child(CommandTile.make("chart", tr("Statistiques"), main.windows.turn_to.bind("stats"), tr("Courbes de chaque maison, combats, territoire.")))
 	f.add_child(main.save_store.save_tile())
 	f.add_child(rule_tile("Prestige"))
-	var r := scroll(right)
+	if r == null:
+		r = scroll(right)
 	line(r, tr("Quêtes"), "HeadingLabel")
 	_quests(r)
 	line(r, tr("Événements"), "HeadingLabel")
@@ -84,8 +86,12 @@ func _quests(parent: Node) -> void:
 				main.windows.close()
 				main.select_province(q.prov, true)) if q.kind == "prov" else Callable())
 		r.add_child(Mark.sign("check" if q.closed else ("quest" if q.kind == "prov" else "duel"), 24.0))
-		words(r, name, under)
-		line(r, tr("terminée") if q.closed else tr("jusqu'au tour %d") % Game.quest_end(q), "SmallLabel")
+		var due := tr("terminée") if q.closed else tr("jusqu'au tour %d") % Game.quest_end(q)
+		var w := words(r, name, under)
+		if phone():   # the width goes to the names
+			line(w, due, "SmallLabel")
+		else:
+			line(r, due, "SmallLabel")
 	if not any:
 		text(parent, tr("Aucune quête en cours. Une nouvelle arrive tous les 3 tours."), "MutedLabel")
 
@@ -98,4 +104,4 @@ func _events(parent: Node) -> void:
 		var r := entry(parent, "%s\n%s" % [e[0] if known else tr("Événement à venir"), e[1] if known else tr("Vous le découvrirez à ce moment-là.")])
 		r.add_child(Mark.sign("flag_down" if known else "help", 24.0))
 		words(r, e[0] if known else tr("À venir"), tr("Passé") if known and g.turn > t else (tr("Encore inconnu") if not known else tr("Ce tour")))
-		line(r, "tour %d" % t, "SmallLabel")
+		line(r, tr("tour %d") % t, "SmallLabel")

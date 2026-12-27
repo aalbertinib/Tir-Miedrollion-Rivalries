@@ -138,14 +138,14 @@ func rank(k: String, f: String, i: int) -> int:
 ## "début du tour 13", "maintenant" or "fin de la partie".
 func when(i: int) -> String:
 	if i == _n - 1:
-		return tr("fin de la partie") if over else "maintenant"
+		return tr("fin de la partie") if over else tr("maintenant")
 	return tr("début du tour %d") % (i + 1)
 
 
 func short_when(i: int) -> String:
 	if i == _n - 1:
-		return "fin" if over else "maintenant"
-	return "tour %d" % (i + 1)
+		return tr("fin") if over else tr("maintenant")
+	return tr("tour %d") % (i + 1)
 
 
 func set_cursor(i: int) -> void:
