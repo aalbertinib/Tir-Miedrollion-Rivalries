@@ -148,7 +148,7 @@ func _paint(off: Vector2) -> void:
 
 func _paint_flat() -> void:
 	var on := toggle_mode and button_pressed
-	var ink := UITheme.kit(self, "off" if disabled else "chosen_ink" if on else "danger" if danger else "text")
+	var ink := UITheme.kit(self, "off" if disabled else "chosen_ink" if on else "help_ink" if help else "danger" if danger else "text")
 	var box := Rect2(Vector2.ZERO, size)
 	_paint_tile(box, on, _lift > 0.01)
 	Paint.icon(self, Vector2(23.0, size.y / 2.0), icon, 22, ink)
