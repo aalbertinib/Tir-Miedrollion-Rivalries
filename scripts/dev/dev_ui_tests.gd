@@ -1438,6 +1438,30 @@ func zonetest() -> void:
 	main.select_province(-1, false)
 	await main.dev.wait_s(0.3)
 	_check("zones : rien de choisi, plus de barre ni de carte", hand._groups.is_empty() and hand.cards.is_empty())
+	var other := -1
+	for p: int in range(g.provinces.size()):
+		if g.units_in(p).filter(func(u: Dictionary) -> bool: return u.fac == main.acting_house).is_empty() and g.heroes_in(p).filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house).is_empty():
+			other = p
+			break
+	var closers := {
+		"Échap": func() -> void: main.shortcuts.escape(),
+		"clic droit": func() -> void: main.orders.cancel(),
+		"autre région": func() -> void: main.select_province(other, true),
+		"un écran": func() -> void: main.windows.open("armies"),
+	}
+	for name: String in closers:
+		main.select_province(cap, true)
+		main.sel_units.clear()
+		main.sel_units[uid] = true
+		main.refresh()
+		await main.dev.wait_s(0.3)
+		var had := not hand._groups.is_empty()
+		closers[name].call()
+		await main.dev.wait_s(0.4)
+		var gone: bool = hand._groups.is_empty() or not hand.is_visible_in_tree() or not hand._layer.is_visible_in_tree()
+		_check("zones : %s, plus de barre sur la carte" % name, had and gone, "avant %s, groupes %d" % [had, hand._groups.size()])
+		while main.windows.current() != null:
+			main.windows.close()
 	_end("zonetest")
 
 

@@ -558,10 +558,11 @@ func _bar(ci: CanvasItem, gr: Dictionary) -> void:
 	var label: String = gr.name
 	if main.hud.phone and gr.zone == "free":
 		label = "Libre"
-	var r := Rect2(float(gr.x0) + 6.0, gr.y, float(gr.x1) - float(gr.x0) - 12.0, BAR_H)
-	ci.draw_style_box(UITheme.box(col.lightened(pulse * 0.3), 9, Vector4.ZERO, UITheme.GOLD_HI if pulse > 0.0 else UITheme.INK, 2 + int(pulse * 2.0)), r.grow(pulse * 3.0))
 	var fs := UITheme.FS_SMALL
 	var tw := Paint.width(label, UITheme.sans_bold, fs) + 24.0
+	var wide := maxf(float(gr.x1) - float(gr.x0) - 12.0, tw + 12.0)
+	var r := Rect2((float(gr.x0) + float(gr.x1)) / 2.0 - wide / 2.0, gr.y, wide, BAR_H)
+	ci.draw_style_box(UITheme.box(col.lightened(pulse * 0.3), 9, Vector4.ZERO, UITheme.GOLD_HI if pulse > 0.0 else UITheme.INK, 2 + int(pulse * 2.0)), r.grow(pulse * 3.0))
 	var x0 := r.position.x + (r.size.x - tw) / 2.0
 	Paint.icon(ci, Vector2(x0 + 9.0, r.position.y + BAR_H / 2.0), UnitCard.zone_icon(gr.zone), 16, UITheme.IVORY)
 	Paint.text(ci, Vector2(x0 + 24.0, r.position.y + BAR_H / 2.0 - UITheme.sans_bold.get_height(fs) / 2.0), label, UITheme.sans_bold, fs, UITheme.IVORY)
