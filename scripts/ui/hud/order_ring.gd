@@ -9,8 +9,9 @@ const STEP_PHONE := deg_to_rad(34.0)
 const STEP_MANY := deg_to_rad(28.0)   # phone, a hero beside the open « Plus »
 const STEP_FULL := deg_to_rad(30.0)   # phone: AT_HAND counters, on a wider arc
 const WIDE_FULL := 215.0
-const BIG := 60.0                    # phone: the order that matters most, at the top of the arc, then the others
-const SIDE := 50.0
+const LIFT_FULL := 10.0             # phone: its ends stay above the arrows beside the name
+const BIG := 86.0                    # phone: the order that matters most, at the top of the arc, then the others
+const SIDE := 72.0
 const AT_HAND := 7                   # phone: counters the arc holds, « Plus » among them
 const BESIDE := 3                    # phone: orders left round the hero while « Plus » is open
 const FIRST := ["travel", "attack", "quest", "influence", "recruit", "duel", "ether", "move", "supply", "potion", "garrison", "flag_down", "check", "swap", "letter", "sell"]
@@ -41,7 +42,7 @@ func _init(m: Main) -> void:
 	stop.visible = false
 	add_child(stop)
 	if main.hud.phone:
-		go = CommandTile.token("check", tr("Voyager"), main.orders.confirm_aim, tr("Part pour la province touchée.")).sized(66.0)
+		go = CommandTile.token("check", tr("Voyager"), main.orders.confirm_aim, tr("Part pour la province touchée.")).sized(94.0)
 		go.hue = UITheme.GOLD
 		more = CommandTile.token("next", tr("Plus"), func() -> void:
 			main.hud.open_more(not main.hud.more.open), tr("Les autres ordres, et pourquoi certains sont impossibles.")).sized(SIDE)
@@ -83,7 +84,7 @@ func reach_x() -> float:
 
 
 static func side(small: bool) -> float:
-	return 54.0 if small else 66.0
+	return 82.0 if small else 98.0
 
 
 ## Province under the circle (-1: none).
@@ -205,7 +206,7 @@ static func _best_on_top(near: Array[Order], after: int) -> Array[Order]:
 
 func _under_thumb(t: CommandTile, o: Order, first: bool) -> void:
 	var strong := first and (o.icon in ["attack", "quest", "influence", "recruit"] or o.name == Lang.t("Voyager"))
-	t.sized(BIG if strong else SIDE)
+	t.sized(BIG if strong or o.odds != "" else SIDE)
 	t.touch = 4.0
 	if o.odds != "":
 		t.inside = o.odds
@@ -265,8 +266,10 @@ func _follow() -> void:
 		var t: CommandTile = arc[i]
 		t.size = t.get_combined_minimum_size()
 		var a := -PI / 2.0 + step * (i - (arc.size() - 1) / 2.0)
-		var o := c + Vector2(0, 15.0 * k) + Vector2(cos(a) * reach_x(), sin(a) * radius())
+		var o := c + Vector2(0, 15.0 * k - (LIFT_FULL if main.hud.phone and arc.size() >= 6 else 0.0)) + Vector2(cos(a) * reach_x(), sin(a) * radius())
 		t.position = (o - Vector2(t.size.x / 2.0, t.side / 2.0)).round()
+		if main.hud.phone:
+			t.position.y = maxf(t.position.y, 2.0)
 
 
 ## Phone, a journey aimed: « Annuler » and « Voyager » over the province touched, on the map; without

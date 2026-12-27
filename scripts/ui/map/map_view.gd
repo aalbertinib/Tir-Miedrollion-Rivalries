@@ -68,7 +68,7 @@ var BG: Color = UITheme.BG
 const INK := UITheme.INK
 const GOLD := UITheme.GOLD
 var ETHER: Color = UITheme.ETHER
-const MEDAL := 16.0    # radius of an objective's medallion, map pixels
+const MEDAL := 28.0    # middle to tip of an objective's diamond, map pixels
 const QUEST_R := 44.0  # radius of a quest's dashed circle
 const SPRITE := 55.0   # sprite size, in map pixels
 const BURST_QUEUE := 2.0   # maximum wait (s) of a burst behind the previous ones; beyond that, rays only
@@ -1468,12 +1468,11 @@ func _draw_objective(p: int, col: Color, icon: String, r: float, phase: float, l
 	var b := medal_at(p, r) + Vector2(0, bob)
 	var k := 1.2 if lit else 1.0
 	if lit:
-		aims.draw_circle(b, 26.0, Color(col, 0.35))
+		aims.draw_circle(b, 31.0, Color(col, 0.35))
 	elif anim:   # halo that breathes around the medallion
-		aims.draw_circle(b, 21.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
-	Paint.diamond(aims, b, MEDAL * 3.0 * k, Color.WHITE if col == GOLD else col.lightened(0.25))
-	var px := 24.0 * k
-	aims.draw_texture_rect(Icons.tex(icon, 24, col), Rect2(b - Vector2(px, px) / 2.0, Vector2(px, px)), false)
+		aims.draw_circle(b, 24.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
+	Paint.diamond(aims, b, MEDAL * 2.0 * k, Color.WHITE if col == GOLD else col.lightened(0.25))
+	Paint.icon_in(aims, b, icon, MEDAL * 2.0 * k * Paint.DIAMOND_IN, col)
 
 
 ## Ghost path from each starting province to the hovered province, border by border:

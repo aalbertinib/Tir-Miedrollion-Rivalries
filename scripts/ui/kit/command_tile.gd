@@ -4,14 +4,13 @@ extends KitButton
 ## back; TOKEN (painted diamond) is an order on the map, that can be undone or refused.
 
 enum Shape { TILE, TOKEN }
-const DIAMOND := 1.42   # TOKEN: its diamond, in icon boxes
 
 var shape := Shape.TILE
 var icon := ""
 var caption := ""
 var sub := ""            # second line, secondary
 var danger := false
-var side := 54.0         # icon box
+var side := 54.0         # icon box; TOKEN: its diamond, tip to tip
 var count := ""          # red counter on the corner (unread news)
 var halo := false        # over the map: words on a dark plate
 var inside := ""         # TOKEN: figure under the icon (chances of an attack)
@@ -38,7 +37,7 @@ static func make(icon_name: String, name_under: String, cb: Callable, body := ""
 static func token(icon_name: String, name_under: String, cb: Callable, body := "", why := "", key := "") -> CommandTile:
 	var t := make(icon_name, name_under, cb, body, why, key)
 	t.shape = Shape.TOKEN
-	t.side = 62.0
+	t.side = 92.0
 	t.halo = true
 	return t
 
@@ -96,7 +95,28 @@ func _get_minimum_size() -> Vector2:
 	for line: String in caption.split("\n") + sub.split("\n"):
 		w = maxf(w, Paint.width(line, f, UITheme.FS_SMALL))
 	var n := caption.split("\n").size() + (sub.split("\n").size() if sub != "" else 0)
-	return Vector2(maxf(w + (12.0 if halo else 4.0), UITheme.HIT), side + 5.0 + n * f.get_height(UITheme.FS_SMALL))
+	return Vector2(maxf(w + (12.0 if halo else 4.0), UITheme.HIT), side + (1.0 if shape == Shape.TOKEN else 5.0) + n * f.get_height(UITheme.FS_SMALL))
+
+
+## What it covers and answers to: its box, or its diamond and the words under it.
+func outline(grown := 0.0) -> Array[PackedVector2Array]:
+	if shape != Shape.TOKEN or flat:
+		return [_corners(Rect2(Vector2.ZERO, size).grow(grown))]
+	var out: Array[PackedVector2Array] = [Paint.rhomb(Vector2(size.x, side) / 2.0, side / 2.0 + grown * 1.4)]
+	if caption != "":
+		var w := 0.0
+		for line in caption.split("\n"):
+			w = maxf(w, Paint.width(line, UITheme.sans_bold, UITheme.FS_SMALL))
+		out.append(_corners(Rect2((size.x - w) / 2.0 - 6.0, side, w + 12.0, size.y - side).grow(grown)))
+	return out
+
+
+static func _corners(r: Rect2) -> PackedVector2Array:
+	return PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
+
+
+func _has_point(p: Vector2) -> bool:
+	return outline(touch).any(func(o: PackedVector2Array) -> bool: return Geometry2D.is_point_in_polygon(p, o))
 
 
 func _paint(off: Vector2) -> void:
@@ -128,19 +148,22 @@ func _paint(off: Vector2) -> void:
 	else:
 		_paint_tile(box, on, hot)
 	if inside != "":
-		Paint.icon(self, c - Vector2(0, side * 0.16), icon, int(side * 0.36), ink)
+		Paint.icon_in(self, c - Vector2(0, side * 0.15), icon, side * (Paint.DIAMOND_IN - 0.15), ink)
 		var fh := UITheme.sans_bold.get_height(UITheme.FS_SMALL)
-		Paint.text(self, Vector2(c.x - side / 2.0, c.y + side * 0.2 - fh / 2.0), inside, UITheme.sans_bold, UITheme.FS_SMALL, ink, side, HORIZONTAL_ALIGNMENT_CENTER)
+		Paint.text(self, Vector2(c.x - side / 2.0, c.y + side * 0.08 - fh / 2.0), inside, UITheme.sans_bold, UITheme.FS_SMALL, ink, side, HORIZONTAL_ALIGNMENT_CENTER)
+	elif shape == Shape.TOKEN:
+		Paint.icon_in(self, c, icon, side * Paint.DIAMOND_IN, ink)
 	else:
 		Paint.icon(self, c, icon, int(side * (0.62 if Icons.painted(icon) else 0.52)), ink)
 	if has_focus(true):
 		var focus := UITheme.kit(self, "focus")
 		if shape == Shape.TOKEN:
-			var r := side * DIAMOND / 2.0 + 4.0
-			draw_polyline(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0), c + Vector2(0, -r)]), focus, 3.0, true)
+			var ring := Paint.rhomb(c, side / 2.0 + 4.0)
+			ring.append(ring[0])
+			draw_polyline(ring, focus, 3.0, true)
 		else:
 			draw_style_box(get_theme_stylebox("focus", "Button"), box)
-	var corner := box.position + Vector2(side - (6.0 if shape == Shape.TOKEN else 2.0), 6.0 if shape == Shape.TOKEN else 2.0)
+	var corner := c + Vector2(1, -1) * (side / 4.0 + 10.0) if shape == Shape.TOKEN else box.position + Vector2(side - 2.0, 2.0)   # beside the diamond, off its edge
 	_paint_lock(corner)
 	if count != "":
 		draw_circle(corner, 12.0, UITheme.WAX, true, -1.0, true)
@@ -164,7 +187,7 @@ func _paint_flat() -> void:
 func _paint_words(word: Color) -> void:
 	if caption == "":
 		return
-	var y := side + 5.0
+	var y := side + (1.0 if shape == Shape.TOKEN else 5.0)
 	if halo:
 		_paint_plate(y)
 	var lh := UITheme.sans_bold.get_height(UITheme.FS_SMALL)
@@ -205,12 +228,11 @@ func _paint_tile(box: Rect2, on: bool, hot: bool) -> void:
 
 
 func _paint_token(c: Vector2, on: bool, hot: bool) -> void:
-	var wide := side * DIAMOND
-	Paint.diamond(self, c + Vector2(0, 4), wide, Color(0, 0, 0, 0.4))
+	Paint.diamond(self, c + Vector2(0, 4), side, Color(0, 0, 0, 0.4))
 	if disabled:
-		Paint.diamond(self, c, wide, Color("#8a939c"))
+		Paint.diamond(self, c, side, Color("#8a939c"))
 	elif on or hue.a > 0.0:
 		var dye := hue if hue.a > 0.0 else Color("#e9dcbc")
-		Paint.diamond(self, c, wide, Color.WHITE, dye.lightened(0.12) if hot else dye)
+		Paint.diamond(self, c, side, Color.WHITE, dye.lightened(0.12) if hot else dye)
 	else:
-		Paint.diamond(self, c, wide, Color(1.35, 1.3, 1.2) if hot else Color.WHITE)
+		Paint.diamond(self, c, side, Color(1.35, 1.3, 1.2) if hot else Color.WHITE)

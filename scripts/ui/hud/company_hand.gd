@@ -61,7 +61,7 @@ func _init(m: Main) -> void:
 		_leave.shape = CommandTile.Shape.TOKEN
 		_leave.sized(OrderRing.SIDE)
 		add_child(_leave)
-		_hire = CommandTile.token("check", tr("Recruter"), _recruit, tr("Engage la compagnie choisie : 1 Action, plus son prix.")).sized(66.0)
+		_hire = CommandTile.token("check", tr("Recruter"), _recruit, tr("Engage la compagnie choisie : 1 Action, plus son prix.")).sized(94.0)
 		_hire.hue = UITheme.GOLD
 		_hire.halo = false
 		add_child(_hire)

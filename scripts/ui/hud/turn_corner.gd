@@ -54,7 +54,7 @@ func _init(m: Main) -> void:
 func _scatter(gone: Node) -> void:
 	fast = CommandTile.token("end_turn", tr("Accélérer"), func() -> void:
 		main.turns.ai_fast = true
-		fast.visible = false, tr("Passe vite le tour des autres maisons.")).sized(58.0)
+		fast.visible = false, tr("Passe vite le tour des autres maisons.")).sized(86.0)
 	for t: CommandTile in [menu, undo]:
 		t.halo = false
 		t.caption = ""
@@ -62,6 +62,7 @@ func _scatter(gone: Node) -> void:
 		t.touch = 6.0
 		t.sized(46.0)
 	undo.shape = CommandTile.Shape.TOKEN
+	undo.sized(66.0)
 	seal.touch = 6.0
 	home.lean = true
 	home.touch = Hud.PHONE_SIDE

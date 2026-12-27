@@ -10,6 +10,7 @@ static var oversample := 2.0
 const ITEMS := {"potion": "potion", "arme": "weapon", "armure": "armor", "banniere_a": "flag_down", "banniere_d": "banner", "bottes": "boots"}
 
 static var _cache := {}
+static var _spans := {}
 
 ## Icons drawn by hand: assets/icons/<name>.png, made by tools/art/pack_icons.py.
 ## PICTURE keeps its colours, INK is shaded in the colour asked for, MASK is filled with it.
@@ -129,6 +130,31 @@ static func tex(name: String, px := 20, col := UITheme.TEXT, shade := false) -> 
 	t.set_size_override(Vector2i(px, px))
 	_cache[key] = t
 	return t
+
+
+## What icon `name` fills, measured along the sides of a diamond, for a square from -1 to 1:
+## its middle (x, y) and how far it reaches from there (z).
+static func span(name: String) -> Vector3:
+	if _spans.has(name):
+		return _spans[name]
+	var image := tex(name, 32, Color.WHITE).get_image()
+	var out := Vector3(0, 0, 1)
+	if image and not image.is_empty():
+		var low := Vector2.INF
+		var high := -Vector2.INF
+		var n := image.get_width()
+		for y in n:
+			for x in n:
+				if image.get_pixel(x, y).a > 0.3:
+					var d := Vector2(x + y, x - y)
+					low = low.min(d)
+					high = high.max(d)
+		if high.x >= low.x:
+			var mid := (low + high) / 2.0
+			var wide := maxf(high.x - low.x, high.y - low.y) + 2.0
+			out = Vector3((mid.x + mid.y + 1.0) / n - 1.0, (mid.x - mid.y + 1.0) / n - 1.0, wide / n)
+	_spans[name] = out
+	return out
 
 
 static func painted(name: String) -> bool:
