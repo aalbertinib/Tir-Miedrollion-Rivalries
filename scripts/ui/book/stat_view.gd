@@ -134,4 +134,4 @@ func set_pin(f: String) -> void:
 
 ## Dye of a house on vellum.
 static func dye(f: String) -> Color:
-	return UITheme.readable(Look.col(f), UITheme.VELLUM, 3.0)
+	return UITheme.readable(Look.map_col(f), UITheme.VELLUM, 3.0)

@@ -5,15 +5,17 @@ extends VBoxContainer
 
 var view: StatView
 var stats: Array = []
+var flat := false   # phone: figure and note on one line, rows half as tall
 var _rows := {}    # house -> PanelContainer
 var _cells := {}   # house -> {stat -> [figure Label, note Label]}
 var _lit := UITheme.box(UITheme.VELLUM_MARK, 6, Vector4(8, 2, 8, 2))
 var _plain := UITheme.box(Color(0, 0, 0, 0), 6, Vector4(8, 2, 8, 2))
 
 
-func _init(v: StatView, keys: Array) -> void:
+func _init(v: StatView, keys: Array, one_line := false) -> void:
 	view = v
 	stats = keys
+	flat = one_line
 	add_theme_constant_override("separation", 2)
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", UITheme.SP_2)
@@ -57,7 +59,7 @@ func _row(f: String) -> void:
 	h.add_theme_constant_override("separation", UITheme.SP_2)
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_child(h)
-	var m := Mark.of_house(f, 36.0)
+	var m := Mark.of_house(f, 28.0 if flat else 36.0)
 	m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(m)
 	var name_l := Widgets.nowrap(Widgets.label(view.nm(f), "StrongLabel", UITheme.INK_GOLD if f == view.me else null))
@@ -69,8 +71,9 @@ func _row(f: String) -> void:
 	h.add_child(name_l)
 	_cells[f] = {}
 	for k: String in stats:
-		var col := VBoxContainer.new()
-		col.add_theme_constant_override("separation", 0)
+		var col: BoxContainer = HBoxContainer.new() if flat else VBoxContainer.new()
+		col.add_theme_constant_override("separation", UITheme.SP_1 if flat else 0)
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var a := Widgets.nowrap(Widgets.label("", "StrongLabel"))

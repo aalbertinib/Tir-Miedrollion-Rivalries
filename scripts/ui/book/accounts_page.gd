@@ -77,17 +77,19 @@ func fill() -> void:
 	var top := row(host, UITheme.SP_3)
 	var specs: Array = VIEWS.filter(func(s: Array) -> bool: return phone() or s[0] != "table")
 	tiles(top, specs, view, _pick_view).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	if view != "fights":
+	if view == "radar" and phone():   # half a page: the crests go over the table
+		_crest_row(row(right, UITheme.SP_3, BoxContainer.ALIGNMENT_END))
+	elif view != "fights":
 		_crest_row(top)
 	match view:
 		"curves":
 			_curves(host)
 		"radar":
 			_radar(left)
-			right.add_child(Side.new(v, sel_r.slice(0, 3) if phone() else sel_r))
+			right.add_child(Side.new(v, sel_r.slice(0, 3) if phone() else sel_r, phone()))
 		"table":
 			_chips(host, sel_r, 3, 6)
-			right.add_child(Side.new(v, sel_r))
+			right.add_child(Side.new(v, sel_r, phone()))
 		"fights":
 			if phone():
 				var r := scroll(right, UITheme.SP_3)
@@ -142,8 +144,18 @@ func _pick_mode(m: String) -> void:
 
 
 ## Statistics to show: chips; at least `least`, at most `most` (the oldest choice leaves).
-func _chips(into: VBoxContainer, sel: Array, least: int, most: int) -> HFlowContainer:
-	var f := flow(into, UITheme.SP_1)
+## Phone: one line slid by the finger, to leave the height to the charts.
+func _chips(into: VBoxContainer, sel: Array, least: int, most: int) -> Container:
+	var f: Container
+	if phone():
+		var sc := ScrollContainer.new()
+		sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		into.add_child(sc)
+		f = row(sc, UITheme.SP_1)
+	else:
+		f = flow(into, UITheme.SP_1)
 	for s: Array in StatView.STATS:
 		var b := Widgets.btn(s[1], _toggle_stat.bind(sel, s[0], least, most), "", "%s\n%s" % [s[1], s[2]], "ChipButton")
 		b.toggle_mode = true
@@ -280,14 +292,16 @@ class Side extends VBoxContainer:
 	var _title: Label
 	var _read: Label
 
-	func _init(view: StatView, k: Array) -> void:
+	func _init(view: StatView, k: Array, phone := false) -> void:
 		v = view
 		keys = k
-		add_theme_constant_override("separation", UITheme.SP_3)
+		add_theme_constant_override("separation", UITheme.SP_1 if phone else UITheme.SP_3)
 		size_flags_vertical = Control.SIZE_EXPAND_FILL
-		_title = GameScreen.line(self, "", "HeadingLabel")
-		add_child(TurnTable.new(v, keys))
+		_title = GameScreen.line(self, "", "StrongLabel" if phone else "HeadingLabel")
+		add_child(TurnTable.new(v, keys, phone))
 		_read = GameScreen.text(self, "", "BodyLabel")
+		_read.visible = not phone   # the row in front already says it, the turn is under the table
+		_title.visible = not phone
 		GameScreen.spring(self)
 		v.cursor_moved.connect(update)
 		v.focus_changed.connect(update)
