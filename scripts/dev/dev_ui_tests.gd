@@ -1424,7 +1424,114 @@ func zonetest() -> void:
 	var lead: CardSlot = hand.slots.filter(func(sl: CardSlot) -> bool: return sl.words.begins_with("Sous"))[0]
 	await _click(lead)
 	_check("zones : sous le héros en un clic, sans Action", g.unit(uid).get("hero", -1) == h.id and not g.unit(uid).get("garrison", false) and g.players[main.acting_house].acts == acts)
+	main.show_hero(h.id)
+	main.sel_units.clear()
+	main.sel_units[uid] = true
+	main.refresh()
+	await main.dev.wait_s(0.5)
+	words = hand.slots.map(func(sl: CardSlot) -> String: return sl.words.replace("\n", " "))
+	_check("zones : héros choisi, sa compagnie choisie : sans héros et garnison, pas de place libre", "Sans héros" in words and "Garnison" in words and not words.has("Libre"), str(words))
+	var free: CardSlot = hand.slots.filter(func(sl: CardSlot) -> bool: return sl.words == "Sans héros")[0]
+	free.pressed.emit()
+	await main.dev.wait_s(0.3)
+	_check("zones : depuis le héros, elle redevient sans héros", g.unit(uid).get("hero", -1) < 0 and not g.unit(uid).get("garrison", false))
+	main.select_province(-1, false)
+	await main.dev.wait_s(0.3)
+	_check("zones : rien de choisi, plus de barre ni de carte", hand._groups.is_empty() and hand.cards.is_empty())
 	_end("zonetest")
+
+
+## Film of the moves on the map (run with --write-movie): a visible pointer clicks a company, then
+## the place it goes to; captions say what is shown.
+func zonefilm() -> void:
+	await main.dev.play()
+	var g := main.game
+	var cap := main.my_capital()
+	var h: Dictionary = main.hud.bench.mine()[0]
+	h.prov = cap
+	g.units = g.units.filter(func(u: Dictionary) -> bool: return u.prov != cap or u.fac == main.acting_house)
+	g.heroes = g.heroes.filter(func(x: Dictionary) -> bool: return x.prov != cap or x.fac == main.acting_house)
+	var here: Array = g.units_in(cap).filter(func(u: Dictionary) -> bool: return u.fac == main.acting_house)
+	while here.size() < 4:
+		here.append(g._spawn("levee", main.acting_house, cap))
+	here = here.slice(0, 4)
+	for u: Dictionary in here:
+		u.erase("hero")
+		u.erase("garrison")
+	here[0]["garrison"] = true
+	here[3]["hero"] = h.id
+	var uid: int = here[1].id
+	var layer := CanvasLayer.new()
+	layer.layer = 200
+	main.add_child(layer)
+	var cap_label := Label.new()
+	cap_label.add_theme_font_size_override("font_size", 30)
+	cap_label.add_theme_color_override("font_outline_color", Color.BLACK)
+	cap_label.add_theme_constant_override("outline_size", 10)
+	cap_label.position = Vector2(40, 100)
+	layer.add_child(cap_label)
+	var ptr := Pointer.new()
+	ptr.position = Vector2(900, 120)
+	layer.add_child(ptr)
+	main.select_province(cap, true)
+	main.sel_units.clear()
+	main.refresh()
+	await main.dev.wait_s(1.5)
+	var hand: CompanyHand = main.hud.hand
+	var step := func(text: String, target: Callable) -> void:
+		cap_label.text = text
+		var c: Control = target.call()
+		var tw := ptr.create_tween()
+		tw.tween_property(ptr, "position", c.get_global_rect().get_center(), 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		await tw.finished
+		await main.dev.wait_s(0.25)
+		ptr.press(true)
+		await _click(c)
+		ptr.press(false)
+		await main.dev.wait_s(1.3)
+	var card := func() -> Control:
+		return hand.cards.filter(func(c: UnitCard) -> bool: return c.get_meta("unit") == uid)[0]
+	var slot := func(prefix: String) -> Callable:
+		return func() -> Control:
+			return hand.slots.filter(func(sl: CardSlot) -> bool: return sl.words.replace("\n", " ").begins_with(prefix))[0]
+	await step.call("1. On choisit une compagnie « Sans héros »", card)
+	await main.dev.wait_s(0.8)
+	await step.call("2. Les places possibles apparaissent : on tape « Sous Stratège »", slot.call("Sous Stratège"))
+	await step.call("3. On rechoisit la compagnie, maintenant sous le héros", card)
+	await step.call("4. « Garnison » : gratuit, le héros est sur place", slot.call("Garnison"))
+	await step.call("5. Elle est en garnison : on la choisit", card)
+	await step.call("6. Et on la rend au héros", slot.call("Sous Stratège"))
+	await step.call("7. Sous le héros : on la choisit encore", card)
+	await step.call("8. « Sans héros » : elle reste sur place", slot.call("Sans héros"))
+	cap_label.text = "9. Héros choisi : mêmes places pour ses compagnies"
+	main.show_hero(h.id)
+	main.sel_units.clear()
+	main.refresh()
+	await main.dev.wait_s(1.5)
+	var back: Callable = func() -> Control:
+		return hand.cards[0]
+	await step.call("10. On choisit une de ses compagnies", back)
+	await step.call("11. « Garnison » ou « Sans héros » : un clic", slot.call("Garnison"))
+	cap_label.text = "Fin"
+	await main.dev.wait_s(1.0)
+	main.get_tree().quit(0)
+
+
+## A visible mouse pointer for films.
+class Pointer extends Control:
+	var down := false
+
+
+	func press(on: bool) -> void:
+		down = on
+		queue_redraw()
+
+
+	func _draw() -> void:
+		if down:
+			draw_circle(Vector2.ZERO, 26.0, Color(1.0, 0.85, 0.3, 0.45))
+		draw_colored_polygon(PackedVector2Array([Vector2(0, 0), Vector2(0, 30), Vector2(8, 23), Vector2(14, 36), Vector2(19, 34), Vector2(13, 22), Vector2(23, 22)]), Color.WHITE)
+		draw_polyline(PackedVector2Array([Vector2(0, 0), Vector2(0, 30), Vector2(8, 23), Vector2(14, 36), Vector2(19, 34), Vector2(13, 22), Vector2(23, 22), Vector2(0, 0)]), Color.BLACK, 2.0)
 
 
 ## phone: `who`, the group shown.
