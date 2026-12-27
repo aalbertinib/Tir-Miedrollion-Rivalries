@@ -1,6 +1,7 @@
 class_name ScreenBar
 extends BoxContainer
-## The screens of your house, one press away: a row at the bottom, left on a computer, beside
+## The screens of your house, one press away: a row at the bottom left on a computer (a column
+## at the left edge in a small window), beside
 ## the seal on a phone, with the news.
 
 const SCREENS: Array[String] = ["armies", "inf", "embassy", "info"]
