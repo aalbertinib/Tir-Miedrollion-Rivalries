@@ -13,7 +13,7 @@ const MOST := 440.0       # the same on a phone
 const LEAST := 360.0      # the same where room is short
 const WIDEST := 560.0     # cards under a place, before they overlap
 const GROUP_GAP := 22.0   # between two groups of cards
-const BAR_H := 26.0       # the bar of a group, under its cards
+const BAR_H := 24.0       # the bar of a group, partly over the foot of its cards
 const SLIDE := 0.3        # seconds a card takes to join its group
 
 var main: Main
@@ -430,13 +430,6 @@ func _lay_around() -> void:
 		var by := step if all[i] is UnitCard and all[i - 1] is UnitCard else one.x + GAP
 		xs.append(xs[-1] + by + (GROUP_GAP if _zone_of(all[i]) != _zone_of(all[i - 1]) else 0.0))
 	var row := xs[-1] + one.x
-	var lift := 0.0   # the row (bars included) clears the line of heroes
-	var bench: Control = main.hud.bench
-	if not main.hud.phone and bench.visible and not staged:
-		var below := position.y + top.y + LIFT + one.y + BAR_H + 4.0
-		var rows := Rect2(position.x + top.x - row / 2.0, position.y + top.y, row, one.y + LIFT + BAR_H + 4.0)
-		if rows.intersects(bench.get_global_rect()):
-			lift = minf(0.0, bench.get_global_rect().position.y - 6.0 - below)
 	_groups.clear()
 	for i in all.size():
 		var from := i - (all.size() - 1) / 2.0
@@ -444,12 +437,13 @@ func _lay_around() -> void:
 		all[i].pivot_offset = one / 2.0
 		all[i].rotation_degrees = from * TILT if staged else 0.0
 		var up := 12.0 if all[i] is UnitCard and (all[i] as UnitCard).chosen else 0.0
-		var to := (top + Vector2(from * step - one.x / 2.0 if staged else xs[i] - row / 2.0, LIFT - up + lift)).round()
+		var to := (top + Vector2(from * step - one.x / 2.0 if staged else xs[i] - row / 2.0, LIFT - up)).round()
 		if all[i] is UnitCard and all[i].has_meta("unit"):
 			var id: int = all[i].get_meta("unit")
-			if _seen.has(id) and KitButton.animate and not _slide.has(id) and (_seen[id] as Vector2).distance_to(to) > 6.0:
-				_slide[id] = {"from": _seen[id] - to, "t": 0.0}
-			_seen[id] = to
+			var rel := to - top   # against the row, so that a camera move is no glide
+			if _seen.has(id) and KitButton.animate and not _slide.has(id) and (_seen[id] as Vector2).distance_to(rel) > 6.0:
+				_slide[id] = {"from": _seen[id] - rel, "t": 0.0}
+			_seen[id] = rel
 			if _slide.has(id):
 				var e: float = 1.0 - pow(1.0 - clampf(_slide[id].t / SLIDE, 0.0, 1.0), 3.0)
 				to += ((_slide[id].from as Vector2) * (1.0 - e)).round()
@@ -458,7 +452,7 @@ func _lay_around() -> void:
 			var c := all[i] as UnitCard
 			var k: String = c.get_meta("zone_key", "")
 			if _groups.is_empty() or _groups[-1].key != k:
-				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y - 4.0 + lift})
+				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y - 8.0})
 			else:
 				_groups[-1].x1 = to.x + one.x
 	queue_redraw()
@@ -526,6 +520,18 @@ func _lay_hand() -> void:
 	_title.position = Vector2(maxf(x, 0.0), y - 74.0)
 	_note.position = Vector2(maxf(x, 0.0), y - 40.0)
 	_tools.position = Vector2(x + step * (cards.size() - 1) + one.x + UITheme.SP_5, y + (one.y - _tools.size.y) / 2.0).round()
+
+
+## Ends every glide, flash and pulse at once (screenshots, tests).
+func settle() -> void:
+	_slide.clear()
+	_pulse.clear()
+	for c in cards:
+		c.flash = 0.0
+	for sl in slots:
+		sl.scale = Vector2.ONE
+		sl.modulate.a = 1.0
+	_lay()
 
 
 ## The bar under a group: what its companies are, once, in words and with a sign.

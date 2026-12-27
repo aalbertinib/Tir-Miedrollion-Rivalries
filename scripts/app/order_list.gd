@@ -83,7 +83,7 @@ func _of_own_place(pr: Dictionary, here: Array, own: bool) -> Array[Order]:
 	if own:
 		if pr.capital:
 			out.append(garrison(here))
-		if g.heroes_in(p).any(func(h: Dictionary) -> bool: return h.fac == me):
+		if not here.is_empty() and g.heroes_in(p).any(func(h: Dictionary) -> bool: return h.fac == me):   # only with companies chosen: the ring stays small
 			out.append(entrust(here))
 		out.append(Order.make("supply", "Ravitailler", "Rend 1 de Cohésion à vos compagnies affaiblies (3 au plus hors d'une capitale) et 1 point de vie à vos héros sur place.\nCoût : 1 Action, plus 2 Richesses par compagnie.",
 			_act("resupply", [p, here]), g.resupply_reason(me, p, here)))
