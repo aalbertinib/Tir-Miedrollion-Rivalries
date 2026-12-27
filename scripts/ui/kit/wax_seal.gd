@@ -74,6 +74,6 @@ func _paint(_off: Vector2) -> void:
 		draw_arc(c, side / 2.0 + 3.0, 0, TAU, 64, UITheme.kit(self, "focus"), 3.0, true)
 	_paint_lock(c + Vector2(side, -side) * 0.36, 15.0)
 	var y := side + 2.0
-	Paint.text(self, Vector2(0, y), caption, _font(), _fs(), UITheme.DISABLED if disabled else UITheme.TEXT, size.x, HORIZONTAL_ALIGNMENT_CENTER, true)
+	Paint.text(self, Vector2(0, y), caption, _font(), _fs(), UITheme.kit(self, "off" if disabled else "text"), size.x, HORIZONTAL_ALIGNMENT_CENTER, UITheme.kit(self, "text") == UITheme.TEXT)
 	if sub != "":
-		Paint.text(self, Vector2(0, y + _font().get_height(_fs())), sub, UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED, size.x, HORIZONTAL_ALIGNMENT_CENTER, true)
+		Paint.text(self, Vector2(0, y + _font().get_height(_fs())), sub, UITheme.sans, UITheme.FS_SMALL, UITheme.kit(self, "muted"), size.x, HORIZONTAL_ALIGNMENT_CENTER, UITheme.kit(self, "text") == UITheme.TEXT)
