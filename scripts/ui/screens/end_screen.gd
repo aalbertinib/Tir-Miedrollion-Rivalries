@@ -58,7 +58,7 @@ func _next() -> Array[Array]:
 	var out: Array[Array] = [["journal", "Chronique", main.windows.open.bind("journal"), "Toute la partie, tour par tour."], ["chart", "Statistiques", main.windows.open.bind("stats"), "Courbes de chaque maison, combats, territoire."]]
 	if not main.net.is_online():
 		out.append(["banner", "Revanche", main.leave_game.bind("again"), "Lance une nouvelle partie."])
-	out.append(["home", "Écran titre", main.leave_game.bind("main"), "Revient à l'écran titre."])
+	out.append(["title", "Écran titre", main.leave_game.bind("main"), "Revient à l'écran titre."])
 	return out
 
 

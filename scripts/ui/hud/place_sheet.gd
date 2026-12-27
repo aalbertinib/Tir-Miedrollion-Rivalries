@@ -127,7 +127,7 @@ func _fill_place(p: Dictionary) -> void:
 		col.add_child(b)
 	if not main.recap.entries.is_empty() and main.my_turn() and not main.hud.phone:
 		var b := Widgets.btn("Pendant leur tour", show_recap, "", "Pendant leur tour\nCe que les autres maisons ont fait depuis votre dernier tour.", "ChipButton")
-		b.icon = Icons.tex("hourglass", 20, Color.WHITE)
+		Icons.put(b, "hourglass", 20)
 		col.add_child(b)
 
 

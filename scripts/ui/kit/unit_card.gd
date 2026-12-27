@@ -95,9 +95,9 @@ func _paint(off: Vector2) -> void:
 	Paint.pips(self, o + Vector2(15 * k, 38 * k), cohesion, PIPS, ink if dim else UITheme.INK_DANGER, 5.2 * k)
 	var y := box.size.y - UITheme.sans_bold.get_height(small) - 6.0 * k
 	var ih := UITheme.sans_bold.get_height(small) / 2.0
-	Paint.icon(self, o + Vector2(20 * k, y + ih), "attack", int(18 * k), ink)
+	Paint.icon(self, o + Vector2(20 * k, y + ih), "card_attack", int(18 * k), ink)
 	Paint.text(self, o + Vector2(32 * k, y), str(attack), UITheme.sans_bold, small, ink)
-	Paint.icon(self, o + Vector2(box.size.x - 20 * k, y + ih), "defense", int(18 * k), ink)
+	Paint.icon(self, o + Vector2(box.size.x - 20 * k, y + ih), "card_defence", int(18 * k), ink)
 	Paint.text(self, o + Vector2(0, y), str(defence), UITheme.sans_bold, small, ink, box.size.x - 32 * k, HORIZONTAL_ALIGNMENT_RIGHT)
 	var corner := o + Vector2(box.size.x - 8 * k, 8 * k)
 	if zone != "" and chosen:   # the tick lies apart from the state, top left

@@ -117,7 +117,7 @@ func draw_plates(ci: CanvasItem) -> void:
 		var dye := Look.col(p.owner)
 		Paint.name_plate(ci, r, dye.lerp(UITheme.BG, dark), UITheme.GOLD_HI.lerp(UITheme.BG, dark * 0.7), k)
 		var sharp := int(ceilf(20.0 * k * map.view_scale() / 8.0)) * 8   # drawn for the screen: clear at every zoom
-		ci.draw_texture_rect(Icons.tex("garrison", sharp, UITheme.ink_on(dye)), Rect2(r.position + Vector2(15, 5) * k, Vector2(20, 20) * k), false)
+		ci.draw_texture_rect(Icons.tex("garrison", sharp, UITheme.ink_on(dye), true), Rect2(r.position + Vector2(15, 5) * k, Vector2(20, 20) * k), false)
 
 
 func draw(ci: CanvasItem, p: Dictionary, font: Font) -> void:
@@ -216,7 +216,7 @@ func _tag(ci: CanvasItem, c: Vector2, k: float, dye: Color, icon: String, word: 
 	var ink := UITheme.ink_on(dye) if dye.a == 1.0 else UITheme.TEXT
 	ci.draw_rect(r, dye)
 	ci.draw_rect(r, UITheme.BG, false, 2.0 * k)
-	Paint.icon(ci, r.position + Vector2(12, 11) * k, icon, int(15 * k), ink)
+	Paint.icon(ci, r.position + Vector2(12, 11) * k, icon, int(15 * k), ink, true)
 	ci.draw_string(font, r.position + Vector2(20, 17) * k, word, HORIZONTAL_ALIGNMENT_CENTER, (TAG.x - 22) * k, int(round(17 * k)), ink)
 	if house != "":
 		Look.draw_emblem(ci, house, r.position + Vector2(-5 * k, r.size.y / 2.0), 7.0 * k, dye if UITheme.contrast(dye, UITheme.BG) >= 1.6 else UITheme.IVORY, UITheme.BG)

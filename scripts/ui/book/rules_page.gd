@@ -92,7 +92,7 @@ func build() -> void:
 		var b := Widgets.btn(name, go.bind(i), "", "Affiche toutes les sections à la suite." if i < 0 else "%s\n%s" % [name, secs[i].sub], "RowButton")
 		b.toggle_mode = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.icon = Icons.tex(main.hints.RULE_ICONS.get(name, "rules"), 22, Color.WHITE)
+		Icons.put(b, main.hints.RULE_ICONS.get(name, "rules"), 22)
 		list.add_child(b)
 		section_btns.append(b)
 	view = RichTextLabel.new()

@@ -22,7 +22,7 @@ func _init(m: Main) -> void:
 	alone.custom_minimum_size.y = HeroFigure.TALL
 	for s: String in ["normal", "hover"]:
 		alone.add_theme_stylebox_override(s, UITheme.box(UITheme.SURFACE, UITheme.R_CTRL, Vector4(14, 4, 14, 4), UITheme.BORDER if s == "normal" else UITheme.GOLD, 1))
-	alone.icon = Icons.tex("garrison", 22, Color.WHITE)
+	Icons.put(alone, "garrison", 22)
 	alone.focus_mode = Control.FOCUS_ALL
 	alone.pressed.connect(_next_alone)
 	add_child(alone)

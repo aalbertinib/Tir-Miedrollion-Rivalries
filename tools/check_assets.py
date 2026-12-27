@@ -26,6 +26,7 @@ def main() -> int:
     ids = {r["id"] for r in rows}
     files = {p for p in [*(ROOT / "assets").rglob("*"), *ROOT.glob("icon.*")] if p.suffix in EXT}
     entries = {"icon:" + k for k in keys("scripts/ui/theme/icons.gd", "SHAPES", r'^\t"(\w+)":')}
+    entries |= {"icon:" + k for k in keys("scripts/ui/theme/icons.gd", "ART", r'"(\w+)": Art\.')}
     entries |= {"sound:" + k for k in keys("scripts/ui/fx/sfx.gd", "MIX", r'"(\w+)": \[')}
     files |= {p for p in (ROOT / "scripts/ui").rglob("*.gd") if p.name not in NO_ROW and DRAW.search(p.read_text(encoding="utf-8"))}
     listed: set[Path] = set()

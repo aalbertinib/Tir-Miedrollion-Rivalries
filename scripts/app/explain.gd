@@ -123,8 +123,8 @@ func battle_brief(od: Dictionary, title := "") -> Brief:
 		var top := _likely({"win": od.win, "draw": od.draw, "lose": od.lose})
 		var even: bool = od.win == od.lose and top != "draw"
 		out.lead("verdict", "%s : %d %%" % ["Chances égales" if even else WORDS[top], od[top] * 10], _needs(r.get("win", []), gap), {"key": "draw" if even else top})
-	_side(out, "Attaque", od.A, od.get("att", []), od.get("att_hero", []), {"icon": "attack", "ink": UITheme.INK_GOLD})
-	_side(out, "Défense", od.Df, od.get("def", []), od.get("def_hero", []), {"icon": "defense", "ink": UITheme.INK_PRESTIGE})
+	_side(out, "Attaque", od.A, od.get("att", []), od.get("att_hero", []), {"icon": "card_attack", "ink": UITheme.INK_GOLD})
+	_side(out, "Défense", od.Df, od.get("def", []), od.get("def_hero", []), {"icon": "card_defence", "ink": UITheme.INK_PRESTIGE})
 	out.add("die", "Résultat : un dé à 10 faces, plus l'écart des forces (%s), ramené entre 2 et 10." % BriefView.signed(gap), {"gap": gap})
 	for o: Array in [["lose", "2 à 4"], ["draw", "5 ou 6"], ["win", "7 à 10"]]:
 		var faces: Array = r.get(o[0], [])

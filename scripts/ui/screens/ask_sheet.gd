@@ -83,7 +83,7 @@ func choose(title: String, body: String, rows: Array[Order]) -> void:
 	var held: Array[Vellum] = [null]   # the sheet, known once shown
 	for o in rows:
 		var b := Widgets.btn(o.name, func() -> void: _answer(held[0], o.play), o.reason, o.name + ("\n" + o.body if o.body != "" else ""))
-		b.icon = Icons.tex(o.icon, 22, Color.WHITE)
+		Icons.put(b, o.icon, 22)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size.y = UITheme.HIT + 4.0
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL

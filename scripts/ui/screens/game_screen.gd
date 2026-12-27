@@ -151,7 +151,7 @@ func phone_head(way: CommandTile, words: String, top: float) -> Label:
 ## Button at the bottom left of a phone_page: icon and words on one line.
 func phone_tile(icon: String, words: String, cb: Callable, tip := "", why := "", kind := "ChipButton") -> Button:
 	var b := Widgets.btn(words, cb, why, words + ("\n" + tip if tip != "" else ""), kind)
-	b.icon = Icons.tex(icon, 20, Color.WHITE)
+	Icons.put(b, icon, 20)
 	b.custom_minimum_size.y = 46.0
 	_foot.add_child(b)
 	return b

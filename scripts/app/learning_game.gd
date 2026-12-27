@@ -81,7 +81,7 @@ func on_tutorial_end(completed: bool) -> void:
 		main.prefs.save_file()
 	if main.game == null or not main.learning or main.game.over:
 		return
-	var answers: Array[Order] = [Order.make("home", "Écran titre", "Quitte la partie d'apprentissage, qui n'est pas enregistrée.", main.leave_game.bind("main"))]
+	var answers: Array[Order] = [Order.make("title", "Écran titre", "Quitte la partie d'apprentissage, qui n'est pas enregistrée.", main.leave_game.bind("main"))]
 	if not completed:
 		answers.append(Order.make("tutorial", "Reprendre", "Revient à la première étape inachevée.", start_tutorial))
 	answers.append(Order.make("map", "Partie libre", "Ouvre toute la carte : les autres maisons jouent et la partie s'enregistre.", make_free))

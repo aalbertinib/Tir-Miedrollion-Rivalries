@@ -388,7 +388,7 @@ func ask_quit(what: String) -> void:
 		msg = "Vous êtes l'hôte : la partie s'arrête pour tous. Elle est enregistrée et vous pourrez la reprendre."
 	elif game.over:
 		msg = "La partie est terminée."
-	ask.confirm({"quit": "quit", "load": "folder"}.get(what, "home"), head, msg, yes, leave_game.bind(what), "Rester")
+	ask.confirm({"quit": "quit", "load": "folder"}.get(what, "title"), head, msg, yes, leave_game.bind(what), "Rester")
 
 
 ## Saves the game if it can be, then quits, sets up another one ("again"), resumes

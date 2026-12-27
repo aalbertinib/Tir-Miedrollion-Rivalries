@@ -258,11 +258,11 @@ func _forces(parent: Node, od: Dictionary) -> void:
 	var h := row(parent, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
 	main.explain.battle_brief(od, "Le calcul").hang(h)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
-	h.add_child(Mark.sign("attack", 40.0, "", UITheme.GOLD))
+	h.add_child(Mark.sign("card_attack", 40.0, "", UITheme.GOLD))
 	line(h, str(od.A) if not _in.is_empty() else "0", "GameLabel")
 	line(h, "contre", "MutedLabel")
 	line(h, str(od.Df), "GameLabel")
-	h.add_child(Mark.sign("defense", 40.0, "", UITheme.PRESTIGE))
+	h.add_child(Mark.sign("card_defence", 40.0, "", UITheme.PRESTIGE))
 	_dice(parent, od, 34.0)
 
 
@@ -301,10 +301,10 @@ func _fill_phone(able: Array, od: Dictionary) -> void:
 	line(mid, "de victoire", "StrongLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var force := row(mid, UITheme.SP_2, BoxContainer.ALIGNMENT_CENTER)
 	line(force, str(od.A) if not _in.is_empty() else "0", "HeadingLabel")
-	force.add_child(Mark.sign("attack", 22.0, "", UITheme.GOLD))
+	force.add_child(Mark.sign("card_attack", 22.0, "", UITheme.GOLD))
 	line(force, "contre", "MutedLabel")
 	line(force, str(od.Df), "HeadingLabel")
-	force.add_child(Mark.sign("defense", 22.0, "", UITheme.PRESTIGE))
+	force.add_child(Mark.sign("card_defence", 22.0, "", UITheme.PRESTIGE))
 	var air := Control.new()
 	air.custom_minimum_size.y = 14.0
 	mid.add_child(air)

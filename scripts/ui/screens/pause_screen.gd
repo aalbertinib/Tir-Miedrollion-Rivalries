@@ -74,7 +74,7 @@ func _keep() -> Array[CommandTile]:
 ## Right of the seal: sounds, and the ways out.
 func _leave() -> Array[CommandTile]:
 	return [_sounds(),
-		CommandTile.make("home", "Écran titre", main.ask_quit.bind("main"), "Quitte la partie et revient à l'écran titre."),
+		CommandTile.make("title", "Écran titre", main.ask_quit.bind("main"), "Quitte la partie et revient à l'écran titre."),
 		CommandTile.make("quit", "Quitter", main.ask_quit.bind("quit"), "Enregistre la partie et ferme le jeu.").red()]
 
 
@@ -141,9 +141,9 @@ func _fill_phone() -> void:
 			tiles.add_child(t)
 	spring(v)
 	var low := row(v, UITheme.SP_3)
-	for t: Array in [["home", "Écran titre", "main"], ["quit", "Quitter le jeu", "quit"]]:
+	for t: Array in [["title", "Écran titre", "main"], ["quit", "Quitter le jeu", "quit"]]:
 		var b := Widgets.btn(t[1], main.ask_quit.bind(t[2]), "", t[1], "ChipButton")
-		b.icon = Icons.tex(t[0], 20, Color.WHITE)
+		Icons.put(b, t[0], 20)
 		b.custom_minimum_size.y = 46.0
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		low.add_child(b)

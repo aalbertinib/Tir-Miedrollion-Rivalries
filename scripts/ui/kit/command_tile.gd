@@ -131,7 +131,7 @@ func _paint(off: Vector2) -> void:
 		var fh := UITheme.sans_bold.get_height(UITheme.FS_SMALL)
 		Paint.text(self, Vector2(c.x - side / 2.0, c.y + side * 0.2 - fh / 2.0), inside, UITheme.sans_bold, UITheme.FS_SMALL, ink, side, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		Paint.icon(self, c, icon, int(side * 0.52), ink)
+		Paint.icon(self, c, icon, int(side * (0.62 if Icons.painted(icon) else 0.52)), ink)
 	if has_focus(true):
 		var focus := UITheme.kit(self, "focus")
 		if shape == Shape.TOKEN:

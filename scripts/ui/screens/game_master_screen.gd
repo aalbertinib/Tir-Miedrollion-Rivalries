@@ -116,7 +116,7 @@ func _house(parent: Node, pid: String) -> void:
 	var now: String = main.house_control.get(pid, "ai")
 	var spec: Array = CONTROL.get(now, CONTROL.ai)
 	var who := Widgets.btn("", _ask_control.bind(pid), "", "Jouée par : %s\nClic : changer de joueur." % (main.seat_name(pid) if now == "player" and main.seat_name(pid) != "" else spec[1]), "RowButton")
-	who.icon = Icons.tex(spec[0], 24, Color.WHITE)
+	Icons.put(who, spec[0], 24)
 	who.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
 	r.add_child(who)
 	spring(r)
@@ -178,7 +178,7 @@ func _place(parent: Node) -> void:
 
 func _small(icon: String, tip: String, cb: Callable) -> Button:
 	var b := Widgets.btn("", cb, "", tip, "RowButton")
-	b.icon = Icons.tex(icon, 20, Color.WHITE)
+	Icons.put(b, icon, 20)
 	b.custom_minimum_size = Vector2(UITheme.HIT, 38)
 	return b
 

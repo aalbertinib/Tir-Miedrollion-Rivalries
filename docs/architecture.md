@@ -88,7 +88,7 @@ is one `Control` that carries `scripts/app/main.gd`.
 | **Before the game** | `scripts/ui/front/` | Title, choice of house, rivals, online table (`FrontPage` steps of `SetupScreen`). |
 | **Dice** | `scripts/ui/dice/` | Turn order (`DiceTable`; `Die` a house's pair, `DieThrow` the path of one die, `DieForm` its shape and drawing: `DieCube`, `DieTen`), and those of battles and duels (`FightThrow`). |
 | **Kit** | `scripts/ui/kit/` | Everything drawn: tile, seal, banner, cards, vellum, bubbles. Knows nothing of `main` or the game. Pressable ones extend `KitButton`. |
-| **Look & feel** | `scripts/ui/theme/`, `ui/fx/`, `ui/components/`, `ui/map/` | Tokens and the two themes (slate, vellum), faction looks, SVG icons; feedback and sounds; notices, short messages, rule terms; the map. |
+| **Look & feel** | `scripts/ui/theme/`, `ui/fx/`, `ui/components/`, `ui/map/` | Tokens and the two themes (slate, vellum), faction looks, icons (hand-made pictures in `assets/icons/`, SVG drawings for the rest); feedback and sounds; notices, short messages, rule terms; the map. |
 | **Dev** | `scripts/dev/` | `dev_modes.gd` dispatches the command-line flags (`MODES` table); `dev_shots.gd` (`--shot*`), `dev_ui_tests.gd` (windowed tests), `dev_game_tests.gd` (`--autotest`, `--tutotest`, `--lifetest`, `--savetest`, `--updatetest`), `dev_rule_tests.gd` (`--ruletest`), `dev_net_tests.gd` (`--nettest-*`). |
 
 Dependencies point **down**: interface → application → engine → data. The engine never references a node.

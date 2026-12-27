@@ -1,7 +1,7 @@
 class_name Icons
 extends RefCounted
-## Interface icons: small vector drawings (SVG; some taken or adapted from
-## Lucide and Feather, notices in Licenses), rendered to a texture on demand and cached. Display only.
+## Interface icons: painted pictures (assets/icons) and small vector drawings (SVG; some taken or
+## adapted from Lucide and Feather, notices in Licenses), rendered to a texture on demand and cached. Display only.
 ## The texture is rendered OVERSAMPLE times larger than its displayed size
 ## (set_size_override): it stays sharp when the interface is scaled up.
 ## Oversampling factor (main.gd raises it on large screens).
@@ -11,31 +11,35 @@ const ITEMS := {"potion": "potion", "arme": "weapon", "armure": "armor", "bannie
 
 static var _cache := {}
 
+## Icons drawn by hand: assets/icons/<name>.png, made by tools/art/pack_icons.py.
+## PICTURE keeps its colours, INK is shaded in the colour asked for, MASK is filled with it.
+enum Art { PICTURE, INK, MASK }
+const ART := {"attack": Art.PICTURE, "banner": Art.INK, "card_attack": Art.MASK, "card_defence": Art.MASK, "coin": Art.PICTURE,
+	"crown": Art.PICTURE, "dice": Art.PICTURE, "duel": Art.PICTURE, "ether": Art.PICTURE, "eye": Art.INK, "flag_down": Art.PICTURE,
+	"game": Art.PICTURE, "garrison": Art.PICTURE, "heart": Art.INK, "helm": Art.INK, "heroes": Art.PICTURE, "hide": Art.INK,
+	"home": Art.PICTURE, "hourglass": Art.PICTURE, "influence": Art.PICTURE, "influence_fill": Art.PICTURE, "letter": Art.PICTURE,
+	"lock": Art.PICTURE, "map": Art.PICTURE, "move": Art.PICTURE, "orders": Art.PICTURE, "prestige": Art.PICTURE, "quest": Art.PICTURE,
+	"recruit": Art.PICTURE, "rules": Art.PICTURE, "supply": Art.PICTURE, "tutorial": Art.PICTURE, "warn": Art.INK}
+## Dark pictures: how much lighter they get on the slate.
+const LIFT := {"flag_down": 2.6, "lock": 1.9, "garrison": 1.5, "home": 1.4, "hourglass": 1.4, "rules": 1.4, "attack": 1.5, "duel": 1.4, "recruit": 1.4, "heroes": 1.3, "quest": 1.3}
+## Asked in one of these colours, a picture is greyed.
+const OFF: Array[Color] = [UITheme.DISABLED, UITheme.OFF_LINE, UITheme.FAINT, UITheme.INK_OFF, UITheme.INK_OFF_LINE]
+
 ## Strokes on a 24×24 grid, stroke width 2 (colour applied on the fly).
 ## FILL: replaced by the colour, for filled shapes.
+## A name also in ART: its flat version, for coins, badges and house dyes.
 const SHAPES := {
-	"helm": '<path d="M3 21V12a9 9 0 0 1 18 0v9h-6.5v-6h3v-3h-11v3h3v6z" fill="FILL" fill-opacity=".45"/><path d="M3 21V12a9 9 0 0 1 18 0v9h-6.5v-6h3v-3h-11v3h3v6z"/><path d="M12 3V1"/>',
-	"heart": '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z" fill="FILL"/>',
 	"shield": '<path d="M4 3h16v10c0 4-4 7-8 8-4-1-8-4-8-8z" fill="FILL"/>',
 	"lock": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 	"target": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
-	"heroes": '<circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5"/>',
 	"journal": '<path d="M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z"/><path d="M6 19a2 2 0 0 1 2-2h11"/><path d="M10 7h6M10 11h6"/>',
-	"influence": '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z"/>',
 	"chart": '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 6-7"/>',
-	"game": '<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/><path d="M12 14v4M8 21h8M9 18h6"/>',
-	"rules": '<path d="M2 5c3-1.5 6.5-1.5 10 1v14c-3.5-2.5-7-2.5-10-1z"/><path d="M22 5c-3-1.5-6.5-1.5-10 1v14c3.5-2.5 7-2.5 10-1z"/>',
 	"settings": '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/>',
-	"hide": '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/>',
-	"eye": '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
-	"home": '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>',
-	"map": '<path d="M9 3L3 5.5v15.5l6-2.5 6 2.5 6-2.5V3l-6 2.5z"/><path d="M9 3v15.5M15 5.5V21"/>',
+	"title": '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>',
 	"crown": '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 22h14"/>',
 	"flag_down": '<path d="M5 21V3"/><path d="M5 11h11l-2.5 3.5L16 18H5"/>',
-	"orders": '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
 	"panels": '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
 	"help": '<circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a3 3 0 1 1 4.2 2.7c-.9.4-1.4 1.1-1.4 2.1"/><circle cx="12" cy="17.5" r=".6" fill="FILL"/>',
-	"tutorial": '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3.5 2.5 8.5 2.5 12 0v-5"/><path d="M22 9v6"/>',
 	"quit": '<path d="M12 2v10"/><path d="M6.3 5.8a8 8 0 1 0 11.4 0"/>',
 	"exit": '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5"/><path d="M15 8l4 4-4 4M19 12H9"/>',
 	"play": '<path d="M7 4l13 8-13 8z"/>',
@@ -43,19 +47,14 @@ const SHAPES := {
 	"folder": '<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
 	"save": '<path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M7 21v-7h10v7"/>',
 	"move": '<path d="M4 12h14"/><path d="M13 6l6 6-6 6"/>',
-	"supply": '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
-	"attack": '<path d="M14.5 3H21v6.5L10 20.5 3.5 14z"/><path d="M2 22l4-4M6.5 13.5l4 4"/>',
-	"duel": '<path d="M3 3l11 11M3 3v4M3 3h4"/><path d="M21 3L10 14M21 3v4M21 3h-4"/><path d="M5 17l2 2M19 17l-2 2M4 21l3-3M20 21l-3-3"/>',
 	"recruit": '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M12 8v7M8.5 11.5h7"/>',
-	"quest": '<circle cx="12" cy="12" r="10"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-	"ether": '<path d="M12 2c.8 5 2 6.2 7 7-5 .8-6.2 2-7 7-.8-5-2-6.2-7-7 5-.8 6.2-2 7-7z"/><path d="M19 15c.3 2 .9 2.7 3 3-2.1.3-2.7.9-3 3-.3-2.1-.9-2.7-3-3 2.1-.3 2.7-1 3-3z"/>',
+	"spark": '<path d="M12 2c.8 5 2 6.2 7 7-5 .8-6.2 2-7 7-.8-5-2-6.2-7-7 5-.8 6.2-2 7-7z"/><path d="M19 15c.3 2 .9 2.7 3 3-2.1.3-2.7.9-3 3-.3-2.1-.9-2.7-3-3 2.1-.3 2.7-1 3-3z"/>',
 	"check": '<path d="M4 12.5l5 5L20 6.5"/>',
 	"close": '<path d="M6 6l12 12M18 6L6 18"/>',
 	"undo": '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
 	"copy": '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
 	"link": '<path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/>',
 	"info": '<circle cx="12" cy="12" r="10"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r=".6" fill="FILL"/>',
-	"warn": '<path d="M12 3l10 18H2z"/><path d="M12 10v5"/><circle cx="12" cy="18" r=".6" fill="FILL"/>',
 	"sound": '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>',
 	"mute": '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l6 6M22 9l-6 6"/>',
 	"music": '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5" fill="FILL"/><circle cx="17.5" cy="16" r="2.5" fill="FILL"/>',
@@ -66,16 +65,11 @@ const SHAPES := {
 	"chat": '<path d="M4 5h16v11H9l-5 4z"/>',
 	"keys": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 14h1M17 14h1M9.5 14h5"/>',
 	"dot": '<circle cx="12" cy="12" r="4" fill="FILL"/>',
-	"coin": '<ellipse cx="12" cy="6" rx="8" ry="3" fill="FILL" fill-opacity=".35"/><path d="M4 6v4c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 10v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4M4 14v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4"/>',
-	"prestige": '<circle cx="12" cy="15" r="6.5"/><path d="M8 2.5h8l-2.6 7M8 2.5l2.6 7"/><path d="M12 11.6l1.1 2.2 2.4.35-1.75 1.7.4 2.4L12 17.1l-2.15 1.15.4-2.4-1.75-1.7 2.4-.35z" fill="FILL"/>',
-	"influence_fill": '<path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5-4.8-4.6 6.6-.9z" fill="FILL" fill-opacity=".45"/>',
 	"player": '<circle cx="12" cy="8" r="4" fill="FILL"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="FILL"/>',
 	"hourglass": '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
 	"bell": '<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
 	"search": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
 	# drawn for this interface
-	"banner": '<path d="M5 3h14M7 3v17l5-4 5 4V3"/>',
-	"letter": '<path d="M3 6h18v13H3z"/><path d="M3 7l9 7 9-7"/>',
 	"table": '<ellipse cx="12" cy="10" rx="9" ry="4.500"/><path d="M6 13.500V20M18 13.500V20M12 14.500V21"/>',
 	"swap": '<path d="M4 8h14l-4-4M20 16H6l4 4"/>',
 	"treaty": '<path d="M6 3h12v18H6z"/><path d="M9 8h6M9 12h6"/><circle cx="12" cy="17" r="1.500" fill="FILL"/>',
@@ -91,9 +85,7 @@ const SHAPES := {
 	"garrison": '<path d="M4 21V8h3v2h3V8h4v2h3V8h3v13z"/><path d="M10 21v-5h4v5"/>',
 	"man": '<circle cx="10" cy="14" r="6"/><path d="M14.500 9.500L20 4M15 4h5v5"/>',
 	"woman": '<circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/>',
-	"heart_line": '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/>',
 	"defense": '<path d="M4 3h16v10c0 4-4 7-8 8-4-1-8-4-8-8z"/>',
-	"dice": '<path d="M12 2l9 7-3.500 11h-11L3 9z"/><path d="M12 2l-4.500 9h9zM3 9l4.500 2M21 9l-4.500 2M7.500 11L12 20l4.500-9"/>',
 	"plus": '<path d="M12 5v14M5 12h14"/>',
 	"select_all": '<path d="M8 3h12v14"/><rect x="4" y="7" width="12" height="14" rx="1.500"/><path d="M7 14l2.500 2.500L13.500 12"/>',
 	"minus": '<path d="M5 12h14"/>',
@@ -126,9 +118,12 @@ static var _tag_re: RegEx
 
 
 ## Texture of icon `name`, square, `px` pixels displayed, drawn in `col`.
-static func tex(name: String, px := 20, col := UITheme.TEXT) -> Texture2D:
-	var key := "%s|%d|%s|%.2f" % [name, px, col.to_html(), oversample]
+static func tex(name: String, px := 20, col := UITheme.TEXT, flat := false) -> Texture2D:
+	var key := "%s|%d|%s|%.2f|%s" % [name, px, col.to_html(), oversample, flat]
 	if _cache.has(key):
+		return _cache[key]
+	if ART.has(name) and not (flat and SHAPES.has(name)):
+		_cache[key] = _art(name, px, col)
 		return _cache[key]
 	var hex := col.to_html(false)
 	var body: String = SHAPES.get(name, SHAPES.dot).replace("FILL", "#" + hex)
@@ -141,6 +136,54 @@ static func tex(name: String, px := 20, col := UITheme.TEXT) -> Texture2D:
 	t.set_size_override(Vector2i(px, px))
 	_cache[key] = t
 	return t
+
+
+static func painted(name: String) -> bool:
+	return ART.get(name, Art.INK) == Art.PICTURE
+
+
+static func _art(name: String, px: int, col: Color) -> Texture2D:
+	var image: Image = (load("res://assets/icons/%s.png" % name) as Texture2D).get_image()
+	if image.is_compressed():
+		image.decompress()
+	image.convert(Image.FORMAT_RGBA8)
+	var side := maxi(1, roundi(px * oversample))
+	image.resize(side, side, Image.INTERPOLATE_LANCZOS)
+	if not painted(name):
+		_ink(image, col, ART[name] == Art.MASK)
+	elif OFF.has(col):
+		_ink(image, Color(col, 0.75), false)
+	elif LIFT.has(name) and col.get_luminance() > 0.4:
+		image.adjust_bcs(LIFT[name], 1.0, 1.0)
+	image.generate_mipmaps()
+	var t := ImageTexture.create_from_image(image)
+	t.set_size_override(Vector2i(px, px))
+	return t
+
+
+## Redraws an image in shades of col, its lightest part in col itself; fill: all of it in col.
+static func _ink(image: Image, col: Color, fill: bool) -> void:
+	var d := image.get_data()
+	var top := 0
+	for i in range(0, d.size(), 4):
+		if d[i + 3] > 128:
+			top = maxi(top, maxi(d[i], maxi(d[i + 1], d[i + 2])))
+	for i in range(0, d.size(), 4):
+		var v := minf(maxi(d[i], maxi(d[i + 1], d[i + 2])) / float(top), 1.0) if not fill else 1.0
+		d[i] = int(col.r8 * v)
+		d[i + 1] = int(col.g8 * v)
+		d[i + 2] = int(col.b8 * v)
+		d[i + 3] = int(d[i + 3] * col.a)
+	image.set_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, d)
+
+
+## Icon of a Button: a picture keeps its colours, whatever the theme does to a drawing.
+static func put(b: Button, name: String, px := 20, col := Color.WHITE) -> void:
+	b.icon = tex(name, px, col)
+	if painted(name):
+		for st: String in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			b.add_theme_color_override("icon_%s_color" % st, Color.WHITE)
+		b.add_theme_color_override("icon_disabled_color", Color(0.75, 0.75, 0.75, 0.55))
 
 
 ## The icon as BBCode for a RichTextLabel: the texture takes a fictitious res:// path
@@ -161,7 +204,7 @@ static func res_col(key: String, on_vellum := false) -> Color:
 ## Formatted resource amount: icon, then the text in bold, in its colour.
 static func res(key: String, text: String, px := 18, on_vellum := false) -> String:
 	var c := res_col(key, on_vellum)
-	return "%s[color=#%s][b]%s[/b][/color]" % [img(RES[key][0], px, c), c.to_html(false), text.replace(" ", "\u00a0")]   # « 2 R » never splits
+	return "%s\u2009[color=#%s][b]%s[/b][/color]" % [img(RES[key][0], px, c), c.to_html(false), text.replace(" ", "\u00a0")]   # « 2 R » never splits
 
 
 ## Spots amounts in a text (already escaped for BBCode): « 3 R », « −1 R »,

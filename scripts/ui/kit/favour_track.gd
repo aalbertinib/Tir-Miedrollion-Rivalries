@@ -47,7 +47,7 @@ func _draw() -> void:
 			draw_style_box(UITheme.box(Color(gold, 0.35), 4), r.grow(-2.0))
 			Paint.dashed_box(self, r.grow(-1.0), 4.0, UITheme.kit(self, "gold"))
 		if gain:
-			Paint.icon(self, r.get_center(), signs[i], int(minf(minf(tall, step) - 6.0, tall * 0.62)), UITheme.COIN_INK if i <= mine else UITheme.kit(self, "muted"))
+			Paint.icon(self, r.get_center(), signs[i], int(minf(minf(tall, step) - 6.0, tall * 0.62)), UITheme.COIN_INK if i <= mine else UITheme.kit(self, "muted"), true)
 	var at := {}   # tier -> rivals there
 	for pid: String in tiers:
 		if pid != me and tiers[pid] > 0:

@@ -1473,8 +1473,8 @@ func _draw_objective(p: int, col: Color, icon: String, r: float, phase: float, l
 		aims.draw_circle(b, 21.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
 	aims.draw_circle(b, MEDAL * k, BG)
 	aims.draw_arc(b, MEDAL * k, 0, TAU, 32, col, 3.0, true)
-	var tx: Texture2D = Icons.tex(icon, 20, col)
-	aims.draw_texture_rect(tx, Rect2(b - Vector2(10, 10) * k, Vector2(20, 20) * k), false)
+	var px := 24.0 * k
+	aims.draw_texture_rect(Icons.tex(icon, 24, col), Rect2(b - Vector2(px, px) / 2.0, Vector2(px, px)), false)
 
 
 ## Ghost path from each starting province to the hovered province, border by border:

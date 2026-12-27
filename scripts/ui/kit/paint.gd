@@ -20,9 +20,11 @@ static func width(t: String, font: Font, fs: int) -> float:
 	return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
-## Icon (Icons.SHAPES) centred on c.
-static func icon(ci: CanvasItem, c: Vector2, name: String, px: int, col: Color) -> void:
-	ci.draw_texture_rect(Icons.tex(name, px, col), Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false)
+## Icon centred on c. flat: in col alone, never a picture (Icons.ART).
+static func icon(ci: CanvasItem, c: Vector2, name: String, px: int, col: Color, flat := false) -> void:
+	if not flat and Icons.painted(name):
+		px = int(px * 1.2)   # finer than a drawing: a little larger
+	ci.draw_texture_rect(Icons.tex(name, px, col, flat), Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false)
 
 
 ## Emblem of a house in one flat colour, centred on c.
@@ -48,7 +50,7 @@ static func coin(ci: CanvasItem, c: Vector2, r: float, t: String, icon_name := "
 	ci.draw_circle(c, r - 2.0, UITheme.COIN.lightened(0.25), true, -1.0, true)
 	ci.draw_circle(c, r - 4.5, UITheme.COIN, true, -1.0, true)
 	if icon_name != "":
-		icon(ci, c, icon_name, int(r * 1.05), UITheme.COIN_INK)
+		icon(ci, c, icon_name, int(r * 1.05), UITheme.COIN_INK, true)
 	else:
 		var fs := int(r * (0.95 if t.length() < 3 else 0.75))
 		text(ci, c - Vector2(r, UITheme.sans_bold.get_height(fs) / 2.0), t, UITheme.sans_bold, fs, UITheme.COIN_INK, r * 2.0, HORIZONTAL_ALIGNMENT_CENTER)
@@ -83,7 +85,7 @@ static func hearts(ci: CanvasItem, at: Vector2, pv: int, m: int, px := 16, on_ve
 	var col := UITheme.INK_DANGER if on_vellum else Color("#e2604f")
 	for i in m:
 		var c := at + Vector2(px / 2.0 + i * (px + 4.0), px / 2.0)
-		icon(ci, c, "heart" if i < pv else "heart_line", px, col)
+		icon(ci, c, "heart", px, col if i < pv else Color(col.darkened(0.25), 0.5))
 
 
 ## Cloth hanging in r: dyed, its foot cut in a swallowtail `cut` px deep.
@@ -124,7 +126,7 @@ static func dyed(ci: CanvasItem, a: PackedVector2Array, b: PackedVector2Array, d
 static func badge(ci: CanvasItem, c: Vector2, icon_name: String, ground: Color, ink: Color, r := 12.0) -> void:
 	ci.draw_circle(c, r, ink, true, -1.0, true)
 	ci.draw_circle(c, r - 1.5, ground, true, -1.0, true)
-	icon(ci, c, icon_name, int(r * 1.15), ink)
+	icon(ci, c, icon_name, int(r * 1.15), ink, true)
 
 
 ## Dashed outline of a rounded rectangle: something free, or that cannot be used now. Same

@@ -84,7 +84,7 @@ func _what_next(h: Dictionary, why: String) -> Array[String]:
 		return ["hourglass", "A joué" if h.get("used", false) else "Attend"]
 	match g.hero_cost(main.acting_house, id):
 		"action":
-			return ["ether", Game.nb(g.hap, "action")]
+			return ["spark", Game.nb(g.hap, "action")]
 	return ["check", "Peut agir"]
 
 
@@ -159,7 +159,7 @@ func _paint(off: Vector2) -> void:
 	else:
 		Paint.hearts(self, Vector2(x, y + 3.0), _pv, _most, 14)
 		x += _most * 18.0 + 6.0
-	Paint.icon(self, Vector2(x + 8.0, y + 11.0), _state[0], 16, UITheme.ETHER if _state[0] == "ether" else UITheme.MUTED)
+	Paint.icon(self, Vector2(x + 8.0, y + 11.0), _state[0], 16, UITheme.ETHER if _state[0] == "spark" else UITheme.MUTED)
 	Paint.text(self, Vector2(x + 20.0, y), _state[1], UITheme.sans, UITheme.FS_SMALL, UITheme.TEXT if _lit else UITheme.MUTED)
 	if tight:
 		var wide := Paint.width(_led_text(), UITheme.sans_bold, UITheme.FS_SMALL)

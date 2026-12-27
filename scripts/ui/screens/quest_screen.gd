@@ -82,7 +82,7 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 		var b := Widgets.btn("%s\n%s" % [r[2], r[3]], func() -> void:
 			_gain = r[0]
 			main.windows.refresh(), "", "%s\n%s pour ce héros, jusqu'à la fin de la partie." % [r[2], r[3]], "ChipButton")
-		b.icon = Icons.tex(r[1], 24, Color.WHITE)
+		Icons.put(b, r[1], 24)
 		b.toggle_mode = true
 		b.button_pressed = _gain == r[0]
 		picks.add_child(b)

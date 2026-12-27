@@ -119,7 +119,7 @@ func _put(parent: Node, icon: String, words: String, key: String, value: int, pi
 	var b := Widgets.btn(words, func() -> void:
 		pick.erase(key)
 		main.windows.refresh(), "", words + "\nValeur %d. Clic : retirer." % value)
-	b.icon = Icons.tex(icon, 22, Color.WHITE)
+	Icons.put(b, icon, 22)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.clip_text = true
 	var r := row(parent, UITheme.SP_2)
@@ -133,7 +133,7 @@ func _add(parent: Node, icon: String, words: String, rows: Array[Order], _pick: 
 	var ok := rows.any(func(o: Order) -> bool: return o.allowed())
 	var why := "" if ok else ("Rien à échanger." if rows.is_empty() else rows[0].reason)
 	var b := Widgets.btn(words, main.ask.choose.bind(words, "", rows), why, words + "\nChoisissez dans la liste.", "RowButton")
-	b.icon = Icons.tex(icon, 22, Color.WHITE)
+	Icons.put(b, icon, 22)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.custom_minimum_size.y = UITheme.HIT
 	parent.add_child(b)

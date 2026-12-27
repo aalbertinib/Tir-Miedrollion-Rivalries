@@ -98,7 +98,7 @@ func _paint(off: Vector2) -> void:
 	Paint.text(self, Vector2(0, y), d.n, UITheme.title_font, UITheme.FS_H2, UITheme.TEXT if chosen else UITheme.MUTED)
 	Paint.text(self, Vector2(Paint.width(d.n, UITheme.title_font, UITheme.FS_H2) + 12.0, y + 9.0), "choisi" if chosen else "à choisir", UITheme.sans_bold, UITheme.FS_SMALL, UITheme.GOLD if chosen else UITheme.MUTED)
 	for i in 3:
-		Paint.icon(self, Vector2(10.0 + i * 24.0, size.y - 14.0), "attack", 18, UITheme.GOLD if i < d.c else Color(UITheme.MUTED, 0.45))
+		Paint.icon(self, Vector2(10.0 + i * 24.0, size.y - 14.0), "helm", 18, UITheme.GOLD if i < d.c else Color(UITheme.MUTED, 0.45))
 	Paint.text(self, Vector2(80, size.y - 26.0), "Combativité", UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED)
 	if has_focus(true):
 		draw_rect(Rect2(Vector2.ZERO, size).grow(4.0), UITheme.GOLD_HI, false, 3.0)
@@ -110,7 +110,7 @@ func _paint_card(off: Vector2) -> void:
 	var d: Dictionary = GameData.HERO_TYPES[profile]
 	Paint.text(self, Vector2(figure - 2.0, 12.0), d.n, UITheme.title_font, UITheme.FS_H2, UITheme.GOLD_HI if chosen else UITheme.TEXT)
 	for i in 3:
-		Paint.icon(self, Vector2(figure + 18.0 + Paint.width(d.n, UITheme.title_font, UITheme.FS_H2) + i * 20.0, 32.0), "attack", 18, UITheme.GOLD if i < d.c else Color(UITheme.MUTED, 0.45))
+		Paint.icon(self, Vector2(figure + 18.0 + Paint.width(d.n, UITheme.title_font, UITheme.FS_H2) + i * 20.0, 32.0), "helm", 18, UITheme.GOLD if i < d.c else Color(UITheme.MUTED, 0.45))
 	if chosen and _on > 0.0:
 		draw_set_transform(Vector2(size.x - 8.0, 8.0), 0.0, Vector2(_on, _on))
 		Paint.badge(self, Vector2.ZERO, "check", UITheme.GOLD, UITheme.INK, 14.0)

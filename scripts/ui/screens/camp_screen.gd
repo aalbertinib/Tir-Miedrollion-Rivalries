@@ -448,7 +448,7 @@ func _phone_thing(h: Dictionary, it: String) -> Button:
 	var from := _thing(h, it)   # its order and its reason, as on a computer
 	var why := from.reason
 	var b := Widgets.btn(GameData.ITEMS[it].n, func() -> void: from.pressed.emit(), why, from.tooltip_text, "ChipButton")
-	b.icon = Icons.tex(Icons.ITEMS[it], 20, Color.WHITE)
+	Icons.put(b, Icons.ITEMS[it], 20)
 	b.tree_exiting.connect(from.queue_free)
 	return b
 

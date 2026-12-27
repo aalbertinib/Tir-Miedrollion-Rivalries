@@ -127,7 +127,7 @@ static func lesson_btn(t: String, icon: String, kind: String, cb: Callable, tip:
 	var b := Widgets.btn(t, cb, "", tip, kind)
 	b.focus_mode = Control.FOCUS_NONE
 	if icon != "":
-		b.icon = Icons.tex(icon, 16, UITheme.VELLUM_HI if kind == "GoButton" else UITheme.INK)
+		Icons.put(b, icon, 16, UITheme.VELLUM_HI if kind == "GoButton" else UITheme.INK)
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT if icon == "next" else HORIZONTAL_ALIGNMENT_LEFT
 	b.resized.connect(func() -> void: b.pivot_offset = b.size / 2.0)
 	b.button_down.connect(func() -> void: b.create_tween().tween_property(b, "scale", Vector2(0.94, 0.94), 0.06))
