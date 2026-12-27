@@ -473,7 +473,7 @@ func _move_card(pos: Vector2) -> void:
 
 
 ## The spot that covers the least of what is lit, the target counting most: beside the
-## target, then beside all that is lit, then the top or the bottom of the screen.
+## target, then beside all that is lit, then the top, the bottom or a corner of the screen.
 func _spot(area: Rect2, full: Rect2, cs: Vector2) -> Vector2:
 	var all := _hole
 	for r: Rect2 in _lit:
@@ -484,6 +484,8 @@ func _spot(area: Rect2, full: Rect2, cs: Vector2) -> Vector2:
 			tries.append_array(_around(around, room, cs))
 		tries.append(Vector2(room.get_center().x - cs.x / 2.0, room.position.y + 8.0))
 		tries.append(Vector2(room.get_center().x - cs.x / 2.0, room.end.y - cs.y - 8.0))
+		for c: Vector2 in [room.position, Vector2(room.end.x - cs.x, room.position.y), Vector2(room.position.x, room.end.y - cs.y), room.end - cs]:
+			tries.append(c)
 	var best := tries[0]
 	var least := INF
 	for p: Vector2 in tries:

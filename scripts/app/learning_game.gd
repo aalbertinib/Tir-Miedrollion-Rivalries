@@ -360,14 +360,14 @@ func steps() -> Array:
 				return {"say": "Choisissez « Voyager ».", "target": _token("Voyager"), "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s." % who)})
 	st.append({"ch": 1, "prov": camp, "back_ok": undo_ok, "back": undo,
-		"why": "« Attaquer » apparaît quand un ennemi occupe la même province, avec vos chances de victoire. Le héros qui commande ajoute +2, le Stratège +3.",
+		"why": "« Attaquer » apparaît quand un ennemi est dans votre province ; le jeton donne vos chances. Le héros qui commande ajoute +2, le Stratège +3.",
 		"own": battle,
 		"guide": func() -> Dictionary:
 			if main.windows.is_open():
 				return _back()
 			var r := _token("Attaquer", "attack")
 			if r.has_area():
-				return {"say": "Attaquez : cela coûte 1 Action d'Autorité, une de vos pièces. Le jeton indique vos chances.", "target": r, "also": [_on(main.hud.corner.coins)], "hand": "tap"}
+				return {"say": "Attaquez : cela coûte 1 Action d'Autorité (une pièce).", "target": r, "also": [] if phone else [_on(main.hud.corner.coins)], "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s, à %s." % [who, kname])})
 	st.append({"ch": 1, "prov": camp, "did": "%s est libérée des Routiers." % kname,
 		"back_ok": func() -> bool: return main.windows.open_key == "battle",
