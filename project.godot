@@ -45,6 +45,11 @@ window/handheld/orientation=4
 timers/tooltip_delay_sec=1000000.0
 common/default_scroll_deadzone=12
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://locale/fr.po")
+locale/fallback="fr"
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

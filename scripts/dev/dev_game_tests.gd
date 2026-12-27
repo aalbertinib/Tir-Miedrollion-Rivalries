@@ -108,6 +108,52 @@ func _rm_tree(path: String) -> void:
 	DirAccess.remove_absolute(path)
 
 
+## Texts (godot --headless -- --langtest): French at launch, the French plural rule (0 and 1
+## singular) for every tr_n() of locale/fr.po, French unchanged by tr(), and a translation
+## (tests/locale/zz.po) that replaces the French and goes away again. Exit 1 on a failure.
+func langtest() -> void:
+	var fails := []
+	var check := func(name: String, ok: bool) -> void:
+		print("langtest %s : %s" % [name, "ok" if ok else "ÉCHEC"])
+		if not ok:
+			fails.append(name)
+	check.call("français au lancement", TranslationServer.get_locale() == Lang.SOURCE)
+	var fr: Translation = TranslationServer.get_translation_object(Lang.SOURCE)
+	check.call("locale/fr.po chargé", fr != null)
+	if fr != null:
+		fr.add_plural_message("%d essai", PackedStringArray(["%d essai", "%d essais"]))
+		check.call("règle française : 0 et 1 au singulier", main.tr_n("%d essai", "%d essais", 0) == "%d essai" and main.tr_n("%d essai", "%d essais", 1) == "%d essai" and main.tr_n("%d essai", "%d essais", 2) == "%d essais")
+		fr.erase_message("%d essai")
+	var plurals := 0
+	if fr != null:
+		for id: String in fr.get_message_list():
+			var one := fr.get_message(id)
+			var many := fr.get_plural_message(id, "", 2)
+			if one == "" or many == "":
+				continue
+			plurals += 1
+			check.call("pluriel « %s »" % id, main.tr_n(id, many, 0) == one and main.tr_n(id, many, 1) == one and main.tr_n(id, many, 2) == many)
+	print("langtest : %d pluriel(s) dans locale/fr.po" % plurals)
+	var names := []
+	for d: Dictionary in [GameData.FACTIONS, GameData.UNITS, GameData.HERO_TYPES, GameData.ITEMS]:
+		for k: String in d:
+			names.append(d[k].n)
+	check.call("français inchangé par tr()", names.all(func(n: String) -> bool: return main.tr(n) == n))
+	var zz: Translation = load("res://tests/locale/zz.po")
+	TranslationServer.add_translation(zz)
+	Lang.use("zz")
+	check.call("traduction chargée", main.tr("Clan Dhuir") == "Dhuir clan" and main.tr("Clan Dhuir", "test") == "Dhuir clan (context)")
+	check.call("pluriel de la traduction", main.tr_n("%d partie", "%d parties", 0) == "%d games" and main.tr_n("%d partie", "%d parties", 1) == "%d game")
+	check.call("texte non traduit reste en français", main.tr("Diplomate") == "Diplomate")
+	TranslationServer.remove_translation(zz)
+	Lang.use("zz")
+	check.call("langue inconnue : retour au français", TranslationServer.get_locale() == Lang.SOURCE and main.tr("Clan Dhuir") == "Clan Dhuir")
+	for f: Variant in fails:
+		print("ÉCHEC : ", f)
+	print("langtest : %d échec(s)" % fails.size())
+	main.get_tree().quit(1 if not fails.is_empty() else 0)
+
+
 ## Hand-edited settings (godot --headless -- --cfgtest): a text setting outside its choices, of
 ## another type or unknown is refused, a good one is read. Exit 1 on a failure.
 func cfgtest() -> void:

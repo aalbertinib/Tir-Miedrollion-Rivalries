@@ -19,7 +19,7 @@ func fill() -> void:
 	var at := g.ranked().find(main.acting_house) + 1
 	_pr = str(g.players[main.acting_house].pr)
 	_rank = "1er" if at == 1 else "%de" % at
-	say("Prestige : %s, %s sur %d" % [_pr, _rank, g.order.size()], main.explain.house(main.acting_house).get_slice("\n", 1) + "\nClic : classement des maisons.")
+	say("Prestige : %s, %s sur %d" % [_pr, _rank, g.order.size()], main.explain.house(main.acting_house).get_slice("\n", 1) + tr("\nClic : classement des maisons."))
 	custom_minimum_size = Vector2(60.0 + Paint.width(_pr, UITheme.sans_bold, UITheme.FS_BODY) + Paint.width(_rank, UITheme.sans, UITheme.FS_SMALL), Purse.PILL)
 	queue_redraw()
 

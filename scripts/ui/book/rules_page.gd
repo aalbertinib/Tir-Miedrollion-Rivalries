@@ -68,11 +68,11 @@ func closed() -> void:
 
 func build() -> void:
 	super()
-	heading("Règles")
+	heading(tr("Règles"))
 	left.size_flags_stretch_ratio = 0.6 if phone() else 1.0
 	search = LineEdit.new()
 	search.placeholder_text = "Rechercher : ravitailler, palier…"
-	search.tooltip_text = "Rechercher dans les règles\nLe nombre de résultats s'affiche à côté de chaque section."
+	search.tooltip_text = tr("Rechercher dans les règles\nLe nombre de résultats s'affiche à côté de chaque section.")
 	search.clear_button_enabled = true
 	search.right_icon = Icons.tex("search", 22, UITheme.INK_SOFT)
 	search.text_changed.connect(func(_t: String) -> void: go(-1))
@@ -88,8 +88,8 @@ func build() -> void:
 			var g := line(list, group, "SectionLabel")
 			g.custom_minimum_size.y = 34.0
 			g.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-		var name: String = "Toutes les règles" if i < 0 else secs[i].t
-		var b := Widgets.btn(name, go.bind(i), "", "Affiche toutes les sections à la suite." if i < 0 else "%s\n%s" % [name, secs[i].sub], "RowButton")
+		var name: String = tr("Toutes les règles") if i < 0 else secs[i].t
+		var b := Widgets.btn(name, go.bind(i), "", tr("Affiche toutes les sections à la suite.") if i < 0 else "%s\n%s" % [name, secs[i].sub], "RowButton")
 		b.toggle_mode = true
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		Icons.put(b, main.hints.RULE_ICONS.get(name, "rules"), 22)
@@ -106,9 +106,9 @@ func build() -> void:
 	view.meta_clicked.connect(_on_link)
 	right.add_child(view)
 	_nav = acts
-	_nav.add_child(CommandTile.make("prev", "Précédent", func() -> void: go(selected - 1), "Section précédente."))
-	_nav.add_child(CommandTile.make("next", "Suivant", func() -> void: go(selected + 1), "Section suivante."))
-	_nav.add_child(CommandTile.make("undo", "Retour", _back, "Revient à la page d'avant."))
+	_nav.add_child(CommandTile.make("prev", tr("Précédent"), func() -> void: go(selected - 1), tr("Section précédente.")))
+	_nav.add_child(CommandTile.make("next", tr("Suivant"), func() -> void: go(selected + 1), tr("Section suivante.")))
+	_nav.add_child(CommandTile.make("undo", tr("Retour"), _back, tr("Revient à la page d'avant.")))
 
 
 ## Shows section i (-1: all, or those found); the search stays.
@@ -168,10 +168,10 @@ func fill() -> void:
 			Icons.img(main.hints.RULE_ICONS.get(s.t, "rules"), 28, UITheme.INK), UITheme.FS_H2, name, main.hex(UITheme.INK_SOFT), s.sub, body])
 	section_btns[0].set_pressed_no_signal(selected < 0)
 	_found.visible = q != "" or not phone()
-	_found.text = "" if q == "" else ("%d résultat%s" % [total, "s" if total > 1 else ""] if total > 0 else "Aucun résultat")
-	view.text = "\n\n".join(parts) if not parts.is_empty() else "Aucun résultat pour « %s »." % search.text.replace("[", "[lb]")
-	(_nav.get_child(0) as CommandTile).refuse("" if selected > 0 else "C'est la première section.")
-	(_nav.get_child(1) as CommandTile).refuse("" if selected < secs.size() - 1 else "C'est la dernière section.")
+	_found.text = "" if q == "" else (tr_n("%d résultat", "%d résultats", total) % total if total > 0 else tr("Aucun résultat"))
+	view.text = "\n\n".join(parts) if not parts.is_empty() else tr("Aucun résultat pour « %s ».") % search.text.replace("[", "[lb]")
+	(_nav.get_child(0) as CommandTile).refuse("" if selected > 0 else tr("C'est la première section."))
+	(_nav.get_child(1) as CommandTile).refuse("" if selected < secs.size() - 1 else tr("C'est la dernière section."))
 	(_nav.get_child(2) as CommandTile).visible = not _from.is_empty()
 	view.scroll_to_line(0)
 	if focus_par > 0:   # the targeted passage, a little below the top of the view
@@ -210,7 +210,7 @@ static func _fold(t: String) -> String:
 	var low := t.to_lower()
 	var out := ""
 	for c in low:
-		var k := "àâäáãèéêëìíîïòóôöõùúûüçñÿ".find(c)
+		var k := Lang.t("àâäáãèéêëìíîïòóôöõùúûüçñÿ").find(c)
 		out += "aaaaaeeeeiiiiooooouuuucny"[k] if k >= 0 else (" " if c == "\u00a0" else c)
 	return out
 
@@ -242,7 +242,7 @@ func _rule_line(l: String) -> String:
 
 ## The band of BriefView, inside the text (still one paragraph: _focus_rule counts them).
 func _essential(l: String) -> String:
-	return "[table=2][cell bg=%s padding=2,0,3,0] [/cell][cell expand=1 bg=%s padding=10,6,10,6]%s[/cell][/table]" % [main.hex(UITheme.INK_GOLD), main.hex(UITheme.VELLUM_MARK), l]
+	return tr("[table=2][cell bg=%s padding=2,0,3,0] [/cell][cell expand=1 bg=%s padding=10,6,10,6]%s[/cell][/table]") % [main.hex(UITheme.INK_GOLD), main.hex(UITheme.VELLUM_MARK), l]
 
 
 ## Rules opened from a term: its line (« • [b]term[/b] : … », otherwise the first one that
@@ -278,6 +278,6 @@ func _focus_rule(body: String) -> Array:
 		return [body, -1, ""]
 	var l: String = lines[at]
 	if focus_hot:
-		l = "[pulse freq=1.4 color=#%s ease=-2.0]%s[/pulse]" % [UITheme.INK_GOLD.to_html(false) + "88", l]
+		l = tr("[pulse freq=1.4 color=#%s ease=-2.0]%s[/pulse]") % [UITheme.INK_GOLD.to_html(false) + "88", l]
 	lines[at] = "[bgcolor=#%s][color=%s]▶[/color] %s[/bgcolor]" % [Color(UITheme.GOLD, 0.5 if focus_hot else 0.3).to_html(true), main.hex(UITheme.INK_GOLD), l]
 	return ["\n".join(lines), at, _tag.sub(l, "", true)]

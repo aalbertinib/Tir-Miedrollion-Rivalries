@@ -39,7 +39,7 @@ func option(parent: Node, k: String, name: String, tip: String, under := "", why
 	for i in opts.size():
 		if (now is String and opts[i][0] == now) or (not now is String and absf(float(opts[i][0]) - float(now)) < absf(float(opts[best][0]) - float(now))):
 			best = i
-	pick(line(parent, name, tip, under), opts.map(func(o: Array) -> String: return o[1]), best,
+	pick(line(parent, name, tip, under), opts.map(func(o: Array) -> String: return tr(o[1])), best,
 		func(i: int) -> void: _change(k, type_convert(opts[i][0], typeof(now))), name + "\n" + tip, why)
 
 
@@ -104,8 +104,8 @@ func volume(parent: Node, k: String, name: String, tip: String, off: bool, off_w
 	var sl := slider(h, k, name, tip)
 	if off:
 		(sl.get_meta("value") as Label).text = off_word
-	var t := CommandTile.make(icons[1] if off else icons[0], "Rétablir" if off else "Couper", toggle, "", "", key).laid_flat()
-	t.say("%s : %s" % [name, "rétablir" if off else "couper"], "Revient au volume choisi." if off else "Le volume choisi est gardé.")
+	var t := CommandTile.make(icons[1] if off else icons[0], tr("Rétablir") if off else tr("Couper"), toggle, "", "", key).laid_flat()
+	t.say("%s : %s" % [name, tr("rétablir") if off else "couper"], tr("Revient au volume choisi.") if off else tr("Le volume choisi est gardé."))
 	t.custom_minimum_size.x = 118.0   # same width for both names: the slider stays still
 	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	h.add_child(t)
@@ -119,11 +119,11 @@ func stepper(parent: Node, k: String, name: String, tip: String, under := "") ->
 		if absf(opts[i][0] - main.settings[k]) < absf(opts[at][0] - main.settings[k]):
 			at = i
 	var h := line(parent, name, tip, under)
-	h.add_child(CommandTile.make("minus", "Moins", func() -> void: _change(k, opts[at - 1][0]), "Plus petit.", "C'est le plus petit." if at == 0 else "").sized(36.0))
-	var l := GameScreen.line(h, opts[at][1], "NameLabel")
+	h.add_child(CommandTile.make("minus", tr("Moins"), func() -> void: _change(k, opts[at - 1][0]), tr("Plus petit."), tr("C'est le plus petit.") if at == 0 else "").sized(36.0))
+	var l := GameScreen.line(h, tr(opts[at][1]), "NameLabel")
 	l.custom_minimum_size.x = 84.0
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	h.add_child(CommandTile.make("plus", "Plus", func() -> void: _change(k, opts[at + 1][0]), "Plus grand.", "C'est le plus grand." if at == opts.size() - 1 else "").sized(36.0))
+	h.add_child(CommandTile.make("plus", tr("Plus"), func() -> void: _change(k, opts[at + 1][0]), tr("Plus grand."), tr("C'est le plus grand.") if at == opts.size() - 1 else "").sized(36.0))
 
 
 ## Aspect of the map: a preset, then its five sliders. looks: materials that follow live.
@@ -131,9 +131,9 @@ func map_look(parent: Node, looks: Array[ShaderMaterial]) -> void:
 	var presets := MapView.LOOK_PRESETS.values()
 	var now := presets.find_custom(func(p: Array) -> bool:
 		return p[2].keys().all(func(k: String) -> bool: return is_equal_approx(p[2][k], main.settings[k])))
-	var h := line(parent, "Aspect", "Réglages tout prêts pour les cinq curseurs.")
+	var h := line(parent, tr("Aspect"), tr("Réglages tout prêts pour les cinq curseurs."))
 	var names := presets.map(func(p: Array) -> String: return p[0])
-	names.append("Personnalisé")
+	names.append(tr("Personnalisé"))
 	pick(h, names, now if now >= 0 else presets.size(), func(i: int) -> void:
 		if i < presets.size():
 			for k: String in presets[i][2]:
@@ -145,9 +145,9 @@ func map_look(parent: Node, looks: Array[ShaderMaterial]) -> void:
 	grid.add_theme_constant_override("h_separation", UITheme.SP_5)
 	grid.add_theme_constant_override("v_separation", UITheme.SP_2)
 	parent.add_child(grid)
-	for s: Array in [["map_tint", "Couleur des maisons", "Force de la couleur sur chaque province."], ["map_glow", "Lueur des frontières", "Halo lumineux au bord de chaque maison."],
-			["map_glow_sat", "Saturation de la lueur", "De presque grise à la couleur vive de la maison."], ["map_lines", "Limites des provinces", "Ligne sombre entre les provinces d'une même maison."],
-			["map_dim", "Assombrir le décor", "Mer et terres hors du royaume, plus sombres et plus grises."]]:
+	for s: Array in [["map_tint", tr("Couleur des maisons"), tr("Force de la couleur sur chaque province.")], ["map_glow", tr("Lueur des frontières"), tr("Halo lumineux au bord de chaque maison.")],
+			["map_glow_sat", tr("Saturation de la lueur"), tr("De presque grise à la couleur vive de la maison.")], ["map_lines", tr("Limites des provinces"), tr("Ligne sombre entre les provinces d'une même maison.")],
+			["map_dim", tr("Assombrir le décor"), tr("Mer et terres hors du royaume, plus sombres et plus grises.")]]:
 		slider(grid, s[0], s[1], s[2], func(x: float) -> void:
 			main.settings[s[0]] = x
 			for mat in looks:

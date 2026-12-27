@@ -24,15 +24,15 @@ func fill() -> void:
 	custom_minimum_size.x = WIDE
 	var lead := main.online.is_lead()
 	if main.waiting.is_empty():
-		_head("hourglass", "Partie en pause", "Le maître du jeu relancera la partie. Vous pouvez encore consulter la carte.")
+		_head("hourglass", tr("Partie en pause"), tr("Le maître du jeu relancera la partie. Vous pouvez encore consulter la carte."))
 		if main.is_mj:
-			_tiles([CommandTile.make("play", "Reprendre", main.mj_panel.toggle_pause, "Relance la partie pour tous.")])
+			_tiles([CommandTile.make("play", tr("Reprendre"), main.mj_panel.toggle_pause, tr("Relance la partie pour tous."))])
 	for pid: String in main.waiting:
-		_head("warn", "%s est déconnecté" % main.waiting[pid], "La maison %s attend son retour : sa place est gardée.%s" % [main.game.fname(pid), "" if lead else " L'hôte ou le maître du jeu peut la confier à quelqu'un d'autre."])
+		_head("warn", tr("%s est déconnecté") % main.waiting[pid], tr("La maison %s attend son retour : sa place est gardée.%s") % [main.game.fname(pid), "" if lead else tr(" L'hôte ou le maître du jeu peut la confier à quelqu'un d'autre.")])
 		if lead:
-			_tiles([CommandTile.make("bot", "Ordinateur", main.online.lead_decide.bind(pid, "ai"), "L'ordinateur joue cette maison jusqu'à son retour."),
-				CommandTile.make("player", "Moi-même", main.online.lead_decide.bind(pid, "mj"), "Vous la jouez en plus de la vôtre."),
-				CommandTile.make("chair", "Personne", main.online.lead_decide.bind(pid, "idle"), "Elle passe ses tours.")])
+			_tiles([CommandTile.make("bot", tr("Ordinateur"), main.online.lead_decide.bind(pid, "ai"), tr("L'ordinateur joue cette maison jusqu'à son retour.")),
+				CommandTile.make("player", tr("Moi-même"), main.online.lead_decide.bind(pid, "mj"), tr("Vous la jouez en plus de la vôtre.")),
+				CommandTile.make("chair", tr("Personne"), main.online.lead_decide.bind(pid, "idle"), tr("Elle passe ses tours."))])
 
 
 func _head(icon: String, title: String, body: String) -> void:

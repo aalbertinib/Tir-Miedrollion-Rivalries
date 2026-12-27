@@ -144,7 +144,7 @@ func _sides(a: Dictionary, b: Dictionary, gap: Variant) -> void:
 	between.add_theme_constant_override("separation", -4)
 	r.add_child(between)
 	if gap != null:
-		for t: Array in [["écart", "MutedLabel"], [signed(gap), "HeadingLabel"]]:
+		for t: Array in [[tr("écart"), "MutedLabel"], [signed(gap), "HeadingLabel"]]:
 			var l := Widgets.nowrap(Widgets.label(t[0], t[1]))
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			between.add_child(l)

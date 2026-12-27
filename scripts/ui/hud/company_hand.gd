@@ -50,18 +50,18 @@ func _init(m: Main) -> void:
 		add_child(l)
 	_tools = GameScreen.column(self, UITheme.SP_3)
 	_garrison = CheckBox.new()
-	_garrison.text = "En garnison"
-	_garrison.tooltip_text = "En garnison\nLa recrue défend la capitale. Un héros sur place peut la prendre."
+	_garrison.text = tr("En garnison")
+	_garrison.tooltip_text = tr("En garnison\nLa recrue défend la capitale. Un héros sur place peut la prendre.")
 	_garrison.focus_mode = Control.FOCUS_NONE
 	_tools.add_child(_garrison)
-	_leave = CommandTile.make("close", "Renoncer", stop_recruiting, "Revient à la carte sans recruter.\nRaccourci : Échap").sized(46.0)
+	_leave = CommandTile.make("close", tr("Renoncer"), stop_recruiting, tr("Revient à la carte sans recruter.\nRaccourci : Échap")).sized(46.0)
 	_tools.add_child(_leave)
 	if main.hud.phone:   # the way back and the act lie under the right thumb
 		_tools.remove_child(_leave)
 		_leave.shape = CommandTile.Shape.TOKEN
 		_leave.sized(OrderRing.SIDE)
 		add_child(_leave)
-		_hire = CommandTile.token("check", "Recruter", _recruit, "Engage la compagnie choisie : 1 Action, plus son prix.").sized(66.0)
+		_hire = CommandTile.token("check", tr("Recruter"), _recruit, tr("Engage la compagnie choisie : 1 Action, plus son prix.")).sized(66.0)
 		_hire.hue = UITheme.GOLD
 		_hire.halo = false
 		add_child(_hire)
@@ -222,10 +222,10 @@ func _fill_destinations() -> void:
 			if not ok.is_empty():
 				_dest("Sous %s" % String(h.name).get_slice(" de ", 0), "hero", "assign_company", ok, [h.id])
 	if ids.any(func(id: int) -> bool: return g.detach_reason(me, id) == ""):
-		_dest("Sans héros", "free", "detach_company", ids.filter(func(id: int) -> bool: return g.detach_reason(me, id) == ""), [])
+		_dest(tr("Sans héros"), "free", "detach_company", ids.filter(func(id: int) -> bool: return g.detach_reason(me, id) == ""), [])
 	var ok: Array = ids.filter(func(id: int) -> bool: return g.garrison_reason(me, id) == "")
 	if not ok.is_empty():
-		_dest("Garnison", "garrison", "garrison", ok, [], "gratuit" if g.garrison_free(me, main.sel_prov) else "1 Action")
+		_dest(tr("Garnison"), "garrison", "garrison", ok, [], "gratuit" if g.garrison_free(me, main.sel_prov) else "1 Action")
 
 
 func _dest(words: String, z: String, method: String, ids: Array, more: Array, cost := "gratuit") -> void:
@@ -239,7 +239,7 @@ func _dest(words: String, z: String, method: String, ids: Array, more: Array, co
 	sl.tint = UnitCard.zone_col(z)
 	sl.icon_name = UnitCard.zone_icon(z)
 	sl.set_meta("zone", z)
-	sl.say(words, ("Les compagnies choisies quittent leur héros et restent sur place." if z == "free" else "Place les compagnies choisies : %s." % words.to_lower()) + "\nCoût : %s." % cost)
+	sl.say(words, (tr("Les compagnies choisies quittent leur héros et restent sur place.") if z == "free" else tr("Place les compagnies choisies : %s.") % words.to_lower()) + tr("\nCoût : %s.") % cost)
 	slots.append(sl)
 
 
@@ -252,28 +252,28 @@ func _add_company(u: Dictionary) -> void:
 	var state := ""
 	if u.get("garrison", false):
 		c.zone = "garrison"
-		state = "En garnison : défend la capitale. Un héros sur place peut la prendre."
+		state = tr("En garnison : défend la capitale. Un héros sur place peut la prendre.")
 	elif u.get("stuck", false):
 		c.zone = "free"
 		c.state_icon = "warn"
 		c.state_red = true
-		state = "Immobilisée : un de vos héros doit venir la chercher."
+		state = tr("Immobilisée : un de vos héros doit venir la chercher.")
 	elif u.get("hero", -1) < 0:
 		c.zone = "free"
-		state = "Sans héros : reste sur place." if u.fac == main.acting_house else "Fournie par %s, votre alliée." % g.the(u.fac)
+		state = tr("Sans héros : reste sur place.") if u.fac == main.acting_house else tr("Fournie par %s, votre alliée.") % g.the(u.fac)
 	else:
 		c.zone = "hero"
-		state = "Sous %s." % g.hero(u.hero).get("name", "un héros")
+		state = "Sous %s." % g.hero(u.hero).get("name", tr("un héros"))
 	c.set_meta("zone_key", _zone_key(u))
 	c.set_meta("zone_name", zone_name(g, u))
 	if c.cohesion <= 1:
 		c.state_icon = "warn"
 		c.state_red = true
-	c.say(GameData.UNITS[u.type].n, "Attaque %d, Défense %d, Cohésion %d sur %d.\n%s\n%s" % [c.attack, c.defence, g.coh_of(u), GameData.COH_MAX, state,
-		"Clic : désélectionner." if c.chosen else "Clic : sélectionner."])
+	c.say(tr(GameData.UNITS[u.type].n), tr("Attaque %d, Défense %d, Cohésion %d sur %d.\n%s\n%s") % [c.attack, c.defence, g.coh_of(u), GameData.COH_MAX, state,
+		tr("Clic : désélectionner.") if c.chosen else tr("Clic : sélectionner.")])
 	c.pressed.connect(func() -> void:
 		if not main.my_turn():
-			main.snack("Ce n'est pas votre tour.", "warn")
+			main.snack(tr("Ce n'est pas votre tour."), "warn")
 			return
 		if main.sel_units.has(id):
 			main.sel_units.erase(id)
@@ -292,10 +292,10 @@ static func _zone_key(u: Dictionary) -> String:
 ## Written on the bar of its group: the hero's title, « Sans héros », « Garnison ».
 static func zone_name(g: Game, u: Dictionary) -> String:
 	if u.get("garrison", false):
-		return "Garnison"
+		return Lang.t("Garnison")
 	if u.get("hero", -1) >= 0 and not u.get("stuck", false):
-		return String(g.hero(u.hero).get("name", "Héros")).get_slice(" de ", 0)
-	return "Sans héros"
+		return String(g.hero(u.hero).get("name", Lang.t("Héros"))).get_slice(" de ", 0)
+	return Lang.t("Sans héros")
 
 
 ## Companies that changed zone since the last fill: their card flashes, the bar of their new group pulses.
@@ -331,8 +331,8 @@ func _fill_recruits() -> void:
 	var g := main.game
 	var me := main.acting_house
 	var p := main.sel_prov
-	_title.text = "Recruter à %s" % g.provinces[p].name
-	_note.text = "Choisissez une compagnie. Elle arrivera au tour %d." % (g.turn + 1)
+	_title.text = tr("Recruter à %s") % g.provinces[p].name
+	_note.text = tr("Choisissez une compagnie. Elle arrivera au tour %d.") % (g.turn + 1)
 	_garrison.visible = g.provinces[p].capital
 	for t: String in g.recruitable_types():
 		var u: Dictionary = GameData.UNITS[t]
@@ -340,8 +340,8 @@ func _fill_recruits() -> void:
 		var why := g.recruit_reason(me, p, t)
 		c.price = u.c
 		c.dim = why != ""
-		c.note = "%d sur %d en jeu" % [g.count_type(me, t), g.type_limit(me, t)]
-		c.say(u.n, "Attaque %d, Défense %d. Coût : 1 Action et %d Richesses.\n%s" % [u.a, u.d, u.c, main.hints.tip(t).get_slice("\n", 1)])
+		c.note = tr("%d sur %d en jeu") % [g.count_type(me, t), g.type_limit(me, t)]
+		c.say(u.n, tr("Attaque %d, Défense %d. Coût : 1 Action et %d Richesses.\n%s") % [u.a, u.d, u.c, main.hints.tip(t).get_slice("\n", 1)])
 		c.refuse(why)
 		c.chosen = t == _pick
 		c.pressed.connect(func() -> void:
@@ -353,10 +353,10 @@ func _fill_recruits() -> void:
 				_recruit())
 		cards.append(c)
 	if _hire:
-		_note.text = "Arrive au tour %d" % (g.turn + 1)
+		_note.text = tr("Arrive au tour %d") % (g.turn + 1)
 		if _pick != "" and g.recruit_reason(me, p, _pick) != "":
 			_pick = ""
-		_hire.refuse("" if _pick != "" else "Choisissez d'abord une compagnie.")
+		_hire.refuse("" if _pick != "" else tr("Choisissez d'abord une compagnie."))
 
 
 func _recruit() -> void:
@@ -558,7 +558,7 @@ func _bar(ci: CanvasItem, gr: Dictionary) -> void:
 	var pulse: float = _pulse.get(gr.key, 0.0)
 	var label: String = gr.name
 	if main.hud.phone and gr.zone == "free":
-		label = "Libre"
+		label = tr("Libre")
 	var fs := UITheme.FS_SMALL + 2
 	var tw := Paint.width(label, UITheme.sans_bold, fs) + 24.0
 	var wide := maxf(float(gr.x1) - float(gr.x0), tw + 16.0)

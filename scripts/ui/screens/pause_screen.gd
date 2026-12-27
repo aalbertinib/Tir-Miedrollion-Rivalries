@@ -26,13 +26,13 @@ func fill() -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var under := "Tour %d sur %d, maison %s." % [g.turn, GameData.MAX_TURN, g.fname(main.acting_house)]
 	if main.net.is_online():
-		under += " En ligne : la partie continue."
+		under += tr(" En ligne : la partie continue.")
 	elif main.learning:
-		under += " La partie d'apprentissage ne s'enregistre pas."
+		under += tr(" La partie d'apprentissage ne s'enregistre pas.")
 	elif main.save_store.saved_turn == g.turn:
-		under += " Partie enregistrée."
+		under += tr(" Partie enregistrée.")
 	var head := column(v, 0)
-	title_centred(head, "Pause", under)
+	title_centred(head, tr("Pause"), under)
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -49,7 +49,7 @@ func fill() -> void:
 	var left := row(low, UITheme.SP_6, BoxContainer.ALIGNMENT_END)
 	for t in _keep():
 		left.add_child(t)
-	var seal := WaxSeal.make("Reprendre", main.windows.close, "Revient à la carte.\nRaccourci : Échap")
+	var seal := WaxSeal.make(tr("Reprendre"), main.windows.close, tr("Revient à la carte.\nRaccourci : Échap"))
 	seal.house = main.acting_house
 	low.add_child(seal.sized(120.0 if compact() else 150.0))
 	var right := row(low, UITheme.SP_6)
@@ -62,27 +62,27 @@ func fill() -> void:
 ## Left of the seal: the game itself.
 func _keep() -> Array[CommandTile]:
 	var out: Array[CommandTile] = []
-	out.append(main.save_store.save_tile("La partie d'apprentissage ne s'enregistre pas." if main.learning else ("La partie est finie." if main.game.over else "")))
-	out.append(CommandTile.make("folder", "Sauvegardes", main.save_store.open_window, "Reprendre ou supprimer une partie."))
+	out.append(main.save_store.save_tile(tr("La partie d'apprentissage ne s'enregistre pas.") if main.learning else (tr("La partie est finie.") if main.game.over else "")))
+	out.append(CommandTile.make("folder", tr("Sauvegardes"), main.save_store.open_window, tr("Reprendre ou supprimer une partie.")))
 	if main.is_mj:
-		out.append(CommandTile.make("crown", "Maître du jeu", main.windows.open.bind("mj"), "Les outils du maître du jeu.", "", "p_mj"))
+		out.append(CommandTile.make("crown", tr("Maître du jeu"), main.windows.open.bind("mj"), tr("Les outils du maître du jeu."), "", "p_mj"))
 	elif main.learning:
-		out.append(CommandTile.make("tutorial", "Leçon", main.learn.start_from_settings, "Reprend la leçon où elle en était."))
+		out.append(CommandTile.make("tutorial", tr("Leçon"), main.learn.start_from_settings, tr("Reprend la leçon où elle en était.")))
 	return out
 
 
 ## Right of the seal: sounds, and the ways out.
 func _leave() -> Array[CommandTile]:
 	return [_sounds(),
-		CommandTile.make("title", "Écran titre", main.ask_quit.bind("main"), "Quitte la partie et revient à l'écran titre."),
-		CommandTile.make("quit", "Quitter", main.ask_quit.bind("quit"), "Enregistre la partie et ferme le jeu.").red()]
+		CommandTile.make("title", tr("Écran titre"), main.ask_quit.bind("main"), tr("Quitte la partie et revient à l'écran titre.")),
+		CommandTile.make("quit", tr("Quitter"), main.ask_quit.bind("quit"), tr("Enregistre la partie et ferme le jeu.")).red()]
 
 
 func _sounds() -> CommandTile:
 	var off := main.prefs.sounds_muted()
-	return CommandTile.make("mute" if off else "sound", "Sons", func() -> void:
+	return CommandTile.make("mute" if off else "sound", tr("Sons"), func() -> void:
 		main.prefs.toggle_mute()
-		main.windows.refresh(), "Rétablit les sons." if off else "Coupe les sons. La musique se coupe dans les réglages.", "", "mute")
+		main.windows.refresh(), tr("Rétablit les sons.") if off else tr("Coupe les sons. La musique se coupe dans les réglages."), "", "mute")
 
 
 # --- Phone -----------------------------------------------------------------------------------
@@ -118,10 +118,10 @@ func _fill_phone() -> void:
 	side.add_child(fit)
 	var v := column(fit, UITheme.SP_2 if tight() else UITheme.SP_4)
 	var head := row(v)
-	line(head, "Menu", "HeadingLabel")
+	line(head, tr("Menu"), "HeadingLabel")
 	line(head, "Tour %d sur %d, %s" % [g.turn, GameData.MAX_TURN, g.fname(main.acting_house)], "MutedLabel")
 	spring(head)
-	head.add_child(bare_tile("close", "Fermer", main.windows.close, "Revient à la carte."))
+	head.add_child(bare_tile("close", tr("Fermer"), main.windows.close, tr("Revient à la carte.")))
 	var keep := _keep()
 	var extra := {"news": _news(), "save": keep[0], "saves": keep[1], "help": keep[2] if keep.size() > 2 else _screen("stats"), "sounds": _sounds()}
 	var small := tight()
@@ -141,7 +141,7 @@ func _fill_phone() -> void:
 			tiles.add_child(t)
 	spring(v)
 	var low := row(v, UITheme.SP_3)
-	for t: Array in [["title", "Écran titre", "main"], ["quit", "Quitter le jeu", "quit"]]:
+	for t: Array in [["title", tr("Écran titre"), "main"], ["quit", tr("Quitter le jeu"), "quit"]]:
 		var b := Widgets.btn(t[1], main.ask_quit.bind(t[2]), "", t[1], "ChipButton")
 		Icons.put(b, t[0], 20)
 		b.custom_minimum_size.y = 46.0
@@ -154,8 +154,8 @@ func _screen(key: String) -> CommandTile:
 
 
 func _news() -> CommandTile:
-	var t := CommandTile.make("bell", "Nouvelles", func() -> void:
+	var t := CommandTile.make("bell", tr("Nouvelles"), func() -> void:
 		main.windows.close()
-		main.notifs.toggle(), "Tout ce qui vous concerne depuis le début de la partie.")
+		main.notifs.toggle(), tr("Tout ce qui vous concerne depuis le début de la partie."))
 	t.count = main.hud.corner.news.count
 	return t

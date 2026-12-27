@@ -1096,7 +1096,7 @@ func _sorted_paths(st: int, p: int, tree: Dictionary, c: String) -> Array:
 ## or its other marches.
 func hint() -> String:
 	if not why.is_empty():
-		return "%s hors de portée : %s." % [game.provinces[hover].name, why.text]
+		return tr("%s hors de portée : %s.") % [game.provinces[hover].name, why.text]
 	_compute_paths()
 	var note: String = "%s : %s." % [game.provinces[hover].name, limits[hover].text] if limits.has(hover) else ""
 	var n := _alt_count()
@@ -1108,7 +1108,7 @@ func hint() -> String:
 			var via: String = " puis ".join(path.slice(1, path.size() - 1).map(func(q: Variant) -> Variant: return game.provinces[q].name))
 			if not vias.has(via):
 				vias.append(via)
-	return ("" if note == "" else note + "\n") + "%d trajets vers %s : par %s · %s : trajet suivant (%d/%d)" % [n, game.provinces[hover].name, " ou par ".join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
+	return ("" if note == "" else note + "\n") + tr("%d trajets vers %s : par %s · %s : trajet suivant (%d/%d)") % [n, game.provinces[hover].name, tr(" ou par ").join(vias), Keybinds.first_label("next_path"), alt_i % n + 1, n]
 
 
 ## The marches drawn to p become those the figurines walk (travel) when the move is played.

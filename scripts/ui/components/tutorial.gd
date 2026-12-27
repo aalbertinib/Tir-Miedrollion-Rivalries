@@ -93,7 +93,7 @@ func _make() -> void:
 	var fill := Control.new()
 	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(fill)
-	var quit := Widgets.btn("✕", stop.bind(false), "", "Quitter la leçon\nElle se reprend depuis le menu.", "BareButton")
+	var quit := Widgets.btn("✕", stop.bind(false), "", tr("Quitter la leçon\nElle se reprend depuis le menu."), "BareButton")
 	quit.focus_mode = Control.FOCUS_NONE
 	top.add_child(quit)
 	_note = GameScreen.text(v, "", "StrongLabel")
@@ -104,19 +104,19 @@ func _make() -> void:
 	for l: Label in [_note, _say]:
 		GameScreen.widen(l, _room)
 	var foot := GameScreen.row(v, UITheme.SP_3)
-	_back = lesson_btn("Retour", "prev", "SoftButton", go_back, "Revient à l'étape précédente.")
+	_back = lesson_btn(tr("Retour"), "prev", "SoftButton", go_back, tr("Revient à l'étape précédente."))
 	foot.add_child(_back)
-	_why_btn = lesson_btn("Pourquoi ?", "", "SoftButton", func() -> void:
+	_why_btn = lesson_btn(tr("Pourquoi ?"), "", "SoftButton", func() -> void:
 		_why_open = not _why_open
-		_shown = [], "Explique la règle derrière ce geste.")
+		_shown = [], tr("Explique la règle derrière ce geste."))
 	foot.add_child(_why_btn)
 	var gap := Control.new()
 	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot.add_child(gap)
-	_skip = lesson_btn("Passer", "", "SoftButton", skip_intro, "Passe la présentation et commence à jouer.")
+	_skip = lesson_btn(tr("Passer"), "", "SoftButton", skip_intro, tr("Passe la présentation et commence à jouer."))
 	foot.add_child(_skip)
-	_next = lesson_btn("Suivant", "next", "GoButton", func() -> void:
-		acked[idx] = true, "Passe à la suite.")
+	_next = lesson_btn(tr("Suivant"), "next", "GoButton", func() -> void:
+		acked[idx] = true, tr("Passe à la suite."))
 	foot.add_child(_next)
 	UITheme.keep_fitted(_card, _place_card)
 
@@ -376,17 +376,17 @@ func _fill(s: Dictionary) -> void:
 		if steps[i].ch == ch:
 			in_ch.append(i)
 	var made := in_ch.map(func(i: int) -> bool: return _own(i))
-	var note := "Pas encore : suivez la leçon, ou quittez-la." if _nudge > 0.0 else (_cheer if _cheer_t > 0.0 else "")
+	var note := tr("Pas encore : suivez la leçon, ou quittez-la.") if _nudge > 0.0 else (_cheer if _cheer_t > 0.0 else "")
 	var key := [idx, guide.get("say", ""), made, note, _why_open, _focus, can_back()]
 	if key == _shown:
 		return
 	_shown = key
 	_chap.text = "Chapitre %d · %s" % [ch + 1, chapters[ch].n]
 	_dots.show_dots(in_ch.size(), in_ch.find(idx), made, free)
-	_note.text = ("" if _nudge > 0.0 else "Bien joué : ") + note if note != "" else ""
+	_note.text = ("" if _nudge > 0.0 else tr("Bien joué : ")) + note if note != "" else ""
 	_note.visible = note != ""
 	_note.add_theme_color_override("font_color", UITheme.INK_DANGER if _nudge > 0.0 else UITheme.INK_SUCCESS)
-	var said := (str(guide.get("say", "")) if _focus >= 0 else "Vos objectifs, dans l'ordre de votre choix. « Montrer » vous guide.") if free else str(guide.get("say", ""))
+	var said := (str(guide.get("say", "")) if _focus >= 0 else tr("Vos objectifs, dans l'ordre de votre choix. « Montrer » vous guide.")) if free else str(guide.get("say", ""))
 	var parts := Brief.sentences(said)
 	_say.text = parts[0] if not parts.is_empty() else ""
 	_say.visible = _say.text != ""
@@ -415,7 +415,7 @@ func _fill(s: Dictionary) -> void:
 			GameScreen.widen(l, _room - 28.0 - (108.0 if not made[j] else 0.0))
 			if not made[j] and steps[in_ch[j]].has("guide"):
 				var on: bool = in_ch[j] == _focus
-				var show := lesson_btn("Masquer" if on else "Montrer", "" if on else "target", "SoftButton" if on else "ShowButton", show_goal.bind(in_ch[j]), "Montre où cliquer pour cet objectif.")
+				var show := lesson_btn(tr("Masquer") if on else tr("Montrer"), "" if on else "target", "SoftButton" if on else "ShowButton", show_goal.bind(in_ch[j]), tr("Montre où cliquer pour cet objectif."))
 				show.custom_minimum_size.x = 104.0   # « Montrer » and « Masquer » line up in a column
 				r.add_child(show)
 	for c in _why.get_children():
@@ -423,14 +423,14 @@ func _fill(s: Dictionary) -> void:
 		c.queue_free()
 	var why: String = (steps[_focus].get("why", "") if _focus >= 0 else chapters[ch].get("why", "")) if free else s.get("why", "")
 	_why_btn.visible = why != ""
-	_why_btn.text = "Masquer" if _why_open else "Pourquoi ?"
+	_why_btn.text = tr("Masquer") if _why_open else tr("Pourquoi ?")
 	if _why_open and why != "":
 		_why.add_child(BriefView.make(Brief.points(why), _room))
 	_next.visible = s.get("manual", false)
 	ButtonFx.breathe(_next, _next.visible)
 	_skip.visible = chapters[ch].get("intro", false)
 	_back.visible = can_back()
-	_back.text = "Objectifs" if free else "Retour"
+	_back.text = tr("Objectifs") if free else tr("Retour")
 	_card.reset_size()
 	_place_card()
 

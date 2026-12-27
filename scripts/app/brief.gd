@@ -30,7 +30,7 @@ static func make(t := "") -> Brief:
 ## The sentences of a text, one by one.
 static func sentences(text: String) -> PackedStringArray:
 	if _cut_re == null:
-		_cut_re = RegEx.create_from_string("(?<=[.!?])\\s+(?=[A-ZÀ-ÖØ-Ý«0-9])")
+		_cut_re = RegEx.create_from_string(Lang.t("(?<=[.!?])\\s+(?=[A-ZÀ-ÖØ-Ý«0-9])"))
 	return PackedStringArray(_cut_re.sub(text, "\n", true).split("\n", false))
 
 

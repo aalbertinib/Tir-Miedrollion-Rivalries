@@ -108,7 +108,7 @@ func clear_x() -> float:
 ## Way back and title at the top, buttons (phone_tile) and seal at the bottom, both to the
 ## edges; gives the room between them, which shrinks its content before it cuts any.
 func phone_page(words: String, low := LOW, gap := UITheme.SP_3, back_to := Callable()) -> VBoxContainer:
-	var way := bare_tile("prev", "Retour", back_to if back_to.is_valid() else main.windows.close, "Revient à la carte." if not back_to.is_valid() else "Revient à l'écran précédent.")
+	var way := bare_tile("prev", tr("Retour"), back_to if back_to.is_valid() else main.windows.close, tr("Revient à la carte.") if not back_to.is_valid() else tr("Revient à l'écran précédent."))
 	phone_head(way, words, 10.0)
 	note_at = Vector2(0.5, 8.0)
 	var fit := FitBox.new()
@@ -158,7 +158,7 @@ func phone_tile(icon: String, words: String, cb: Callable, tip := "", why := "",
 
 
 func phone_rule(section: String, term := "") -> void:
-	phone_tile("rules", "Règle", main.windows.open_rule.bind(section, term), "Ouvre le livre à « %s »." % section, "", "HelpButton")
+	phone_tile("rules", tr("Règle"), main.windows.open_rule.bind(section, term), tr("Ouvre le livre à « %s ».") % tr(section), "", "HelpButton")
 
 
 ## The act of the screen, bottom right.
@@ -346,13 +346,13 @@ static func rule(parent: Node) -> void:
 
 
 ## Tile that goes back to the map (Escape does the same).
-func back(words := "Retour", icon := "prev") -> CommandTile:
-	return CommandTile.make(icon, words, main.windows.close, "Revient à la carte.\nRaccourci : Échap")
+func back(words := tr("Retour"), icon := "prev") -> CommandTile:
+	return CommandTile.make(icon, words, main.windows.close, tr("Revient à la carte.\nRaccourci : Échap"))
 
 
 ## Tile that opens a rule at its passage.
 func rule_tile(section: String, term := "") -> CommandTile:
-	return CommandTile.make("rules", "Règle", main.windows.open_rule.bind(section, term), "Ouvre le livre à « %s »." % section).helped()
+	return CommandTile.make("rules", tr("Règle"), main.windows.open_rule.bind(section, term), tr("Ouvre le livre à « %s ».") % tr(section)).helped()
 
 
 static func tile_of(o: Order) -> CommandTile:

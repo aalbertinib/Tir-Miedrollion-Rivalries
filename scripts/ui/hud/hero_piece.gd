@@ -26,7 +26,7 @@ func show_hero(h: Dictionary) -> void:
 	_tex = Look.hero_tex(h)
 	_dye = Look.col(h.fac)
 	_active = g.active_hero == h.id and g.hap > 0
-	say(h.name, "%s, à %s.\nClic : centrer la carte." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name])
+	say(h.name, tr("%s, à %s.\nClic : centrer la carte.") % [tr(GameData.HERO_TYPES[h.type].n), g.provinces[h.prov].name])
 	queue_redraw()
 
 
@@ -73,7 +73,7 @@ func _drop(at: Vector2) -> void:
 	else:
 		var why := main.game.hero_move_reason(main.acting_house, hid, id)
 		main.sfx.play("error")
-		main.snack(why if why != "" else "%s est hors de portée." % main.game.provinces[id].name, "warn")
+		main.snack(why if why != "" else tr("%s est hors de portée.") % main.game.provinces[id].name, "warn")
 
 
 ## The figure drawn there instead of on its base (Vector2.INF: back on it).

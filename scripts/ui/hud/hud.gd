@@ -93,8 +93,8 @@ func build(parent: Control) -> void:
 	_hidden = Button.new()
 	_hidden.theme_type_variation = "ChipButton"
 	_hidden.icon = Icons.tex("hide", 20, Color.WHITE)
-	_hidden.text = "%s : réafficher" % Keybinds.first_label("hide")
-	_hidden.tooltip_text = "Carte seule\nL'interface est masquée. Cliquez pour la réafficher."
+	_hidden.text = tr("%s : réafficher") % Keybinds.first_label("hide")
+	_hidden.tooltip_text = tr("Carte seule\nL'interface est masquée. Cliquez pour la réafficher.")
 	_hidden.focus_mode = Control.FOCUS_NONE
 	_hidden.pressed.connect(show_all.bind(true))
 	_hidden.visible = false
@@ -110,7 +110,7 @@ func _build_phone() -> void:
 	peek = PeekLine.new(main)
 	more = MoreOrders.new(main)
 	shut = HeroTurns.Arrow.new("close")
-	shut.say("Fermer", "Ferme cette fiche.")
+	shut.say(tr("Fermer"), tr("Ferme cette fiche."))
 	shut.pressed.connect(open_sheet.bind(false))
 	for c: Control in [pill, peek, more, corner.home, corner.menu, corner.undo, corner.coins, corner.fast]:
 		layer.add_child(c)

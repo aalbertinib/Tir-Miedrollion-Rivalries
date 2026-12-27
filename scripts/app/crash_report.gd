@@ -167,19 +167,19 @@ static func _summary(kind: String, mark: ConfigFile) -> String:
 	var gpu := RenderingServer.get_video_adapter_name()
 	var drv := OS.get_video_adapter_driver_info()
 	var lines := PackedStringArray([
-		"Tir-Miedrollion : Rivalries — %s" % ("plantage de la session précédente" if kind == "crash" else "rapport demandé"),
-		"Créé : %s" % Time.get_datetime_string_from_system(false, true),
-		"Version du jeu (session) : %s" % mark.get_value("s", "version", "?"),
-		"Version du jeu (maintenant) : %s" % Version.current(),
-		"Session commencée : %s" % mark.get_value("s", "started", "?"),
+		"Tir-Miedrollion : Rivalries — %s" % (Lang.t("plantage de la session précédente") if kind == "crash" else Lang.t("rapport demandé")),
+		Lang.t("Créé : %s") % Time.get_datetime_string_from_system(false, true),
+		Lang.t("Version du jeu (session) : %s") % mark.get_value("s", "version", "?"),
+		Lang.t("Version du jeu (maintenant) : %s") % Version.current(),
+		Lang.t("Session commencée : %s") % mark.get_value("s", "started", "?"),
 		"Godot : %s" % Engine.get_version_info().string,
-		"Système : %s %s" % [OS.get_name(), OS.get_version_alias()],
-		"Carte graphique : %s %s" % [gpu, " ".join(drv)],
+		Lang.t("Système : %s %s") % [OS.get_name(), OS.get_version_alias()],
+		Lang.t("Carte graphique : %s %s") % [gpu, " ".join(drv)],
 		"Langue : %s" % OS.get_locale(),
-		"Erreurs relevées : %s" % mark.get_value("s", "errors", "?"),
+		Lang.t("Erreurs relevées : %s") % mark.get_value("s", "errors", "?"),
 	])
 	lines.append("")
-	lines.append("Derniers ordres :")
+	lines.append(Lang.t("Derniers ordres :"))
 	lines.append_array(mark.get_value("s", "acts", PackedStringArray()))
 	return "\n".join(lines) + "\n"
 

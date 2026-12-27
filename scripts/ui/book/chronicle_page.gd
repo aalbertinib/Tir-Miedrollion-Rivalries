@@ -41,7 +41,7 @@ func fill() -> void:
 	main.clear_children(right)
 	main.clear_children(acts)
 	shown.clear()
-	heading("Chronique")
+	heading(tr("Chronique"))
 	tiles(left, FILTERS, filter, func(k: String) -> void:
 		filter = k
 		picked = {}
@@ -55,9 +55,9 @@ func fill() -> void:
 		if l.k == "turn" or not keeps(l):
 			continue
 		if shown.size() >= most:
-			row(_list, UITheme.SP_3, BoxContainer.ALIGNMENT_CENTER).add_child(CommandTile.make("journal", "Plus ancien", func() -> void:
+			row(_list, UITheme.SP_3, BoxContainer.ALIGNMENT_CENTER).add_child(CommandTile.make("journal", tr("Plus ancien"), func() -> void:
 				most += BATCH
-				main.windows.refresh(), "Affiche les événements plus anciens."))
+				main.windows.refresh(), tr("Affiche les événements plus anciens.")))
 			break
 		if l.t != turn:
 			turn = l.t
@@ -68,7 +68,7 @@ func fill() -> void:
 		shown.append(l)
 		_entry(_list, l)
 	if shown.is_empty():
-		text(_list, "Rien pour l'instant.", "MutedLabel")
+		text(_list, tr("Rien pour l'instant."), "MutedLabel")
 	_tell()
 	_top = logs[0] if not logs.is_empty() else {}
 	_view = _view_key()
@@ -164,7 +164,7 @@ func _tell() -> void:
 	var l := picked
 	var head := row(right)
 	head.add_child(Mark.sign(ICONS.get(l.k, "info"), 28.0))
-	text(head, "Tour %d%s" % [l.t, ", à %s" % g.provinces[l.p].name if l.p >= 0 else ""], "HeadingLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text(head, "Tour %d%s" % [l.t, tr(", à %s") % g.provinces[l.p].name if l.p >= 0 else ""], "HeadingLabel").size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if l.p >= 0:
 		right.add_child(MapCrop.make(g.provinces[l.p], 90.0 if tight() else (150.0 if compact() else 210.0)))
 	var body := scroll(right)
@@ -183,11 +183,11 @@ func _tools() -> void:
 		return
 	var i := shown.find_custom(func(e: Dictionary) -> bool: return is_same(e, l))
 	var f := acts
-	f.add_child(CommandTile.make("map", "Voir", func() -> void:
+	f.add_child(CommandTile.make("map", tr("Voir"), func() -> void:
 		main.windows.close()
-		main.select_province(l.p, true), "Affiche le lieu sur la carte.", "" if l.p >= 0 else "Cet événement n'est lié à aucun lieu."))
-	f.add_child(CommandTile.make("prev", "Précédent", _step.bind(i + 1), "L'événement d'avant.", "" if i >= 0 and i + 1 < shown.size() else "C'est le plus ancien."))
-	f.add_child(CommandTile.make("next", "Suivant", _step.bind(i - 1), "L'événement d'après.", "" if i > 0 else "C'est le plus récent."))
+		main.select_province(l.p, true), tr("Affiche le lieu sur la carte."), "" if l.p >= 0 else tr("Cet événement n'est lié à aucun lieu.")))
+	f.add_child(CommandTile.make("prev", tr("Précédent"), _step.bind(i + 1), tr("L'événement d'avant."), "" if i >= 0 and i + 1 < shown.size() else tr("C'est le plus ancien.")))
+	f.add_child(CommandTile.make("next", tr("Suivant"), _step.bind(i - 1), tr("L'événement d'après."), "" if i > 0 else tr("C'est le plus récent.")))
 	if RULES.has(l.k):
 		f.add_child(rule_tile(RULES[l.k]))
 

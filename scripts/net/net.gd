@@ -95,7 +95,7 @@ func _ready() -> void:
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_conn_failed)
-	multiplayer.server_disconnected.connect(func() -> void: fail.call_deferred("L'hôte a quitté la partie."))
+	multiplayer.server_disconnected.connect(func() -> void: fail.call_deferred(tr("L'hôte a quitté la partie.")))
 
 
 func _exit_tree() -> void:
@@ -122,7 +122,7 @@ func host(port: int, resume_info := {}, fixed_token := "") -> String:
 	leave()
 	var peer := Relay.HostPeer.new()
 	if peer.start(port, MAX_CLIENTS) != OK:
-		return "Impossible d'ouvrir le port %d. Il est peut-être déjà utilisé." % port
+		return tr("Impossible d'ouvrir le port %d. Il est peut-être déjà utilisé.") % port
 	_lock_down()
 	multiplayer.multiplayer_peer = peer
 	role = "host"
@@ -137,7 +137,7 @@ func host(port: int, resume_info := {}, fixed_token := "") -> String:
 	_relay_wish = _arg("--relay-room=")
 	peer.relay_changed.connect(_on_relay)
 	_relay_connect()
-	_set_status("Table ouverte sur le port %d. Configuration de la box (UPnP)…" % port)
+	_set_status(tr("Table ouverte sur le port %d. Configuration de la box (UPnP)…") % port)
 	_thread = Thread.new()
 	_thread.start(_upnp_open.bind(port))
 	lobby_changed.emit()
@@ -177,7 +177,7 @@ static func saved_relay() -> String:
 func set_relay(addr: String) -> String:
 	addr = addr.strip_edges()
 	if addr != "" and Relay.Wire.parse_addr(addr, Relay.DEFAULT_PORT).is_empty():
-		return "Adresse du relais invalide. Format attendu : « adresse » ou « adresse:port »."
+		return tr("Adresse du relais invalide. Format attendu : « adresse » ou « adresse:port ».")
 	if not _testing():
 		var c := ConfigFile.new()
 		c.set_value("relay", "addr", addr)
@@ -300,12 +300,12 @@ func _rebuild_code() -> void:
 ## hand, Tailscale, ZeroTier, domain name…).
 func set_public_addr(addr: String) -> String:
 	if role != "host":
-		return "Ouvrez d'abord une table."
+		return tr("Ouvrez d'abord une table.")
 	if addr.strip_edges() == "":
-		return "Saisissez d'abord une adresse."
+		return tr("Saisissez d'abord une adresse.")
 	var hp := Relay.Wire.parse_addr(addr, _port)
 	if hp.is_empty():
-		return "Adresse invalide. Format attendu : « adresse » ou « adresse:port »."
+		return tr("Adresse invalide. Format attendu : « adresse » ou « adresse:port ».")
 	_manual = Relay.Wire.join_addr(hp[0], hp[1])
 	_rebuild_code()
 	return ""
@@ -359,7 +359,7 @@ func rejoin(addr: String, key: String) -> String:
 	var err := join(addr)
 	if err == "":
 		rejoin_key = key
-		_set_status("Reconnexion à l'hôte…")
+		_set_status(tr("Reconnexion à l'hôte…"))
 	return err
 
 
@@ -373,10 +373,10 @@ func join(addr: String) -> String:
 	var slash := addr.rfind("/")
 	var tk := addr.substr(slash + 1) if slash >= 0 else ""
 	if not NetLink.token_ok(tk):
-		return "Lien incomplet : demandez à l'hôte de vous le renvoyer."
+		return tr("Lien incomplet : demandez à l'hôte de vous le renvoyer.")
 	_tries = _order(Array(addr.substr(0, slash).split(",", false)))
 	if _tries.is_empty():
-		return "Lien illisible : demandez à l'hôte de vous le renvoyer."
+		return tr("Lien illisible : demandez à l'hôte de vous le renvoyer.")
 	_try_total = _tries.size()
 	_lock_down()
 	role = "client"
@@ -450,7 +450,7 @@ func _try_next() -> void:
 	if multiplayer.multiplayer_peer != null and not multiplayer.multiplayer_peer is OfflineMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = peer   # before the state: main.gd reacts to it by talking to the peer
-	_set_status("Connexion à l'hôte par le relais…" if peer is Relay.ClientPeer else "Connexion à l'hôte (essai %d sur %d)…" % [n, _try_total])
+	_set_status(tr("Connexion à l'hôte par le relais…") if peer is Relay.ClientPeer else tr("Connexion à l'hôte (essai %d sur %d)…") % [n, _try_total])
 	get_tree().create_timer(wait).timeout.connect(func() -> void:
 		if gen == _try_gen and role == "client" and multiplayer.multiplayer_peer == peer \
 				and peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
@@ -475,14 +475,14 @@ func _on_conn_failed() -> void:
 func _no_answer() -> String:
 	match _relay_why:
 		"room":
-			return "Partie introuvable : elle est fermée, ou l'hôte l'a rouverte avec un nouveau lien. Demandez-le-lui."
+			return tr("Partie introuvable : elle est fermée, ou l'hôte l'a rouverte avec un nouveau lien. Demandez-le-lui.")
 		"version":
-			return "Votre jeu et le serveur relais n'ont pas la même version. Mettez le jeu à jour."
+			return tr("Votre jeu et le serveur relais n'ont pas la même version. Mettez le jeu à jour.")
 		"full":
-			return "Le serveur relais est plein. Réessayez dans un instant."
+			return tr("Le serveur relais est plein. Réessayez dans un instant.")
 	if _tried_relay:
-		return "L'hôte ne répond pas. Vérifiez que sa table est toujours ouverte."
-	return "L'hôte ne répond pas. Vérifiez que sa table est ouverte. S'il n'est pas sur votre réseau, sa box doit laisser passer le port UDP ; sinon, utilisez tous deux Tailscale ou ZeroTier."
+		return tr("L'hôte ne répond pas. Vérifiez que sa table est toujours ouverte.")
+	return tr("L'hôte ne répond pas. Vérifiez que sa table est ouverte. S'il n'est pas sur votre réseau, sa box doit laisser passer le port UDP ; sinon, utilisez tous deux Tailscale ou ZeroTier.")
 
 
 func leave() -> void:
@@ -586,27 +586,27 @@ func _on_auth(id: int, data: PackedByteArray) -> void:
 
 func _on_auth_failed(id: int) -> void:
 	if role == "client" and id == 1 and not refused:
-		fail.call_deferred("Impossible de comparer les versions : le jeu de l'hôte est peut-être trop ancien.")
+		fail.call_deferred(tr("Impossible de comparer les versions : le jeu de l'hôte est peut-être trop ancien."))
 
 
 ## Client: why the host and it do not play together.
 func _refuse_reason(upgrade: String, host_v: String) -> String:
 	match upgrade:
 		"me":
-			return "Votre version (%s) est trop ancienne pour jouer avec celle de l'hôte (%s). Mettez le jeu à jour." % [Version.current(), host_v]
+			return tr("Votre version (%s) est trop ancienne pour jouer avec celle de l'hôte (%s). Mettez le jeu à jour.") % [Version.current(), host_v]
 		"them":
-			return "La version de l'hôte (%s) est trop ancienne pour jouer avec la vôtre (%s). Il doit mettre son jeu à jour." % [host_v, Version.current()]
-	return "Vous et l'hôte avez deux versions de développement différentes, malgré le même numéro (%s). Installez tous deux la dernière version." % host_v
+			return tr("La version de l'hôte (%s) est trop ancienne pour jouer avec la vôtre (%s). Il doit mettre son jeu à jour.") % [host_v, Version.current()]
+	return tr("Vous et l'hôte avez deux versions de développement différentes, malgré le même numéro (%s). Installez tous deux la dernière version.") % host_v
 
 
 ## Host: lobby line when a player is refused for their version.
 func _refused_line(upgrade: String, v: String) -> String:
 	match upgrade:
 		"me":
-			return "Un joueur n'a pas pu entrer : sa version (%s) est plus récente. Mettez votre jeu à jour." % v
+			return tr("Un joueur n'a pas pu entrer : sa version (%s) est plus récente. Mettez votre jeu à jour.") % v
 		"them":
-			return "Un joueur n'a pas pu entrer : sa version (%s) est trop ancienne. Il doit mettre son jeu à jour." % v
-	return "Un joueur n'a pas pu entrer : sa version (%s) est incompatible." % v
+			return tr("Un joueur n'a pas pu entrer : sa version (%s) est trop ancienne. Il doit mettre son jeu à jour.") % v
+	return tr("Un joueur n'a pas pu entrer : sa version (%s) est incompatible.") % v
 
 
 ## Host: true if this client sends too many requests; it is then cut off.
@@ -693,19 +693,19 @@ func _refresh_status() -> void:
 		return
 	var t := ""
 	if _upnp_state == "ok":
-		t = "Votre box est configurée : le lien fonctionne par Internet."
+		t = tr("Votre box est configurée : le lien fonctionne par Internet.")
 	elif _relay_state == "ok":
-		t = "Le lien fonctionne par Internet, grâce au serveur relais."
+		t = tr("Le lien fonctionne par Internet, grâce au serveur relais.")
 	elif _relay_state == "wait":
-		t = "Votre box n'a pas pu être configurée. Connexion au serveur relais…"
+		t = tr("Votre box n'a pas pu être configurée. Connexion au serveur relais…")
 	else:
-		var why := "Votre fournisseur d'accès partage votre adresse (CGNAT) : on ne peut pas vous joindre directement par Internet." if _upnp_state == "cgnat" \
-			else "Votre box n'a pas pu être configurée automatiquement (UPnP)."
+		var why := tr("Votre fournisseur d'accès partage votre adresse (CGNAT) : on ne peut pas vous joindre directement par Internet.") if _upnp_state == "cgnat" \
+			else tr("Votre box n'a pas pu être configurée automatiquement (UPnP).")
 		if _relay_state == "fail":
-			why += " Le serveur relais ne répond pas."
-		var manual := "" if _upnp_state == "cgnat" else " Ou redirigez le port UDP %d de votre box vers %s, puis saisissez votre adresse IP publique." % [_port, "ce téléphone" if Platform.mobile() else "ce PC"]
-		t = "%s\n• Sur le même réseau (même Wi-Fi), le lien fonctionne tel quel.\n• Sinon, utilisez Tailscale ou ZeroTier et saisissez l'adresse qu'il vous donne dans « Options », « Autre adresse ».%s" % [why, manual]
-	_set_status(t + "\nCopiez le lien d'invitation et envoyez-le aux autres joueurs.")
+			why += tr(" Le serveur relais ne répond pas.")
+		var manual := "" if _upnp_state == "cgnat" else tr(" Ou redirigez le port UDP %d de votre box vers %s, puis saisissez votre adresse IP publique.") % [_port, tr("ce téléphone") if Platform.mobile() else tr("ce PC")]
+		t = tr("%s\n• Sur le même réseau (même Wi-Fi), le lien fonctionne tel quel.\n• Sinon, utilisez Tailscale ou ZeroTier et saisissez l'adresse qu'il vous donne dans « Options », « Autre adresse ».%s") % [why, manual]
+	_set_status(t + tr("\nCopiez le lien d'invitation et envoyez-le aux autres joueurs."))
 
 
 # --- Lobby --------------------------------------------------------------------
@@ -718,7 +718,7 @@ func _on_peer_connected(id: int) -> void:
 	get_tree().create_timer(REJOIN_WAIT).timeout.connect(func() -> void:
 		if role == "host" and not lobby.has(id) and multiplayer.get_peers().has(id):
 			if in_game and _known.has(id):  # right link, but no seat to take back
-				_refuse(id, "La partie a déjà commencé : seuls ses joueurs peuvent y revenir.")
+				_refuse(id, tr("La partie a déjà commencé : seuls ses joueurs peuvent y revenir."))
 			else:
 				multiplayer.multiplayer_peer.disconnect_peer(id))
 
@@ -734,7 +734,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if in_game:
 		peer_lost.emit(id, entry)
 	else:
-		_add_chat(0, "%s quitte la table." % who)
+		_add_chat(0, tr("%s quitte la table.") % who)
 		_push_lobby()
 
 
@@ -743,7 +743,7 @@ func _on_connected() -> void:
 	if rejoin_key != "":
 		_c_rejoin.rpc_id(1, rejoin_key)
 		return
-	_set_status("Connecté. Choisissez votre maison ; l'hôte lancera la partie quand tous seront prêts.")
+	_set_status(tr("Connecté. Choisissez votre maison ; l'hôte lancera la partie quand tous seront prêts."))
 
 
 ## This player's choices (house, heroes, colours): kept by the host, shown to all.
@@ -807,33 +807,33 @@ func problems() -> Array:
 		# every player has a name, and no two players have exactly the same
 		var nm: String = p.get("name", "")
 		if nm == "":
-			out.append("%s n'a pas de nom" % who)
+			out.append(tr("%s n'a pas de nom") % who)
 		elif names.has(nm):
-			out.append("deux joueurs s'appellent « %s »" % nm)
+			out.append(tr("deux joueurs s'appellent « %s »") % nm)
 		names[nm] = true
 		if id != 1 and not p.get("ready", false):
-			out.append("%s n'est pas prêt" % who)
+			out.append(tr("%s n'est pas prêt") % who)
 		if p.get("mj", false):
 			mjs += 1
 			if p.get("house", "") == "":
 				continue  # game master without a house
 		var need_heroes := resume.is_empty()
 		if p.get("house", "") == "" or (need_heroes and p.get("heroes", []).size() != 2):
-			out.append("%s n'a pas fini ses choix" % who)
+			out.append(tr("%s n'a pas fini ses choix") % who)
 			continue
 		if not resume.is_empty() and not p.house in resume.houses:
-			out.append("%s ne fait pas partie de la sauvegarde" % GameData.FACTIONS[p.house].n)
+			out.append(tr("%s ne fait pas partie de la sauvegarde") % tr(GameData.FACTIONS[p.house].n))
 		if p.house in houses:
-			out.append("deux joueurs ont pris %s" % GameData.FACTIONS[p.house].n)
+			out.append(tr("deux joueurs ont pris %s") % tr(GameData.FACTIONS[p.house].n))
 		if is_locked(p.house):
-			out.append("la maison %s est réservée" % GameData.FACTIONS[p.house].n)
+			out.append(tr("la maison %s est réservée") % tr(GameData.FACTIONS[p.house].n))
 		houses.append(p.house)
 		if p.set != "" and resume.is_empty():
 			if p.set in sets:
-				out.append("deux joueurs ont pris la même couleur")
+				out.append(tr("deux joueurs ont pris la même couleur"))
 			sets.append(p.set)
 	if mjs > 1:
-		out.append("il ne peut y avoir qu'un maître du jeu")
+		out.append(tr("il ne peut y avoir qu'un maître du jeu"))
 	return out
 
 
@@ -843,7 +843,7 @@ func name_of(id: int) -> String:
 	if n != "":
 		return n
 	if id == 1:
-		return "Hôte"
+		return tr("Hôte")
 	return "Joueur %d" % (lobby.keys().find(id) + 1)
 
 
@@ -955,11 +955,11 @@ func _apply_lock(pid: String, on: bool) -> void:
 func exclude(id: int) -> void:
 	if role != "host" or in_game or id == 1 or not lobby.has(id):
 		return
-	_add_chat(0, "%s a dû quitter la table." % name_of(id))
+	_add_chat(0, tr("%s a dû quitter la table.") % name_of(id))
 	lobby.erase(id)
 	_known.erase(id)
 	_push_lobby()
-	_refuse(id, "L'hôte vous a retiré de la table.")
+	_refuse(id, tr("L'hôte vous a retiré de la table."))
 
 
 func mj_peer() -> int:
@@ -1018,7 +1018,7 @@ func _c_hello(tk: String) -> void:
 	if role != "host" or _flood(id) or _known.has(id):
 		return
 	if tk.length() != token.length() or tk != token:
-		_refuse(id, "Ce lien n'est plus valable. Demandez à l'hôte son lien actuel.")
+		_refuse(id, tr("Ce lien n'est plus valable. Demandez à l'hôte son lien actuel."))
 		return
 	_known[id] = true
 	if in_game:
@@ -1034,14 +1034,14 @@ func _c_pick(pick: Dictionary) -> void:
 	if role != "host" or _flood(id):
 		return
 	if in_game and not lobby.has(id) and _known.has(id):
-		_refuse(id, "La partie a déjà commencé.")
+		_refuse(id, tr("La partie a déjà commencé."))
 		return
 	if role == "host" and not in_game and lobby.has(id):
 		var first: bool = lobby[id].is_empty()
 		lobby[id] = _clean(pick)
 		_push_lobby()
 		if first:  # announced at the first choice received, to have its name
-			_add_chat(0, "%s rejoint la table." % name_of(id))
+			_add_chat(0, tr("%s rejoint la table.") % name_of(id))
 
 
 ## A player comes back with their key. Outside a game (the host relaunched a lobby): they enter
@@ -1057,7 +1057,7 @@ func _c_rejoin(key: String) -> void:
 	if lobby.has(id):
 		return  # already in their seat: a single key per connection
 	if not keys.has(key):
-		_refuse(id, "Impossible de reprendre votre place : la partie a peut-être été relancée.")
+		_refuse(id, tr("Impossible de reprendre votre place : la partie a peut-être été relancée."))
 		return
 	var entry: Dictionary = keys[key]
 	for old: Variant in lobby.keys():
@@ -1073,7 +1073,7 @@ func _c_rejoin(key: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func _s_rejoin_lobby() -> void:
 	rejoin_key = ""
-	_set_status("La partie n'est plus en cours : l'hôte a ouvert une nouvelle table. Choisissez votre maison.")
+	_set_status(tr("La partie n'est plus en cours : l'hôte a ouvert une nouvelle table. Choisissez votre maison."))
 
 
 @rpc("authority", "call_remote", "reliable")

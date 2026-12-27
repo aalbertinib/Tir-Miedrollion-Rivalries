@@ -16,7 +16,7 @@ func fill() -> void:
 	var g := main.game
 	var me := main.acting_house
 	var v := page(56.0, 24.0)
-	title(v, "Diplomatie", "Ce que chaque maison pense de vous et ce que vous pouvez lui proposer.")
+	title(v, tr("Diplomatie"), tr("Ce que chaque maison pense de vous et ce que vous pouvez lui proposer."))
 	var sheet := Vellum.make(0.0, 24.0)
 	sheet.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	v.add_child(sheet)
@@ -28,11 +28,11 @@ func fill() -> void:
 	spring(v)
 	var f := row(v, UITheme.SP_4)
 	f.add_child(back())
-	f.add_child(CommandTile.make("influence", "Influence", main.windows.open.bind("inf"), "Vos paliers auprès des maisons neutres et de la Curie.", "", "p_inf"))
+	f.add_child(CommandTile.make("influence", tr("Influence"), main.windows.open.bind("inf"), tr("Vos paliers auprès des maisons neutres et de la Curie."), "", "p_inf"))
 	f.add_child(rule_tile("Diplomatie"))
 	spring(f)
-	f.add_child(Mark.coin(str(g.players[me].r), 46.0, "Vos Richesses"))
-	line(f, "Une proposition coûte 1 Action. À −3 de sympathie ou moins, une maison refuse tout.", "MutedLabel")
+	f.add_child(Mark.coin(str(g.players[me].r), 46.0, tr("Vos Richesses")))
+	line(f, tr("Une proposition coûte 1 Action. À −3 de sympathie ou moins, une maison refuse tout."), "MutedLabel")
 
 
 func _others() -> Array:
@@ -46,7 +46,7 @@ func _pact(parent: Node, o: String) -> void:
 		return
 	var r := row(parent, UITheme.SP_2)
 	r.add_child(Mark.sign("banner" if t.kind == "pact" else "treaty", 22.0, "", UITheme.INK_SUCCESS))
-	line(r, "%s jusqu'au tour %d" % ["Alliance" if t.kind == "pact" else "En trêve", t.until], "StrongLabel", UITheme.INK_SUCCESS)
+	line(r, tr("%s jusqu'au tour %d") % [tr("Alliance") if t.kind == "pact" else tr("En trêve"), t.until], "StrongLabel", UITheme.INK_SUCCESS)
 
 
 func _house(parent: Node, o: String) -> void:
@@ -54,7 +54,7 @@ func _house(parent: Node, o: String) -> void:
 	var me := main.acting_house
 	var r := row(parent, UITheme.SP_4)
 	r.custom_minimum_size.y = 92.0 if compact() else 112.0
-	r.add_child(Mark.of_house(o, 58.0, "%s\nClic : voir sa capitale sur la carte." % g.house_name(o)).linked(func() -> void: show_place(g.capital_of(o))))
+	r.add_child(Mark.of_house(o, 58.0, tr("%s\nClic : voir sa capitale sur la carte.") % g.house_name(o)).linked(func() -> void: show_place(g.capital_of(o))))
 	var who := column(r, 0)
 	who.custom_minimum_size.x = 170.0 if compact() else 230.0
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -67,7 +67,7 @@ func _house(parent: Node, o: String) -> void:
 		text(mind, BETWEEN_PLAYERS, "MutedLabel")
 	else:
 		var s := g.sympathy(o, me)
-		mind.add_child(RegardScale.make(s, "Sympathie : %s\nLes trêves et les échanges l'augmentent, vos attaques la diminuent." % Game.signed(s)))
+		mind.add_child(RegardScale.make(s, tr("Sympathie : %s\nLes trêves et les échanges l'augmentent, vos attaques la diminuent.") % Game.signed(s)))
 	_pact(mind, o)
 	for order in main.order_list.diplomacy(o):
 		r.add_child(tile_of(order))
@@ -83,7 +83,7 @@ func hugs() -> bool:
 func _fill_phone() -> void:
 	var g := main.game
 	var me := main.acting_house
-	var v := phone_page("Diplomatie")
+	var v := phone_page(tr("Diplomatie"))
 	var others := _others()
 	if not _seen in others:
 		_seen = others[0]
@@ -104,9 +104,9 @@ func _fill_phone() -> void:
 	sheet.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	r.add_child(sheet)
 	_phone_house(sheet.col, _seen)
-	phone_tile("influence", "Influence", main.windows.open.bind("inf"), "Vos paliers auprès des maisons neutres et de la Curie.")
+	phone_tile("influence", tr("Influence"), main.windows.open.bind("inf"), tr("Vos paliers auprès des maisons neutres et de la Curie."))
 	phone_rule("Diplomatie")
-	line(_foot, "Une proposition coûte 1 Action.", "MutedLabel")
+	line(_foot, tr("Une proposition coûte 1 Action."), "MutedLabel")
 
 
 func _phone_house(parent: Node, o: String) -> void:
@@ -116,7 +116,7 @@ func _phone_house(parent: Node, o: String) -> void:
 	line(head, g.fname(o), "HeadingLabel")
 	line(head, main.seat_who(o)[0], "MutedLabel")
 	spring(head)
-	var see := Widgets.btn("Voir", func() -> void: show_place(g.capital_of(o)), "", "Voir\nSa capitale sur la carte.", "ChipButton")
+	var see := Widgets.btn(tr("Voir"), func() -> void: show_place(g.capital_of(o)), "", tr("Voir\nSa capitale sur la carte."), "ChipButton")
 	see.icon = Icons.tex("target", 20, Color.WHITE)
 	head.add_child(see)
 	if g.humans.get(o, false):
@@ -124,7 +124,7 @@ func _phone_house(parent: Node, o: String) -> void:
 	else:
 		var mind := row(parent, UITheme.SP_4)
 		var s := g.sympathy(o, me)
-		mind.add_child(RegardScale.make(s, "Sympathie : %s\nLes trêves et les échanges l'augmentent, vos attaques la diminuent. À −3 ou moins, cette maison refuse tout." % Game.signed(s)))
+		mind.add_child(RegardScale.make(s, tr("Sympathie : %s\nLes trêves et les échanges l'augmentent, vos attaques la diminuent. À −3 ou moins, cette maison refuse tout.") % Game.signed(s)))
 		line(mind, "Sympathie %s" % Game.signed(s), "StrongLabel")
 	_pact(parent, o)
 	var grid := GridContainer.new()

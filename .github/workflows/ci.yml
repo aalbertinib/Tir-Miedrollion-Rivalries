@@ -32,6 +32,15 @@ jobs:
           godot --headless --path . --quit 2>&1 | tee load.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" load.log; then exit 1; fi
 
+      - name: Texts template up to date
+        run: python3 -I tools/extract_texts.py --check
+
+      - name: Texts (French at launch, plurals, a test translation)
+        run: |
+          timeout 120 godot --headless --path . -- --langtest 2>&1 | tee langtest.log
+          if grep -E "SCRIPT ERROR|Parse Error" langtest.log; then exit 1; fi
+          grep -q "langtest : 0 échec" langtest.log
+
       - name: Autotest (5 seeded AI games)
         run: |
           timeout 600 godot --headless --path . -- --autotest 2>&1 | tee autotest.log

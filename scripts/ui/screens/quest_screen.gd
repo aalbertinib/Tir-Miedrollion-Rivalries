@@ -33,27 +33,27 @@ func fill() -> void:
 	var h_row := row(v, UITheme.SP_6, BoxContainer.ALIGNMENT_CENTER)
 	var who := column(h_row, UITheme.SP_1)
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
-	who.add_child(Mark.figure(Look.hero_tex(h), 160.0 if compact() else 240.0, "%s\nCe héros accomplira la quête." % h.name))
+	who.add_child(Mark.figure(Look.hero_tex(h), 160.0 if compact() else 240.0, tr("%s\nCe héros accomplira la quête.") % h.name))
 	line(who, h.name, "HeadingLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_charter(h_row, h, q)
 	var end := column(h_row, UITheme.SP_5)
 	end.alignment = BoxContainer.ALIGNMENT_CENTER
 	var seal := _seal(h)
 	seal.house = main.acting_house
-	seal.words(seal.caption, "2 actions de héros")
+	seal.words(seal.caption, tr("2 actions de héros"))
 	end.add_child(seal.sized(120.0 if compact() else 150.0))
 	var tiles := row(end, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
-	tiles.add_child(CommandTile.make("hourglass", "Plus tard", main.windows.close, "La quête reste ouverte jusqu'au tour %d.\nRaccourci : Échap" % Game.quest_end(q)))
-	tiles.add_child(CommandTile.make("target", "Voir", show_place.bind(q.prov), "Affiche le lieu sur la carte."))
+	tiles.add_child(CommandTile.make("hourglass", tr("Plus tard"), main.windows.close, tr("La quête reste ouverte jusqu'au tour %d.\nRaccourci : Échap") % Game.quest_end(q)))
+	tiles.add_child(CommandTile.make("target", tr("Voir"), show_place.bind(q.prov), tr("Affiche le lieu sur la carte.")))
 
 
 func _seal(h: Dictionary) -> WaxSeal:
 	var why := main.game.quest_reason(main.acting_house, h.id)
-	return WaxSeal.make("Partir en quête", _go, "Utilise les 2 actions du héros. Une quête accomplie ne s'annule pas.", why if why != "" or _gain != "" else "Choisissez d'abord une récompense.")
+	return WaxSeal.make(tr("Partir en quête"), _go, tr("Utilise les 2 actions du héros. Une quête accomplie ne s'annule pas."), why if why != "" or _gain != "" else tr("Choisissez d'abord une récompense."))
 
 
 func _name(q: Dictionary) -> String:
-	return q.title if q.get("title", "") != "" else "Une quête à %s" % main.game.provinces[q.prov].name
+	return q.title if q.get("title", "") != "" else tr("Une quête à %s") % main.game.provinces[q.prov].name
 
 
 ## Rewards hero h can still take.
@@ -68,7 +68,7 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 	sheet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(sheet)
 	var top := row(sheet.col)
-	line(top, "Annoncée au tour %d" % q.ann, "MutedLabel")
+	line(top, tr("Annoncée au tour %d") % q.ann, "MutedLabel")
 	spring(top)
 	line(top, g.provinces[q.prov].name, "MutedLabel")
 	text(sheet.col, _name(q), "ScreenLabel")
@@ -76,12 +76,12 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 	if story != "":
 		text(sheet.col, story, "LoreLabel")
 	sheet.col.add_child(BriefView.make(main.explain.quest_gain(q), wide - 88.0))
-	text(sheet.col, "Et au choix, pour %s :" % h.name, "StrongLabel")
+	text(sheet.col, tr("Et au choix, pour %s :") % h.name, "StrongLabel")
 	var picks := flow(sheet.col, UITheme.SP_3)
 	for r: Array in _rewards(h):
 		var b := Widgets.btn("%s\n%s" % [r[2], r[3]], func() -> void:
 			_gain = r[0]
-			main.windows.refresh(), "", "%s\n%s pour ce héros, jusqu'à la fin de la partie." % [r[2], r[3]], "ChipButton")
+			main.windows.refresh(), "", tr("%s\n%s pour ce héros, jusqu'à la fin de la partie.") % [r[2], r[3]], "ChipButton")
 		Icons.put(b, r[1], 24)
 		b.toggle_mode = true
 		b.button_pressed = _gain == r[0]
@@ -92,11 +92,11 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 ## Below the rewards, once one is picked: breathes until hovered (still when animations are off).
 func _confirm(parent: Node, h: Dictionary) -> void:
 	if _gain == "":
-		text(parent, "Choisissez une récompense pour partir en quête.", "MutedLabel")
+		text(parent, tr("Choisissez une récompense pour partir en quête."), "MutedLabel")
 		return
 	var why := main.game.quest_reason(main.acting_house, h.id)
 	var title: String = _rewards(h).filter(func(r: Array) -> bool: return r[0] == _gain)[0][2]
-	var b := Widgets.btn("Confirmer : %s" % title, _go, why, "Part en quête avec cette récompense.\nUne quête accomplie ne s'annule pas.", "StrongButton")
+	var b := Widgets.btn("Confirmer : %s" % title, _go, why, tr("Part en quête avec cette récompense.\nUne quête accomplie ne s'annule pas."), "StrongButton")
 	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(b)
 	if why != "" or not KitButton.animate:
@@ -139,7 +139,7 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 	var who := column(r, UITheme.SP_1)
 	who.alignment = BoxContainer.ALIGNMENT_CENTER
 	who.custom_minimum_size.x = 170.0
-	var m := Mark.figure(Look.hero_tex(h), 150.0, "%s\nCe héros accomplira la quête." % h.name)
+	var m := Mark.figure(Look.hero_tex(h), 150.0, tr("%s\nCe héros accomplira la quête.") % h.name)
 	m.dye = Look.col(h.fac)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	who.add_child(m)
@@ -149,7 +149,7 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 	sheet.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	r.add_child(sheet)
 	if not tight():
-		line(sheet.col, "%s, annoncée au tour %d, ouverte jusqu'au tour %d" % [g.provinces[q.prov].name, q.ann, Game.quest_end(q)], "MutedLabel")
+		line(sheet.col, tr("%s, annoncée au tour %d, ouverte jusqu'au tour %d") % [g.provinces[q.prov].name, q.ann, Game.quest_end(q)], "MutedLabel")
 	if q.get("text", "") != "":
 		text(sheet.col, q.text, "LoreLabel")
 	sheet.col.add_child(BriefView.make(main.explain.quest_gain(q), v.get_viewport_rect().size.x - 330.0))
@@ -162,10 +162,10 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 		b.icon = w[1]
 		b.under = w[3]
 		b.tall = 78.0   # two lines under the name
-		b.say(w[2], "%s pour ce héros, jusqu'à la fin de la partie." % w[3])
+		b.say(w[2], tr("%s pour ce héros, jusqu'à la fin de la partie.") % w[3])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_child(b)
 	_confirm(sheet.col, h)
-	phone_tile("target", "Voir sur la carte", show_place.bind(q.prov), "Affiche le lieu sur la carte.")
-	line(_foot, "Coûte 2 actions de héros." + (" %s, jusqu'au tour %d." % [g.provinces[q.prov].name, Game.quest_end(q)] if tight() else ""), "MutedLabel")
+	phone_tile("target", tr("Voir sur la carte"), show_place.bind(q.prov), tr("Affiche le lieu sur la carte."))
+	line(_foot, tr("Coûte 2 actions de héros.") + (tr(" %s, jusqu'au tour %d.") % [g.provinces[q.prov].name, Game.quest_end(q)] if tight() else ""), "MutedLabel")
 	phone_seal(_seal(h))

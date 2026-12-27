@@ -16,14 +16,14 @@ var _turn: Label      # phone: « Tour 6/20 », there is no track of turns
 func _init(m: Main) -> void:
 	main = m
 	add_theme_constant_override("separation", UITheme.SP_2)
-	coin = Mark.coin("", 60.0, "Richesses")
+	coin = Mark.coin("", 60.0, tr("Richesses"))
 	add_child(coin)
 	_income = _word()
 	add_child(_income)
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 14.0
 	add_child(gap)
-	_keep = Mark.sign("garrison", 24.0, "Capitales", UITheme.TEXT).linked(func() -> void: main.next_capital())
+	_keep = Mark.sign("garrison", 24.0, tr("Capitales"), UITheme.TEXT).linked(func() -> void: main.next_capital())
 	add_child(_keep)
 	_caps = _word()
 	_caps.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -84,12 +84,12 @@ func fill() -> void:
 	coin.px = 36.0 if _turn else 48.0 if small else 60.0
 	if _turn:
 		_turn.text = "Tour %d/%d" % [g.turn, GameData.MAX_TURN]
-		_turn.tooltip_text = "Tour %d sur %d\nÀ la fin du dernier, la maison qui a le plus de Prestige l'emporte." % [g.turn, GameData.MAX_TURN]
+		_turn.tooltip_text = tr("Tour %d sur %d\nÀ la fin du dernier, la maison qui a le plus de Prestige l'emporte.") % [g.turn, GameData.MAX_TURN]
 	coin.text = str(g.players[main.acting_house].r)
 	coin.update_minimum_size()
 	coin.queue_redraw()
 	var n := g.income(main.acting_house)
-	_income.text = "+%d" % n if small else "+%d par tour" % n
+	_income.text = "+%d" % n if small else tr("+%d par tour") % n
 	var gains := main.explain.income_brief()
 	gains.hang(coin)
 	gains.hang(_income)

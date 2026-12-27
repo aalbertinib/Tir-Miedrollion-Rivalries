@@ -12,7 +12,7 @@ static func make(s: String, on: bool, cb: Callable, why := "") -> DyeSwatch:
 	d.dye = s
 	d.chosen = on
 	d.pressed.connect(cb)
-	d.say(Look.SET_NAMES[s], "Couleur de la bannière et des figurines. Purement visuel.")
+	d.say(Look.SET_NAMES[s], Lang.t("Couleur de la bannière et des figurines. Purement visuel."))
 	d.refuse(why)
 	return d
 

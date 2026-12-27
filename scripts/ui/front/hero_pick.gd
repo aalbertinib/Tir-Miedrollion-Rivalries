@@ -27,7 +27,7 @@ static func make(k: String, on: bool, t: Texture2D, side: float) -> HeroPick:
 	h.tex = t
 	h.figure = side
 	h.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	h.say(d.n, "%s. Combativité %d, 3 Points de Vie.\nClic : %s." % [d.tal, d.c, "le retirer" if on else "le choisir"])
+	h.say(d.n, Lang.t("%s. Combativité %d, 3 Points de Vie.\nClic : %s.") % [d.tal, d.c, Lang.t("le retirer") if on else Lang.t("le choisir")])
 	h._words = Widgets.label(TELLS[k], "MutedLabel")
 	h._words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(h._words)
@@ -79,7 +79,7 @@ func _get_minimum_size() -> Vector2:
 
 func _place() -> void:
 	if card:
-		_words.text = str(TELLS[profile]).replace("Gagne de l'Influence sans", "Influence sans")   # two lines
+		_words.text = str(TELLS[profile]).replace("Gagne de l'Influence sans", tr("Influence sans"))   # two lines
 		_words.position = Vector2(figure - 2.0, 50.0)
 		_words.size = Vector2(size.x - figure - 8.0, size.y - 54.0)
 		return
@@ -96,10 +96,10 @@ func _paint(off: Vector2) -> void:
 	var d: Dictionary = GameData.HERO_TYPES[profile]
 	var y := figure + 2.0
 	Paint.text(self, Vector2(0, y), d.n, UITheme.title_font, UITheme.FS_H2, UITheme.TEXT if chosen else UITheme.MUTED)
-	Paint.text(self, Vector2(Paint.width(d.n, UITheme.title_font, UITheme.FS_H2) + 12.0, y + 9.0), "choisi" if chosen else "à choisir", UITheme.sans_bold, UITheme.FS_SMALL, UITheme.GOLD if chosen else UITheme.MUTED)
+	Paint.text(self, Vector2(Paint.width(d.n, UITheme.title_font, UITheme.FS_H2) + 12.0, y + 9.0), "choisi" if chosen else tr("à choisir"), UITheme.sans_bold, UITheme.FS_SMALL, UITheme.GOLD if chosen else UITheme.MUTED)
 	for i in 3:
 		Paint.icon(self, Vector2(10.0 + i * 24.0, size.y - 14.0), "helm", 18, UITheme.GOLD if i < d.c else Color(UITheme.MUTED, 0.45))
-	Paint.text(self, Vector2(80, size.y - 26.0), "Combativité", UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED)
+	Paint.text(self, Vector2(80, size.y - 26.0), tr("Combativité"), UITheme.sans, UITheme.FS_SMALL, UITheme.MUTED)
 	if has_focus(true):
 		draw_rect(Rect2(Vector2.ZERO, size).grow(4.0), UITheme.GOLD_HI, false, 3.0)
 

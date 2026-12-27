@@ -153,7 +153,7 @@ func stat_delta(key: String, d: int, suffix: String) -> void:
 	_float_at = now
 	at.y += 28.0 * _floats
 	main.fx.pulse(c, 1.12)
-	var res := "R" if key == "r" else "Prestige"
+	var res := "R" if key == "r" else tr("Prestige")
 	main.fx.float_text(at, "%+d%s" % [d, suffix], col, UITheme.FS_H3, Icons.tex(Icons.RES[res][0], 20, Icons.res_col(res)), 26.0)
 	if key == "r":
 		main.sfx.play("coin", 1.0 if d < 0 else 1.12)
@@ -204,7 +204,7 @@ func turn_cue() -> void:
 	if main.hud.phone and main.hud.sheet.recap:   # the summary says it
 		main.sfx.play("turn")
 		return
-	ribbon(main.acting_house, "À vous de jouer", "Tour %d sur %d" % [main.game.turn, GameData.MAX_TURN])
+	ribbon(main.acting_house, tr("À vous de jouer"), "Tour %d sur %d" % [main.game.turn, GameData.MAX_TURN])
 
 
 ## A cloth in the colours of house f crosses the top of the screen, then leaves.
@@ -251,7 +251,7 @@ func fill_ribbon() -> void:
 	if not on:
 		return
 	var ai: bool = main.house_control.get(f, "ai") == "ai"
-	_playing = Ribbon.make(f, "%s joue" % g.fname(f), ("%s : accélérer" % "Échap") if ai else main.seat_name(f))
+	_playing = Ribbon.make(f, "%s joue" % g.fname(f), (tr("%s : accélérer") % tr("Échap")) if ai else main.seat_name(f))
 	if main.hud.phone:
 		_playing.slim = true
 		_playing.sub = "%d sur %d" % [g.order.find(f) + 1, g.order.size()]

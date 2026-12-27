@@ -64,20 +64,20 @@ func _build() -> void:
 	for t: String in g.battle_targets(main.acting_house, main.sel_prov) if not crowd else []:
 		var od := g.battle_odds(main.acting_house, main.sel_prov, main.sel_here(), t, -1)
 		var with: String = od.def_hero[0]
-		var l := _word("Attaque %d, Défense %d%s" % [od.A, od.Df, " avec %s" % with if with != "" and od.def_hero[2] > 0 else ""], "StrongLabel")
-		main.explain.battle_brief(od, "Forces en présence").hang(l)
+		var l := _word(tr("Attaque %d, Défense %d%s") % [od.A, od.Df, " avec %s" % with if with != "" and od.def_hero[2] > 0 else ""], "StrongLabel")
+		main.explain.battle_brief(od, tr("Forces en présence")).hang(l)
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 	var others: Array = g.heroes_in(main.sel_prov).filter(func(h: Dictionary) -> bool: return h.fac != main.acting_house)
 	if not others.is_empty():
 		visible = true
 	if _level >= 1 and others.size() > 1:
-		var l := _word("%d héros étrangers" % others.size(), "BodyLabel")
-		l.tooltip_text = "\n".join(others.map(func(h: Dictionary) -> String: return "%s (%s de %s)" % [h.name, GameData.HERO_TYPES[h.type].n, g.fname(h.fac)]))
+		var l := _word(tr("%d héros étrangers") % others.size(), "BodyLabel")
+		l.tooltip_text = "\n".join(others.map(func(h: Dictionary) -> String: return "%s (%s de %s)" % [h.name, tr(GameData.HERO_TYPES[h.type].n), g.fname(h.fac)]))
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 		return
 	for h: Dictionary in others:
 		var l := _word(h.name if g.fname(h.fac) in h.name else "%s, %s" % [h.name, g.fname(h.fac)], "BodyLabel")
-		l.tooltip_text = "%s\n%s de %s. Combativité %d, %s sur %d." % [h.name, GameData.HERO_TYPES[h.type].n, g.fname(h.fac), g.comb(h), Game.pv(h.pv), g.max_pv(h)]
+		l.tooltip_text = tr("%s\n%s de %s. Combativité %d, %s sur %d.") % [h.name, tr(GameData.HERO_TYPES[h.type].n), g.fname(h.fac), g.comb(h), Game.pv(h.pv), g.max_pv(h)]
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 
 

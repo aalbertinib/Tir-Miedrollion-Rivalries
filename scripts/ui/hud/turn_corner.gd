@@ -22,10 +22,10 @@ func _init(m: Main) -> void:
 	var v := GameScreen.column(self, UITheme.SP_4)
 	v.alignment = BoxContainer.ALIGNMENT_END
 	var tiles := GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
-	home = CommandTile.make("home", "Capitale", main.next_capital, "", "", "home").sized(46.0)
-	menu = CommandTile.make("panels", "Menu", main.shortcuts.open_menu, "Armées, Influence, Diplomatie, règles, réglages, sauvegarde.\nRaccourci : Échap").sized(46.0)
-	news = CommandTile.make("bell", "Nouvelles", func() -> void: main.notifs.toggle(), "Tout ce qui vous concerne depuis le début de la partie.").sized(46.0)
-	undo = CommandTile.make("undo", "Annuler", main.undo.undo_last, "", "", "undo").sized(46.0)
+	home = CommandTile.make("home", tr("Capitale"), main.next_capital, "", "", "home").sized(46.0)
+	menu = CommandTile.make("panels", tr("Menu"), main.shortcuts.open_menu, tr("Armées, Influence, Diplomatie, règles, réglages, sauvegarde.\nRaccourci : Échap")).sized(46.0)
+	news = CommandTile.make("bell", tr("Nouvelles"), func() -> void: main.notifs.toggle(), tr("Tout ce qui vous concerne depuis le début de la partie.")).sized(46.0)
+	undo = CommandTile.make("undo", tr("Annuler"), main.undo.undo_last, "", "", "undo").sized(46.0)
 	for t: CommandTile in [home, menu, news, undo]:
 		t.halo = true
 		t.caption = ""
@@ -40,7 +40,7 @@ func _init(m: Main) -> void:
 	coins.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
 			main.todo_menu.toggle())
-	seal = WaxSeal.make("Fin du tour", main.turns.on_turn_button, "", "", "end_turn")
+	seal = WaxSeal.make(tr("Fin du tour"), main.turns.on_turn_button, "", "", "end_turn")
 	seal.size_flags_vertical = Control.SIZE_SHRINK_END
 	if w == v:
 		add_child(seal)
@@ -52,9 +52,9 @@ func _init(m: Main) -> void:
 
 ## Phone: the seal alone keeps the corner; the tiles go to the edges (Hud._place_phone).
 func _scatter(gone: Node) -> void:
-	fast = CommandTile.token("end_turn", "Accélérer", func() -> void:
+	fast = CommandTile.token("end_turn", tr("Accélérer"), func() -> void:
 		main.turns.ai_fast = true
-		fast.visible = false, "Passe vite le tour des autres maisons.").sized(58.0)
+		fast.visible = false, tr("Passe vite le tour des autres maisons.")).sized(58.0)
 	for t: CommandTile in [menu, undo]:
 		t.halo = false
 		t.caption = ""
@@ -81,8 +81,8 @@ func fill() -> void:
 	_fill_seal()
 	_fill_home()
 	var can := main.undo.can_undo()
-	undo.refuse("" if can else ("En ligne, on ne peut pas annuler un ordre." if main.net.role != "" else "Rien à annuler. Un ordre avec un jet de dé est définitif."))
-	undo.say("Annuler", "Annule : %s." % main.undo.stack.back().what if can else "Annule le dernier ordre joué sans dé.", "undo")
+	undo.refuse("" if can else (tr("En ligne, on ne peut pas annuler un ordre.") if main.net.role != "" else tr("Rien à annuler. Un ordre avec un jet de dé est définitif.")))
+	undo.say(tr("Annuler"), "Annule : %s." % main.undo.stack.back().what if can else tr("Annule le dernier ordre joué sans dé."), "undo")
 	news.count = str(mini(main.notifs.fresh, 99)) if main.notifs.fresh > 0 else ""
 	news.queue_redraw()
 	if main.hud.phone:
@@ -108,14 +108,14 @@ func count_news() -> void:
 func _fill_home() -> void:
 	var g := main.game
 	var caps := g.capitals_in_order(main.acting_house)
-	home.refuse("" if not caps.is_empty() else "Vous ne possédez plus aucune capitale.")
+	home.refuse("" if not caps.is_empty() else tr("Vous ne possédez plus aucune capitale."))
 	home.visible = not (main.hud.phone and home.disabled)   # phone: nothing on the map that does nothing
-	var body := "Montre votre capitale. Si elle est perdue : la dernière que vous avez prise."
+	var body := tr("Montre votre capitale. Si elle est perdue : la dernière que vous avez prise.")
 	if not caps.is_empty():
-		body = "Montre %s%s." % [g.provinces[caps[0]].name, "" if caps[0] == g.capital_of(main.acting_house) else ", votre dernière prise"]
+		body = "Montre %s%s." % [g.provinces[caps[0]].name, "" if caps[0] == g.capital_of(main.acting_house) else tr(", votre dernière prise")]
 		if caps.size() > 1:
 			body += "\nEncore : %s." % ", puis ".join(caps.slice(1).map(func(p: int) -> String: return g.provinces[p].name))
-	home.say("Capitale", body, "home")
+	home.say(tr("Capitale"), body, "home")
 
 
 func _fill_coins() -> void:
@@ -131,25 +131,25 @@ func _fill_coins() -> void:
 		coins.add_child(c)
 	var h := Mark.sign("heroes", 18.0 if tiny else 24.0, "", UITheme.ETHER if free > 0 else UITheme.OFF_LINE)
 	coins.add_child(h)
-	coins.tooltip_text = "Il vous reste\n%s d'Autorité.\n%s\nClic : voir les ordres encore possibles." % [Game.nb(P.acts, "Action"),
-		"%s à jouer, sans dépenser d'Action." % Game.nb(free, "héros") if free > 0 else "Tous vos héros ont joué."]
+	coins.tooltip_text = tr("Il vous reste\n%s d'Autorité.\n%s\nClic : voir les ordres encore possibles.") % [Game.nb(P.acts, tr("Action")),
+		tr("%s à jouer, sans dépenser d'Action.") % Game.nb(free, tr("héros")) if free > 0 else tr("Tous vos héros ont joué.")]
 	coins.queue_redraw()
 
 
 func _fill_seal() -> void:
 	var g := main.game
 	if g.over:
-		seal.words("Fin de partie")
+		seal.words(tr("Fin de partie"))
 		seal.refuse("")
-		seal.say("Fin de partie", "Rouvre l'écran de fin.")
+		seal.say(tr("Fin de partie"), tr("Rouvre l'écran de fin."))
 	elif main.turns.ai_running or not main.my_turn():
 		var cur := g.cur_pid()
-		seal.words("Fin du tour", "" if main.online.halted() else "%s joue" % g.fname(cur))
-		seal.refuse("Partie suspendue." if main.online.halted() else "Ce n'est pas votre tour : %s joue." % main.player_label(cur))
-		seal.say("Fin du tour", "Disponible quand ce sera à vous.", "end_turn")
+		seal.words(tr("Fin du tour"), "" if main.online.halted() else "%s joue" % g.fname(cur))
+		seal.refuse(tr("Partie suspendue.") if main.online.halted() else tr("Ce n'est pas votre tour : %s joue.") % main.player_label(cur))
+		seal.say(tr("Fin du tour"), tr("Disponible quand ce sera à vous."), "end_turn")
 	else:
 		var left := main.turns.left_to_play()
-		seal.words("Fin du tour")
+		seal.words(tr("Fin du tour"))
 		seal.refuse("")
-		seal.say("Fin du tour", "Il vous reste : %s." % ", ".join(left) if not left.is_empty() else "Vous avez tout joué. Au tour des autres maisons.", "end_turn")
+		seal.say(tr("Fin du tour"), tr("Il vous reste : %s.") % ", ".join(left) if not left.is_empty() else tr("Vous avez tout joué. Au tour des autres maisons."), "end_turn")
 	main.feedback.turn_glow(not g.over and main.my_turn() and not main.turns.ai_running and main.turns.left_to_play().is_empty())

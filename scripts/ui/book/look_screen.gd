@@ -39,10 +39,10 @@ func fill() -> void:
 		return
 	main.clear_children(_side.col)
 	var head := row(_side.col)
-	line(head, "Aspect de la carte", "HeadingLabel")
+	line(head, tr("Aspect de la carte"), "HeadingLabel")
 	_rows.map_look(_side.col, [_mat])
 	MapView.set_look(_mat, main.settings)
-	var way := CommandTile.make("undo", "Retour", main.windows.close, "Revient aux réglages.\nRaccourci : Échap")
+	var way := CommandTile.make("undo", tr("Retour"), main.windows.close, tr("Revient aux réglages.\nRaccourci : Échap"))
 	if phone():   # on the line of the title
 		spring(head)
 		head.add_child(way.sized(40.0))

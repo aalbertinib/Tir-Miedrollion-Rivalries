@@ -14,13 +14,13 @@ func _init(m: Main) -> void:
 
 func build() -> void:
 	super()
-	heading("Crédits")
+	heading(tr("Crédits"))
 	var list := scroll(left, 0)
 	for p: Array in PEOPLE:
 		words(entry(list, "%s\n%s" % p), p[0], p[1])
 	var f := flat(row(left, UITheme.SP_4))
-	f.add_child(CommandTile.make("undo", "Réglages", main.windows.turn_to.bind("settings"), "Revient aux réglages."))
-	line(right, "Licences", "HeadingLabel")
+	f.add_child(CommandTile.make("undo", tr("Réglages"), main.windows.turn_to.bind("settings"), tr("Revient aux réglages.")))
+	line(right, tr("Licences"), "HeadingLabel")
 	var t := TextEdit.new()   # read-only: can be selected and copied
 	t.editable = false
 	t.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY

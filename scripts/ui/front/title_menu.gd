@@ -35,12 +35,12 @@ func build() -> void:
 	spring(v)
 	var name := line(v, "Tir-Miedrollion", "GameLabel")
 	name.add_theme_font_size_override("font_size", 50 if phone() else 72 if small else 98)
-	var sub := line(v, "Rivalries", "ScreenLabel", UITheme.GOLD)
+	var sub := line(v, tr("Rivalries"), "ScreenLabel", UITheme.GOLD)
 	if phone():
 		sub.add_theme_font_size_override("font_size", 36)
 	sub.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	sub.add_theme_constant_override("line_spacing", 0)
-	var lore := line(v, "Le trône d'Almyr est vacant. Cinq maisons le veulent.", "LoreLabel")
+	var lore := line(v, tr("Le trône d'Almyr est vacant. Cinq maisons le veulent."), "LoreLabel")
 	for l: Label in [name, lore]:   # they may cross the edge of the map
 		l.add_theme_constant_override("outline_size", 16 if l == name else 8)
 		l.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.8))
@@ -58,10 +58,10 @@ func build() -> void:
 	_corner.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_corner.offset_right = -36.0
 	_corner.offset_bottom = -28.0
-	for t: CommandTile in [CommandTile.make("rules", "Règles", main.rules_win.open.bind("", ""), "Toutes les règles, avec recherche.", "", "p_rules"),
-			CommandTile.make("settings", "Réglages", main.windows.open.bind("settings"), "Affichage, sons, aide, version, touches.", "", "p_settings"),
-			CommandTile.make("info", "Version %s" % Version.current(), _open_version, "En ligne, tous les joueurs doivent avoir la même."),
-			CommandTile.make("quit", "Quitter", main.ask_quit.bind("quit"), "Ferme le jeu.")]:
+	for t: CommandTile in [CommandTile.make("rules", tr("Règles"), main.rules_win.open.bind("", ""), tr("Toutes les règles, avec recherche."), "", "p_rules"),
+			CommandTile.make("settings", tr("Réglages"), main.windows.open.bind("settings"), "Affichage, sons, aide, version, touches.", "", "p_settings"),
+			CommandTile.make("info", "Version %s" % Version.current(), _open_version, tr("En ligne, tous les joueurs doivent avoir la même.")),
+			CommandTile.make("quit", tr("Quitter"), main.ask_quit.bind("quit"), tr("Ferme le jeu."))]:
 		t.halo = true
 		_corner.add_child(t)
 
@@ -78,15 +78,15 @@ func fill() -> void:
 	var saves := main.save_store.list_all()
 	if not saves.is_empty():
 		var d: Dictionary = saves[0]
-		var e := TitleEntry.make("play", "Reprendre", _resume, "Votre dernière partie, %s." % SaveStore.save_when(d.at).to_lower())
+		var e := TitleEntry.make("play", tr("Reprendre"), _resume, tr("Votre dernière partie, %s.") % SaveStore.save_when(d.at).to_lower())
 		e.sealed = true
 		e.under = main.save_store.save_title(d)
 		_list.add_child(e)
-	_list.add_child(TitleEntry.make("banner", "Nouvelle partie", main.setup.open.bind("house"), "Contre l'ordinateur, sur %s." % ("cet appareil" if Platform.mobile() else "ce PC")))
-	_list.add_child(TitleEntry.make("link", "Jouer en ligne", main.setup.open.bind("join"), "Ouvrir une table ou rejoindre celle d'un ami."))
-	_list.add_child(TitleEntry.make("tutorial", "Partie d'apprentissage", main.learn.start_from_settings, "Une partie guidée pas à pas, sur votre seul domaine."))
+	_list.add_child(TitleEntry.make("banner", tr("Nouvelle partie"), main.setup.open.bind("house"), tr("Contre l'ordinateur, sur %s.") % (tr("cet appareil") if Platform.mobile() else tr("ce PC"))))
+	_list.add_child(TitleEntry.make("link", tr("Jouer en ligne"), main.setup.open.bind("join"), tr("Ouvrir une table ou rejoindre celle d'un ami.")))
+	_list.add_child(TitleEntry.make("tutorial", tr("Partie d'apprentissage"), main.learn.start_from_settings, tr("Une partie guidée pas à pas, sur votre seul domaine.")))
 	if not saves.is_empty():
-		_list.add_child(TitleEntry.make("folder", "Sauvegardes", main.windows.open.bind("saves"), "%d en cours, à reprendre seul ou en ligne." % saves.size()))
+		_list.add_child(TitleEntry.make("folder", tr("Sauvegardes"), main.windows.open.bind("saves"), tr("%d en cours, à reprendre seul ou en ligne.") % saves.size()))
 	fill_notice()
 
 
@@ -115,27 +115,27 @@ func fill_notice() -> void:
 	var u := main.updater
 	var o: Dictionary = u.offer if is_instance_valid(u) else {}
 	if is_instance_valid(u) and u.state in ["downloading", "installing"]:
-		_say("down", "Téléchargement : %s" % o.get("v", "nouvelle version"), u.message, [])
+		_say("down", tr("Téléchargement : %s") % o.get("v", tr("nouvelle version")), u.message, [])
 	elif is_instance_valid(u) and u.state == "error" and not _late:
-		_say("warn", "Mise à jour impossible", u.message + " Vous pouvez continuer à jouer avec votre version.", [_later(),
-			CommandTile.make("folder", "Dossier", func() -> void: OS.shell_open(OS.get_executable_path().get_base_dir()), "Ouvre le dossier du jeu pour le mettre à jour à la main."),
-			CommandTile.make("undo", "Réessayer", u.install, "Recommence le téléchargement.")])
+		_say("warn", tr("Mise à jour impossible"), u.message + tr(" Vous pouvez continuer à jouer avec votre version."), [_later(),
+			CommandTile.make("folder", tr("Dossier"), func() -> void: OS.shell_open(OS.get_executable_path().get_base_dir()), tr("Ouvre le dossier du jeu pour le mettre à jour à la main.")),
+			CommandTile.make("undo", tr("Réessayer"), u.install, tr("Recommence le téléchargement."))])
 	elif not o.is_empty() and not _late and Updater.page_only():
-		_say("info", "Version %s disponible" % o.v, "Vous avez la version %s. Téléchargez la nouvelle sur sa page, puis installez-la par-dessus : vos parties sont gardées. %s" % [Version.current(), o.get("why", "")], [_later(),
-			CommandTile.make("link", "Voir", u.open_page, "Ouvre la page de la nouvelle version dans le navigateur.")])
+		_say("info", "Version %s disponible" % o.v, tr("Vous avez la version %s. Téléchargez la nouvelle sur sa page, puis installez-la par-dessus : vos parties sont gardées. %s") % [Version.current(), o.get("why", "")], [_later(),
+			CommandTile.make("link", tr("Voir"), u.open_page, tr("Ouvre la page de la nouvelle version dans le navigateur."))])
 	elif not o.is_empty() and not _late:
-		_say("info", "Version %s disponible" % o.v, "Vous avez la version %s. Le jeu redémarre après l'installation. %s" % [Version.current(), o.get("why", "")], [_later(),
-			CommandTile.make("down", "Installer", u.install, "Télécharge la nouvelle version et redémarre le jeu.")])
+		_say("info", "Version %s disponible" % o.v, tr("Vous avez la version %s. Le jeu redémarre après l'installation. %s") % [Version.current(), o.get("why", "")], [_later(),
+			CommandTile.make("down", tr("Installer"), u.install, tr("Télécharge la nouvelle version et redémarre le jeu."))])
 	elif _host_alive and main.reconnect.known():
-		_say("link", "Votre partie en ligne vous attend", "L'hôte est toujours connecté et votre maison est gardée.", [
-			CommandTile.make("trash", "Oublier", main.reconnect.drop, "Ne plus proposer cette partie.").red(),
-			CommandTile.make("link", "Revenir", main.reconnect.go_back, "Reprend votre place.")])
+		_say("link", tr("Votre partie en ligne vous attend"), tr("L'hôte est toujours connecté et votre maison est gardée."), [
+			CommandTile.make("trash", tr("Oublier"), main.reconnect.drop, tr("Ne plus proposer cette partie.")).red(),
+			CommandTile.make("link", tr("Revenir"), main.reconnect.go_back, tr("Reprend votre place."))])
 
 
 func _later() -> CommandTile:
-	return CommandTile.make("close", "Plus tard", func() -> void:
+	return CommandTile.make("close", tr("Plus tard"), func() -> void:
 		_late = true
-		fill_notice(), "Masque ce message jusqu'au prochain lancement.")
+		fill_notice(), tr("Masque ce message jusqu'au prochain lancement."))
 
 
 func _say(icon: String, head: String, body: String, answers: Array) -> void:
