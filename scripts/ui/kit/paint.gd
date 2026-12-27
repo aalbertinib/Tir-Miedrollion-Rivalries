@@ -3,6 +3,9 @@ extends RefCounted
 ## Drawing helpers shared by the components of the kit: every function draws on the
 ## CanvasItem given, inside its _draw(). No state, no layout.
 
+## Painted diamond: from its middle to where an icon must stop, in widths of it.
+const DIAMOND_IN := 0.38
+const DRAWN_IN := 0.4     # largest drawing in it, in widths too
 const FOLDS: Array[float] = [-0.12, 0.0, 0.04, 0.0, -0.04, 0.0, -0.12]   # light across a hanging cloth, odd: the middle is a point
 const DASH := 6.0        # dashed outline: a dash and the space after it
 const DASH_GAP := 4.5
@@ -20,11 +23,31 @@ static func width(t: String, font: Font, fs: int) -> float:
 	return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
-## Icon centred on c. flat: in col alone, never a picture (Icons.ART).
-static func icon(ci: CanvasItem, c: Vector2, name: String, px: int, col: Color, flat := false) -> void:
-	if not flat and Icons.painted(name):
+## Icon centred on c. shade: a picture too in shades of col (Icons.tex).
+static func icon(ci: CanvasItem, c: Vector2, name: String, px: int, col: Color, shade := false) -> void:
+	if Icons.painted(name):
 		px = int(px * 1.2)   # finer than a drawing: a little larger
-	ci.draw_texture_rect(Icons.tex(name, px, col, flat), Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false)
+	ci.draw_texture_rect(Icons.tex(name, px, col, shade), Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false)
+
+
+## Painted diamond behind an icon, `wide` across, centred on c. light: its tint; fill: plain colour inside its frame.
+static func diamond(ci: CanvasItem, c: Vector2, wide: float, light := Color.WHITE, fill := Color(0, 0, 0, 0)) -> void:
+	ci.draw_texture_rect(Icons.tex("diamond", int(ceilf(wide / 16.0)) * 16, Color.WHITE), Rect2(c - Vector2(wide, wide) / 2.0, Vector2(wide, wide)), false, light)
+	if fill.a > 0.0:
+		ci.draw_colored_polygon(rhomb(c, wide * 0.4), fill)
+
+
+static func rhomb(c: Vector2, r: float) -> PackedVector2Array:
+	return PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)])
+
+
+## Icon as large as fits a diamond, corner to middle `reach`, centred on c.
+static func icon_in(ci: CanvasItem, c: Vector2, name: String, reach: float, col: Color) -> void:
+	var s := Icons.span(name)
+	var px := 2.0 * reach / s.z
+	if not Icons.painted(name):
+		px = minf(px, reach / DIAMOND_IN * DRAWN_IN)
+	ci.draw_texture_rect(Icons.tex(name, ceili(px / 8.0) * 8, col), Rect2(c - (Vector2(1, 1) + Vector2(s.x, s.y)) * px / 2.0, Vector2(px, px)), false)
 
 
 ## Emblem of a house in one flat colour, centred on c.
@@ -126,7 +149,7 @@ static func dyed(ci: CanvasItem, a: PackedVector2Array, b: PackedVector2Array, d
 static func badge(ci: CanvasItem, c: Vector2, icon_name: String, ground: Color, ink: Color, r := 12.0) -> void:
 	ci.draw_circle(c, r, ink, true, -1.0, true)
 	ci.draw_circle(c, r - 1.5, ground, true, -1.0, true)
-	icon(ci, c, icon_name, int(r * 1.15), ink, true)
+	icon(ci, c, icon_name, int(r * (1.35 if Icons.painted(icon_name) else 1.15)), ink, true)
 
 
 ## Dashed outline of a rounded rectangle: something free, or that cannot be used now. Same

@@ -93,10 +93,10 @@ func _hero_band(parent: Node, h: Dictionary) -> void:
 		cards.add_child(_card(u))
 	for i in maxi(0, room - led.size()):
 		_slot(cards, "place\nlibre", tr("Place libre\n%s peut commander une compagnie de plus présente à %s.") % [h.name, g.provinces[h.prov].name])
-	var bag := column(r, UITheme.SP_1)
+	var bag := column(r, UITheme.SP_4)
 	bag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line(bag, tr("Objets"), "SmallLabel", UITheme.IVORY)
-	var things := row(bag, UITheme.SP_4)
+	var things := row(bag, UITheme.SP_5)
 	var items: Array = h.get("items", [])
 	for i in GameData.ITEM_MAX:
 		if i < items.size():
@@ -111,7 +111,7 @@ func _show_hero(h: Dictionary) -> void:
 	main.show_hero(h.id)
 
 
-## An object carried: a round counter; the potion is drunk, the rest is handed over.
+## An object carried: a diamond; the potion is drunk, the rest is handed over.
 func _thing(h: Dictionary, it: String) -> CommandTile:
 	var g := main.game
 	var spec: Dictionary = GameData.ITEMS[it]
@@ -456,11 +456,12 @@ func _phone_thing(h: Dictionary, it: String) -> Button:
 ## Empty place for an object.
 class ItemRing extends Control:
 	func _init() -> void:
-		custom_minimum_size = Vector2(62, 62 + 28)
+		custom_minimum_size = Vector2(76, 76 + 24)
 		tooltip_text = tr("Emplacement libre\nLes quêtes rapportent des objets.")
 		mouse_filter = Control.MOUSE_FILTER_PASS
 
 	func _draw() -> void:
-		for i in 20:
-			draw_arc(Vector2(31, 31), 29.0, TAU * i / 20.0, TAU * (i + 0.55) / 20.0, 4, Color(UITheme.IVORY, 0.7), 2.0, true)
-		Paint.text(self, Vector2(0, 67), "vide", UITheme.sans, UITheme.FS_SMALL, UITheme.IVORY, 62.0, HORIZONTAL_ALIGNMENT_CENTER)
+		var c := Vector2(38, 38)
+		for i in 4:
+			draw_dashed_line(c + Vector2.UP.rotated(i * PI / 2.0) * 36.0, c + Vector2.UP.rotated((i + 1) * PI / 2.0) * 36.0, Color(UITheme.IVORY, 0.7), 2.0, 7.0, true, true)
+		Paint.text(self, Vector2(0, 76), "vide", UITheme.sans, UITheme.FS_SMALL, UITheme.IVORY, 76.0, HORIZONTAL_ALIGNMENT_CENTER)

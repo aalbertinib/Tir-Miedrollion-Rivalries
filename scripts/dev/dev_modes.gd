@@ -207,12 +207,32 @@ func misfits() -> Array[String]:
 			out.append("hors de l'écran : %s « %s » %s" % [c.get_class(), words.left(30), r])
 		if c is BaseButton and seen.encloses(r):
 			for o in hits:
-				var both := r.intersection(o.get_global_rect())
-				if both.get_area() > 60.0 and not (c is UnitCard and o is UnitCard) and not c is HeroPiece and not o is HeroPiece and not c.is_ancestor_of(o) and not o.is_ancestor_of(c) and _front(c) == _front(o):
+				if _shared(c, o) > 60.0 and not (c is UnitCard and o is UnitCard) and not c is HeroPiece and not o is HeroPiece and not c.is_ancestor_of(o) and not o.is_ancestor_of(c) and _front(c) == _front(o):
 					out.append("l'un sur l'autre : « %s » et « %s »" % [words.left(24), words_of(o).left(24)])
 			hits.append(c)
 	if Platform.mobile():
 		out.append_array(scrolls())
+	return out
+
+
+## Area two commands share on screen, px²: their boxes, or the diamond and words of an order.
+static func _shared(a: Control, b: Control) -> float:
+	var both := a.get_global_rect().intersection(b.get_global_rect())
+	if not a is CommandTile and not b is CommandTile or not both.has_area():
+		return both.get_area()
+	var sum := 0.0
+	for p in _shapes(a):
+		for q in _shapes(b):
+			for part in Geometry2D.intersect_polygons(p, q):
+				for i in part.size():
+					sum += part[i].cross(part[(i + 1) % part.size()]) / 2.0
+	return absf(sum)
+
+
+static func _shapes(c: Control) -> Array[PackedVector2Array]:
+	var out: Array[PackedVector2Array] = []
+	for o in (c as CommandTile).outline() if c is CommandTile else [CommandTile._corners(Rect2(Vector2.ZERO, c.size))]:
+		out.append(c.get_global_transform() * o)
 	return out
 
 

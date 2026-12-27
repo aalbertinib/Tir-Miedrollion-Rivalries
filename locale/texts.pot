@@ -361,7 +361,7 @@ msgstr ""
 msgid "Tour des autres maisons accéléré. Échap à nouveau : menu."
 msgstr ""
 
-#: scripts/app/keybinds.gd:16 scripts/ui/hud/turn_corner.gd:43 scripts/ui/hud/turn_corner.gd:147 scripts/ui/hud/turn_corner.gd:149 scripts/ui/hud/turn_corner.gd:152 scripts/ui/hud/turn_corner.gd:154
+#: scripts/app/keybinds.gd:16 scripts/ui/hud/turn_corner.gd:43 scripts/ui/hud/turn_corner.gd:148 scripts/ui/hud/turn_corner.gd:150 scripts/ui/hud/turn_corner.gd:153 scripts/ui/hud/turn_corner.gd:155
 msgid "Fin du tour"
 msgstr ""
 
@@ -791,7 +791,7 @@ msgstr ""
 msgid "Choisissez « Voyager »."
 msgstr ""
 
-#: scripts/app/learning_game.gd:360 scripts/app/learning_game.gd:425 scripts/app/learning_game.gd:482 scripts/app/order_list.gd:157 scripts/ui/hud/order_ring.gd:44 scripts/ui/hud/order_ring.gd:192 scripts/ui/hud/order_ring.gd:207
+#: scripts/app/learning_game.gd:360 scripts/app/learning_game.gd:425 scripts/app/learning_game.gd:482 scripts/app/order_list.gd:157 scripts/ui/hud/order_ring.gd:45 scripts/ui/hud/order_ring.gd:193 scripts/ui/hud/order_ring.gd:208
 msgid "Voyager"
 msgstr ""
 
@@ -799,7 +799,7 @@ msgstr ""
 msgid "« Attaquer » apparaît quand un ennemi est dans votre province ; le jeton donne vos chances. Le héros qui commande ajoute +2, le Stratège +3."
 msgstr ""
 
-#: scripts/app/learning_game.gd:368 scripts/app/order_list.gd:64 scripts/ui/hud/order_ring.gd:158 scripts/ui/hud/phone/more_orders.gd:55
+#: scripts/app/learning_game.gd:368 scripts/app/order_list.gd:64 scripts/ui/hud/order_ring.gd:159 scripts/ui/hud/phone/more_orders.gd:55
 msgid "Attaquer"
 msgstr ""
 
@@ -1093,7 +1093,7 @@ msgstr ""
 msgid "sans nom"
 msgstr ""
 
-#: scripts/app/main.gd:713 scripts/ui/hud/turn_corner.gd:111
+#: scripts/app/main.gd:713 scripts/ui/hud/turn_corner.gd:112
 msgid "Vous ne possédez plus aucune capitale."
 msgstr ""
 
@@ -1113,7 +1113,7 @@ msgstr ""
 msgid "le héros"
 msgstr ""
 
-#: scripts/app/main.gd:932 scripts/app/order_list.gd:259 scripts/ui/hud/turn_corner.gd:148
+#: scripts/app/main.gd:932 scripts/app/order_list.gd:259 scripts/ui/hud/turn_corner.gd:149
 msgid "Ce n'est pas votre tour : %s joue."
 msgstr ""
 
@@ -1673,11 +1673,11 @@ msgstr ""
 msgid " d'Autorité"
 msgstr ""
 
-#: scripts/app/turn_flow.gd:42 scripts/ui/hud/turn_corner.gd:134
+#: scripts/app/turn_flow.gd:42 scripts/ui/hud/turn_corner.gd:135
 msgid "Action"
 msgstr ""
 
-#: scripts/app/turn_flow.gd:45 scripts/ui/hud/turn_corner.gd:135
+#: scripts/app/turn_flow.gd:45 scripts/ui/hud/turn_corner.gd:136
 msgid "héros"
 msgstr ""
 
@@ -4353,7 +4353,7 @@ msgid ""
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/book/book_page.gd:77 scripts/ui/book/book_page.gd:120 scripts/ui/components/error_window.gd:35 scripts/ui/components/notifications.gd:168 scripts/ui/components/notifications.gd:342 scripts/ui/front/table_page.gd:296 scripts/ui/front/table_page.gd:301 scripts/ui/front/table_page.gd:328 scripts/ui/front/table_page.gd:357 scripts/ui/front/table_page.gd:389 scripts/ui/hud/hud.gd:113 scripts/ui/hud/order_ring.gd:185 scripts/ui/hud/place_sheet.gd:256 scripts/ui/screens/battle_screen.gd:254 scripts/ui/screens/game_master_screen.gd:83 scripts/ui/screens/pause_screen.gd:124 scripts/ui/screens/quest_sheet.gd:30
+#: scripts/ui/book/book_page.gd:77 scripts/ui/book/book_page.gd:120 scripts/ui/components/error_window.gd:35 scripts/ui/components/notifications.gd:168 scripts/ui/components/notifications.gd:342 scripts/ui/front/table_page.gd:296 scripts/ui/front/table_page.gd:301 scripts/ui/front/table_page.gd:328 scripts/ui/front/table_page.gd:357 scripts/ui/front/table_page.gd:389 scripts/ui/hud/hud.gd:113 scripts/ui/hud/order_ring.gd:186 scripts/ui/hud/place_sheet.gd:256 scripts/ui/screens/battle_screen.gd:254 scripts/ui/screens/game_master_screen.gd:83 scripts/ui/screens/pause_screen.gd:124 scripts/ui/screens/quest_sheet.gd:30
 msgid "Fermer"
 msgstr ""
 
@@ -4537,7 +4537,7 @@ msgstr ""
 msgid "Par défaut"
 msgstr ""
 
-#: scripts/ui/book/keys_page.gd:36 scripts/ui/book/keys_page.gd:151 scripts/ui/book/saves_page.gd:156 scripts/ui/book/settings_page.gd:143 scripts/ui/front/table_page.gd:295 scripts/ui/front/table_page.gd:335 scripts/ui/hud/order_ring.gd:38 scripts/ui/hud/place_sheet.gd:396 scripts/ui/hud/turn_corner.gd:28 scripts/ui/hud/turn_corner.gd:85 scripts/ui/screens/ask_sheet.gd:97 scripts/ui/screens/ask_sheet.gd:117
+#: scripts/ui/book/keys_page.gd:36 scripts/ui/book/keys_page.gd:151 scripts/ui/book/saves_page.gd:156 scripts/ui/book/settings_page.gd:143 scripts/ui/front/table_page.gd:295 scripts/ui/front/table_page.gd:335 scripts/ui/hud/order_ring.gd:39 scripts/ui/hud/place_sheet.gd:396 scripts/ui/hud/turn_corner.gd:28 scripts/ui/hud/turn_corner.gd:86 scripts/ui/screens/ask_sheet.gd:97 scripts/ui/screens/ask_sheet.gd:117
 msgid "Annuler"
 msgstr ""
 
@@ -4885,7 +4885,7 @@ msgstr ""
 msgid "C'est le plus grand."
 msgstr ""
 
-#: scripts/ui/book/setting_rows.gd:126 scripts/ui/hud/order_ring.gd:46 scripts/ui/hud/order_ring.gd:185
+#: scripts/ui/book/setting_rows.gd:126 scripts/ui/hud/order_ring.gd:47 scripts/ui/hud/order_ring.gd:186
 msgid "Plus"
 msgstr ""
 
@@ -6734,7 +6734,7 @@ msgstr ""
 msgid "AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz 0123456789 éèêàçùôî « » ★ → % + − :"
 msgstr ""
 
-#: scripts/ui/fx/turn_feedback.gd:156 scripts/ui/screens/game_master_screen.gd:124 scripts/ui/theme/icons.gd:220 scripts/data/rules_data.gd:17
+#: scripts/ui/fx/turn_feedback.gd:156 scripts/ui/screens/game_master_screen.gd:124 scripts/ui/theme/icons.gd:243 scripts/data/rules_data.gd:17
 msgid "Prestige"
 msgstr ""
 
@@ -6750,7 +6750,7 @@ msgstr ""
 msgid "%s : accélérer"
 msgstr ""
 
-#: scripts/ui/fx/turn_feedback.gd:254 scripts/ui/hud/turn_corner.gd:147
+#: scripts/ui/fx/turn_feedback.gd:254 scripts/ui/hud/turn_corner.gd:148
 msgid "%s joue"
 msgstr ""
 
@@ -7020,29 +7020,29 @@ msgstr ""
 msgid "Ferme cette fiche."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:40
+#: scripts/ui/hud/order_ring.gd:41
 msgid ""
 "Annule ce déplacement, sans aucun coût.\n"
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:44
+#: scripts/ui/hud/order_ring.gd:45
 msgid "Part pour la province touchée."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:47
+#: scripts/ui/hud/order_ring.gd:48
 msgid "Les autres ordres, et pourquoi certains sont impossibles."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:158
+#: scripts/ui/hud/order_ring.gd:159
 msgid "%d camps ennemis ici : choisissez lequel."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:158
+#: scripts/ui/hud/order_ring.gd:159
 msgid "Attaquer qui ?"
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:158
+#: scripts/ui/hud/order_ring.gd:159
 msgid "Vos chances, avant de préparer la bataille."
 msgstr ""
 
@@ -7298,7 +7298,7 @@ msgid ""
 "À la fin du dernier, la maison qui a le plus de Prestige l'emporte."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:25 scripts/ui/hud/turn_corner.gd:118 scripts/ui/screens/lens_screen.gd:39
+#: scripts/ui/hud/turn_corner.gd:25 scripts/ui/hud/turn_corner.gd:119 scripts/ui/screens/lens_screen.gd:39
 msgid "Capitale"
 msgstr ""
 
@@ -7324,27 +7324,27 @@ msgstr ""
 msgid "Passe vite le tour des autres maisons."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:84
+#: scripts/ui/hud/turn_corner.gd:85
 msgid "En ligne, on ne peut pas annuler un ordre."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:84
+#: scripts/ui/hud/turn_corner.gd:85
 msgid "Rien à annuler. Un ordre avec un jet de dé est définitif."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:85
+#: scripts/ui/hud/turn_corner.gd:86
 msgid "Annule le dernier ordre joué sans dé."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:113
+#: scripts/ui/hud/turn_corner.gd:114
 msgid "Montre votre capitale. Si elle est perdue : la dernière que vous avez prise."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:115
+#: scripts/ui/hud/turn_corner.gd:116
 msgid ", votre dernière prise"
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:134
+#: scripts/ui/hud/turn_corner.gd:135
 msgid ""
 "Il vous reste\n"
 "%s d'Autorité.\n"
@@ -7352,35 +7352,35 @@ msgid ""
 "Clic : voir les ordres encore possibles."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:135
+#: scripts/ui/hud/turn_corner.gd:136
 msgid "%s à jouer, sans dépenser d'Action."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:135
+#: scripts/ui/hud/turn_corner.gd:136
 msgid "Tous vos héros ont joué."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:142 scripts/ui/hud/turn_corner.gd:144
+#: scripts/ui/hud/turn_corner.gd:143 scripts/ui/hud/turn_corner.gd:145
 msgid "Fin de partie"
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:144
+#: scripts/ui/hud/turn_corner.gd:145
 msgid "Rouvre l'écran de fin."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:148
+#: scripts/ui/hud/turn_corner.gd:149
 msgid "Partie suspendue."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:149
+#: scripts/ui/hud/turn_corner.gd:150
 msgid "Disponible quand ce sera à vous."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:154
+#: scripts/ui/hud/turn_corner.gd:155
 msgid "Il vous reste : %s."
 msgstr ""
 
-#: scripts/ui/hud/turn_corner.gd:154
+#: scripts/ui/hud/turn_corner.gd:155
 msgid "Vous avez tout joué. Au tour des autres maisons."
 msgstr ""
 

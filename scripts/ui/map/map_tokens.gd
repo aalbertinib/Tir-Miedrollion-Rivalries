@@ -10,7 +10,8 @@ const SLOT := Vector2(10, 13)
 const TAG := Vector2(46, 22)
 const TAG_MIN_PX := 21.0              # least height of a tag on the screen
 const PLATE_H := 30.0                 # plate of a capital's name, at the size of the name
-const PLATE_SHIFT := 11.0             # its name stands this far right of its middle: castle on the left
+const PLATE_SHIFT := 14.0             # its name stands this far right of its middle: castle on the left
+const CASTLE := 27.0                  # its castle, wider than tall
 const ASIDE := 118.0                  # screen pixels: pieces beside the hero staged by the Hud
 
 var map: MapView
@@ -93,7 +94,7 @@ func heads_top(p: Dictionary, at: Vector2, l: Label) -> float:
 
 func _plate_size(l: Label) -> Vector2:
 	var w := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	return Vector2(w + 42.0 + 14.0, PLATE_H) * l.scale
+	return Vector2(w + 62.0, PLATE_H) * l.scale
 
 
 ## Plate of capital p, points included, map pixels (empty: not a capital, or named under the large hero).
@@ -116,8 +117,13 @@ func draw_plates(ci: CanvasItem) -> void:
 		var dark := map.veiled(p)
 		var dye := Look.col(p.owner)
 		Paint.name_plate(ci, r, dye.lerp(UITheme.BG, dark), UITheme.GOLD_HI.lerp(UITheme.BG, dark * 0.7), k)
-		var sharp := int(ceilf(20.0 * k * map.view_scale() / 8.0)) * 8   # drawn for the screen: clear at every zoom
-		ci.draw_texture_rect(Icons.tex("garrison", sharp, UITheme.ink_on(dye), true), Rect2(r.position + Vector2(15, 5) * k, Vector2(20, 20) * k), false)
+		_sign(ci, r.position + Vector2(27, 14.5) * k, "garrison", CASTLE * k, Color.WHITE, false, Color.WHITE.darkened(dark * 0.7))
+
+
+## Icon centred on c, side map pixels wide, drawn for the screen: clear at every zoom.
+func _sign(ci: CanvasItem, c: Vector2, icon: String, side: float, col: Color, shade: bool, light := Color.WHITE) -> void:
+	var px := int(ceilf(side * map.view_scale() / 8.0)) * 8
+	ci.draw_texture_rect(Icons.tex(icon, px, col, shade), Rect2(c - Vector2(side, side) / 2.0, Vector2(side, side)), false, light)
 
 
 func draw(ci: CanvasItem, p: Dictionary, font: Font) -> void:
@@ -216,7 +222,8 @@ func _tag(ci: CanvasItem, c: Vector2, k: float, dye: Color, icon: String, word: 
 	var ink := UITheme.ink_on(dye) if dye.a == 1.0 else UITheme.TEXT
 	ci.draw_rect(r, dye)
 	ci.draw_rect(r, UITheme.BG, false, 2.0 * k)
-	Paint.icon(ci, r.position + Vector2(12, 11) * k, icon, int(15 * k), ink, true)
+	var castle := icon == "garrison"   # its stones read on every dye, the flag takes the ink
+	_sign(ci, r.position + Vector2(13, 11) * k, icon, (20.0 if castle else 23.0) * k, Color.WHITE if castle else ink, not castle)
 	ci.draw_string(font, r.position + Vector2(20, 17) * k, word, HORIZONTAL_ALIGNMENT_CENTER, (TAG.x - 22) * k, int(round(17 * k)), ink)
 	if house != "":
 		Look.draw_emblem(ci, house, r.position + Vector2(-5 * k, r.size.y / 2.0), 7.0 * k, dye if UITheme.contrast(dye, UITheme.BG) >= 1.6 else UITheme.IVORY, UITheme.BG)

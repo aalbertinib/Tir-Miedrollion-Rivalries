@@ -16,10 +16,10 @@ NAMES = {
     "Attack": "attack", "Banner": "banner", "CardAttack": "card_attack", "CardDefence": "card_defence", "Coin": "coin",
     "Dice": "dice", "Diplomacy": "letter", "Duel": "duel", "Ether": "ether", "Eye": "eye", "Flag_Down": "flag_down",
     "Game": "game", "Garrison": "garrison", "Heart": "heart", "HelmCombatSkill": "helm", "Heroes": "heroes", "Hide": "hide",
-    "Home": "home", "Hourglass": "hourglass", "Influence02": "influence", "Influence_fill": "influence_fill",
+    "Home": "home", "IconFont": "diamond", "Hourglass": "hourglass", "Influence02": "influence", "Influence_fill": "influence_fill",
     "Kingdom02": "crown", "Lock": "lock", "Map": "map", "Move": "move", "Orders": "orders", "Prestige": "prestige",
     "Quest": "quest", "Recruitement": "recruit", "Rules": "rules", "Supply": "supply", "Tutorial": "tutorial", "Warn": "warn",
-}  # not used: Coin_02, IconFont
+}  # not used: Coin_02
 SEEN = 24     # alpha from which a pixel counts
 SPECK = 0.04  # smaller than this share of the largest patch: removed
 

@@ -68,7 +68,7 @@ var BG: Color = UITheme.BG
 const INK := UITheme.INK
 const GOLD := UITheme.GOLD
 var ETHER: Color = UITheme.ETHER
-const MEDAL := 16.0    # radius of an objective's medallion, map pixels
+const MEDAL := 28.0    # middle to tip of an objective's diamond, map pixels
 const QUEST_R := 44.0  # radius of a quest's dashed circle
 const SPRITE := 55.0   # sprite size, in map pixels
 const BURST_QUEUE := 2.0   # maximum wait (s) of a burst behind the previous ones; beyond that, rays only
@@ -1468,13 +1468,11 @@ func _draw_objective(p: int, col: Color, icon: String, r: float, phase: float, l
 	var b := medal_at(p, r) + Vector2(0, bob)
 	var k := 1.2 if lit else 1.0
 	if lit:
-		aims.draw_circle(b, 26.0, Color(col, 0.35))
+		aims.draw_circle(b, 31.0, Color(col, 0.35))
 	elif anim:   # halo that breathes around the medallion
-		aims.draw_circle(b, 21.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
-	aims.draw_circle(b, MEDAL * k, BG)
-	aims.draw_arc(b, MEDAL * k, 0, TAU, 32, col, 3.0, true)
-	var px := 24.0 * k
-	aims.draw_texture_rect(Icons.tex(icon, 24, col), Rect2(b - Vector2(px, px) / 2.0, Vector2(px, px)), false)
+		aims.draw_circle(b, 24.0 + 3.0 * sin(t * 2.2), Color(col, 0.18))
+	Paint.diamond(aims, b, MEDAL * 2.0 * k, Color.WHITE if col == GOLD else col.lightened(0.25))
+	Paint.icon_in(aims, b, icon, MEDAL * 2.0 * k * Paint.DIAMOND_IN, col)
 
 
 ## Ghost path from each starting province to the hovered province, border by border:
@@ -1513,7 +1511,7 @@ func _draw_path() -> void:
 
 ## Signs of the march being aimed (limits): kind -> icon, colour. "cut" shows as a bare red cross, "stop" on a red disc.
 const SIGNS := {"stop": ["duel", UITheme.IVORY], "cut": ["close", UITheme.DANGER],
-	"truce": ["treaty", UITheme.DANGER], "far": ["boots", UITheme.MUTED], "spent": ["hourglass", UITheme.MUTED],
+	"truce": ["letter", UITheme.DANGER], "far": ["boots", UITheme.MUTED], "spent": ["hourglass", UITheme.MUTED],
 	"none": ["close", UITheme.MUTED]}
 const SIGN_UP := 34.0   # above the province's token, map pixels
 const REACH_PX := 6.5   # outline of where a march can go, on screen
@@ -1562,7 +1560,7 @@ func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 		_cross(signs, at, 13.0 * k)
 		return
 	signs.draw_style_box(UITheme.box(UITheme.WAX if w.kind == "stop" else BG, 15, Vector4.ZERO, look[1], 2), box)
-	signs.draw_texture_rect(Icons.tex(look[0], 18, look[1]), Rect2(box.position + Vector2(6, 6), Vector2(18, 18)), false)
+	signs.draw_texture_rect(Icons.tex(look[0], 22, look[1], true), Rect2(box.position + Vector2(4, 4), Vector2(22, 22)), false)
 	if with_words:
 		signs.draw_string(font, Vector2(box.position.x + 28.0, 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
 	signs.draw_set_transform(Vector2.ZERO)
