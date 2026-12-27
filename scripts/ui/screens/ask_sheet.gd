@@ -55,14 +55,18 @@ func show(icon: String, title: String, body: String, answers: Array[Order], back
 		told_box.add_child(BriefView.make(brief, width - 56.0, 26.0, main.hints.told))
 	if extra:
 		told_box.add_child(extra)
-	var scroll := ScrollContainer.new()
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	scroll.add_child(told_box)
-	told_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sheet.col.add_child(scroll)
+	var listed := extra != null and (extra is ScrollContainer or not extra.find_children("*", "ScrollContainer", true, false).is_empty())
+	if listed:   # its list already scrolls on its own
+		sheet.col.add_child(told_box)
+	else:
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		scroll.add_child(told_box)
+		told_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sheet.col.add_child(scroll)
+		_keep_in_view(scroll, told_box)
 	var foot := BookPage.foot_tiles(sheet.col)
 	foot.alignment = BoxContainer.ALIGNMENT_END
-	_keep_in_view(scroll, told_box)
 	for o in answers:
 		var tile := CommandTile.make(o.icon, o.name, _answer.bind(sheet, o.play), o.body, o.reason, o.key)
 		if o.icon in ["trash", "quit"]:
