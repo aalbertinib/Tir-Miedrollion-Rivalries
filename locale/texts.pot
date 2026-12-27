@@ -6712,7 +6712,7 @@ msgstr ""
 msgid "AaBbCcDdEeFfGgHhIiJjKkLlMmNnOoPpQqRrSsTtUuVvWwXxYyZz 0123456789 éèêàçùôî « » ★ → % + − :"
 msgstr ""
 
-#: scripts/ui/fx/turn_feedback.gd:156 scripts/ui/screens/game_master_screen.gd:124 scripts/ui/theme/icons.gd:219 scripts/data/rules_data.gd:17
+#: scripts/ui/fx/turn_feedback.gd:156 scripts/ui/screens/game_master_screen.gd:124 scripts/ui/theme/icons.gd:220 scripts/data/rules_data.gd:17
 msgid "Prestige"
 msgstr ""
 

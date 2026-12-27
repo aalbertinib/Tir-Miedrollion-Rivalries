@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Icon pack → assets/icons/<icon of the game>.png: stray specks removed, empty margins cut, made square.
+"""Icon pack → assets/icons/<icon of the game>.png: stray specks removed, empty margins cut, made square,
+blue cloth dyed red (dark blue is lost on the game's slate).
 
   python3 -I tools/art/pack_icons.py <pack folder>
 
@@ -21,6 +22,19 @@ NAMES = {
 }  # not used: Coin_02, IconFont
 SEEN = 24     # alpha from which a pixel counts
 SPECK = 0.04  # smaller than this share of the largest patch: removed
+
+DYE = {"flag_down": (1.3, 0.34, 0.28)}  # blue cloth → its light × this
+
+
+def dye(im: Image.Image, to: tuple[float, float, float]) -> Image.Image:
+    px = im.load()
+    for x in range(im.width):
+        for y in range(im.height):
+            r, g, b, a = px[x, y]
+            blue = min(max((max(g, b) - r) / max(g, b, 1) * 5.0, 0.0), 1.0)
+            light = max(g, b)
+            px[x, y] = (*(min(round(c + (light * k - c) * blue), 255) for c, k in zip((r, g, b), to)), a)
+    return im
 
 
 def patches(im: Image.Image) -> list[set[tuple[int, int]]]:
@@ -62,7 +76,10 @@ def clean(im: Image.Image) -> Image.Image:
 def main() -> None:
     OUT.mkdir(exist_ok=True)
     for src, name in NAMES.items():
-        clean(Image.open(Path(sys.argv[1]) / f"{src}.png").convert("RGBA")).save(OUT / f"{name}.png", optimize=True)
+        im = clean(Image.open(Path(sys.argv[1]) / f"{src}.png").convert("RGBA"))
+        if name in DYE:
+            im = dye(im, DYE[name])
+        im.save(OUT / f"{name}.png", optimize=True)
 
 
 if __name__ == "__main__":

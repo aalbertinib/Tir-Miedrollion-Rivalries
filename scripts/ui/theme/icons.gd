@@ -152,7 +152,7 @@ static func _art(name: String, px: int, col: Color) -> Texture2D:
 	if not painted(name):
 		_ink(image, col, ART[name] == Art.MASK)
 	elif OFF.has(col):
-		_ink(image, Color(col, 0.75), false)
+		_ink(image, Color(col, 0.75), false, 0.6 if col.get_luminance() > 0.4 else 1.0)
 	elif LIFT.has(name) and col.get_luminance() > 0.4:
 		image.adjust_bcs(LIFT[name], 1.0, 1.0)
 	image.generate_mipmaps()
@@ -161,15 +161,16 @@ static func _art(name: String, px: int, col: Color) -> Texture2D:
 	return t
 
 
-## Redraws an image in shades of col, its lightest part in col itself; fill: all of it in col.
-static func _ink(image: Image, col: Color, fill: bool) -> void:
+## Redraws an image in shades of col, its lightest part in col itself; fill: all of it in col;
+## gamma under 1: its dark parts lighter, for the slate.
+static func _ink(image: Image, col: Color, fill: bool, gamma := 1.0) -> void:
 	var d := image.get_data()
 	var top := 0
 	for i in range(0, d.size(), 4):
 		if d[i + 3] > 128:
 			top = maxi(top, maxi(d[i], maxi(d[i + 1], d[i + 2])))
 	for i in range(0, d.size(), 4):
-		var v := minf(maxi(d[i], maxi(d[i + 1], d[i + 2])) / float(top), 1.0) if not fill else 1.0
+		var v := minf(maxi(d[i], maxi(d[i + 1], d[i + 2])) / float(top), 1.0) ** gamma if not fill else 1.0
 		d[i] = int(col.r8 * v)
 		d[i + 1] = int(col.g8 * v)
 		d[i + 2] = int(col.b8 * v)
