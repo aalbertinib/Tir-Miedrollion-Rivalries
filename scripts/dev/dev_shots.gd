@@ -314,6 +314,9 @@ func _game_steps() -> Array:
 		["recruit", func() -> void:
 			main.go_capital()
 			main.hud.open_recruit()],
+		["foes_here", func() -> void:   # opponent cards under the corner tiles
+			_foe_here()
+			main.show_hero(_hero().id)],
 		["hero", func() -> void: main.show_hero(_hero().id)],
 		["heroes_here", func() -> void:   # several heroes in one region
 			for h: Dictionary in main.hud.bench.mine():
