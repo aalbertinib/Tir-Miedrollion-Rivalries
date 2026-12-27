@@ -8219,7 +8219,7 @@ msgid "Les disques marquent les maisons rivales."
 msgstr ""
 
 #: scripts/ui/screens/influence_screen.gd:196
-msgid "Vous : palier %d. Disques rivaux : %s."
+msgid "Vous : palier %d. Disques des maisons rivales : %s."
 msgstr ""
 
 #: scripts/ui/screens/influence_screen.gd:209

@@ -193,7 +193,7 @@ func _standing_brief(f: String) -> String:
 	var list := _rivals(f).map(func(pid: String) -> String: return "%s %d" % [g.fname(pid), g.players[pid].inf[f]])
 	if list.is_empty():
 		return _standing(f)
-	return tr("Vous : palier %d. Disques rivaux : %s.") % [g.players[main.acting_house].inf[f], ", ".join(list)]
+	return tr("Vous : palier %d. Disques des maisons rivales : %s.") % [g.players[main.acting_house].inf[f], ", ".join(list)]
 
 
 ## Rivals with a tier at house f: their counter lies on its track.
