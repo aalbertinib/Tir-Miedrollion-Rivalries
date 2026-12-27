@@ -245,7 +245,7 @@ func _fights(into: VBoxContainer) -> void:
 			var l := line(grid, "/".join(c[0].map(func(k: String) -> String: return str(int(t.get(k, 0))))), "BodyLabel")
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			l.tooltip_text = "%s de %s\n%s." % [c[2], g.fname(f), c[3]]
+			l.tooltip_text = tr("%s de %s\n%s.") % [tr(c[2]), g.fname(f), tr(c[3])]
 			l.mouse_filter = Control.MOUSE_FILTER_PASS
 
 
@@ -258,16 +258,45 @@ func _land(into: VBoxContainer) -> void:
 		var n := g.owned_provinces(f).size()
 		rest -= n
 		bar.parts.append({"fac": f, "n": n, "col": Look.col(f), "ink": UITheme.ink_on(Look.col(f)), "name": g.fname(f)})
-	bar.parts.append({"fac": "", "n": rest, "col": UITheme.VELLUM_HI, "ink": UITheme.INK, "name": "neutres"})
+	bar.parts.append({"fac": "", "n": rest, "col": UITheme.VELLUM_HI, "ink": UITheme.INK, "name": tr("neutres")})
 	bar.custom_minimum_size.y = 46.0
-	bar.tooltip_text = "Provinces\n" + "\n".join(bar.parts.map(func(q: Dictionary) -> String: return "%s : %d" % [q.name, q.n]))
+	bar.tooltip_text = tr("Provinces") + "\n" + "\n".join(bar.parts.map(func(q: Dictionary) -> String: return "%s : %d" % [q.name, q.n]))
 	into.add_child(bar)
-	var key := flow(into, UITheme.SP_4)   # the bar drops the names of narrow parts: crest and count below
-	for q: Dictionary in bar.parts:
-		var item := row(key, UITheme.SP_1)
-		item.add_child(Mark.of_house(q.fac, 28.0) if q.fac != "" else Mark.sign("flag_down", 24.0))
-		line(item, "%s %d" % [q.name, q.n] if q.fac == "" else str(q.n), "BodyLabel")
+	if not phone():   # a bar per house: the names always fit, the page is full
+		var most := 1
+		for q: Dictionary in bar.parts:
+			most = maxi(most, int(q.n))
+		for q: Dictionary in bar.parts:
+			var r := row(into, UITheme.SP_2)
+			r.add_child(Mark.of_house(q.fac, 30.0) if q.fac != "" else Mark.sign("flag_down", 28.0))
+			var nm := line(r, q.name, "StrongLabel" if q.fac != "" else "BodyLabel", Widgets.color_if(q.fac == main.acting_house, UITheme.INK_GOLD))
+			nm.custom_minimum_size.x = 120.0
+			var fill := LandFill.new(float(q.n) / float(most), q.col)
+			fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			r.add_child(fill)
+			line(r, str(q.n), "StrongLabel").custom_minimum_size.x = 34.0
+	else:
+		var key := flow(into, UITheme.SP_4)   # the bar drops the names of narrow parts: crest and count below
+		for q: Dictionary in bar.parts:
+			var item := row(key, UITheme.SP_1)
+			item.add_child(Mark.of_house(q.fac, 28.0) if q.fac != "" else Mark.sign("flag_down", 24.0))
+			line(item, "%s %d" % [q.name, q.n] if q.fac == "" else str(q.n), "BodyLabel")
 	spring(into)
+
+
+## One house's bar in the territory list: `share` of the longest.
+class LandFill extends Control:
+	var share := 0.0
+	var col := Color.WHITE
+
+	func _init(sh: float, c: Color) -> void:
+		share = sh
+		col = c
+		custom_minimum_size = Vector2(40, 26)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		draw_rect(Rect2(0, 3, maxf(share * size.x, 3.0), size.y - 6.0), col)
 
 
 ## Share of each house in the provinces.
@@ -315,7 +344,7 @@ class Side extends VBoxContainer:
 		update()
 
 	func update() -> void:
-		_title.text = tr("À la fin") if v.cur == v.count() - 1 and v.over else (tr("Maintenant") if v.cur == v.count() - 1 else "Au %s" % v.short_when(v.cur))
+		_title.text = tr("À la fin") if v.cur == v.count() - 1 and v.over else (tr("Maintenant") if v.cur == v.count() - 1 else tr("Au %s") % v.short_when(v.cur))
 		var f := v.shown()
 		var parts: Array[String] = []
 		for k: String in keys.slice(0, 3):
