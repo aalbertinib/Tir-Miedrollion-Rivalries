@@ -36,7 +36,7 @@ func _draw() -> void:
 		var p: Vector2 = at.call(j, 1.0) + (at.call(j, 1.0) - c).normalized() * 22.0
 		Paint.text(self, p - Vector2(60, 11), StatView.name_of(stats[j]), UITheme.sans_bold, UITheme.FS_SMALL, UITheme.INK, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
 	var front := view.shown()
-	var order := view.order.filter(func(f: String) -> bool: return f != front)
+	var order := view.houses().filter(func(f: String) -> bool: return f != front)
 	order.append(front)
 	for f: String in order:
 		var on := f == front

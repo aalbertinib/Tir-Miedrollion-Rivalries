@@ -1191,7 +1191,7 @@ msgstr ""
 msgid "Sélectionne"
 msgstr ""
 
-#: scripts/app/order_list.gd:47
+#: scripts/app/order_list.gd:47 scripts/ui/book/accounts_page.gd:185
 msgid "Toutes"
 msgstr ""
 
@@ -4209,50 +4209,56 @@ msgstr ""
 msgid "La place de chaque maison, de 1ᵉʳ à dernière."
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:33
+#: scripts/ui/book/accounts_page.gd:32
 msgid "Gagnées, nulles, perdues"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:34
+#: scripts/ui/book/accounts_page.gd:33
 msgid "Gagnés, perdus"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:35
+#: scripts/ui/book/accounts_page.gd:34
 msgid "Conquêtes"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:35
+#: scripts/ui/book/accounts_page.gd:34
 msgid "Régions conquises, avec leur capitale"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:36
+#: scripts/ui/book/accounts_page.gd:35
 msgid "Compagnies recrutées"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:36
+#: scripts/ui/book/accounts_page.gd:35
 msgid "Recrutées"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:37
+#: scripts/ui/book/accounts_page.gd:36
 msgid "Compagnies adverses détruites en bataille"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:37
+#: scripts/ui/book/accounts_page.gd:36
 msgid "Détruites"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:38
+#: scripts/ui/book/accounts_page.gd:37
 msgid "Compagnies de cette maison détruites en bataille"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:75 scripts/ui/book/realm_page.gd:23 scripts/ui/screens/end_screen.gd:58
+#: scripts/ui/book/accounts_page.gd:73 scripts/ui/book/realm_page.gd:23 scripts/ui/screens/end_screen.gd:58
 msgid "Statistiques"
 msgstr ""
 
-#: scripts/ui/book/accounts_page.gd:182
+#: scripts/ui/book/accounts_page.gd:180
 msgid ""
 "%s\n"
-"Survol : la mettre en avant. Clic : la garder en avant."
+"Clic : afficher ou cacher cette maison. Survol : la mettre en avant."
+msgstr ""
+
+#: scripts/ui/book/accounts_page.gd:185
+msgid ""
+"Toutes les maisons\n"
+"Affiche toutes les maisons."
 msgstr ""
 
 #: scripts/ui/book/accounts_page.gd:223
@@ -5305,47 +5311,47 @@ msgstr ""
 msgid "Total des paliers auprès des autres maisons."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Alli."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Cap."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Comp."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Infl."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Prest."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Prov."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Puiss."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Rev."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:42
+#: scripts/ui/book/stat_view.gd:44
 msgid "Rich."
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:107
+#: scripts/ui/book/stat_view.gd:141
 msgid "fin de la partie"
 msgstr ""
 
-#: scripts/ui/book/stat_view.gd:108
+#: scripts/ui/book/stat_view.gd:142
 msgid "début du tour %d"
 msgstr ""
 
