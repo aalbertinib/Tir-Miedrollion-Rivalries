@@ -4429,11 +4429,11 @@ msgstr ""
 msgid ", à %s"
 msgstr ""
 
-#: scripts/ui/book/chronicle_page.gd:186 scripts/ui/components/notifications.gd:165 scripts/ui/front/title_menu.gd:125 scripts/ui/screens/camp_screen.gd:37 scripts/ui/screens/embassy_screen.gd:119 scripts/ui/screens/quest_screen.gd:47
+#: scripts/ui/book/chronicle_page.gd:186 scripts/ui/components/notifications.gd:165 scripts/ui/front/title_menu.gd:125 scripts/ui/screens/camp_screen.gd:37 scripts/ui/screens/embassy_screen.gd:119 scripts/ui/screens/quest_screen.gd:43
 msgid "Voir"
 msgstr ""
 
-#: scripts/ui/book/chronicle_page.gd:188 scripts/ui/screens/quest_screen.gd:47 scripts/ui/screens/quest_screen.gd:169
+#: scripts/ui/book/chronicle_page.gd:188 scripts/ui/screens/quest_screen.gd:43 scripts/ui/screens/quest_screen.gd:163
 msgid "Affiche le lieu sur la carte."
 msgstr ""
 
@@ -6722,7 +6722,7 @@ msgstr ""
 msgid "Ne plus proposer cette partie."
 msgstr ""
 
-#: scripts/ui/front/title_menu.gd:136 scripts/ui/screens/quest_screen.gd:46
+#: scripts/ui/front/title_menu.gd:136 scripts/ui/screens/quest_screen.gd:42
 msgid "Plus tard"
 msgstr ""
 
@@ -7721,7 +7721,7 @@ msgstr ""
 msgid "Vous n'avez plus ni héros ni compagnie."
 msgstr ""
 
-#: scripts/ui/screens/camp_screen.gd:346 scripts/ui/screens/quest_screen.gd:169
+#: scripts/ui/screens/camp_screen.gd:346 scripts/ui/screens/quest_screen.gd:163
 msgid "Voir sur la carte"
 msgstr ""
 
@@ -8524,75 +8524,65 @@ msgstr ""
 msgid "+1 point de vie"
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:36 scripts/ui/screens/quest_screen.gd:142
+#: scripts/ui/screens/quest_screen.gd:36 scripts/ui/screens/quest_screen.gd:136
 msgid ""
 "%s\n"
 "Ce héros accomplira la quête."
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:43
-msgid "2 actions de héros"
-msgstr ""
-
-#: scripts/ui/screens/quest_screen.gd:46
+#: scripts/ui/screens/quest_screen.gd:42
 msgid ""
 "La quête reste ouverte jusqu'au tour %d.\n"
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:52
+#: scripts/ui/screens/quest_screen.gd:48
 msgid "Choisissez d'abord une récompense."
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:52
+#: scripts/ui/screens/quest_screen.gd:48
 msgid "Partir en quête"
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:52
+#: scripts/ui/screens/quest_screen.gd:48
 msgid "Utilise les 2 actions du héros. Une quête accomplie ne s'annule pas."
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:56
+#: scripts/ui/screens/quest_screen.gd:52
 msgid "Une quête à %s"
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:71
+#: scripts/ui/screens/quest_screen.gd:67
 msgid "Annoncée au tour %d"
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:79
+#: scripts/ui/screens/quest_screen.gd:75
 msgid "Et au choix, pour %s :"
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:84
+#: scripts/ui/screens/quest_screen.gd:80
 msgid ""
 "%s\n"
 "%s pour ce héros, jusqu'à la fin de la partie."
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:95
+#: scripts/ui/screens/quest_screen.gd:91
 msgid "Choisissez une récompense pour partir en quête."
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:99
-msgid ""
-"Part en quête avec cette récompense.\n"
-"Une quête accomplie ne s'annule pas."
-msgstr ""
-
-#: scripts/ui/screens/quest_screen.gd:152
+#: scripts/ui/screens/quest_screen.gd:146
 msgid "%s, annoncée au tour %d, ouverte jusqu'au tour %d"
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:165
+#: scripts/ui/screens/quest_screen.gd:159
 msgid "%s pour ce héros, jusqu'à la fin de la partie."
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:170
+#: scripts/ui/screens/quest_screen.gd:164
 msgid " %s, jusqu'au tour %d."
 msgstr ""
 
-#: scripts/ui/screens/quest_screen.gd:170
+#: scripts/ui/screens/quest_screen.gd:164
 msgid "Coûte 2 actions de héros."
 msgstr ""
 
