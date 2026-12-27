@@ -144,7 +144,7 @@ func _fill_seal() -> void:
 		seal.say(tr("Fin de partie"), tr("Rouvre l'écran de fin."))
 	elif main.turns.ai_running or not main.my_turn():
 		var cur := g.cur_pid()
-		seal.words(tr("Fin du tour"), "" if main.online.halted() else "%s joue" % g.fname(cur))
+		seal.words(tr("Fin du tour"), "" if main.online.halted() else tr("%s joue") % g.fname(cur))
 		seal.refuse(tr("Partie suspendue.") if main.online.halted() else tr("Ce n'est pas votre tour : %s joue.") % main.player_label(cur))
 		seal.say(tr("Fin du tour"), tr("Disponible quand ce sera à vous."), "end_turn")
 	else:

@@ -220,7 +220,7 @@ func _fill_destinations() -> void:
 		if h.fac == me and not (main.sel_kind == "hero" and h.id == main.sel_hero):
 			var ok: Array = ids.filter(func(id: int) -> bool: return g.assign_reason(me, id, h.id) == "")
 			if not ok.is_empty():
-				_dest("Sous %s" % String(h.name).get_slice(" de ", 0), "hero", "assign_company", ok, [h.id])
+				_dest(tr("Sous %s") % String(h.name).get_slice(" de ", 0), "hero", "assign_company", ok, [h.id])
 	if ids.any(func(id: int) -> bool: return g.detach_reason(me, id) == ""):
 		_dest(tr("Sans héros"), "free", "detach_company", ids.filter(func(id: int) -> bool: return g.detach_reason(me, id) == ""), [])
 	var ok: Array = ids.filter(func(id: int) -> bool: return g.garrison_reason(me, id) == "")

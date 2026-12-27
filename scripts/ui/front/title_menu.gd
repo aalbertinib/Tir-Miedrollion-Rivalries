@@ -121,10 +121,10 @@ func fill_notice() -> void:
 			CommandTile.make("folder", tr("Dossier"), func() -> void: OS.shell_open(OS.get_executable_path().get_base_dir()), tr("Ouvre le dossier du jeu pour le mettre à jour à la main.")),
 			CommandTile.make("undo", tr("Réessayer"), u.install, tr("Recommence le téléchargement."))])
 	elif not o.is_empty() and not _late and Updater.page_only():
-		_say("info", "Version %s disponible" % o.v, tr("Vous avez la version %s. Téléchargez la nouvelle sur sa page, puis installez-la par-dessus : vos parties sont gardées. %s") % [Version.current(), o.get("why", "")], [_later(),
+		_say("info", tr("Version %s disponible") % o.v, tr("Vous avez la version %s. Téléchargez la nouvelle sur sa page, puis installez-la par-dessus : vos parties sont gardées. %s") % [Version.current(), o.get("why", "")], [_later(),
 			CommandTile.make("link", tr("Voir"), u.open_page, tr("Ouvre la page de la nouvelle version dans le navigateur."))])
 	elif not o.is_empty() and not _late:
-		_say("info", "Version %s disponible" % o.v, tr("Vous avez la version %s. Le jeu redémarre après l'installation. %s") % [Version.current(), o.get("why", "")], [_later(),
+		_say("info", tr("Version %s disponible") % o.v, tr("Vous avez la version %s. Le jeu redémarre après l'installation. %s") % [Version.current(), o.get("why", "")], [_later(),
 			CommandTile.make("down", tr("Installer"), u.install, tr("Télécharge la nouvelle version et redémarre le jeu."))])
 	elif _host_alive and main.reconnect.known():
 		_say("link", tr("Votre partie en ligne vous attend"), tr("L'hôte est toujours connecté et votre maison est gardée."), [

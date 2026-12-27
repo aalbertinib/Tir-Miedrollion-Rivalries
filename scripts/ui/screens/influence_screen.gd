@@ -348,7 +348,7 @@ func _acts(f: String) -> Array[Order]:
 	for o in _offers_of(f):
 		var words := tr("Recruter un %s (%d Richesses)") % [tr("Dhuir à Demetras") if f == "curie" else tr("Clan Dhuir"), o.cost]
 		if o.what == "influence":
-			words = "Gagner %s avec %s" % [Game.nb(o.steps, "palier"), HeroFigure.short_name(g, g.hero(o.args[1]))]
+			words = tr("Gagner %s avec %s") % [Game.nb(o.steps, "palier"), HeroFigure.short_name(g, g.hero(o.args[1]))]
 		elif o.what == "curie_dhuir":
 			words = tr("Appeler un Dhuir (%d Richesses)") % o.cost
 		out.append(Order.make("influence" if o.what == "influence" else "recruit", words, "", _do.bind(o.what, o.args), o.why))

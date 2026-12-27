@@ -368,7 +368,7 @@ func steps() -> Array:
 			var r := _token(tr("Attaquer"), "attack")
 			if r.has_area():
 				return {"say": tr("Attaquez : cela coûte 1 Action d'Autorité (une pièce)."), "target": r, "also": [] if phone else [_on(main.hud.corner.coins)], "hand": "tap"}
-			return pick_hero.call("Choisissez votre %s, à %s." % [who, kname])})
+			return pick_hero.call(tr("Choisissez votre %s, à %s.") % [who, kname])})
 	st.append({"ch": 1, "prov": camp, "did": tr("%s est libérée des Routiers.") % kname,
 		"back_ok": func() -> bool: return main.windows.open_key == "battle",
 		"back": func() -> void: main.windows.close(),

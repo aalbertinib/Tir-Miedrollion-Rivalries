@@ -122,7 +122,7 @@ func entrust(here: Array) -> Order:
 	for h: Dictionary in heroes:
 		var ids: Array = here.filter(func(id: int) -> bool: return g.assign_reason(me, id, h.id) == "")
 		var why := "" if not ids.is_empty() else g.assign_reason(me, here[0], h.id)
-		rows.append(Order.make("helm", "Sous %s" % h.name, "", _each("assign_company", ids, [h.id]), why))
+		rows.append(Order.make("helm", tr("Sous %s") % h.name, "", _each("assign_company", ids, [h.id]), why))
 	var ok := rows.any(func(o: Order) -> bool: return o.allowed())
 	var give: Callable = rows[0].play if one else main.ask.choose.bind(tr("Confier à un héros"), tr("Quel héros prend la compagnie ?"), rows)
 	return Order.make("helm", title, tr("La compagnie suit ce héros.\nCoût : gratuit."), give, "" if ok else rows[0].reason)
@@ -182,7 +182,7 @@ func of_hero(h: Dictionary) -> Array[Order]:
 			var rows: Array[Order] = []
 			for x: Dictionary in others:
 				var to: Array = chosen.filter(func(id: int) -> bool: return g.assign_reason(me, id, x.id) == "")
-				rows.append(Order.make("helm", "Sous %s" % x.name, "", _each("assign_company", to, [x.id]), "" if not to.is_empty() else g.assign_reason(me, chosen[0], x.id)))
+				rows.append(Order.make("helm", tr("Sous %s") % x.name, "", _each("assign_company", to, [x.id]), "" if not to.is_empty() else g.assign_reason(me, chosen[0], x.id)))
 			var open := rows.any(func(o: Order) -> bool: return o.allowed())
 			var title := tr("Confier à\n%s") % String(others[0].name).get_slice(" de ", 0) if others.size() == 1 else tr("Confier à\nun héros")
 			var pass_on: Callable = rows[0].play if rows.size() == 1 else main.ask.choose.bind(tr("Confier à un héros"), tr("Quel héros prend les compagnies ?") if chosen.size() > 1 else tr("Quel héros prend la compagnie ?"), rows)

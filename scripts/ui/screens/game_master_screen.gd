@@ -82,7 +82,7 @@ func fill() -> void:
 	spring(head)
 	head.add_child(CommandTile.make("close", tr("Fermer"), main.windows.close, tr("Raccourci : Échap")).sized(44.0))
 	var list := scroll(v, UITheme.SP_3)
-	line(list, "Tour %d, %s joue%s" % [g.turn, g.fname(g.cur_pid()), tr(". Partie en pause") if main.paused else ""], "MutedLabel")
+	line(list, tr("Tour %d, %s joue%s") % [g.turn, g.fname(g.cur_pid()), tr(". Partie en pause") if main.paused else ""], "MutedLabel")
 	var tiles := row(list, UITheme.SP_5)
 	tiles.add_child(CommandTile.make("play" if main.paused else "hourglass", tr("Reprendre") if main.paused else tr("Pause"), toggle_pause, tr("En pause, personne ne joue, pas même l'ordinateur.")))
 	tiles.add_child(CommandTile.make("end_turn", tr("Finir le tour"), send.bind("mj_end_turn"), tr("%s perd ses ordres restants pour ce tour.") % g.fname(g.cur_pid()), tr("L'ordinateur joue en ce moment.") if main.turns.ai_running else ""))

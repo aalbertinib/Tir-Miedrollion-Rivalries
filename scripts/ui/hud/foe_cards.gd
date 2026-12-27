@@ -50,7 +50,7 @@ func _build() -> void:
 		zoom *= 0.75
 	for f: String in by:
 		var foe: bool = g.players.has(f) or f == "routiers"
-		_word(("Ennemis : " if foe and not g.at_truce(main.acting_house, f) else "") + g.fname(f), "NameLabel")
+		_word(tr("Ennemis : %s") % g.fname(f) if foe and not g.at_truce(main.acting_house, f) else g.fname(f), "NameLabel")
 		var row := GameScreen.row(self, 8, BoxContainer.ALIGNMENT_END)
 		var units: Array = by[f]
 		if units.size() > 4:

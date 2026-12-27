@@ -413,11 +413,11 @@ msgstr ""
 msgid "Règles"
 msgstr ""
 
-#: scripts/app/keybinds.gd:33 scripts/app/save_store.gd:75 scripts/ui/front/table_page.gd:122 scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307 scripts/ui/front/table_page.gd:335 scripts/ui/screens/game_master_screen.gd:81 scripts/ui/screens/pause_screen.gd:68
+#: scripts/app/keybinds.gd:33 scripts/app/save_store.gd:75 scripts/ui/front/table_page.gd:121 scripts/ui/front/table_page.gd:221 scripts/ui/front/table_page.gd:306 scripts/ui/front/table_page.gd:334 scripts/ui/screens/game_master_screen.gd:81 scripts/ui/screens/pause_screen.gd:68
 msgid "Maître du jeu"
 msgstr ""
 
-#: scripts/app/keybinds.gd:34 scripts/ui/book/book_page.gd:8 scripts/ui/book/credits_page.gd:22 scripts/ui/book/settings_page.gd:52 scripts/ui/front/table_page.gd:128 scripts/ui/front/title_menu.gd:62 scripts/ui/screens/pause_screen.gd:11
+#: scripts/app/keybinds.gd:34 scripts/ui/book/book_page.gd:8 scripts/ui/book/credits_page.gd:22 scripts/ui/book/settings_page.gd:52 scripts/ui/front/table_page.gd:127 scripts/ui/front/title_menu.gd:62 scripts/ui/screens/pause_screen.gd:11
 msgid "Réglages"
 msgstr ""
 
@@ -687,6 +687,10 @@ msgstr ""
 msgid "Pas encore : gardez les actions de votre %s pour le voyage."
 msgstr ""
 
+#: scripts/app/learning_game.gd:263 scripts/ui/book/look_screen.gd:45 scripts/ui/book/rules_page.gd:111 scripts/ui/components/tutorial.gd:107 scripts/ui/components/tutorial.gd:433 scripts/ui/front/house_page.gd:79 scripts/ui/front/join_page.gd:72 scripts/ui/front/rivals_page.gd:37 scripts/ui/screens/game_screen.gd:111 scripts/ui/screens/game_screen.gd:349
+msgid "Retour"
+msgstr ""
+
 #: scripts/app/learning_game.gd:264
 msgid "Revenez à la carte."
 msgstr ""
@@ -787,7 +791,7 @@ msgstr ""
 msgid "Choisissez « Voyager »."
 msgstr ""
 
-#: scripts/app/learning_game.gd:360 scripts/app/learning_game.gd:425 scripts/app/learning_game.gd:482 scripts/app/order_list.gd:157 scripts/ui/hud/order_ring.gd:45
+#: scripts/app/learning_game.gd:360 scripts/app/learning_game.gd:425 scripts/app/learning_game.gd:482 scripts/app/order_list.gd:157 scripts/ui/hud/order_ring.gd:44 scripts/ui/hud/order_ring.gd:180 scripts/ui/hud/order_ring.gd:195
 msgid "Voyager"
 msgstr ""
 
@@ -795,12 +799,16 @@ msgstr ""
 msgid "« Attaquer » apparaît quand un ennemi est dans votre province ; le jeton donne vos chances. Le héros qui commande ajoute +2, le Stratège +3."
 msgstr ""
 
-#: scripts/app/learning_game.gd:368 scripts/app/order_list.gd:64 scripts/ui/hud/order_ring.gd:155 scripts/ui/hud/phone/more_orders.gd:55
+#: scripts/app/learning_game.gd:368 scripts/app/order_list.gd:64 scripts/ui/hud/order_ring.gd:154 scripts/ui/hud/phone/more_orders.gd:55
 msgid "Attaquer"
 msgstr ""
 
 #: scripts/app/learning_game.gd:370
 msgid "Attaquez : cela coûte 1 Action d'Autorité (une pièce)."
+msgstr ""
+
+#: scripts/app/learning_game.gd:371
+msgid "Choisissez votre %s, à %s."
 msgstr ""
 
 #: scripts/app/learning_game.gd:372
@@ -1049,7 +1057,7 @@ msgstr ""
 msgid "Reprendre une autre partie ?"
 msgstr ""
 
-#: scripts/app/main.gd:382 scripts/ui/front/setup_screen.gd:80 scripts/ui/front/table_page.gd:108 scripts/ui/front/title_menu.gd:64 scripts/ui/screens/pause_screen.gd:78
+#: scripts/app/main.gd:382 scripts/ui/front/setup_screen.gd:80 scripts/ui/front/table_page.gd:107 scripts/ui/front/title_menu.gd:64 scripts/ui/screens/pause_screen.gd:78
 msgid "Quitter"
 msgstr ""
 
@@ -1117,11 +1125,11 @@ msgstr ""
 msgid "Joueur"
 msgstr ""
 
-#: scripts/app/main.gd:1030 scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307
+#: scripts/app/main.gd:1030 scripts/ui/front/table_page.gd:221 scripts/ui/front/table_page.gd:306
 msgid "Vide"
 msgstr ""
 
-#: scripts/app/main.gd:1031 scripts/ui/front/table_page.gd:222 scripts/ui/front/table_page.gd:307 scripts/ui/hud/halt_notice.gd:33
+#: scripts/app/main.gd:1031 scripts/ui/front/table_page.gd:221 scripts/ui/front/table_page.gd:306 scripts/ui/hud/halt_notice.gd:33
 msgid "Ordinateur"
 msgstr ""
 
@@ -1275,6 +1283,10 @@ msgstr ""
 msgid ""
 "La compagnie suit ce héros.\n"
 "Coût : gratuit."
+msgstr ""
+
+#: scripts/app/order_list.gd:125 scripts/app/order_list.gd:185 scripts/ui/hud/company_hand.gd:223
+msgid "Sous %s"
 msgstr ""
 
 #: scripts/app/order_list.gd:127 scripts/app/order_list.gd:188
@@ -4337,7 +4349,7 @@ msgid ""
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/book/book_page.gd:77 scripts/ui/book/book_page.gd:120 scripts/ui/components/error_window.gd:35 scripts/ui/components/notifications.gd:161 scripts/ui/components/notifications.gd:332 scripts/ui/front/table_page.gd:297 scripts/ui/front/table_page.gd:302 scripts/ui/front/table_page.gd:329 scripts/ui/front/table_page.gd:358 scripts/ui/front/table_page.gd:390 scripts/ui/hud/hud.gd:113 scripts/ui/hud/order_ring.gd:174 scripts/ui/hud/place_sheet.gd:256 scripts/ui/screens/battle_screen.gd:254 scripts/ui/screens/game_master_screen.gd:83 scripts/ui/screens/pause_screen.gd:124 scripts/ui/screens/quest_sheet.gd:30
+#: scripts/ui/book/book_page.gd:77 scripts/ui/book/book_page.gd:120 scripts/ui/components/error_window.gd:35 scripts/ui/components/notifications.gd:161 scripts/ui/components/notifications.gd:332 scripts/ui/front/table_page.gd:296 scripts/ui/front/table_page.gd:301 scripts/ui/front/table_page.gd:328 scripts/ui/front/table_page.gd:357 scripts/ui/front/table_page.gd:389 scripts/ui/hud/hud.gd:113 scripts/ui/hud/order_ring.gd:173 scripts/ui/hud/place_sheet.gd:256 scripts/ui/screens/battle_screen.gd:254 scripts/ui/screens/game_master_screen.gd:83 scripts/ui/screens/pause_screen.gd:124 scripts/ui/screens/quest_sheet.gd:30
 msgid "Fermer"
 msgstr ""
 
@@ -4521,7 +4533,7 @@ msgstr ""
 msgid "Par défaut"
 msgstr ""
 
-#: scripts/ui/book/keys_page.gd:36 scripts/ui/book/keys_page.gd:151 scripts/ui/book/saves_page.gd:156 scripts/ui/book/settings_page.gd:143 scripts/ui/front/table_page.gd:296 scripts/ui/front/table_page.gd:336 scripts/ui/hud/order_ring.gd:39 scripts/ui/hud/place_sheet.gd:395 scripts/ui/hud/turn_corner.gd:28 scripts/ui/hud/turn_corner.gd:85 scripts/ui/screens/ask_sheet.gd:71 scripts/ui/screens/ask_sheet.gd:91
+#: scripts/ui/book/keys_page.gd:36 scripts/ui/book/keys_page.gd:151 scripts/ui/book/saves_page.gd:156 scripts/ui/book/settings_page.gd:143 scripts/ui/front/table_page.gd:295 scripts/ui/front/table_page.gd:335 scripts/ui/hud/order_ring.gd:38 scripts/ui/hud/place_sheet.gd:395 scripts/ui/hud/turn_corner.gd:28 scripts/ui/hud/turn_corner.gd:85 scripts/ui/screens/ask_sheet.gd:71 scripts/ui/screens/ask_sheet.gd:91
 msgid "Annuler"
 msgstr ""
 
@@ -4585,10 +4597,6 @@ msgstr ""
 
 #: scripts/ui/book/look_screen.gd:42
 msgid "Aspect de la carte"
-msgstr ""
-
-#: scripts/ui/book/look_screen.gd:45 scripts/ui/book/rules_page.gd:111 scripts/ui/components/tutorial.gd:107 scripts/ui/components/tutorial.gd:433 scripts/ui/front/house_page.gd:79 scripts/ui/front/join_page.gd:72 scripts/ui/front/rivals_page.gd:37 scripts/ui/screens/game_screen.gd:111 scripts/ui/screens/game_screen.gd:349
-msgid "Retour"
 msgstr ""
 
 #: scripts/ui/book/look_screen.gd:45
@@ -4873,7 +4881,7 @@ msgstr ""
 msgid "C'est le plus grand."
 msgstr ""
 
-#: scripts/ui/book/setting_rows.gd:126 scripts/ui/hud/order_ring.gd:47 scripts/ui/hud/order_ring.gd:174
+#: scripts/ui/book/setting_rows.gd:126 scripts/ui/hud/order_ring.gd:46 scripts/ui/hud/order_ring.gd:173
 msgid "Plus"
 msgstr ""
 
@@ -5385,7 +5393,7 @@ msgstr ""
 msgid "Copie les détails de l'erreur."
 msgstr ""
 
-#: scripts/ui/components/error_window.gd:33 scripts/ui/front/table_page.gd:248
+#: scripts/ui/components/error_window.gd:33 scripts/ui/front/table_page.gd:247
 msgid "Copier"
 msgstr ""
 
@@ -5770,7 +5778,7 @@ msgstr ""
 msgid "Lancer les dés"
 msgstr ""
 
-#: scripts/ui/dice/dice_table.gd:148 scripts/ui/dice/dice_table.gd:149 scripts/ui/front/rivals_page.gd:75 scripts/ui/front/table_page.gd:277
+#: scripts/ui/dice/dice_table.gd:148 scripts/ui/dice/dice_table.gd:149 scripts/ui/front/rivals_page.gd:75 scripts/ui/front/table_page.gd:276
 msgid "Commencer"
 msgstr ""
 
@@ -5888,11 +5896,11 @@ msgstr ""
 msgid "Table"
 msgstr ""
 
-#: scripts/ui/front/house_page.gd:81 scripts/ui/front/house_page.gd:221 scripts/ui/front/table_page.gd:118
+#: scripts/ui/front/house_page.gd:81 scripts/ui/front/house_page.gd:221 scripts/ui/front/table_page.gd:117
 msgid "Nom"
 msgstr ""
 
-#: scripts/ui/front/house_page.gd:81 scripts/ui/front/house_page.gd:221 scripts/ui/front/table_page.gd:118
+#: scripts/ui/front/house_page.gd:81 scripts/ui/front/house_page.gd:221 scripts/ui/front/table_page.gd:117
 msgid "Votre nom à la table."
 msgstr ""
 
@@ -6068,7 +6076,7 @@ msgstr ""
 msgid "Collez d'abord le lien reçu."
 msgstr ""
 
-#: scripts/ui/front/rivals_page.gd:24 scripts/ui/front/table_page.gd:321
+#: scripts/ui/front/rivals_page.gd:24 scripts/ui/front/table_page.gd:320
 msgid "Style de jeu"
 msgstr ""
 
@@ -6204,7 +6212,7 @@ msgstr ""
 msgid "Les autres joueurs le voient à la table."
 msgstr ""
 
-#: scripts/ui/front/setup_screen.gd:237 scripts/ui/front/table_page.gd:384
+#: scripts/ui/front/setup_screen.gd:237 scripts/ui/front/table_page.gd:383
 msgid "Raccourci : Entrée"
 msgstr ""
 
@@ -6220,385 +6228,385 @@ msgstr ""
 msgid "Autre adresse ou serveur relais, si le lien ne fonctionne pas chez vos amis."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:108
+#: scripts/ui/front/table_page.gd:107
 msgid ""
 "Quitte la table.\n"
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:117
+#: scripts/ui/front/table_page.gd:116
 msgid "Change votre maison, sa couleur et vos héros."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:117 scripts/ui/screens/game_master_screen.gd:159
+#: scripts/ui/front/table_page.gd:116 scripts/ui/screens/game_master_screen.gd:159
 msgid "Maison"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:120
+#: scripts/ui/front/table_page.gd:119
 msgid "Ordinateurs"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:120
+#: scripts/ui/front/table_page.gd:119
 msgid "Style de jeu et niveau des maisons sans joueur."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:121
+#: scripts/ui/front/table_page.gd:120
 msgid "Réservé à l'hôte ou au maître du jeu."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:121
+#: scripts/ui/front/table_page.gd:120
 msgid "Une partie reprise garde ses réglages."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:122
+#: scripts/ui/front/table_page.gd:121
 msgid "Il voit tout, peut mettre la partie en pause et jouer les maisons libres."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:123
+#: scripts/ui/front/table_page.gd:122
 msgid "%s est déjà maître du jeu."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:124 scripts/ui/front/table_page.gd:390
+#: scripts/ui/front/table_page.gd:123 scripts/ui/front/table_page.gd:389
 msgid "Discussion"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:124
+#: scripts/ui/front/table_page.gd:123
 msgid "Parler à toute la table."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:137 scripts/ui/front/table_page.gd:241
+#: scripts/ui/front/table_page.gd:136 scripts/ui/front/table_page.gd:240
 msgid "Table de %s"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:137
+#: scripts/ui/front/table_page.gd:136
 msgid "Votre table"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:161
+#: scripts/ui/front/table_page.gd:160
 msgid "Copie le lien d'invitation, à envoyer à vos amis."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:161
+#: scripts/ui/front/table_page.gd:160
 msgid "Copier le lien"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:162 scripts/ui/front/table_page.gd:249
+#: scripts/ui/front/table_page.gd:161 scripts/ui/front/table_page.gd:248
 msgid "Options"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:165
+#: scripts/ui/front/table_page.gd:164
 msgid "Choisissez une maison et deux héros, puis « Je suis prêt »."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:165
+#: scripts/ui/front/table_page.gd:164
 msgid "Envoyez le lien à vos amis : il ouvre le jeu et rejoint cette table."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:167
+#: scripts/ui/front/table_page.gd:166
 msgid ""
 "\n"
 "Sur le même Wi-Fi, le lien fonctionne tel quel. Sinon, voyez « Options »."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:169
+#: scripts/ui/front/table_page.gd:168
 msgid "Partie reprise au tour %d. %s"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:205
+#: scripts/ui/front/table_page.gd:204
 msgid "Hôte de la table"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:205
+#: scripts/ui/front/table_page.gd:204
 msgid "Hôte, fait ses choix"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:209
+#: scripts/ui/front/table_page.gd:208
 msgid "Fait ses choix"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:209
+#: scripts/ui/front/table_page.gd:208
 msgid "Pas encore prêt"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:209 scripts/ui/front/table_page.gd:271
+#: scripts/ui/front/table_page.gd:208 scripts/ui/front/table_page.gd:270
 msgid "Prêt"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:213
+#: scripts/ui/front/table_page.gd:212
 msgid ", maître du jeu"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:215
+#: scripts/ui/front/table_page.gd:214
 msgid "Hors sauvegarde"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:216
+#: scripts/ui/front/table_page.gd:215
 msgid "Absente de la sauvegarde"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:222 scripts/ui/kit/card_slot.gd:15
+#: scripts/ui/front/table_page.gd:221 scripts/ui/kit/card_slot.gd:15
 msgid "Place libre"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:223
+#: scripts/ui/front/table_page.gd:222
 msgid "Passera ses tours"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:223
+#: scripts/ui/front/table_page.gd:222
 msgid "Réservée"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:223
+#: scripts/ui/front/table_page.gd:222
 msgid "Sinon, maître du jeu"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:226
+#: scripts/ui/front/table_page.gd:225
 msgid "changer vos choix"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:226
+#: scripts/ui/front/table_page.gd:225
 msgid "voir les options"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:241
+#: scripts/ui/front/table_page.gd:240
 msgid "Invitation"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:242
+#: scripts/ui/front/table_page.gd:241
 msgid "Choisissez une maison et deux héros, puis cliquez sur « Je suis prêt »."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:242
+#: scripts/ui/front/table_page.gd:241
 msgid "Envoyez ce lien à vos amis : il ouvre le jeu et rejoint cette table."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:244
+#: scripts/ui/front/table_page.gd:243
 msgid "Envoyez le lien à vos amis : chacun retrouve sa maison."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:244
+#: scripts/ui/front/table_page.gd:243
 msgid "Partie reprise au tour %d. "
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:244
+#: scripts/ui/front/table_page.gd:243
 msgid "Reprenez votre maison, puis cliquez sur « Je suis prêt »."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:248
+#: scripts/ui/front/table_page.gd:247
 msgid "Copie le lien d'invitation."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:257
+#: scripts/ui/front/table_page.gd:256
 msgid "Lien copié : envoyez-le à vos amis."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:262
+#: scripts/ui/front/table_page.gd:261
 msgid "Création du lien : un instant."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:271 scripts/ui/front/table_page.gd:272
+#: scripts/ui/front/table_page.gd:270 scripts/ui/front/table_page.gd:271
 msgid "Je suis prêt"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:271
+#: scripts/ui/front/table_page.gd:270
 msgid "Vos choix sont faits"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:272
+#: scripts/ui/front/table_page.gd:271
 msgid "L'hôte lance la partie quand tout le monde est prêt."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:276
+#: scripts/ui/front/table_page.gd:275
 msgid "En attente : %s."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:277
+#: scripts/ui/front/table_page.gd:276
 msgid "Reprendre le tour %d"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:277
+#: scripts/ui/front/table_page.gd:276
 msgid "Tout le monde est prêt"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:277
+#: scripts/ui/front/table_page.gd:276
 msgid "Vous êtes seul à la table"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:278
+#: scripts/ui/front/table_page.gd:277
 msgid "La partie commence pour tous."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:293
+#: scripts/ui/front/table_page.gd:292
 msgid "Ouvre la discussion."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:293
+#: scripts/ui/front/table_page.gd:292
 msgid "Écrire"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:295 scripts/ui/front/table_page.gd:296 scripts/ui/screens/game_master_screen.gd:167
+#: scripts/ui/front/table_page.gd:294 scripts/ui/front/table_page.gd:295 scripts/ui/screens/game_master_screen.gd:167
 msgid "Retirer"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:295
+#: scripts/ui/front/table_page.gd:294
 msgid "Sa place redevient libre."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:296
+#: scripts/ui/front/table_page.gd:295
 msgid "Retirer %s de la table ?"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:296
+#: scripts/ui/front/table_page.gd:295
 msgid "Sa place redevient libre. Le lien d'invitation reste valable."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:300
+#: scripts/ui/front/table_page.gd:299
 msgid "Choisir"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:300
+#: scripts/ui/front/table_page.gd:299
 msgid "Vous jouez cette maison."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:306
+#: scripts/ui/front/table_page.gd:305
 msgid "Si personne ne prend cette maison, %s."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:306
+#: scripts/ui/front/table_page.gd:305
 msgid "elle reste vide et passe ses tours"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:306
+#: scripts/ui/front/table_page.gd:305
 msgid "l'ordinateur la joue"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:306
+#: scripts/ui/front/table_page.gd:305
 msgid "le maître du jeu la joue, en plus de la sienne"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:307
+#: scripts/ui/front/table_page.gd:306
 msgid "Elle passe tous ses tours."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:307
+#: scripts/ui/front/table_page.gd:306
 msgid "L'ordinateur la joue."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:307
+#: scripts/ui/front/table_page.gd:306
 msgid "Le maître du jeu la joue, en plus de la sienne."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:308
+#: scripts/ui/front/table_page.gd:307
 msgid "C'est déjà le cas."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:309
+#: scripts/ui/front/table_page.gd:308
 msgid "Aucun joueur ne pourra la choisir."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:309
+#: scripts/ui/front/table_page.gd:308
 msgid "Libérer"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:309
+#: scripts/ui/front/table_page.gd:308
 msgid "Réserver"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:309
+#: scripts/ui/front/table_page.gd:308
 msgid "Un joueur pourra de nouveau la choisir."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:313
+#: scripts/ui/front/table_page.gd:312
 msgid "Style de jeu de l'ordinateur"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:329
+#: scripts/ui/front/table_page.gd:328
 msgid "Maisons de l'ordinateur"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:335
+#: scripts/ui/front/table_page.gd:334
 msgid "Il voit tout, peut modifier la partie ou la mettre en pause, et décide qui joue les maisons libres. Il peut aussi avoir sa propre maison. Un seul par table."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:336 scripts/ui/screens/ask_sheet.gd:72 scripts/ui/screens/ask_sheet.gd:91
+#: scripts/ui/front/table_page.gd:335 scripts/ui/screens/ask_sheet.gd:72 scripts/ui/screens/ask_sheet.gd:91
 msgid ""
 "Ne change rien.\n"
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:337
+#: scripts/ui/front/table_page.gd:336
 msgid "Laisser ce rôle"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:337
+#: scripts/ui/front/table_page.gd:336
 msgid "Prendre ce rôle"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:347
+#: scripts/ui/front/table_page.gd:346
 msgid "exemple.fr ou adresse IP"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:348
+#: scripts/ui/front/table_page.gd:347
 msgid ""
 "Autre adresse\n"
 "Votre adresse IP publique si vous avez ouvert le port de votre box, ou votre adresse Tailscale ou ZeroTier."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:349
+#: scripts/ui/front/table_page.gd:348
 msgid "Autre adresse"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:351
+#: scripts/ui/front/table_page.gd:350
 msgid "Aucun"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:353
+#: scripts/ui/front/table_page.gd:352
 msgid ""
 "Serveur relais\n"
 "Seulement si vous ou un ami en avez un (port %d par défaut). Gardé pour les prochaines parties. Laissez vide pour ne pas en utiliser."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:354
+#: scripts/ui/front/table_page.gd:353
 msgid "Serveur relais"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:355
+#: scripts/ui/front/table_page.gd:354
 msgid "À remplir seulement si le lien ne fonctionne pas chez vos amis."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:357
+#: scripts/ui/front/table_page.gd:356
 msgid "Si le lien ne fonctionne pas : une adresse Tailscale ou ZeroTier, ou votre adresse IP publique, port UDP %d redirigé."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:358
+#: scripts/ui/front/table_page.gd:357
 msgid "Options du lien"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:359
+#: scripts/ui/front/table_page.gd:358
 msgid "Appliquer"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:359
+#: scripts/ui/front/table_page.gd:358
 msgid "Crée un nouveau lien avec ces réglages."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:363
+#: scripts/ui/front/table_page.gd:362
 msgid "Nouveau lien prêt : copiez-le à nouveau."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:376
+#: scripts/ui/front/table_page.gd:375
 msgid "Votre message…"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:384
+#: scripts/ui/front/table_page.gd:383
 msgid "Envoyer"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:390 scripts/ui/screens/game_master_screen.gd:83
+#: scripts/ui/front/table_page.gd:389 scripts/ui/screens/game_master_screen.gd:83
 msgid "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:409
+#: scripts/ui/front/table_page.gd:408
 msgid "[i]Aucun message.[/i]"
 msgstr ""
 
@@ -6674,6 +6682,10 @@ msgstr ""
 msgid "Réessayer"
 msgstr ""
 
+#: scripts/ui/front/title_menu.gd:124 scripts/ui/front/title_menu.gd:127
+msgid "Version %s disponible"
+msgstr ""
+
 #: scripts/ui/front/title_menu.gd:124
 msgid "Vous avez la version %s. Téléchargez la nouvelle sur sa page, puis installez-la par-dessus : vos parties sont gardées. %s"
 msgstr ""
@@ -6722,12 +6734,20 @@ msgstr ""
 msgid "Prestige"
 msgstr ""
 
+#: scripts/ui/fx/turn_feedback.gd:207
+msgid "Tour %d sur %d"
+msgstr ""
+
 #: scripts/ui/fx/turn_feedback.gd:207 scripts/ui/hud/place_sheet.gd:404
 msgid "À vous de jouer"
 msgstr ""
 
 #: scripts/ui/fx/turn_feedback.gd:254
 msgid "%s : accélérer"
+msgstr ""
+
+#: scripts/ui/fx/turn_feedback.gd:254 scripts/ui/hud/turn_corner.gd:147
+msgid "%s joue"
 msgstr ""
 
 #: scripts/ui/fx/turn_feedback.gd:254
@@ -6839,6 +6859,10 @@ msgstr ""
 
 #: scripts/ui/hud/company_hand.gd:561 scripts/ui/screens/influence_screen.gd:157
 msgid "Libre"
+msgstr ""
+
+#: scripts/ui/hud/foe_cards.gd:53
+msgid "Ennemis : %s"
 msgstr ""
 
 #: scripts/ui/hud/foe_cards.gd:67
@@ -6992,29 +7016,29 @@ msgstr ""
 msgid "Ferme cette fiche."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:41
+#: scripts/ui/hud/order_ring.gd:40
 msgid ""
 "Annule ce déplacement, sans aucun coût.\n"
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:45
+#: scripts/ui/hud/order_ring.gd:44
 msgid "Part pour la province touchée."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:48
+#: scripts/ui/hud/order_ring.gd:47
 msgid "Les autres ordres, et pourquoi certains sont impossibles."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:155
+#: scripts/ui/hud/order_ring.gd:154
 msgid "%d camps ennemis ici : choisissez lequel."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:155
+#: scripts/ui/hud/order_ring.gd:154
 msgid "Attaquer qui ?"
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:155
+#: scripts/ui/hud/order_ring.gd:154
 msgid "Vos chances, avant de préparer la bataille."
 msgstr ""
 
@@ -7040,6 +7064,14 @@ msgstr ""
 msgid ""
 "\n"
 "Clic : classement des maisons."
+msgstr ""
+
+#: scripts/ui/hud/phone/rank_pill.gd:22
+msgid "Prestige : %s, %s sur %d"
+msgstr ""
+
+#: scripts/ui/hud/place_sheet.gd:108
+msgid "Votre %s"
 msgstr ""
 
 #: scripts/ui/hud/place_sheet.gd:111
@@ -7352,6 +7384,14 @@ msgstr ""
 msgid ""
 "Ce héros peut commander une compagnie de plus : une recrue sur place le rejoint.\n"
 "Clic : ouvrir l'écran Armées."
+msgstr ""
+
+#: scripts/ui/kit/kit_button.gd:44
+msgid "Ce n'est pas votre tour"
+msgstr ""
+
+#: scripts/ui/kit/kit_button.gd:44
+msgid "Pas votre tour"
 msgstr ""
 
 #: scripts/ui/kit/mark.gd:38
@@ -7965,6 +8005,10 @@ msgid ""
 "Choisissez dans la liste."
 msgstr ""
 
+#: scripts/ui/screens/exchange_screen.gd:208
+msgid "%s accepte."
+msgstr ""
+
 #: scripts/ui/screens/exchange_screen.gd:243
 msgid "Ajouter à l'échange"
 msgstr ""
@@ -7987,6 +8031,10 @@ msgstr ""
 
 #: scripts/ui/screens/game_master_screen.gd:85
 msgid ". Partie en pause"
+msgstr ""
+
+#: scripts/ui/screens/game_master_screen.gd:85
+msgid "Tour %d, %s joue%s"
 msgstr ""
 
 #: scripts/ui/screens/game_master_screen.gd:87
@@ -8296,6 +8344,10 @@ msgstr ""
 msgid "Recruter un %s (%d Richesses)"
 msgstr ""
 
+#: scripts/ui/screens/influence_screen.gd:351
+msgid "Gagner %s avec %s"
+msgstr ""
+
 #: scripts/ui/screens/influence_screen.gd:353
 msgid "Appeler un Dhuir (%d Richesses)"
 msgstr ""
@@ -8400,6 +8452,10 @@ msgstr ""
 msgid "Raccourcis clavier et souris."
 msgstr ""
 
+#: scripts/ui/screens/pause_screen.gd:27
+msgid "Tour %d sur %d, maison %s."
+msgstr ""
+
 #: scripts/ui/screens/pause_screen.gd:29
 msgid " En ligne : la partie continue."
 msgstr ""
@@ -8438,6 +8494,10 @@ msgstr ""
 
 #: scripts/ui/screens/pause_screen.gd:85
 msgid "Rétablit les sons."
+msgstr ""
+
+#: scripts/ui/screens/pause_screen.gd:122
+msgid "Tour %d sur %d, %s"
 msgstr ""
 
 #: scripts/ui/screens/pause_screen.gd:144

@@ -204,7 +204,7 @@ func turn_cue() -> void:
 	if main.hud.phone and main.hud.sheet.recap:   # the summary says it
 		main.sfx.play("turn")
 		return
-	ribbon(main.acting_house, tr("À vous de jouer"), "Tour %d sur %d" % [main.game.turn, GameData.MAX_TURN])
+	ribbon(main.acting_house, tr("À vous de jouer"), tr("Tour %d sur %d") % [main.game.turn, GameData.MAX_TURN])
 
 
 ## A cloth in the colours of house f crosses the top of the screen, then leaves.
@@ -251,7 +251,7 @@ func fill_ribbon() -> void:
 	if not on:
 		return
 	var ai: bool = main.house_control.get(f, "ai") == "ai"
-	_playing = Ribbon.make(f, "%s joue" % g.fname(f), (tr("%s : accélérer") % tr("Échap")) if ai else main.seat_name(f))
+	_playing = Ribbon.make(f, tr("%s joue") % g.fname(f), (tr("%s : accélérer") % tr("Échap")) if ai else main.seat_name(f))
 	if main.hud.phone:
 		_playing.slim = true
 		_playing.sub = "%d sur %d" % [g.order.find(f) + 1, g.order.size()]

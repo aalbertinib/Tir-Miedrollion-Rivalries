@@ -205,7 +205,7 @@ func _fill_phone() -> void:
 	swap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mid.add_child(swap)
 	line(mid, "%d pour %d" % [g.exchange_value(offer), g.exchange_value(ask)], "TitleLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var said := text(mid, "%s accepte." % g.fname(arg) if why == "" else why, "StrongLabel", UITheme.SUCCESS if why == "" else UITheme.DANGER)
+	var said := text(mid, tr("%s accepte.") % g.fname(arg) if why == "" else why, "StrongLabel", UITheme.SUCCESS if why == "" else UITheme.DANGER)
 	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	widen(said, 210.0)
 	_phone_side(sides, tr("Vous recevez"), arg, me, _ask)

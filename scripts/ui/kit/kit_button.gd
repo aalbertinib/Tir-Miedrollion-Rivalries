@@ -41,7 +41,7 @@ func say(title: String, body := "", key := "") -> KitButton:
 ## Out of reach with its reason, or usable again ("").
 func refuse(why: String) -> KitButton:
 	reason = why
-	waiting = why.begins_with("Ce n'est pas votre tour") or why.begins_with("Pas votre tour")
+	waiting = why.begins_with(tr("Ce n'est pas votre tour")) or why.begins_with(tr("Pas votre tour"))
 	disabled = why != ""
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if why == "" else Control.CURSOR_ARROW
 	if why != "":

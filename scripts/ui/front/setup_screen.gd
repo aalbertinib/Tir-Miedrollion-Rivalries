@@ -268,7 +268,7 @@ static func ai_level_tiles(parent: Node, cur: String, on_pick: Callable) -> void
 	const SAYS := {"facile": ["chair", "L'ordinateur oublie des ordres et attaque sans calculer."], "normal": ["shield", "L'ordinateur joue de son mieux, sans aucun bonus."], "difficile": ["crown", "L'ordinateur prépare ses coups et garde des réserves."]}
 	for k: String in AI.LEVELS:
 		if not AI.LEVELS[k].get("hidden", false) or k == cur:
-			parent.add_child(CommandTile.make(SAYS[k][0], AI.LEVELS[k].n, on_pick.bind(k), SAYS[k][1]).toggled_on(k == cur))
+			parent.add_child(CommandTile.make(SAYS[k][0], AI.LEVELS[k].n, on_pick.bind(k), Lang.t(SAYS[k][1])).toggled_on(k == cur))
 
 
 ## The style every house has (house -> key, missing = ""), or "mixed".

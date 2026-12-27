@@ -105,7 +105,7 @@ func _fill_place(p: Dictionary) -> void:
 	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GameScreen.widen(GameScreen.text(who, p.name, "HeadingLabel"), _wide() - 90.0)
 	var what := "capitale" if p.capital else "province"
-	GameScreen.widen(GameScreen.text(who, "Votre %s" % what if p.owner == me else ("%s de %s" % [what.capitalize(), g.the(p.owner)]).replace("de les ", "des "), "MutedLabel"), _wide() - 90.0)
+	GameScreen.widen(GameScreen.text(who, tr("Votre %s") % what if p.owner == me else ("%s de %s" % [what.capitalize(), g.the(p.owner)]).replace("de les ", "des "), "MutedLabel"), _wide() - 90.0)
 	GameScreen.rule(col)
 	var hostile := not g.hostile_in(p.id, p.owner).is_empty()
 	_say("coin", tr("Disputée : aucun revenu tant que deux camps ennemis s'y trouvent.") if hostile else tr("+%d par tour") % p.inc, false, tr("%s\nRégion : %s.") % [p.name, g.regions[p.region].name])

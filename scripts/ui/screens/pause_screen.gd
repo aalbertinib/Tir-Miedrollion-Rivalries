@@ -24,7 +24,7 @@ func fill() -> void:
 	var g := main.game
 	var v := page(80.0, 40.0, UITheme.SP_5)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var under := "Tour %d sur %d, maison %s." % [g.turn, GameData.MAX_TURN, g.fname(main.acting_house)]
+	var under := tr("Tour %d sur %d, maison %s.") % [g.turn, GameData.MAX_TURN, g.fname(main.acting_house)]
 	if main.net.is_online():
 		under += tr(" En ligne : la partie continue.")
 	elif main.learning:
@@ -119,7 +119,7 @@ func _fill_phone() -> void:
 	var v := column(fit, UITheme.SP_2 if tight() else UITheme.SP_4)
 	var head := row(v)
 	line(head, tr("Menu"), "HeadingLabel")
-	line(head, "Tour %d sur %d, %s" % [g.turn, GameData.MAX_TURN, g.fname(main.acting_house)], "MutedLabel")
+	line(head, tr("Tour %d sur %d, %s") % [g.turn, GameData.MAX_TURN, g.fname(main.acting_house)], "MutedLabel")
 	spring(head)
 	head.add_child(bare_tile("close", tr("Fermer"), main.windows.close, tr("Revient à la carte.")))
 	var keep := _keep()
@@ -128,7 +128,7 @@ func _fill_phone() -> void:
 	for words: String in PHONE_GROUPS:
 		var group := column(v, UITheme.SP_1 if small else UITheme.SP_2)
 		var top := row(group, UITheme.SP_2)
-		line(top, words, "SectionLabel")
+		line(top, tr(words), "SectionLabel")
 		var bar := HSeparator.new()
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		top.add_child(bar)
