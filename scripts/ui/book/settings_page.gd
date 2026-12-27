@@ -122,7 +122,6 @@ func _game(v: Node) -> void:
 	_rows.option(v, "dice", "Dés de l'ordre du tour", "En début de partie, chaque maison lance deux dés : le premier donne l'ordre, le second départage. Manuels : vous lancez les vôtres.", "", host)
 	_rows.option(v, "toast", "Durée des notifications", "Temps d'affichage." + ("" if Platform.mobile() else " Survolez une notification pour la garder."))
 	_rows.check(v, "confirm_end", "Rappel avant la fin du tour", "Affiche les ordres encore possibles avant de terminer le tour.")
-	_rows.check(v, "first_steps", "Conseils des trois premiers tours", "Rappelle les commandes de base sur la fiche des provinces.")
 	text(v, "Chaque réglage s'applique aussitôt.", "SmallLabel")
 
 
@@ -133,6 +132,8 @@ func _help(v: Node) -> void:
 		_rows.option(v, "tip_delay", "Délai des infobulles", "Temps de survol avant qu'une infobulle s'ouvre.")
 		_rows.check(v, "names", "Toujours afficher les noms", "Affiche le nom de chaque élément à côté de lui.", "Ou maintenez Alt pour les voir un instant.")
 	_rows.check(v, "tutorial_ask", "Proposer la leçon à la première partie", "Jusqu'à ce que vous l'ayez terminée.")
+	if not Platform.mobile():   # the place sheet's reminder is not shown on a phone
+		_rows.check(v, "first_steps", "Rappels du premier tour", "Au premier tour, la fiche d'une province rappelle comment recruter et choisir un héros.")
 	_rows.check(v, "hints", "Conseils au fil du jeu", "Un court conseil la première fois que vous rencontrez quelque chose de nouveau (Prestige, Actions, Richesses, quêtes…). Chaque conseil ne s'affiche qu'une fois.")
 	var f := foot_tiles(v)
 	if main.game == null or main.learning:

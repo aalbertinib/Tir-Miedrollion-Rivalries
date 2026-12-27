@@ -410,7 +410,7 @@ func steps() -> Array:
 			return seen.has("inf"),
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
-			return b if not b.is_empty() else {"say": "Ouvrez Influence : l'étoile en bas." if phone else "Ouvrez Influence : l'étoile en bas (touche %s)." % Keybinds.first_label("p_inf"), "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
+			return b if not b.is_empty() else {"say": "Ouvrez Influence : l'étoile en bas." if phone else "Ouvrez Influence : l'étoile %s (touche %s)." % ["à gauche" if main.hud.screens.vertical else "en bas", Keybinds.first_label("p_inf")], "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
 	st.append({"ch": 2, "goal": "Faites voyager votre %s." % mate_n, "did": "votre %s a voyagé." % mate_n, "why": realm.move,
 		"own": func() -> bool: return mate_id < 0 or seen.has("move_%d" % mate_id),
 		"guide": func() -> Dictionary:
