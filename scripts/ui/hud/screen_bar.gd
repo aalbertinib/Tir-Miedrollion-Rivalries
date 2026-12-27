@@ -38,9 +38,6 @@ func take_news(news: CommandTile) -> void:
 
 func fill() -> void:
 	var hud := main.hud
-	for t: CommandTile in _by_key.values():
-		t.keycap = "" if hud.phone else Keybinds.first_label(String(t.get_meta("key", "")))
-		t.update_minimum_size()
 	if hud.phone:
 		visible = not hud.hand.recruiting and not hud.away()
 	else:

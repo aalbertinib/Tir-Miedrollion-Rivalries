@@ -19,7 +19,6 @@ var flat := false         # phone: icon and name on one line
 var lean := false         # icon at the left end of its name, for the side of a screen
 var short := false        # flat: the icon alone, the name is in the bubble
 var help := false        # rules and calculation: steel blue, apart from the exits
-var keycap := ""         # shortcut under the icon, instead of the name
 var bare := false        # small: may be less than UITheme.HIT, `touch` makes up for it
 
 
@@ -89,8 +88,6 @@ func laid_flat(icon_alone := false) -> CommandTile:
 func _get_minimum_size() -> Vector2:
 	if flat:
 		return Vector2(46.0 if short else 50.0 + Paint.width(caption, UITheme.sans_bold, UITheme.FS_SMALL), 46.0)
-	if caption == "" and keycap != "":
-		return Vector2(maxf(side, Paint.width(keycap, UITheme.sans_bold, UITheme.FS_SMALL) + 14.0), side + 30.0)
 	if caption == "":
 		return Vector2(side, side) if bare else Vector2(maxf(side, UITheme.HIT), maxf(side, UITheme.HIT))
 	var f := UITheme.sans_bold
@@ -141,21 +138,12 @@ func _paint(off: Vector2) -> void:
 			draw_arc(c, side / 2.0 + 5.0, 0, TAU, 48, focus, 3.0, true)
 		else:
 			draw_style_box(get_theme_stylebox("focus", "Button"), box)
-	if keycap != "":
-		_paint_keycap(off)
 	var corner := box.position + Vector2(side - (6.0 if shape == Shape.TOKEN else 2.0), 6.0 if shape == Shape.TOKEN else 2.0)
 	_paint_lock(corner)
 	if count != "":
 		draw_circle(corner, 12.0, UITheme.WAX, true, -1.0, true)
 		Paint.text(self, corner - Vector2(12, 10), count, UITheme.sans_bold, UITheme.FS_SMALL, UITheme.IVORY, 24.0, HORIZONTAL_ALIGNMENT_CENTER)
 	_paint_words(word)
-
-
-func _paint_keycap(off: Vector2) -> void:
-	var kw := Paint.width(keycap, UITheme.sans_bold, UITheme.FS_SMALL) + 14.0
-	var kr := Rect2(Vector2((size.x - kw) / 2.0, side + 8.0) + off, Vector2(kw, 24.0))
-	draw_style_box(UITheme.box(Color(UITheme.SUNKEN, 0.92), 6, Vector4.ZERO, UITheme.OFF_LINE, 1), kr)
-	Paint.text(self, kr.position, keycap, UITheme.sans_bold, UITheme.FS_SMALL, UITheme.MUTED, kw, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _paint_flat() -> void:

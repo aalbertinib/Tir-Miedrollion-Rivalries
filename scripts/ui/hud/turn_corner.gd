@@ -11,7 +11,6 @@ var menu: CommandTile
 var news: CommandTile
 var undo: CommandTile
 var coins: HBoxContainer
-var _left: Label
 var fast: CommandTile      # phone: speeds up the other houses
 
 
@@ -20,10 +19,9 @@ func _init(m: Main) -> void:
 	alignment = BoxContainer.ALIGNMENT_END
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", UITheme.SP_4)
-	var v: BoxContainer = GameScreen.column(self, UITheme.SP_4) if main.hud.phone else GameScreen.row(self, UITheme.SP_4)   # PC: tiles and coins side by side, on the seal's line
+	var v := GameScreen.column(self, UITheme.SP_4)
 	v.alignment = BoxContainer.ALIGNMENT_END
 	var tiles := GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
-	tiles.size_flags_vertical = Control.SIZE_SHRINK_END
 	home = CommandTile.make("home", "Capitale", main.next_capital, "", "", "home").sized(46.0)
 	menu = CommandTile.make("panels", "Menu", main.shortcuts.open_menu, "Armées, Influence, Diplomatie, règles, réglages, sauvegarde.\nRaccourci : Échap").sized(46.0)
 	news = CommandTile.make("bell", "Nouvelles", func() -> void: main.notifs.toggle(), "Tout ce qui vous concerne depuis le début de la partie.").sized(46.0)
@@ -33,7 +31,7 @@ func _init(m: Main) -> void:
 		t.caption = ""
 		tiles.add_child(t)
 	coins = GameScreen.row(v, 6, BoxContainer.ALIGNMENT_END)
-	coins.size_flags_vertical = Control.SIZE_SHRINK_END
+	v.move_child(coins, 0)
 	coins.mouse_filter = Control.MOUSE_FILTER_STOP
 	coins.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	coins.gui_input.connect(func(ev: InputEvent) -> void:
@@ -71,12 +69,6 @@ func _scatter(gone: Node) -> void:
 
 func fill() -> void:
 	var g := main.game
-	if not main.hud.phone:
-		home.keycap = Keybinds.first_label("home")
-		undo.keycap = Keybinds.first_label("undo")
-		menu.keycap = "Échap"
-		for t: CommandTile in [home, undo, menu]:
-			t.update_minimum_size()
 	seal.sized(66.0 if main.hud.phone else 92.0 if small else 126.0)
 	seal.house = main.acting_house
 	_fill_coins()
@@ -126,7 +118,7 @@ func _fill_coins() -> void:
 	var P: Dictionary = g.players[main.acting_house]
 	var free := g.heroes_left(main.acting_house)
 	var tiny := main.hud.phone
-	var px := 18.0 if tiny else 28.0 if small else 32.0
+	var px := 18.0 if tiny else 22.0 if small else 24.0
 	for i in maxi(GameData.ACTS, P.acts):
 		var c := Mark.coin("", px, "", "crown")
 		c.modulate = Color.WHITE if i < P.acts else Color(0.45, 0.48, 0.52, 0.8)
@@ -135,12 +127,7 @@ func _fill_coins() -> void:
 	coins.add_child(h)
 	coins.tooltip_text = "Il vous reste\n%s d'Autorité.\n%s\nClic : voir les ordres encore possibles." % [Game.nb(P.acts, "Action"),
 		"%s à jouer, sans dépenser d'Action." % Game.nb(free, "héros") if free > 0 else "Tous vos héros ont joué."]
-	if tiny:
-		coins.queue_redraw()
-		return
-	_left = GameScreen.line(coins, Game.nb(P.acts, "action"), "StrongLabel")
-	_left.add_theme_constant_override("outline_size", 6)
-	_left.add_theme_color_override("font_outline_color", Color(UITheme.BG, 0.85))
+	coins.queue_redraw()
 
 
 func _fill_seal() -> void:
