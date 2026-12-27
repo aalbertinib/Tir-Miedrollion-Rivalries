@@ -88,8 +88,6 @@ func build(parent: Control) -> void:
 		layer.add_child(c)
 	if phone:
 		_build_phone()
-	else:
-		corner.lift_tiles(layer)
 	for c: Control in [sheet, foes, herald, halt]:
 		UITheme.keep_fitted(c, place)
 	_hidden = Button.new()
@@ -384,8 +382,6 @@ func place() -> void:
 	corner.small = small
 	corner.reset_size()
 	corner.position = v - corner.size - Vector2(EDGE * (0.4 if small else 1.0), 10)
-	corner.tiles.reset_size()
-	corner.tiles.position = Vector2(v.x - corner.tiles.size.x - EDGE * (0.4 if small else 1.0), banners.bottom() + 8.0)
 	var left := 12.0 if small else EDGE
 	screens.reset_size()
 	if not small:   # beside the line of heroes; small window: above it
@@ -397,7 +393,7 @@ func place() -> void:
 	sheet.position = Vector2(12.0 if small else EDGE, herald.position.y + 40.0)
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
 	foes.reset_size()
-	var top := corner.tiles.get_rect().end.y + 8.0
+	var top := banners.bottom() + 16.0
 	while foes.visible and top + foes.size.y > corner.position.y - 8.0 and foes.tighten():
 		foes.reset_size()
 	foes.position = Vector2(v.x - foes.size.x - EDGE, top)

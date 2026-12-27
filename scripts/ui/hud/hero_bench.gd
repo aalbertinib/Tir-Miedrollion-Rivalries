@@ -31,11 +31,10 @@ func _init(m: Main) -> void:
 		add_theme_constant_override("separation", int(GAP))
 
 
-## The most told that holds in `room`: everything, then the tile down to its number, then the
-## companies of each hero down to their number.
+## The most told that holds in `room`: everything, then the companies of each hero down to
+## their number.
 func fit(room: float) -> void:
 	for step in 3:
-		alone.text = "%d sans héros" % _count if step == 0 else str(_count)
 		for f in figures:
 			f.set_tight(step == 2)
 		reset_size()
@@ -119,4 +118,5 @@ func fill() -> void:
 	var n := _alone().size()
 	alone.visible = n > 0 and not main.hud.phone
 	_count = n
+	alone.text = str(n)
 	alone.tooltip_text = "Compagnies sans héros\nElles ne marchent pas : %s.\nClic : les voir l'une après l'autre." % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))

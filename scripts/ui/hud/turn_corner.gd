@@ -11,7 +11,6 @@ var menu: CommandTile
 var news: CommandTile
 var undo: CommandTile
 var coins: HBoxContainer
-var tiles: HBoxContainer
 var _left: Label
 var fast: CommandTile      # phone: speeds up the other houses
 
@@ -21,9 +20,10 @@ func _init(m: Main) -> void:
 	alignment = BoxContainer.ALIGNMENT_END
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_theme_constant_override("separation", UITheme.SP_4)
-	var v := GameScreen.column(self, UITheme.SP_4)
+	var v: BoxContainer = GameScreen.column(self, UITheme.SP_4) if main.hud.phone else GameScreen.row(self, UITheme.SP_4)   # PC: tiles and coins side by side, on the seal's line
 	v.alignment = BoxContainer.ALIGNMENT_END
-	tiles = GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	var tiles := GameScreen.row(v, UITheme.SP_4, BoxContainer.ALIGNMENT_END)
+	tiles.size_flags_vertical = Control.SIZE_SHRINK_END
 	home = CommandTile.make("home", "Capitale", main.next_capital, "", "", "home").sized(46.0)
 	menu = CommandTile.make("panels", "Menu", main.shortcuts.open_menu, "Armées, Influence, Diplomatie, règles, réglages, sauvegarde.\nRaccourci : Échap").sized(46.0)
 	news = CommandTile.make("bell", "Nouvelles", func() -> void: main.notifs.toggle(), "Tout ce qui vous concerne depuis le début de la partie.").sized(46.0)
@@ -33,6 +33,7 @@ func _init(m: Main) -> void:
 		t.caption = ""
 		tiles.add_child(t)
 	coins = GameScreen.row(v, 6, BoxContainer.ALIGNMENT_END)
+	coins.size_flags_vertical = Control.SIZE_SHRINK_END
 	coins.mouse_filter = Control.MOUSE_FILTER_STOP
 	coins.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	coins.gui_input.connect(func(ev: InputEvent) -> void:
@@ -43,12 +44,6 @@ func _init(m: Main) -> void:
 	add_child(seal)
 	if main.hud.phone:
 		_scatter(v)
-
-
-## PC: the tiles leave the corner, under the rank banners (Hud.place).
-func lift_tiles(to: Node) -> void:
-	tiles.get_parent().remove_child(tiles)
-	to.add_child(tiles)
 
 
 ## Phone: the seal alone keeps the corner; the tiles go to the edges (Hud._place_phone).
