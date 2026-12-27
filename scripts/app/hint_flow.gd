@@ -50,17 +50,17 @@ func check() -> void:
 		if not seen.has(key):
 			main.counsel.offer(key, say, aim)
 	if int(P.pr) > 0:
-		add.call("prestige", "Votre Prestige augmente. À la fin du tour 20, la maison qui en a le plus l'emporte.", func() -> Rect2: return _on(hud.pill) if hud.phone else _on(hud.banners))
+		add.call("prestige", tr("Votre Prestige augmente. À la fin du tour 20, la maison qui en a le plus l'emporte."), func() -> Rect2: return _on(hud.pill) if hud.phone else _on(hud.banners))
 	if int(P.acts) < 2:
-		add.call("actions", "Vous venez de dépenser une Action d'Autorité. Vous en avez 2 par tour, et elles reviennent au tour suivant.", func() -> Rect2: return _on(hud.corner.coins))
+		add.call("actions", tr("Vous venez de dépenser une Action d'Autorité. Vous en avez 2 par tour, et elles reviennent au tour suivant."), func() -> Rect2: return _on(hud.corner.coins))
 	if hud.hand.recruiting:
-		add.call("riches", "Vos Richesses servent à recruter des compagnies. Chaque tour, chacune de vos provinces en rapporte 1, et 2 pour une capitale ou une province marquée « 2 R ».", func() -> Rect2: return _on(hud.purse))
+		add.call("riches", tr("Vos Richesses servent à recruter des compagnies. Chaque tour, chacune de vos provinces en rapporte 1, et 2 pour une capitale ou une province marquée « 2 R »."), func() -> Rect2: return _on(hud.purse))
 	if g.turn >= 2:
-		add.call("screens", "Vos écrans : Armées, Influence (auprès des maisons neutres) et Diplomatie." + ("" if hud.phone else " Survolez une icône : son nom et sa touche."), func() -> Rect2: return _on(hud.screens))
+		add.call("screens", tr("Vos écrans : Armées, Influence (auprès des maisons neutres) et Diplomatie.") + ("" if hud.phone else tr(" Survolez une icône : son nom et sa touche.")), func() -> Rect2: return _on(hud.screens))
 	if not g.quests.is_empty():
-		add.call("quest", "Une nouvelle quête est apparue : sa marque est sur la carte. Envoyez-y le héros demandé, qui l'accomplit avec ses 2 actions.", Callable())
+		add.call("quest", tr("Une nouvelle quête est apparue : sa marque est sur la carte. Envoyez-y le héros demandé, qui l'accomplit avec ses 2 actions."), Callable())
 	if unspent >= 2:
-		add.call("unspent", "Il vous restait des Actions d'Autorité au tour précédent. Elles ne se gardent pas : jouez-les avant de finir le tour.", func() -> Rect2: return _on(hud.corner.coins))
+		add.call("unspent", tr("Il vous restait des Actions d'Autorité au tour précédent. Elles ne se gardent pas : jouez-les avant de finir le tour."), func() -> Rect2: return _on(hud.corner.coins))
 
 
 static func _on(c: Control) -> Rect2:

@@ -234,8 +234,8 @@ static func label(s: Dictionary) -> String:
 	var parts: Array = []
 	if s.get("ctrl", false): parts.append("Ctrl")
 	if s.get("alt", false): parts.append("Alt")
-	if s.get("shift", false): parts.append("Maj")
-	if s.get("meta", false): parts.append("Méta")
+	if s.get("shift", false): parts.append(Lang.t("Maj"))
+	if s.get("meta", false): parts.append(Lang.t("Méta"))
 	if s.has("b"):
 		parts.append(MOUSE_NAMES.get(int(s.b), "Souris %d" % int(s.b)))
 	else:
@@ -243,7 +243,7 @@ static func label(s: Dictionary) -> String:
 		var n := OS.get_keycode_string(code)
 		if n.begins_with("Kp ") and n != "Kp Enter":
 			var r := n.substr(3)
-			n = "Pavé " + {"Add": "+", "Subtract": "−", "Multiply": "×", "Divide": "/", "Period": "."}.get(r, r)
+			n = Lang.t("Pavé ") + {"Add": "+", "Subtract": "−", "Multiply": "×", "Divide": "/", "Period": "."}.get(r, r)
 		parts.append(KEY_NAMES.get(n, n))
 	return "+".join(parts)
 

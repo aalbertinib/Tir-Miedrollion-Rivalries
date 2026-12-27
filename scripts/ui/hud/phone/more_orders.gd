@@ -52,13 +52,13 @@ func _fill(rest: Array[Order], brief: int) -> void:
 				continue
 			said[o.reason] = true
 			if rest.filter(func(a: Order) -> bool: return a.icon == "attack" and a.reason == o.reason).size() > 1:
-				o = Order.make("attack", "Attaquer", o.body, o.play, o.reason)
+				o = Order.make("attack", tr("Attaquer"), o.body, o.play, o.reason)
 		var row := OrderRow.make(o, func() -> void:
 			open = false
 			o.play.call()
 			main.refresh(), brief)
 		_grid.add_child(row)
-	_grid.add_child(OrderRow.make(Order.make("rules", "Règles des ordres", "", Callable()), main.windows.open_rule.bind("Actions d'Autorité", "")))
+	_grid.add_child(OrderRow.make(Order.make("rules", tr("Règles des ordres"), "", Callable()), main.windows.open_rule.bind(tr("Actions d'Autorité"), "")))
 	_grid.columns = 1
 
 

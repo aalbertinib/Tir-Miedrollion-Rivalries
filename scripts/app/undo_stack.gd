@@ -52,7 +52,7 @@ func undo_last() -> void:
 		if main.game.unit(id).is_empty():
 			main.sel_units.erase(id)
 	main.sfx.play("undo")
-	main.snack("Annulé : %s" % what, "info")
+	main.snack(tr("Annulé : %s") % what, "info")
 	main.refresh()
 
 

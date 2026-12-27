@@ -41,7 +41,7 @@ func fill() -> void:
 		_row_of(sheet.col, houses[i])
 	var f_row := row(v, UITheme.SP_4)
 	f_row.add_child(back())
-	f_row.add_child(CommandTile.make("letter", "Diplomatie", main.windows.open.bind("embassy"), "Trêves, alliances et échanges avec les maisons rivales."))
+	f_row.add_child(CommandTile.make("letter", tr("Diplomatie"), main.windows.open.bind("embassy"), tr("Trêves, alliances et échanges avec les maisons rivales.")))
 	f_row.add_child(rule_tile("Influence", "palier"))
 
 
@@ -49,7 +49,7 @@ func fill() -> void:
 func _head(parent: Node) -> void:
 	var g := main.game
 	var h := row(parent, UITheme.SP_4)
-	line(h, "Influence", "ScreenLabel")
+	line(h, tr("Influence"), "ScreenLabel")
 	spring(h)
 	var yours := row(h, UITheme.SP_1)
 	var cell := Panel.new()
@@ -58,7 +58,7 @@ func _head(parent: Node) -> void:
 	cell.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	yours.add_child(cell)
-	line(yours, "Vous", "StrongLabel")
+	line(yours, tr("Vous"), "StrongLabel")
 	for pid: String in g.order:
 		if pid != main.acting_house:
 			var r := row(h, UITheme.SP_1)
@@ -68,7 +68,7 @@ func _head(parent: Node) -> void:
 
 
 func _purse(side: float) -> Mark:
-	return Mark.coin(str(main.game.players[main.acting_house].r), side, "Vos Richesses\nGagner de l'Influence coûte %d Richesses." % GameData.HERO_INFL_COST)
+	return Mark.coin(str(main.game.players[main.acting_house].r), side, tr("Vos Richesses\nGagner de l'Influence coûte %d Richesses.") % GameData.HERO_INFL_COST)
 
 
 func _row_of(parent: Node, f: String) -> void:
@@ -88,7 +88,7 @@ func _row_of(parent: Node, f: String) -> void:
 	n.custom_minimum_size.x = 26.0
 	var t := _track(f, 28.0 if small else 38.0)
 	t.centred = true
-	t.tooltip_text = "Les paliers\n%s\n%s" % [tip_of(f), _standing(f)]
+	t.tooltip_text = tr("Les paliers\n%s\n%s") % [tip_of(f), _standing(f)]
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_FILL
 	r.add_child(t)
@@ -105,7 +105,7 @@ func _cell(parent: Node, w: float) -> HBoxContainer:
 ## Crest, name and state of house f; a click shows its capital.
 func _name_of(parent: Node, f: String, w: float) -> void:
 	var g := main.game
-	var b := Widgets.btn("", show_place.bind(g.capital_of(f)), "", "%s\n%s" % [g.fname(f), "Montre sa capitale, %s, sur la carte." % g.provinces[g.capital_of(f)].name], "RowButton")
+	var b := Widgets.btn("", show_place.bind(g.capital_of(f)), "", "%s\n%s" % [g.fname(f), tr("Montre sa capitale, %s, sur la carte.") % g.provinces[g.capital_of(f)].name], "RowButton")
 	b.custom_minimum_size = Vector2(w, 50.0)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	parent.add_child(b)
@@ -150,10 +150,10 @@ func _state(f: String) -> String:
 	var ally: String = g.allies.get(f, "")
 	if not g.alive[f]:
 		var by: String = g.fallen.get(f, "")
-		return "Prise par %s" % g.fname(by) if by != "" else "Tombée"
+		return tr("Prise par %s") % g.fname(by) if by != "" else tr("Tombée")
 	if ally != "":
-		return "Votre alliée" if ally == main.acting_house else "Alliée de %s" % g.fname(ally)
-	return "Ne s'intègre pas" if f == "curie" else "Libre"
+		return tr("Votre alliée") if ally == main.acting_house else tr("Alliée de %s") % g.fname(ally)
+	return tr("Ne s'intègre pas") if f == "curie" else tr("Libre")
 
 
 ## Another house is its ally: tiers bring nothing from 5 on (from 3 for the Curie).
@@ -167,8 +167,8 @@ func _goal(f: String) -> String:
 	var gains: Dictionary = CURIE_GAINS if f == "curie" else GAINS
 	for t: int in gains:
 		if n < t:
-			return "Rien de plus tant qu'elle a un allié" if _taken(f, t) else "Dans %s : %s" % [Game.nb(t - n, "palier"), gains[t]]
-	return "Rien de plus tant qu'elle a un allié" if _taken(f, 10) else "Palier maximal"
+			return tr("Rien de plus tant qu'elle a un allié") if _taken(f, t) else "Dans %s : %s" % [Game.nb(t - n, "palier"), gains[t]]
+	return tr("Rien de plus tant qu'elle a un allié") if _taken(f, 10) else tr("Palier maximal")
 
 
 ## Tier of every house that has one.
@@ -179,7 +179,7 @@ func _standing(f: String) -> String:
 		var n: int = g.players[pid].inf[f]
 		if n > 0:
 			out.append("%s : palier %d." % ["Vous" if pid == main.acting_house else g.fname(pid), n])
-	return " ".join(out) if not out.is_empty() else "Aucune maison n'y a d'Influence."
+	return " ".join(out) if not out.is_empty() else tr("Aucune maison n'y a d'Influence.")
 
 
 ## Who to send, and where: "" when a hero is there, or when more tiers bring nothing.
@@ -188,7 +188,7 @@ func _errand(f: String) -> String:
 	var n: int = g.players[main.acting_house].inf[f]
 	if not g.alive[f] or n >= 10 or (n >= 3 and _taken(f, 5)) or _taken(f, 3) or _offers_of(f).any(func(o: Dictionary) -> bool: return o.what == "influence"):
 		return ""
-	return "Envoyez un héros à %s" % g.provinces[g.capital_of(f)].name
+	return tr("Envoyez un héros à %s") % g.provinces[g.capital_of(f)].name
 
 
 # --- What can be done now --------------------------------------------------------------------
@@ -228,14 +228,14 @@ func _buttons(parent: Node, f: String) -> void:
 	var list := _offers_of(f)
 	var brief := compact() and list.size() > 1
 	for o in list:
-		var words := "Recruter un Dhuir"
-		var tip := "%s recrute pour vous un Clan Dhuir dans sa capitale." % g.fname(f) if o.what == "levy" else "Un Dhuir de la Curie rejoint votre capitale."
+		var words := tr("Recruter un Dhuir")
+		var tip := tr("%s recrute pour vous un Clan Dhuir dans sa capitale.") % g.fname(f) if o.what == "levy" else tr("Un Dhuir de la Curie rejoint votre capitale.")
 		if o.what == "levy" and f == "curie":
-			tip = "Un Dhuir de la Curie est recruté à Demetras. Il reste à elle, vous le commandez."
-		tip += "\nCoût : 1 Action et %d Richesses." % o.cost
+			tip = tr("Un Dhuir de la Curie est recruté à Demetras. Il reste à elle, vous le commandez.")
+		tip += tr("\nCoût : 1 Action et %d Richesses.") % o.cost
 		if o.what == "influence":
 			words = "Gagner %s" % Game.nb(o.steps, "palier")
-			tip = "%s gagne %s auprès de %s.\nCoût : 1 action de héros et %d Richesses." % [g.hero(o.args[1]).name, Game.nb(o.steps, "palier"), g.the(f), o.cost]
+			tip = tr("%s gagne %s auprès de %s.\nCoût : 1 action de héros et %d Richesses.") % [g.hero(o.args[1]).name, Game.nb(o.steps, "palier"), g.the(f), o.cost]
 		var b := Widgets.btn(_short(o) if brief else "%s · %d R" % [words, o.cost], _do.bind(o.what, o.args), o.why, words + "\n" + tip, "StrongButton" if o.what == "influence" else "ChipButton")
 		b.add_theme_font_size_override("font_size", UITheme.FS_NOTE)
 		b.custom_minimum_size.y = UITheme.HIT
@@ -245,11 +245,11 @@ func _buttons(parent: Node, f: String) -> void:
 	if send != "" and list.is_empty():
 		var l := line(parent, send, "MutedLabel")
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
-		l.tooltip_text = "Gagner de l'Influence\nIl faut un Diplomate, ou un Champion sans armée, dans sa capitale."
+		l.tooltip_text = tr("Gagner de l'Influence\nIl faut un Diplomate, ou un Champion sans armée, dans sa capitale.")
 
 
 static func _short(o: Dictionary) -> String:
-	return "%s · %d R" % ["+%s" % Game.nb(o.steps, "palier") if o.what == "influence" else "Dhuir", o.cost]
+	return "%s · %d R" % ["+%s" % Game.nb(o.steps, "palier") if o.what == "influence" else Lang.t("Dhuir"), o.cost]
 
 
 func _do(method: String, args: Array) -> void:
@@ -265,7 +265,7 @@ func hugs() -> bool:
 
 func _fill_phone() -> void:
 	var g := main.game
-	var v := phone_page("Influence", LOW, UITheme.SP_2)
+	var v := phone_page(tr("Influence"), LOW, UITheme.SP_2)
 	var grid := GridContainer.new()
 	grid.columns = 2
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -290,12 +290,12 @@ func _fill_phone() -> void:
 			var now := _offers_of(f).filter(func(o: Dictionary) -> bool: return o.why == "")
 			c.act = _short(now[0]) if not now.is_empty() else ""
 			c.hold(_track(f, 16.0))
-		c.say(g.fname(f), "Touchez : ce que vous pouvez faire.")
+		c.say(g.fname(f), tr("Touchez : ce que vous pouvez faire."))
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		c.pressed.connect(_ask.bind(f))
 		grid.add_child(c)
-	phone_tile("letter", "Diplomatie", main.windows.open.bind("embassy"), "Trêves, alliances et échanges avec les maisons rivales.")
+	phone_tile("letter", tr("Diplomatie"), main.windows.open.bind("embassy"), tr("Trêves, alliances et échanges avec les maisons rivales."))
 	phone_rule("Influence", "palier")
 	_foot.add_child(_purse(42.0))
 
@@ -304,12 +304,12 @@ func _fill_phone() -> void:
 func _ask(f: String) -> void:
 	var g := main.game
 	var rows := _acts(f)
-	rows.append(Order.make("target", "Voir sa capitale", "", show_place.bind(g.capital_of(f))))
+	rows.append(Order.make("target", tr("Voir sa capitale"), "", show_place.bind(g.capital_of(f))))
 	var words := _state(f) + "."
 	if g.alive[f]:
 		words = "%s\n%s" % [_standing(f), CURIE_BRIEF if f == "curie" else TIP]
 		if _errand(f) != "":
-			words += "\n%s : Diplomate, ou Champion sans armée." % _errand(f)
+			words += tr("\n%s : Diplomate, ou Champion sans armée.") % _errand(f)
 	main.ask.choose(g.fname(f), words, rows)
 
 
@@ -318,10 +318,10 @@ func _acts(f: String) -> Array[Order]:
 	var g := main.game
 	var out: Array[Order] = []
 	for o in _offers_of(f):
-		var words := "Recruter un %s (%d Richesses)" % ["Dhuir à Demetras" if f == "curie" else "Clan Dhuir", o.cost]
+		var words := tr("Recruter un %s (%d Richesses)") % ["Dhuir à Demetras" if f == "curie" else tr("Clan Dhuir"), o.cost]
 		if o.what == "influence":
 			words = "Gagner %s avec %s" % [Game.nb(o.steps, "palier"), HeroFigure.short_name(g, g.hero(o.args[1]))]
 		elif o.what == "curie_dhuir":
-			words = "Appeler un Dhuir (%d Richesses)" % o.cost
+			words = tr("Appeler un Dhuir (%d Richesses)") % o.cost
 		out.append(Order.make("influence" if o.what == "influence" else "recruit", words, "", _do.bind(o.what, o.args), o.why))
 	return out

@@ -35,8 +35,8 @@ func rows() -> Array:
 		var r := {"file": d.file, "d": d, "house": "", "over": false, "bad": d.get("bad", false), "current": false, "solo_reason": "", "host_reason": ""}
 		out.append(r)
 		if r.bad:
-			r.title = "Fichier illisible"
-			r.sub = "%s. %s" % [save_when(d.at), "Sauvegarde d'une ancienne version, incompatible avec les règles actuelles. Vous pouvez seulement la supprimer." if d.get("old", false) else "Fichier abîmé ou inconnu : vous pouvez seulement le supprimer."]
+			r.title = tr("Fichier illisible")
+			r.sub = "%s. %s" % [save_when(d.at), tr("Sauvegarde d'une ancienne version, incompatible avec les règles actuelles. Vous pouvez seulement la supprimer.") if d.get("old", false) else tr("Fichier abîmé ou inconnu : vous pouvez seulement le supprimer.")]
 			continue
 		r.title = save_title(d)
 		r.details = save_details(d)
@@ -44,12 +44,12 @@ func rows() -> Array:
 		r.current = main.game != null and d.id == main.game_id
 		var houses := main.online.save_houses(d)
 		r.house = houses[0] if not houses.is_empty() else str(d.state.order[0])
-		r.sub = save_when(d.at) + (", terminée" if r.over else "") + (", en cours" if r.current else "")
+		r.sub = save_when(d.at) + (tr(", terminée") if r.over else "") + (tr(", en cours") if r.current else "")
 		if r.current:
-			r.solo_reason = "Vous jouez déjà cette partie."
+			r.solo_reason = tr("Vous jouez déjà cette partie.")
 			r.host_reason = r.solo_reason
 		elif main.game == null and main.net.is_online():
-			r.host_reason = "Quittez d'abord la partie en ligne."
+			r.host_reason = tr("Quittez d'abord la partie en ligne.")
 			if main.net.role == "client":
 				r.solo_reason = r.host_reason
 	return out
@@ -60,7 +60,7 @@ func save_title(d: Dictionary) -> String:
 	var names: Dictionary = d.get("names", {})
 	var who := main.online.save_houses(d).map(func(f: String) -> String:
 		var nm := str(names.get(f, ""))
-		return GameData.FACTIONS[f].n + (" (%s)" % nm if nm != "" else ""))
+		return tr(GameData.FACTIONS[f].n) + (" (%s)" % nm if nm != "" else ""))
 	return "Tour %d%s" % [d.turn, ", " + ", ".join(who) if not who.is_empty() else ""]
 
 
@@ -70,12 +70,12 @@ func save_details(d: Dictionary) -> Dictionary:
 	var st: Dictionary = d.state
 	var facts := [["Enregistrée", save_when(d.at)]]
 	if d.has("online"):
-		facts.append(["Partie", "en ligne (copie reçue de l'hôte)" if d.online else "seul contre l'ordinateur"])
+		facts.append(["Partie", tr("en ligne (copie reçue de l'hôte)") if d.online else tr("seul contre l'ordinateur")])
 	if str(d.get("mj", "")) != "":
 		facts.append(["Maître du jeu", str(d.mj)])
 	if st.get("over", false):
 		var w := str(st.get("winner", ""))
-		facts.append(["Résultat", GameData.FACTIONS[w].n + " l'emporte" if GameData.FACTIONS.has(w) else "partie terminée"])
+		facts.append(["Résultat", tr(GameData.FACTIONS[w].n) + " l'emporte" if GameData.FACTIONS.has(w) else tr("partie terminée")])
 		facts.append(["", str(st.get("win_reason", "")).split("\n")[0]])
 	var version := str(d.get("version", ""))
 	facts.append(["Version du jeu", version if version != "" else "—"])
@@ -85,12 +85,12 @@ func save_details(d: Dictionary) -> Dictionary:
 	for pid: String in st.get("order", []):
 		var c := str(d.ctrl.get(pid, "ai"))
 		var nm := str(names.get(pid, ""))
-		var who: String = {"player": nm if nm != "" else "joueur", "ai": "ordinateur", "mj": "maître du jeu", "idle": "inactive"}.get(c, c)
+		var who: String = {"player": nm if nm != "" else "joueur", "ai": "ordinateur", "mj": tr("maître du jeu"), "idle": "inactive"}.get(c, c)
 		if c != "player" and nm != "":
-			who += " (était %s)" % nm   # player left, house entrusted
+			who += tr(" (était %s)") % nm   # player left, house entrusted
 		var sum: Dictionary = d.get("sum", {}).get(pid, {})
 		var P: Dictionary = st.get("players", {}).get(pid, {})
-		houses.append({"house": pid, "name": GameData.FACTIONS[pid].n, "who": who, "human": c == "player",
+		houses.append({"house": pid, "name": tr(GameData.FACTIONS[pid].n), "who": who, "human": c == "player",
 			"pr": str(sum.get("pr", P.get("pr", "—"))), "caps": str(sum.get("caps", "—")), "r": str(sum.get("r", P.get("r", "—")))})
 	houses.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.pr) > int(b.pr))
 	return {"facts": facts.filter(func(f: Array) -> bool: return f[1] != ""), "houses": houses}
@@ -145,9 +145,9 @@ func delete_files(files: Array) -> void:
 		else:
 			fail += 1
 	if fail > 0:
-		main.snack("%d sauvegarde%s n'a pas pu être effacée." % [fail, "s" if fail > 1 else ""] if fail == 1 else "%d sauvegardes n'ont pas pu être effacées." % fail, "error")
+		main.snack(tr_n("%d sauvegarde n'a pas pu être effacée.", tr("%d sauvegardes n'ont pas pu être effacées."), fail) % fail, "error")
 	elif n > 0:
-		main.snack("%d sauvegarde%s supprimée%s." % [n, "s" if n > 1 else "", "s" if n > 1 else ""], "ok")
+		main.snack(tr_n("%d sauvegarde supprimée.", tr("%d sauvegardes supprimées."), n) % n, "ok")
 	main.windows.refresh()
 	main.title.fill()
 
@@ -166,18 +166,18 @@ func autosave() -> void:
 ## Save the game; online, each player gets a copy.
 func save_game() -> String:
 	if main.game_id == "":
-		return "La partie d'apprentissage ne s'enregistre pas."
+		return tr("La partie d'apprentissage ne s'enregistre pas.")
 	DirAccess.make_dir_recursive_absolute(save_dir)
 	var d := pack(main.game, main.game_id, main.house_control, main.seat_names, main.mj_name, main.net.role == "host" and main.net.in_game)
 	var file := main.game_id + ".save"
 	var f := FileAccess.open_compressed(save_dir + file + ".tmp", FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	if f == null:
-		return "Sauvegarde impossible (%s)." % error_string(FileAccess.get_open_error())
+		return tr("Sauvegarde impossible (%s).") % error_string(FileAccess.get_open_error())
 	f.store_var(d)
 	f.close()
 	if read_file(file + ".tmp").is_empty():
 		DirAccess.remove_absolute(save_dir + file + ".tmp")
-		return "Sauvegarde impossible (écriture incomplète)."
+		return tr("Sauvegarde impossible (écriture incomplète).")
 	swap_in(file)
 	if main.net.role == "host" and main.net.in_game:
 		main.net.send_save(file, FileAccess.get_file_as_bytes(save_dir + file))
@@ -187,11 +187,11 @@ func save_game() -> String:
 ## The « Enregistrer » tile, same on every screen. off: why it cannot be used.
 func save_tile(off := "") -> CommandTile:
 	if off == "" and main.net.role == "client":
-		off = "L'hôte enregistre la partie ; vous en recevez une copie à chaque tour."
-	return CommandTile.make("save", "Enregistrer", func() -> void:
+		off = tr("L'hôte enregistre la partie ; vous en recevez une copie à chaque tour.")
+	return CommandTile.make("save", tr("Enregistrer"), func() -> void:
 		var err := save_game()
-		main.snack(err if err != "" else "Partie enregistrée, tour %d." % main.game.turn, "error" if err != "" else "ok")
-		main.windows.refresh(), "La partie s'enregistre aussi automatiquement à chaque tour.", off)
+		main.snack(err if err != "" else tr("Partie enregistrée, tour %d.") % main.game.turn, "error" if err != "" else "ok")
+		main.windows.refresh(), tr("La partie s'enregistre aussi automatiquement à chaque tour."), off)
 
 
 ## What a save file holds (also tools/make_save_fixture.gd).

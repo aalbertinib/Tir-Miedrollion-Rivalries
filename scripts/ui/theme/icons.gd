@@ -173,7 +173,7 @@ static func rich(t: String, px := 18, on_vellum := false) -> String:
 	var at := 0
 	for m in _res_re.search_all(t):
 		var s := m.get_string(1)
-		var key := "R" if s.contains("R") else ("Prestige" if s.contains("Prestige") else "palier")
+		var key := "R" if s.contains("R") else (Lang.t("Prestige") if s.contains(Lang.t("Prestige")) else "palier")
 		out += t.substr(at, m.get_start(1) - at) + res(key, s, px, on_vellum)
 		at = m.get_end(1)
 	return _strong(out + t.substr(at), on_vellum)

@@ -55,10 +55,10 @@ func show_hero(h: Dictionary) -> void:
 	_cmd = g.hero_cmd(h)
 	_led.assign(g.attached_to(id).map(func(u: Dictionary) -> Texture2D: return Look.unit_tex(u.fac, u.type)))
 	_chosen = main.sel_kind == "hero" and main.sel_hero == id
-	var why := g.hero_ready_reason(main.acting_house, id) if main.my_turn() else "Ce n'est pas votre tour."
+	var why := g.hero_ready_reason(main.acting_house, id) if main.my_turn() else tr("Ce n'est pas votre tour.")
 	_lit = why == ""
 	_state = _what_next(h, why)
-	say(h.name, "%s, à %s.\nCombativité %d, %s sur %d. Commande %s sur %d.\n%s\nClic : voir ses ordres." % [GameData.HERO_TYPES[h.type].n, g.provinces[h.prov].name, g.comb(h), Game.pv(_pv), _most,
+	say(h.name, tr("%s, à %s.\nCombativité %d, %s sur %d. Commande %s sur %d.\n%s\nClic : voir ses ordres.") % [tr(GameData.HERO_TYPES[h.type].n), g.provinces[h.prov].name, g.comb(h), Game.pv(_pv), _most,
 		Game.nb(_led.size(), "compagnie"), _cmd, main.hud.sheet.hero_cost(id)[1] if why == "" else why])
 	set_tight(tight)
 
@@ -81,11 +81,11 @@ func set_tight(on: bool) -> void:
 func _what_next(h: Dictionary, why: String) -> Array[String]:
 	var g := main.game
 	if why != "":
-		return ["hourglass", "A joué" if h.get("used", false) else "Attend"]
+		return ["hourglass", tr("A joué") if h.get("used", false) else tr("Attend")]
 	match g.hero_cost(main.acting_house, id):
 		"action":
 			return ["ether", Game.nb(g.hap, "action")]
-	return ["check", "Peut agir"]
+	return ["check", tr("Peut agir")]
 
 
 ## Companies led, out of those they can lead.

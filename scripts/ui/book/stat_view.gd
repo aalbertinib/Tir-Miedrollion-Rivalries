@@ -39,7 +39,7 @@ static func name_of(k: String) -> String:
 
 ## Name short enough for a narrow column.
 static func short_of(k: String) -> String:
-	return {"pr": "Prest.", "r": "Rich.", "inc": "Rev.", "prov": "Prov.", "cap": "Cap.", "units": "Comp.", "force": "Puiss.", "allies": "Alli.", "inf": "Infl."}.get(k, k)
+	return {"pr": Lang.t("Prest."), "r": Lang.t("Rich."), "inc": Lang.t("Rev."), "prov": Lang.t("Prov."), "cap": Lang.t("Cap."), "units": Lang.t("Comp."), "force": Lang.t("Puiss."), "allies": Lang.t("Alli."), "inf": Lang.t("Infl.")}.get(k, k)
 
 
 static func ord(n: int) -> String:
@@ -104,8 +104,8 @@ func rank(k: String, f: String, i: int) -> int:
 ## "début du tour 13", "maintenant" or "fin de la partie".
 func when(i: int) -> String:
 	if i == _n - 1:
-		return "fin de la partie" if over else "maintenant"
-	return "début du tour %d" % (i + 1)
+		return tr("fin de la partie") if over else "maintenant"
+	return tr("début du tour %d") % (i + 1)
 
 
 func short_when(i: int) -> String:

@@ -344,8 +344,8 @@ func _exit_tree() -> void:
 
 ## The last run crashed (engine backtrace in its log): say where its report is.
 func _crash_dialog(zip: String) -> void:
-	ask.confirm("warn", "Le jeu s'est arrêté", "Un rapport a été créé. Il reste sur votre %s tant que vous ne l'envoyez pas.\n%s" % ["appareil" if Platform.mobile() else "ordinateur", zip.get_file()],
-		"Rapport", CrashReport.open_folder.bind(zip), "Ignorer")
+	ask.confirm("warn", tr("Le jeu s'est arrêté"), tr("Un rapport a été créé. Il reste sur votre %s tant que vous ne l'envoyez pas.\n%s") % ["appareil" if Platform.mobile() else "ordinateur", zip.get_file()],
+		tr("Rapport"), CrashReport.open_folder.bind(zip), tr("Ignorer"))
 
 
 ## Online, your turn and no input for IDLE_NUDGE seconds: pendulum sound and the
@@ -378,18 +378,18 @@ func ask_quit(what: String) -> void:
 	if game == null:
 		leave_game(what)
 		return
-	var head: String = {"quit": "Quitter le jeu ?", "load": "Reprendre une autre partie ?"}.get(what, "Quitter la partie ?")
-	var yes: String = {"quit": "Quitter", "load": "Reprendre"}.get(what, "Écran titre")
-	var msg := "Tour %d enregistré. Vous pourrez reprendre depuis l'écran titre." % game.turn
+	var head: String = {"quit": tr("Quitter le jeu ?"), "load": tr("Reprendre une autre partie ?")}.get(what, tr("Quitter la partie ?"))
+	var yes: String = {"quit": tr("Quitter"), "load": tr("Reprendre")}.get(what, tr("Écran titre"))
+	var msg := tr("Tour %d enregistré. Vous pourrez reprendre depuis l'écran titre.") % game.turn
 	if net.role == "client":
-		msg = "Vous quittez la partie en ligne. L'hôte peut garder votre place ou confier votre maison à l'ordinateur."
+		msg = tr("Vous quittez la partie en ligne. L'hôte peut garder votre place ou confier votre maison à l'ordinateur.")
 	elif learning:
-		msg = "La partie d'apprentissage ne s'enregistre pas."
+		msg = tr("La partie d'apprentissage ne s'enregistre pas.")
 	elif net.role == "host":
-		msg = "Vous êtes l'hôte : la partie s'arrête pour tous. Elle est enregistrée et vous pourrez la reprendre."
+		msg = tr("Vous êtes l'hôte : la partie s'arrête pour tous. Elle est enregistrée et vous pourrez la reprendre.")
 	elif game.over:
-		msg = "La partie est terminée."
-	ask.confirm({"quit": "quit", "load": "folder"}.get(what, "home"), head, msg, yes, leave_game.bind(what), "Rester")
+		msg = tr("La partie est terminée.")
+	ask.confirm({"quit": "quit", "load": "folder"}.get(what, "home"), head, msg, yes, leave_game.bind(what), tr("Rester"))
 
 
 ## Saves the game if it can be, then quits, sets up another one ("again"), resumes
@@ -517,7 +517,7 @@ func start_game() -> void:
 	for id: Variant in picks:
 		var nm := str(picks[id].get("name", "")).strip_edges()
 		if picks[id].get("mj", false):
-			mj_name = nm if nm != "" else "sans nom"
+			mj_name = nm if nm != "" else tr("sans nom")
 		if picks[id].get("house", "") != "":
 			seat_names[picks[id].house] = nm
 	if fresh:
@@ -710,7 +710,7 @@ func next_capital() -> void:
 	var caps := game.capitals_in_order(acting_house)
 	if caps.is_empty():
 		sfx.play("error")
-		snack("Vous ne possédez plus aucune capitale.", "warn")
+		snack(tr("Vous ne possédez plus aucune capitale."), "warn")
 		return
 	var again := sel_kind == "prov" and sel_prov == _last_capital
 	_last_capital = caps[(caps.find(sel_prov) + 1) % caps.size()] if again else caps[0]
@@ -857,10 +857,10 @@ func _fill_map() -> void:
 			map.reach_fac = acting_house
 			map.reach_solo = game.travels_alone(h)
 			map.limits = game.hero_limits(h)
-			orders.banner_base = "Destination de %s ? %s" % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
+			orders.banner_base = tr("Destination de %s ? %s") % [h.name, hud.sheet.hero_cost(mode_hero)[0]]
 			orders.move_banner()
 		"mj_place":
-			map.set_banner("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler." % ("la compagnie" if mj_panel.placing.get("kind") == "unit" else "le héros"), true)
+			map.set_banner(tr("Maître du jeu : cliquez sur la province où placer %s. Échap : annuler.") % (tr("la compagnie") if mj_panel.placing.get("kind") == "unit" else tr("le héros")), true)
 		_:
 			map.set_banner("", true)
 			if hud.phone and sel_kind == "hero":
@@ -929,7 +929,7 @@ func refusal(method: String, a: Array) -> String:
 	if game == null:
 		return ""
 	if not my_turn() and method != "close_orders":
-		return "Ce n'est pas votre tour : %s joue." % player_label(game.cur_pid())
+		return tr("Ce n'est pas votre tour : %s joue.") % player_label(game.cur_pid())
 	match method:
 		"recruit":
 			return game.recruit_reason(acting_house, a[0], a[1])
@@ -1022,8 +1022,8 @@ func seat_who(pid: String) -> Array:
 		"player":
 			var nm := seat_name(pid)
 			if pid == player_house:
-				nm = ("%s (vous)" % nm) if nm != "" else "Vous"
-			return [nm if nm != "" else "Joueur", "player", UITheme.TEXT]
+				nm = ("%s (vous)" % nm) if nm != "" else tr("Vous")
+			return [nm if nm != "" else tr("Joueur"), "player", UITheme.TEXT]
 		"mj":
 			return ["MJ" + ((" · %s" % mj_name) if mj_name != "" else ""), "crown", UITheme.GOLD_HI]
 		"idle":
@@ -1057,7 +1057,7 @@ func snack(text: String, kind := "info") -> void:
 ## Copy to the clipboard, with visible and audible feedback.
 func copy_text(text: String, what: String) -> void:
 	if text == "":
-		snack("Rien à copier pour l'instant.", "warn")
+		snack(tr("Rien à copier pour l'instant."), "warn")
 		return
 	DisplayServer.clipboard_set(text)
 	snack(what, "copy")

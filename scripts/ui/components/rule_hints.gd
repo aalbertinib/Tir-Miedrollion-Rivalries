@@ -151,8 +151,8 @@ func tip(key: String) -> String:
 		term_name = HINTS[key][0]
 		sec = HINTS[key][1]
 	elif GameData.UNITS.has(key):
-		term_name = UNIT_TIP.get(key, GameData.UNITS[key].n)
-		sec = "Troupes"
+		term_name = UNIT_TIP.get(key, tr(GameData.UNITS[key].n))
+		sec = tr("Troupes")
 	var e: Array = idx.get(term_name, ["", ""])
 	if e[0] == "":
 		return ""
@@ -161,11 +161,11 @@ func tip(key: String) -> String:
 	var title: String = term_name.replace("R = ", "")
 	var txt: String = e[0]
 	if key == "cap":
-		txt += " Seuil : %d capitales sur 12." % GameData.CAPITAL_MAJORITY
+		txt += tr(" Seuil : %d capitales sur 12.") % GameData.CAPITAL_MAJORITY
 	if GameData.UNITS.has(key):
 		var ut: Dictionary = GameData.UNITS[key]
-		title = "%s · Attaque %d · Défense %d%s" % [ut.n, ut.a, ut.d, (" · %d R" % ut.c) if ut.c > 0 else ""]
-	return "%s\n%s%s" % [title, txt, ("\n\nClic : règle « %s »" % sec) if sec != "" else ""]
+		title = tr("%s · Attaque %d · Défense %d%s") % [ut.n, ut.a, ut.d, (" · %d R" % ut.c) if ut.c > 0 else ""]
+	return "%s\n%s%s" % [title, txt, (tr("\n\nClic : règle « %s »") % sec) if sec != "" else ""]
 
 
 ## The term as the rule writes it (to find its passage): « Richesses (R) »…
@@ -173,7 +173,7 @@ func tip_name(key: String) -> String:
 	if HINTS.has(key):
 		return HINTS[key][0]
 	if GameData.UNITS.has(key):
-		return UNIT_TIP.get(key, GameData.UNITS[key].n)
+		return UNIT_TIP.get(key, tr(GameData.UNITS[key].n))
 	return key
 
 
@@ -182,7 +182,7 @@ func tip_section(key: String) -> String:
 	if HINTS.has(key):
 		return HINTS[key][1]
 	if GameData.UNITS.has(key):
-		return "Troupes"
+		return tr("Troupes")
 	return term_index().get(key, ["", ""])[1]
 
 
@@ -194,7 +194,7 @@ func bbh(text: String, key: String) -> String:
 		return text
 	if tip_section(key) == "":
 		return tipped(text, key)
-	return "[url=regle:%s][hint=\"%s\"]%s[/hint][/url]" % [key, t + " — Clic : la règle", text]
+	return "[url=regle:%s][hint=\"%s\"]%s[/hint][/url]" % [key, t + tr(" — Clic : la règle"), text]
 
 
 ## Free text with its rule words as links (bbh), the first time each one appears;
@@ -203,7 +203,7 @@ func link_terms(bb: String) -> String:
 	if _term_re == null:
 		var words := TERM_WORDS.duplicate()
 		for t: String in GameData.UNITS:
-			words[GameData.UNITS[t].n] = t
+			words[tr(GameData.UNITS[t].n)] = t
 		_term_keys = words
 		var alts: Array = words.keys()
 		alts.sort_custom(func(a: Variant, b: Variant) -> bool: return a.length() > b.length())

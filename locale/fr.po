@@ -8,3 +8,43 @@ msgstr ""
 "Content-Transfer-Encoding: 8-bit\n"
 "Language: fr\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+msgid "%d Action"
+msgid_plural "%d Actions"
+msgstr[0] "%d Action"
+msgstr[1] "%d Actions"
+
+msgid "%d action"
+msgid_plural "%d actions"
+msgstr[0] "%d action"
+msgstr[1] "%d actions"
+
+msgid "%d capitale"
+msgid_plural "%d capitales"
+msgstr[0] "%d capitale"
+msgstr[1] "%d capitales"
+
+msgid "%d compagnie"
+msgid_plural "%d compagnies"
+msgstr[0] "%d compagnie"
+msgstr[1] "%d compagnies"
+
+msgid "%d joueur"
+msgid_plural "%d joueurs"
+msgstr[0] "%d joueur"
+msgstr[1] "%d joueurs"
+
+msgid "%d palier"
+msgid_plural "%d paliers"
+msgstr[0] "%d palier"
+msgstr[1] "%d paliers"
+
+msgid "%d partie"
+msgid_plural "%d parties"
+msgstr[0] "%d partie"
+msgstr[1] "%d parties"
+
+msgid "%d province"
+msgid_plural "%d provinces"
+msgstr[0] "%d province"
+msgstr[1] "%d provinces"

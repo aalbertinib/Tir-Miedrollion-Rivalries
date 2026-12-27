@@ -19,13 +19,13 @@ func offer(force := false) -> void:
 	if main.learning or main.tutorial.running() or main.net.is_online() or (not force and (not main.settings.tutorial_ask or main.settings.tutorial_done or not main.settings_io)):
 		return
 	var never := CheckBox.new()
-	never.text = "Ne plus demander"
-	never.tooltip_text = "Ne plus demander\nLa partie d'apprentissage reste sur l'écran titre."
+	never.text = tr("Ne plus demander")
+	never.tooltip_text = tr("Ne plus demander\nLa partie d'apprentissage reste sur l'écran titre.")
 	var keep := func() -> void:
 		if never.button_pressed:
 			main.prefs.set_value("tutorial_ask", false)
-	main.ask.show("tutorial", "Apprendre en jouant ?", "Trois courts chapitres sur vos terres, avec la maison et les héros choisis : la table et les façons de gagner, la chasse aux Routiers, puis le royaume à votre rythme. La partie que vous venez de commencer sera abandonnée.",
-		[Order.make("play", "Jouer", "Continue la partie commencée.", keep), Order.make("tutorial", "Apprendre", "Commence la partie d'apprentissage.", func() -> void:
+	main.ask.show("tutorial", tr("Apprendre en jouant ?"), tr("Trois courts chapitres sur vos terres, avec la maison et les héros choisis : la table et les façons de gagner, la chasse aux Routiers, puis le royaume à votre rythme. La partie que vous venez de commencer sera abandonnée."),
+		[Order.make("play", tr("Jouer"), tr("Continue la partie commencée."), keep), Order.make("tutorial", tr("Apprendre"), tr("Commence la partie d'apprentissage."), func() -> void:
 			keep.call()
 			_swap_for_lesson())], keep, never)
 
@@ -52,7 +52,7 @@ func _swap_for_lesson() -> void:
 ## Learning game, solo only: the house and heroes picked at setup, else the first house with Stratège and Champion.
 func start() -> void:
 	if main.net.is_online():
-		main.snack("Quittez d'abord la partie en ligne.", "warn")
+		main.snack(tr("Quittez d'abord la partie en ligne."), "warn")
 		return
 	main.resume_data = {}
 	if main.setup.pick_house == "":
@@ -66,7 +66,7 @@ func start() -> void:
 ## The lesson, in a learning game only; it picks up at the first step not done.
 func start_tutorial() -> void:
 	if main.game == null or not main.learning:
-		main.snack("La leçon se joue dans la partie d'apprentissage, depuis l'écran titre.", "info")
+		main.snack(tr("La leçon se joue dans la partie d'apprentissage, depuis l'écran titre."), "info")
 		return
 	main.windows.close()
 	main.hud.show_all(true)
@@ -81,11 +81,11 @@ func on_tutorial_end(completed: bool) -> void:
 		main.prefs.save_file()
 	if main.game == null or not main.learning or main.game.over:
 		return
-	var answers: Array[Order] = [Order.make("home", "Écran titre", "Quitte la partie d'apprentissage, qui n'est pas enregistrée.", main.leave_game.bind("main"))]
+	var answers: Array[Order] = [Order.make("home", tr("Écran titre"), tr("Quitte la partie d'apprentissage, qui n'est pas enregistrée."), main.leave_game.bind("main"))]
 	if not completed:
-		answers.append(Order.make("tutorial", "Reprendre", "Revient à la première étape inachevée.", start_tutorial))
-	answers.append(Order.make("map", "Partie libre", "Ouvre toute la carte : les autres maisons jouent et la partie s'enregistre.", make_free))
-	main.ask.show("tutorial", "Leçon terminée" if completed else "Leçon quittée", "Continuez cette partie sur toute la carte ou revenez à l'écran titre.", answers)
+		answers.append(Order.make("tutorial", tr("Reprendre"), tr("Revient à la première étape inachevée."), start_tutorial))
+	answers.append(Order.make("map", tr("Partie libre"), tr("Ouvre toute la carte : les autres maisons jouent et la partie s'enregistre."), make_free))
+	main.ask.show("tutorial", tr("Leçon terminée") if completed else tr("Leçon quittée"), tr("Continuez cette partie sur toute la carte ou revenez à l'écran titre."), answers)
 
 
 ## The learning game becomes an ordinary solo game: whole map, the other houses play, saved.
@@ -103,7 +103,7 @@ func make_free() -> void:
 	main.save_store.saved_turn = -1
 	main.map.scope = {}
 	main.game.log_msg("La partie devient libre : les autres maisons entrent en jeu.", "", -1, "turn")
-	main.snack("Partie libre : toute la carte est ouverte et les autres maisons jouent.", "ok")
+	main.snack(tr("Partie libre : toute la carte est ouverte et les autres maisons jouent."), "ok")
 	main.refresh()
 
 
@@ -165,7 +165,7 @@ func after(method: String) -> void:
 	if method != "battle" and routiers and int(main.game.players[main.acting_house].acts) < 1 and main.undo.can_undo():
 		main.undo.undo_last()
 		t.nudge()
-		main.snack("Annulé : gardez une Action d'Autorité pour la bataille contre les Routiers.", "warn")
+		main.snack(tr("Annulé : gardez une Action d'Autorité pour la bataille contre les Routiers."), "warn")
 
 
 ## Guided chapters: only what would break the lesson is refused, with a word, and the lesson
@@ -180,11 +180,11 @@ func hold(method: String, args: Array) -> String:
 	var lead := _lead()
 	var why := ""
 	if method == "end_turn":
-		why = "Pas encore : chassez d'abord les Routiers, ou quittez la leçon pour jouer librement."
+		why = tr("Pas encore : chassez d'abord les Routiers, ou quittez la leçon pour jouer librement.")
 	elif method == "hero_move" and args.size() >= 2 and int(args[0]) == int(lead.id) and int(args[1]) != main.learn_camp:
-		why = "Pas encore : votre %s doit aller à %s, où campent les Routiers." % [GameData.HERO_TYPES[lead.type].n, main.game.provinces[main.learn_camp].name]
+		why = tr("Pas encore : votre %s doit aller à %s, où campent les Routiers.") % [tr(GameData.HERO_TYPES[lead.type].n), main.game.provinces[main.learn_camp].name]
 	elif method in LEAD_ACTS and not args.is_empty() and int(args[0]) == int(lead.id):
-		why = "Pas encore : gardez les actions de votre %s pour le voyage." % GameData.HERO_TYPES[lead.type].n
+		why = tr("Pas encore : gardez les actions de votre %s pour le voyage.") % tr(GameData.HERO_TYPES[lead.type].n)
 	if why == "":
 		return ""
 	t.nudge()
@@ -261,7 +261,7 @@ func _in_screen(pick: Callable) -> Control:
 ## The screen's « Retour », for a step that waits on the map.
 func _back() -> Dictionary:
 	var b := _in_screen(func(n: Control) -> bool: return n is CommandTile and (n as CommandTile).caption == "Retour")
-	return {"say": "Revenez à la carte.", "target": _on(b), "hand": "tap"}
+	return {"say": tr("Revenez à la carte."), "target": _on(b), "hand": "tap"}
 
 
 func _whole(rects: Array) -> Rect2:
@@ -283,9 +283,9 @@ func steps() -> Array:
 	var cap: int = g.capital_of(me)
 	var camp := main.learn_camp
 	var lead_id: int = _lead().id
-	var who: String = GameData.HERO_TYPES[_lead().type].n
-	var cname: String = g.provinces[cap].name if cap >= 0 else "votre capitale"
-	var kname: String = g.provinces[camp].name if camp >= 0 else "la province voisine"
+	var who: String = tr(GameData.HERO_TYPES[_lead().type].n)
+	var cname: String = g.provinces[cap].name if cap >= 0 else tr("votre capitale")
+	var kname: String = g.provinces[camp].name if camp >= 0 else tr("la province voisine")
 	var phone := main.hud.phone
 	var lead := func() -> Dictionary: return main.game.hero(lead_id)
 	var pick_hero := func(say: String) -> Dictionary:
@@ -302,27 +302,27 @@ func steps() -> Array:
 	var rank := func() -> Rect2: return _on(hud.pill) if phone else _on(hud.banners)
 	var intro := [
 		["Le trône d'Almyr est vacant. Vous dirigez %s, et la partie dure 20 tours." % g.the(me), func() -> Rect2: return _on(hud.purse) if phone else _on(hud.track),
-			"Chaque tour, les maisons jouent l'une après l'autre ; les dés du premier tour fixent l'ordre."],
+			tr("Chaque tour, les maisons jouent l'une après l'autre ; les dés du premier tour fixent l'ordre.")],
 		["Deux façons de gagner : avoir le plus de Prestige à la fin du tour 20, ou tenir 7 des 12 capitales à la fin de votre tour.", rank,
-			"Pour la victoire militaire, les capitales de vos maisons alliées comptent aussi. En cas d'égalité de Prestige, on compare les alliances, puis les capitales."],
+			tr("Pour la victoire militaire, les capitales de vos maisons alliées comptent aussi. En cas d'égalité de Prestige, on compare les alliances, puis les capitales.")],
 	]
 	for e: Array in intro:
 		var aim: Callable = e[1]
 		st.append({"ch": 0, "manual": true, "why": e[2], "guide": func() -> Dictionary: return {"say": e[0], "target": aim.call() if aim.is_valid() else Rect2()}})
-	st.append({"ch": 1, "prov": cap, "did": "votre %s est choisi." % who,
-		"why": "Vos héros agissent pour vous : ils voyagent, combattent et gagnent de l'Influence. Chacun joue une fois par tour : 2 actions d'affilée, sans coûter d'Action d'Autorité. Les cœurs indiquent ses points de vie.",
+	st.append({"ch": 1, "prov": cap, "did": tr("votre %s est choisi.") % who,
+		"why": tr("Vos héros agissent pour vous : ils voyagent, combattent et gagnent de l'Influence. Chacun joue une fois par tour : 2 actions d'affilée, sans coûter d'Action d'Autorité. Les cœurs indiquent ses points de vie."),
 		"own": func() -> bool: return _chosen(lead_id) or armies.call(),
-		"guide": pick_hero.bind("Vos héros sont en bas de l'écran, et tout passe par eux. %s votre %s." % ["Touchez" if phone else "Choisissez", who])})
+		"guide": pick_hero.bind(tr("Vos héros sont en bas de l'écran, et tout passe par eux. %s votre %s.") % ["Touchez" if phone else tr("Choisissez"), who])})
 	var undo_ok := func() -> bool: return main.undo.can_undo()
 	var undo := func() -> void:
 		main.windows.close()
 		main.undo.undo_last()
-	st.append({"ch": 1, "prov": cap, "did": "votre %s commande une compagnie." % who,
+	st.append({"ch": 1, "prov": cap, "did": tr("votre %s commande une compagnie.") % who,
 		"back_ok": func() -> bool: return true,
 		"back": func() -> void:
 			main.windows.close()
 			main.select_province(cap, false),
-		"why": "Vos compagnies commencent en garnison, pour défendre la capitale. Un héros peut en commander 3, le Stratège 4. Les lui confier ne coûte rien, et elles le suivent dans ses voyages.",
+		"why": tr("Vos compagnies commencent en garnison, pour défendre la capitale. Un héros peut en commander 3, le Stratège 4. Les lui confier ne coûte rien, et elles le suivent dans ses voyages."),
 		"own": func() -> bool: return not main.game.attached_to(lead_id).is_empty(),
 		"guide": func() -> Dictionary:
 			if armies.call():
@@ -330,9 +330,9 @@ func steps() -> Array:
 				var mine := func(n: Control) -> bool: return n.get_meta("hero", -1) == lead_id
 				var shown := main.windows.current()
 				if phone and shown is CampScreen and (shown as CampScreen)._who != "h%d" % lead_id and not ((shown as CampScreen)._who == "" and _chosen(lead_id)):
-					return {"say": "Touchez votre %s pour voir ses compagnies." % who, "target": _on(_in_screen(mine)), "hand": "tap"}
+					return {"say": tr("Touchez votre %s pour voir ses compagnies.") % who, "target": _on(_in_screen(mine)), "hand": "tap"}
 				if phone:
-					return {"say": "Touchez une compagnie : votre %s en prend le commandement." % who, "target": _on(card), "also": [_on(_in_screen(mine))], "hand": "tap"}
+					return {"say": tr("Touchez une compagnie : votre %s en prend le commandement.") % who, "target": _on(card), "also": [_on(_in_screen(mine))], "hand": "tap"}
 				var band := _in_screen(func(n: Control) -> bool: return n is DyedBand and mine.call(n))
 				var slot: Control = null
 				if band:
@@ -340,55 +340,55 @@ func steps() -> Array:
 						slot = c as Control
 						break
 				var posted: Array = card.get_parent().get_children().filter(func(n: Node) -> bool: return garrison.call(n)) if card else []
-				return {"say": "Glissez une compagnie de la garnison sur votre %s." % who, "target": _on(band), "also": [_whole(posted.map(func(n: Control) -> Rect2: return _on(n)))], "from": _on(card), "to": _on(slot), "hand": "drag"}
+				return {"say": tr("Glissez une compagnie de la garnison sur votre %s.") % who, "target": _on(band), "also": [_whole(posted.map(func(n: Control) -> Rect2: return _on(n)))], "from": _on(card), "to": _on(slot), "hand": "drag"}
 			if main.windows.is_open():
 				return _back()
 			if _chosen(lead_id):
-				return {"say": "Ouvrez son armée pour lui confier des compagnies.", "target": _token("Armée"), "hand": "tap"}
+				return {"say": tr("Ouvrez son armée pour lui confier des compagnies."), "target": _token(tr("Armée")), "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s." % who)})
-	st.append({"ch": 1, "prov": camp, "did": "votre %s est à %s avec son armée." % [who, kname], "back_ok": undo_ok, "back": undo,
-		"why": "« Voyager » éclaire les provinces que le héros peut atteindre, jusqu'à 3 de distance. Ses compagnies voyagent avec lui ; sans héros, elles restent sur place. Des troupes étrangères arrêtent le trajet.",
+	st.append({"ch": 1, "prov": camp, "did": tr("votre %s est à %s avec son armée.") % [who, kname], "back_ok": undo_ok, "back": undo,
+		"why": tr("« Voyager » éclaire les provinces que le héros peut atteindre, jusqu'à 3 de distance. Ses compagnies voyagent avec lui ; sans héros, elles restent sur place. Des troupes étrangères arrêtent le trajet."),
 		"own": func() -> bool: return int(lead.call().get("prov", -1)) == camp,
 		"guide": func() -> Dictionary:
 			if main.windows.is_open():
 				return _back()
 			if main.mode == "hero_move" and main.mode_hero == lead_id:
 				if phone and main.hud.ring.go and main.hud.ring.go.is_visible_in_tree():
-					return {"say": "Touchez « Voyager » pour partir.", "target": _on(main.hud.ring.go), "hand": "tap"}
-				return {"say": "%s %s, où campent les Routiers." % ["Touchez" if phone else "Cliquez sur", kname], "target": _prov(camp), "also": [_prov(cap)], "from": _spot(cap), "to": _spot(camp), "hand": "drag"}
+					return {"say": tr("Touchez « Voyager » pour partir."), "target": _on(main.hud.ring.go), "hand": "tap"}
+				return {"say": tr("%s %s, où campent les Routiers.") % ["Touchez" if phone else tr("Cliquez sur"), kname], "target": _prov(camp), "also": [_prov(cap)], "from": _spot(cap), "to": _spot(camp), "hand": "drag"}
 			if _chosen(lead_id):
-				return {"say": "Choisissez « Voyager ».", "target": _token("Voyager"), "hand": "tap"}
+				return {"say": tr("Choisissez « Voyager »."), "target": _token(tr("Voyager")), "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s." % who)})
 	st.append({"ch": 1, "prov": camp, "back_ok": undo_ok, "back": undo,
-		"why": "« Attaquer » apparaît quand un ennemi est dans votre province ; le jeton donne vos chances. Le héros qui commande ajoute +2, le Stratège +3.",
+		"why": tr("« Attaquer » apparaît quand un ennemi est dans votre province ; le jeton donne vos chances. Le héros qui commande ajoute +2, le Stratège +3."),
 		"own": battle,
 		"guide": func() -> Dictionary:
 			if main.windows.is_open():
 				return _back()
-			var r := _token("Attaquer", "attack")
+			var r := _token(tr("Attaquer"), "attack")
 			if r.has_area():
-				return {"say": "Attaquez : cela coûte 1 Action d'Autorité (une pièce).", "target": r, "also": [] if phone else [_on(main.hud.corner.coins)], "hand": "tap"}
+				return {"say": tr("Attaquez : cela coûte 1 Action d'Autorité (une pièce)."), "target": r, "also": [] if phone else [_on(main.hud.corner.coins)], "hand": "tap"}
 			return pick_hero.call("Choisissez votre %s, à %s." % [who, kname])})
-	st.append({"ch": 1, "prov": camp, "did": "%s est libérée des Routiers." % kname,
+	st.append({"ch": 1, "prov": camp, "did": tr("%s est libérée des Routiers.") % kname,
 		"back_ok": func() -> bool: return main.windows.open_key == "battle",
 		"back": func() -> void: main.windows.close(),
-		"why": "Une bataille lancée ne s'annule pas. « Calcul » montre le détail des forces.",
+		"why": tr("Une bataille lancée ne s'annule pas. « Calcul » montre le détail des forces."),
 		"own": func() -> bool: return camp < 0 or not main.game.units_in(camp).any(func(u: Dictionary) -> bool: return u.fac == "routiers"),
 		"guide": func() -> Dictionary:
 			var seal := _in_screen(func(n: Control) -> bool: return n is WaxSeal)
-			return {"say": "%s le sceau pour lancer le dé. Cette fois, la victoire est assurée." % ("Touchez" if phone else "Cliquez sur"), "target": _on(seal), "hand": "tap"}})
+			return {"say": tr("%s le sceau pour lancer le dé. Cette fois, la victoire est assurée.") % (tr("Touchez") if phone else tr("Cliquez sur")), "target": _on(seal), "hand": "tap"}})
 	var mate := _mate()
 	var mate_id: int = mate.get("id", -1)
-	var mate_n: String = GameData.HERO_TYPES[mate.type].n if not mate.is_empty() else "autre héros"
+	var mate_n: String = tr(GameData.HERO_TYPES[mate.type].n) if not mate.is_empty() else tr("autre héros")
 	var realm := {
-		"recruit": "On recrute dans une capitale, pour 1 Action d'Autorité et des Richesses. La compagnie arrive au début de votre prochain tour.",
-		"inf": "Sept maisons neutres peuvent se rallier à vous. Pour gagner de l'Influence auprès d'elles, envoyez dans leur capitale un Diplomate, ou un Champion sans armée. Palier 3 : elles vous offrent une compagnie. Palier 5 : elles s'allient à vous. Palier 10 : leurs provinces sont à vous.",
-		"move": "« Voyager » éclaire les provinces à portée, jusqu'à 3 de distance. Chaque héros joue une fois par tour.",
-		"end": "Les Actions d'Autorité non dépensées sont perdues à la fin du tour. Pendant la leçon, les autres maisons ne jouent pas.",
-		"quest": "Une quête apparaît tous les 3 tours, et sa marque est sur la carte. Un héros qui commence son tour sur place l'accomplit avec ses 2 actions : +3 Prestige et un bonus.",
+		"recruit": tr("On recrute dans une capitale, pour 1 Action d'Autorité et des Richesses. La compagnie arrive au début de votre prochain tour."),
+		"inf": tr("Sept maisons neutres peuvent se rallier à vous. Pour gagner de l'Influence auprès d'elles, envoyez dans leur capitale un Diplomate, ou un Champion sans armée. Palier 3 : elles vous offrent une compagnie. Palier 5 : elles s'allient à vous. Palier 10 : leurs provinces sont à vous."),
+		"move": tr("« Voyager » éclaire les provinces à portée, jusqu'à 3 de distance. Chaque héros joue une fois par tour."),
+		"end": tr("Les Actions d'Autorité non dépensées sont perdues à la fin du tour. Pendant la leçon, les autres maisons ne jouent pas."),
+		"quest": tr("Une quête apparaît tous les 3 tours, et sa marque est sur la carte. Un héros qui commence son tour sur place l'accomplit avec ses 2 actions : +3 Prestige et un bonus."),
 	}
 	var back_map := func() -> Dictionary: return _back() if main.windows.is_open() else {}
-	st.append({"ch": 2, "prov": cap, "goal": "Recrutez une compagnie à %s." % cname, "did": "votre compagnie arrive au prochain tour.", "why": realm.recruit,
+	st.append({"ch": 2, "prov": cap, "goal": tr("Recrutez une compagnie à %s.") % cname, "did": tr("votre compagnie arrive au prochain tour."), "why": realm.recruit,
 		"own": func() -> bool: return not main.game.players[me].pending.is_empty() or (main.game.turn > 1 and seen.has("recruit")),
 		"guide": func() -> Dictionary:
 			if main.windows.is_open():
@@ -396,22 +396,22 @@ func steps() -> Array:
 			var hand := main.hud.hand
 			if hand.recruiting:
 				if phone and hand._hire and hand._hire.is_visible_in_tree() and hand._pick != "":
-					return {"say": "Touchez « Recruter » pour confirmer.", "target": _on(hand._hire), "hand": "tap"}
+					return {"say": tr("Touchez « Recruter » pour confirmer."), "target": _on(hand._hire), "hand": "tap"}
 				var cards: Array = hand.cards.map(func(c: UnitCard) -> Rect2: return _on(c))
-				return {"say": "Choisissez une compagnie à recruter.", "target": _whole(cards), "to": cards[0] if not cards.is_empty() else Rect2(), "hand": "tap"}
+				return {"say": tr("Choisissez une compagnie à recruter."), "target": _whole(cards), "to": cards[0] if not cards.is_empty() else Rect2(), "hand": "tap"}
 			if main.hud.ring.place() == cap and main.sel_kind == "prov":
-				return {"say": "Choisissez « Recruter » : 1 Action d'Autorité et des Richesses.", "target": _token("Recruter"), "hand": "tap"}
+				return {"say": tr("Choisissez « Recruter » : 1 Action d'Autorité et des Richesses."), "target": _token(tr("Recruter")), "hand": "tap"}
 			var home := _on(main.hud.corner.home)
-			return {"say": ("Choisissez %s, votre capitale : la maison près du sceau." if home.has_area() else "Choisissez %s, votre capitale.") % cname, "target": home if home.has_area() else _prov(cap), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Ouvrez Influence : les maisons neutres.", "did": "voici les maisons à rallier.", "why": realm.inf,
+			return {"say": (tr("Choisissez %s, votre capitale : la maison près du sceau.") if home.has_area() else tr("Choisissez %s, votre capitale.")) % cname, "target": home if home.has_area() else _prov(cap), "hand": "tap"}})
+	st.append({"ch": 2, "goal": tr("Ouvrez Influence : les maisons neutres."), "did": tr("voici les maisons à rallier."), "why": realm.inf,
 		"own": func() -> bool:
 			if main.windows.open_key == "inf":
 				seen["inf"] = true
 			return seen.has("inf"),
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
-			return b if not b.is_empty() else {"say": "Ouvrez Influence : l'étoile en bas." if phone else "Ouvrez Influence : l'étoile %s (touche %s)." % ["à gauche" if main.hud.screens.vertical else "en bas", Keybinds.first_label("p_inf")], "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Faites voyager votre %s." % mate_n, "did": "votre %s a voyagé." % mate_n, "why": realm.move,
+			return b if not b.is_empty() else {"say": tr("Ouvrez Influence : l'étoile en bas.") if phone else tr("Ouvrez Influence : l'étoile %s (touche %s).") % ["à gauche" if main.hud.screens.vertical else tr("en bas"), Keybinds.first_label("p_inf")], "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
+	st.append({"ch": 2, "goal": tr("Faites voyager votre %s.") % mate_n, "did": tr("votre %s a voyagé.") % mate_n, "why": realm.move,
 		"own": func() -> bool: return mate_id < 0 or seen.has("move_%d" % mate_id),
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
@@ -419,17 +419,17 @@ func steps() -> Array:
 				return b
 			if main.mode == "hero_move" and main.mode_hero == mate_id:
 				if phone and main.hud.ring.go and main.hud.ring.go.is_visible_in_tree():
-					return {"say": "Touchez « Voyager » pour partir.", "target": _on(main.hud.ring.go), "hand": "tap"}
-				return {"say": "%s une province éclairée." % ("Touchez" if phone else "Cliquez sur"), "target": Rect2()}
+					return {"say": tr("Touchez « Voyager » pour partir."), "target": _on(main.hud.ring.go), "hand": "tap"}
+				return {"say": tr("%s une province éclairée.") % (tr("Touchez") if phone else tr("Cliquez sur")), "target": Rect2()}
 			if _chosen(mate_id):
-				return {"say": "Choisissez « Voyager ».", "target": _token("Voyager"), "hand": "tap"}
-			return {"say": "Choisissez votre %s." % mate_n, "target": _figure(mate_id), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Finissez le tour avec le sceau.", "did": "un nouveau tour commence.", "why": realm.end,
+				return {"say": tr("Choisissez « Voyager »."), "target": _token(tr("Voyager")), "hand": "tap"}
+			return {"say": tr("Choisissez votre %s.") % mate_n, "target": _figure(mate_id), "hand": "tap"}})
+	st.append({"ch": 2, "goal": tr("Finissez le tour avec le sceau."), "did": tr("un nouveau tour commence."), "why": realm.end,
 		"own": func() -> bool: return main.game.turn > 1,
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
-			return b if not b.is_empty() else {"say": "Le sceau termine votre tour. Pendant la leçon, les autres maisons attendent.", "target": _on(main.hud.corner.seal), "hand": "tap"}})
-	st.append({"ch": 2, "goal": "Accomplissez la quête du tour 3.", "screen": "quest", "did": "quête accomplie : +3 Prestige.", "why": realm.quest,
+			return b if not b.is_empty() else {"say": tr("Le sceau termine votre tour. Pendant la leçon, les autres maisons attendent."), "target": _on(main.hud.corner.seal), "hand": "tap"}})
+	st.append({"ch": 2, "goal": tr("Accomplissez la quête du tour 3."), "screen": "quest", "did": tr("quête accomplie : +3 Prestige."), "why": realm.quest,
 		"own": func() -> bool: return seen.has("do_quest"),
 		"guide": func() -> Dictionary: return _quest_guide(me, phone)})
 	return st
@@ -456,32 +456,32 @@ func _quest_guide(me: String, phone: bool) -> Dictionary:
 				if n is PickRow or (n is Button and (n as Button).toggle_mode):
 					last[0] = n
 				return false)
-			return {"say": "Choisissez une récompense pour le héros, celle-ci par exemple.", "target": _on(last[0]), "hand": "tap"}
+			return {"say": tr("Choisissez une récompense pour le héros, celle-ci par exemple."), "target": _on(last[0]), "hand": "tap"}
 		var go := _in_screen(func(n: Control) -> bool: return n is WaxSeal)
-		return {"say": "%s le sceau : le héros part en quête." % ("Touchez" if phone else "Cliquez sur"), "target": _on(go), "hand": "tap"}
+		return {"say": tr("%s le sceau : le héros part en quête.") % (tr("Touchez") if phone else tr("Cliquez sur")), "target": _on(go), "hand": "tap"}
 	if main.windows.is_open():
 		return _back()
 	if q.is_empty():
-		return {"say": "Finissez le tour avec le sceau : la quête apparaît au tour 3.", "target": seal, "hand": "tap"}
+		return {"say": tr("Finissez le tour avec le sceau : la quête apparaît au tour 3."), "target": seal, "hand": "tap"}
 	var at: int = q.prov
 	var place: String = g.provinces[at].name
 	var mine: Array = g.heroes.filter(func(h: Dictionary) -> bool: return h.fac == me)
 	for h: Dictionary in mine:
 		if int(h.prov) == at and g.quest_reason(me, h.id) == "":
 			if _chosen(h.id):
-				return {"say": "Choisissez « Quête » : elle prend les 2 actions du héros.", "target": _token("Quête", "quest"), "hand": "tap"}
-			return {"say": "Choisissez %s, à %s, où est la quête." % [h.name, place], "target": _figure(h.id), "also": [_prov(at)], "hand": "tap"}
+				return {"say": tr("Choisissez « Quête » : elle prend les 2 actions du héros."), "target": _token(tr("Quête"), "quest"), "hand": "tap"}
+			return {"say": tr("Choisissez %s, à %s, où est la quête.") % [h.name, place], "target": _figure(h.id), "also": [_prov(at)], "hand": "tap"}
 	var there := mine.any(func(h: Dictionary) -> bool: return int(h.prov) == at)
 	for h: Dictionary in mine:
 		if not there and g.hero_move_reason(me, h.id, at) == "":
 			if main.mode == "hero_move" and main.mode_hero == h.id:
 				if phone and main.hud.ring.go and main.hud.ring.go.is_visible_in_tree():
-					return {"say": "Touchez « Voyager » pour partir.", "target": _on(main.hud.ring.go), "hand": "tap"}
-				return {"say": "%s %s : la marque de la quête." % ["Touchez" if phone else "Cliquez sur", place], "target": _prov(at), "from": _spot(int(h.prov)), "to": _spot(at), "hand": "drag"}
+					return {"say": tr("Touchez « Voyager » pour partir."), "target": _on(main.hud.ring.go), "hand": "tap"}
+				return {"say": tr("%s %s : la marque de la quête.") % ["Touchez" if phone else tr("Cliquez sur"), place], "target": _prov(at), "from": _spot(int(h.prov)), "to": _spot(at), "hand": "drag"}
 			if _chosen(h.id):
-				return {"say": "Choisissez « Voyager » vers %s." % place, "target": _token("Voyager"), "hand": "tap"}
-			return {"say": "Envoyez %s à %s, où est la quête." % [h.name, place], "target": _figure(h.id), "also": [_prov(at)], "hand": "tap"}
-	return {"say": "Finissez le tour : au prochain, votre héros à %s accomplira la quête." % place, "target": seal, "also": [_prov(at)], "hand": "tap"}
+				return {"say": tr("Choisissez « Voyager » vers %s.") % place, "target": _token(tr("Voyager")), "hand": "tap"}
+			return {"say": tr("Envoyez %s à %s, où est la quête.") % [h.name, place], "target": _figure(h.id), "also": [_prov(at)], "hand": "tap"}
+	return {"say": tr("Finissez le tour : au prochain, votre héros à %s accomplira la quête.") % place, "target": seal, "also": [_prov(at)], "hand": "tap"}
 
 
 ## « Leçon » in the settings and the pause: resumes it in a learning game, otherwise starts one.

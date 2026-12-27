@@ -74,7 +74,7 @@ func build() -> void:
 	var end := row(right.get_parent(), UITheme.SP_4)
 	acts = row(end, UITheme.SP_4)
 	acts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	end.add_child(CommandTile.make("close", "Fermer", main.windows.close, "Ferme le livre.\nRaccourci : Échap"))
+	end.add_child(CommandTile.make("close", tr("Fermer"), main.windows.close, tr("Ferme le livre.\nRaccourci : Échap")))
 	_tabs()
 
 
@@ -93,7 +93,7 @@ func _page(parent: Node) -> VBoxContainer:
 
 ## Why chapter c cannot be read now ("": it can).
 func _shut(c: String) -> String:
-	return "Disponible pendant une partie." if main.game == null and c in OF_A_GAME else ""
+	return tr("Disponible pendant une partie.") if main.game == null and c in OF_A_GAME else ""
 
 
 func _tabs() -> void:
@@ -117,7 +117,7 @@ func _tabs() -> void:
 
 ## Phone: title and chapters on a dark band, then one sheet to the edges of the screen.
 func _build_phone() -> void:
-	_head = phone_head(bare_tile("prev", "Fermer", main.windows.close, "Ferme le livre."), "", 9.0)
+	_head = phone_head(bare_tile("prev", tr("Fermer"), main.windows.close, tr("Ferme le livre.")), "", 9.0)
 	var tabs := row(root, UITheme.SP_2)
 	for c: Array in CHAPTERS:
 		var t := CommandTile.make(c[1], c[2], main.windows.turn_to.bind(c[0]), c[3]).laid_flat(true).toggled_on(c[0] == chapter)

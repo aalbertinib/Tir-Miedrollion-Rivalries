@@ -211,7 +211,7 @@ func on_started(cfg: Dictionary) -> void:
 	Look.load_state(cfg)
 	var st: Variant = cfg.get("state", {})
 	if not (st is Dictionary and st.get("order") is Array and not st.order.is_empty() and Game.state_ok(st)):
-		main.net.fail("Connexion interrompue : les données reçues de l'hôte sont invalides.")
+		main.net.fail(tr("Connexion interrompue : les données reçues de l'hôte sont invalides."))
 		return
 	main.game = Game.new()
 	main.game.load_state(st)
@@ -292,19 +292,19 @@ static func _typed(d: Dictionary, k: String, def: Variant) -> Variant:
 func on_peer_lost(peer: int, e: Dictionary) -> void:
 	if main.game == null:
 		return
-	var who: String = e.get("name", "") if e.get("name", "") != "" else ("Le maître du jeu" if e.get("mj", false) else "Un joueur")
-	var t := "%s : connexion perdue." % who
+	var who: String = e.get("name", "") if e.get("name", "") != "" else (tr("Le maître du jeu") if e.get("mj", false) else tr("Un joueur"))
+	var t := tr("%s : connexion perdue.") % who
 	if peer == main.lead_peer:
 		main.lead_peer = 1
 		main.paused = false
 		main.last_cur = ""
 		if main.house_control.values().has("mj"):
-			t += " L'hôte prend ses maisons."
+			t += tr(" L'hôte prend ses maisons.")
 	var pid: String = e.get("house", "")
 	if pid != "" and main.house_control.get(pid, "") == "player":
 		main.away[pid] = true
 		main.waiting[pid] = who
-		t += " La partie est suspendue : %s peut attendre son retour ou confier la maison %s." % ["le maître du jeu" if main.net.mj_peer() != 0 else "l'hôte", main.game.fname(pid)]
+		t += tr(" La partie est suspendue : %s peut attendre son retour ou confier la maison %s.") % ["le maître du jeu" if main.net.mj_peer() != 0 else tr("l'hôte"), main.game.fname(pid)]
 	main.game.log_msg(t, "", -1, "mj")
 	main.game.popup("Joueur déconnecté", t, "info")
 	if not main.turns.ai_running and not main.online.halted():
@@ -318,15 +318,15 @@ func on_peer_lost(peer: int, e: Dictionary) -> void:
 func on_peer_back(peer: int, e: Dictionary) -> void:
 	if main.game == null:
 		return
-	var who: String = e.get("name", "") if e.get("name", "") != "" else ("Le maître du jeu" if e.get("mj", false) else "Un joueur")
-	var t := "%s revient dans la partie." % who
+	var who: String = e.get("name", "") if e.get("name", "") != "" else (tr("Le maître du jeu") if e.get("mj", false) else tr("Un joueur"))
+	var t := tr("%s revient dans la partie.") % who
 	var pid: String = e.get("house", "")
 	if pid != "" and main.away.has(pid):
 		main.away.erase(pid)
 		main.waiting.erase(pid)
 		main.house_control[pid] = "player"
 		main.game.humans[pid] = true
-		t += " Il reprend la maison %s." % main.game.fname(pid)
+		t += tr(" Il reprend la maison %s.") % main.game.fname(pid)
 	if e.get("mj", false):
 		main.lead_peer = peer
 		main.last_cur = ""

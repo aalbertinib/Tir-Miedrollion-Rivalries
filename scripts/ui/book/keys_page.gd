@@ -19,22 +19,22 @@ func closed() -> void:
 func fill() -> void:
 	main.clear_children(left)
 	main.clear_children(right)
-	heading("Touches")
+	heading(tr("Touches"))
 	main.settings_win.section_tiles(self, "keys")
 	var l := scroll(left, 0)
 	var head := row(l)
 	spring(head)
-	for t: String in ["Principale", "Secondaire"]:
+	for t: String in ["Principale", tr("Secondaire")]:
 		line(head, t, "SmallLabel").custom_minimum_size.x = 120.0
-	_group(l, "Partie")
-	_group(l, "Écrans")
+	_group(l, tr("Partie"))
+	_group(l, tr("Écrans"))
 	var r := scroll(right, 0)
-	_group(r, "Carte")
-	text(r, "Cliquez sur une touche, puis appuyez sur la nouvelle. Clic droit pour la retirer. Échap (menu) et Alt (noms) ne changent pas.", "SmallLabel")
+	_group(r, tr("Carte"))
+	text(r, tr("Cliquez sur une touche, puis appuyez sur la nouvelle. Clic droit pour la retirer. Échap (menu) et Alt (noms) ne changent pas."), "SmallLabel")
 	var f := foot_tiles(r)
-	f.add_child(CommandTile.make("undo", "Par défaut", func() -> void:
-		main.ask.confirm("undo", "Rétablir les touches par défaut ?", "Toutes vos modifications seront perdues.", "Rétablir", _reset_all, "Annuler"),
-		"Rétablit toutes les touches par défaut.", "Vous n'avez changé aucune touche." if Keybinds.changed().is_empty() else "").red())
+	f.add_child(CommandTile.make("undo", tr("Par défaut"), func() -> void:
+		main.ask.confirm("undo", tr("Rétablir les touches par défaut ?"), tr("Toutes vos modifications seront perdues."), tr("Rétablir"), _reset_all, tr("Annuler")),
+		tr("Rétablit toutes les touches par défaut."), tr("Vous n'avez changé aucune touche.") if Keybinds.changed().is_empty() else "").red())
 
 
 func _group(parent: Node, group: String) -> void:
@@ -49,7 +49,7 @@ func _action(parent: Node, id: String, name: String) -> void:
 	words(h, name, "", Widgets.color_if(capturing == id, UITheme.INK_GOLD))
 	if not Keybinds.is_default(id):
 		var by_default := ", ".join(Keybinds.defaults(id).map(Keybinds.label))
-		var b := Widgets.btn("", _reset.bind(id), "", "Par défaut\nRétablit %s." % by_default, "RowButton")
+		var b := Widgets.btn("", _reset.bind(id), "", tr("Par défaut\nRétablit %s.") % by_default, "RowButton")
 		b.icon = Icons.tex("undo", 20, Color.WHITE)
 		h.add_child(b)
 	var sp := Keybinds.specs(id)
@@ -58,9 +58,9 @@ func _action(parent: Node, id: String, name: String) -> void:
 		var busy := capturing == id and (_slot == slot or (free and _slot >= sp.size()))
 		var b := KeySlot.new()
 		b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		b.words = "Appuyez…" if busy else ("libre" if free else Keybinds.label(sp[slot]))
+		b.words = tr("Appuyez…") if busy else ("libre" if free else Keybinds.label(sp[slot]))
 		b.free = free or busy
-		b.say(name, "Ajouter une touche." if free else "Clic : changer. Clic droit : retirer.")
+		b.say(name, tr("Ajouter une touche.") if free else tr("Clic : changer. Clic droit : retirer."))
 		b.set_meta("own_right_click", true)
 		b.pressed.connect(_start_capture.bind(id, slot))
 		b.gui_input.connect(func(ev: InputEvent) -> void:
@@ -131,7 +131,7 @@ func capture_input(ev: InputEvent) -> void:
 	elif ev is InputEventMouseButton and ev.pressed:
 		var s := Keybinds.spec_of(ev)
 		if s.get("b", 0) == MOUSE_BUTTON_LEFT and s.size() == 1:
-			main.snack("Le clic gauche seul ne peut pas servir de raccourci. Échap : annuler.", "warn")
+			main.snack(tr("Le clic gauche seul ne peut pas servir de raccourci. Échap : annuler."), "warn")
 			return
 		_bind(s)
 
@@ -144,11 +144,11 @@ func _bind(s: Dictionary) -> void:
 	var slot := _slot
 	_end_capture()
 	if Keybinds.specs(id).has(s):
-		main.snack("%s est déjà utilisé ici." % Keybinds.label(s), "info")
+		main.snack(tr("%s est déjà utilisé ici.") % Keybinds.label(s), "info")
 		return
 	var other := Keybinds.owner_of(s, id)
 	if other != "":
-		main.ask.confirm("swap", "%s est déjà utilisé" % Keybinds.label(s), "Ce raccourci sert à « %s ». L'attribuer à « %s » ?" % [Keybinds.title(other), Keybinds.title(id)], "Remplacer", _apply.bind(id, slot, s), "Annuler")
+		main.ask.confirm("swap", tr("%s est déjà utilisé") % Keybinds.label(s), tr("Ce raccourci sert à « %s ». L'attribuer à « %s » ?") % [Keybinds.title(other), Keybinds.title(id)], tr("Remplacer"), _apply.bind(id, slot, s), tr("Annuler"))
 		return
 	_apply(id, slot, s)
 

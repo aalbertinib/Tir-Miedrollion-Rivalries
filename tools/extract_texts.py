@@ -2,7 +2,7 @@
 
 French is the source language: the texts stay in the code, written in French.
 - scripts/**/*.gd (scripts/dev/ left out): the constant strings of tr("…"[, "context"]) and
-  tr_n("…", "…", n[, "context"]); a « # NO_TRANSLATE » comment on the line drops it,
+  tr_n("…", "…", n[, "context"]), and of Lang.t() / Lang.tn() (the same, in static functions); a « # NO_TRANSLATE » comment on the line drops it,
   « # TRANSLATORS: … » on the line or the line above becomes a note for the translator.
 - scripts/data/data.gd, flavour.gd, rules_data.gd: every string that reads as text (ids,
   colours and keys of one lowercase word are left out). These are shown through tr() where used.
@@ -27,7 +27,7 @@ DATA = ["scripts/data/data.gd", "scripts/data/flavour.gd", "scripts/data/rules_d
 SKIP_DIRS = ["scripts/dev/"]
 
 STRING = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
-CALL = re.compile(r'(?<![\w.])(tr_n|tr)\(')
+CALL = re.compile(r'(?<![\w])(Lang\.tn|Lang\.t|tr_n|tr)\(')
 ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "'": "'", "\\": "\\"}
 
 
@@ -139,9 +139,10 @@ def scan_calls(cat, path):
         for m in CALL.finditer(code):
             a = call_args(code, m.end() - 1)
             ref = "%s:%d" % (rel(path), n)
-            if m.group(1) == "tr" and a and a[0] is not None:
+            kind = {"Lang.t": "tr", "Lang.tn": "tr_n"}.get(m.group(1), m.group(1))
+            if kind == "tr" and a and a[0] is not None:
                 cat.add(a[0], ref, a[1] if len(a) > 1 and a[1] else "", note=note)
-            elif m.group(1) == "tr_n" and len(a) >= 2 and a[0] is not None and a[1] is not None:
+            elif kind == "tr_n" and len(a) >= 2 and a[0] is not None and a[1] is not None:
                 cat.add(a[0], ref, a[3] if len(a) > 3 and a[3] else "", plural=a[1], note=note)
 
 

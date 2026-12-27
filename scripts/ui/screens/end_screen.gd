@@ -34,11 +34,11 @@ func fill() -> void:
 	tiles.size_flags_vertical = Control.SIZE_SHRINK_END
 	tiles.alignment = FlowContainer.ALIGNMENT_END
 	var ways := _next()
-	ways.insert(2, ["map", "Carte", main.windows.close, "Affiche la carte. Le bouton « Fin de partie » rouvre cet écran."])
+	ways.insert(2, ["map", tr("Carte"), main.windows.close, tr("Affiche la carte. Le bouton « Fin de partie » rouvre cet écran.")])
 	for t in ways:
 		tiles.add_child(CommandTile.make(t[0], t[1], t[2], t[3]))
 	var foot_col := column(v, 0)
-	var words := line(foot_col, "%s monte sur le trône d'Almyr" % g.fname(g.winner), "ScreenLabel", Widgets.color_if(g.winner == main.acting_house, UITheme.GOLD_HI))
+	var words := line(foot_col, tr("%s monte sur le trône d'Almyr") % g.fname(g.winner), "ScreenLabel", Widgets.color_if(g.winner == main.acting_house, UITheme.GOLD_HI))
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	line(foot_col, _why(), "MutedLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column(v).custom_minimum_size.y = 12.0
@@ -48,17 +48,17 @@ func fill() -> void:
 func _why() -> String:
 	var g := main.game
 	if reason == "":
-		return "Fin du tour %d. %d Prestige, %s." % [g.turn, g.players[g.winner].pr, Game.nb(g.capitals_for_victory(g.winner), "capitale")]
+		return tr("Fin du tour %d. %d Prestige, %s.") % [g.turn, g.players[g.winner].pr, Game.nb(g.capitals_for_victory(g.winner), "capitale")]
 	var why := reason.get_slice("\n", 0)
-	return "Fin du tour %d. %s" % [g.turn, "Le plus de Prestige l'emporte." if why.begins_with("Fin du tour") else why]
+	return tr("Fin du tour %d. %s") % [g.turn, tr("Le plus de Prestige l'emporte.") if why.begins_with("Fin du tour") else why]
 
 
 ## What can be done next, but for the way back to the map: [icon, name, call, sentence].
 func _next() -> Array[Array]:
-	var out: Array[Array] = [["journal", "Chronique", main.windows.open.bind("journal"), "Toute la partie, tour par tour."], ["chart", "Statistiques", main.windows.open.bind("stats"), "Courbes de chaque maison, combats, territoire."]]
+	var out: Array[Array] = [["journal", tr("Chronique"), main.windows.open.bind("journal"), tr("Toute la partie, tour par tour.")], ["chart", tr("Statistiques"), main.windows.open.bind("stats"), tr("Courbes de chaque maison, combats, territoire.")]]
 	if not main.net.is_online():
-		out.append(["banner", "Revanche", main.leave_game.bind("again"), "Lance une nouvelle partie."])
-	out.append(["home", "Écran titre", main.leave_game.bind("main"), "Revient à l'écran titre."])
+		out.append(["banner", tr("Revanche"), main.leave_game.bind("again"), tr("Lance une nouvelle partie.")])
+	out.append(["home", tr("Écran titre"), main.leave_game.bind("main"), tr("Revient à l'écran titre.")])
 	return out
 
 
@@ -87,7 +87,7 @@ func _banners(parent: Node, ranked: Array) -> void:
 		b.crest_px = b.breadth * ((0.34 if small else 0.42) if first else (0.3 if small else 0.4))
 		b.top_pad = 14.0 if small else 26.0
 		b.crown = first
-		b.say("%s%s" % [g.fname(f), ", vous" if b.mine else ""], "%s au classement.\n%s" % ["Premier" if first else "%dᵉ" % (i + 1), main.explain.house(f).get_slice("\n", 1)])
+		b.say("%s%s" % [g.fname(f), ", vous" if b.mine else ""], tr("%s au classement.\n%s") % ["Premier" if first else "%dᵉ" % (i + 1), main.explain.house(f).get_slice("\n", 1)])
 		hung[PLACE[i]] = b
 	for at in PLACE.size():
 		if hung.has(at):
@@ -99,7 +99,7 @@ func _heroes(parent: Node) -> void:
 	r.size_flags_vertical = Control.SIZE_SHRINK_END
 	for h: Dictionary in main.game.heroes:
 		if h.fac == main.game.winner:
-			r.add_child(Mark.figure(Look.hero_tex(h), 120.0 if compact() else 180.0, "%s\n%s de %s." % [h.name, GameData.HERO_TYPES[h.type].n, main.game.fname(h.fac)], r.get_child_count() > 0))
+			r.add_child(Mark.figure(Look.hero_tex(h), 120.0 if compact() else 180.0, "%s\n%s de %s." % [h.name, tr(GameData.HERO_TYPES[h.type].n), main.game.fname(h.fac)], r.get_child_count() > 0))
 
 
 ## Conquests, and your own fights: a click shows the place.
@@ -108,12 +108,12 @@ func _moments(parent: Node) -> void:
 	var col := column(parent, UITheme.SP_1)
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.size_flags_vertical = Control.SIZE_SHRINK_END
-	line(col, "Moments clés", "NameLabel")
+	line(col, tr("Moments clés"), "NameLabel")
 	var keys: Array = g.logs.filter(func(l: Dictionary) -> bool: return l.k == "conquest" or l.k == "end" and not phone() or (l.k in ["battle", "duel"] and g.fname(main.acting_house) in l.m))
 	keys = keys.slice(0, KEY_MOMENTS)
 	keys.reverse()
 	if keys.is_empty():
-		line(col, "Une partie sans conquête.", "MutedLabel")
+		line(col, tr("Une partie sans conquête."), "MutedLabel")
 	for l: Dictionary in keys:
 		var r := row(col, UITheme.SP_2)
 		if l.f != "":
@@ -136,7 +136,7 @@ func hugs() -> bool:
 
 func _fill_phone(ranked: Array) -> void:
 	var g := main.game
-	var v := phone_page("%s monte sur le trône d'Almyr" % g.fname(g.winner))
+	var v := phone_page(tr("%s monte sur le trône d'Almyr") % g.fname(g.winner))
 	line(v, _why(), "MutedLabel")
 	var r := row(v, UITheme.SP_6)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL

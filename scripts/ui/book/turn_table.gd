@@ -48,7 +48,7 @@ func _gap(w: float, share: float) -> Control:
 func _row(f: String) -> void:
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_STOP
-	p.tooltip_text = "%s%s\nSurvol : la mettre en avant. Clic : la garder en avant." % [view.nm(f), " (vous)" if f == view.me else ""]
+	p.tooltip_text = tr("%s%s\nSurvol : la mettre en avant. Clic : la garder en avant.") % [view.nm(f), " (vous)" if f == view.me else ""]
 	p.mouse_entered.connect(view.set_focus.bind(f))
 	p.mouse_exited.connect(view.set_focus.bind(""))
 	p.gui_input.connect(func(ev: InputEvent) -> void:

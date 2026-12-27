@@ -119,4 +119,4 @@ func fill() -> void:
 	alone.visible = n > 0 and not main.hud.phone
 	_count = n
 	alone.text = str(n)
-	alone.tooltip_text = "Compagnies sans héros\nElles restent sur place : %s.\nClic : les voir l'une après l'autre." % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))
+	alone.tooltip_text = tr("Compagnies sans héros\nElles restent sur place : %s.\nClic : les voir l'une après l'autre.") % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))

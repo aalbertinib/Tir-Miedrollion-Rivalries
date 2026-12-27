@@ -55,15 +55,15 @@ func _ready() -> void:
 	_rail = RailBar.new()
 	add_child(_rail)
 	_foot = GameScreen.column(self, UITheme.SP_2)
-	GameScreen.line(_foot, "Qui commence ?", "TitleLabel")
+	GameScreen.line(_foot, tr("Qui commence ?"), "TitleLabel")
 	_status = GameScreen.text(_foot, "", "MutedLabel")
 	_status.custom_minimum_size = Vector2(470, 78)
 	_tiles = GameScreen.row(_foot, UITheme.SP_4)
 	var tiles := _tiles
-	_pass = CommandTile.make("next", "Passer", skip, "Affiche aussitôt le résultat.\nRaccourci : Échap")
+	_pass = CommandTile.make("next", tr("Passer"), skip, tr("Affiche aussitôt le résultat.\nRaccourci : Échap"))
 	tiles.add_child(_pass)
-	tiles.add_child(CommandTile.make("rules", "Règle", rule_requested.emit, "Comment les dés fixent l'ordre du tour.").helped())
-	_seal = WaxSeal.make("Lancer les dés", _press)
+	tiles.add_child(CommandTile.make("rules", tr("Règle"), rule_requested.emit, tr("Comment les dés fixent l'ordre du tour.")).helped())
+	_seal = WaxSeal.make(tr("Lancer les dés"), _press)
 	add_child(_seal)
 	resized.connect(_layout)
 
@@ -145,13 +145,13 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 ## The wax seal follows the moment: throw, wait, open the game.
 func _set_seal() -> void:
 	if _done:
-		_seal.words("Commencer")
-		_seal.say("Commencer", "Commence la partie.\nRaccourci : Entrée")
+		_seal.words(tr("Commencer"))
+		_seal.say(tr("Commencer"), tr("Commence la partie.\nRaccourci : Entrée"))
 		_seal.refuse("")
 	else:
-		_seal.words("Lancer les dés")
-		_seal.say("Lancer les dés", "Lance vos deux dés.\nRaccourci : Entrée")
-		_seal.refuse("" if _waiting else "Les dés roulent.")
+		_seal.words(tr("Lancer les dés"))
+		_seal.say(tr("Lancer les dés"), tr("Lance vos deux dés.\nRaccourci : Entrée"))
+		_seal.refuse("" if _waiting else tr("Les dés roulent."))
 
 
 ## Escape or « Passer » (alone): the remaining dice drawn at once, each die on its
@@ -299,8 +299,8 @@ func _run() -> void:
 			for pid: Variant in _dice:
 				_dice[pid].mark = group.has(pid)
 				if group.has(pid):
-					_tell(pid, "Égalité : à relancer")
-			_base = "Égalité : %s ont fait %s et relancent." % [_list(group), " puis ".join(_dice[group[0]].faces.map(func(f: Variant) -> String: return str(f)))]
+					_tell(pid, tr("Égalité : à relancer"))
+			_base = tr("Égalité : %s ont fait %s et relancent.") % [_list(group), " puis ".join(_dice[group[0]].faces.map(func(f: Variant) -> String: return str(f)))]
 			_status.text = _base
 			if sfx:
 				sfx.play("notify")
@@ -308,14 +308,14 @@ func _run() -> void:
 			if id != _run_id:
 				return
 		else:
-			_base = "Deux dés par maison. Le plus haut premier dé commence, le second départage."
+			_base = tr("Deux dés par maison. Le plus haut premier dé commence, le second départage.")
 		for pid: Variant in _dice:
 			var d: Die = _dice[pid]
 			d.mark = false
 			d.dim = not group.has(pid)
 			if group.has(pid):
 				d.set_value([0, 0])
-				_tell(pid, "À vous de lancer" if pid == _mine and _manual else "", true)
+				_tell(pid, tr("À vous de lancer") if pid == _mine and _manual else "", true)
 			d.queue_redraw()
 		_left = group.size()
 		_round = r
@@ -368,7 +368,7 @@ func _show_pending(group: Array, rolls: Dictionary) -> void:
 		return
 	var lines := [_base]
 	if _waiting:
-		lines.append("À vous de lancer.")
+		lines.append(tr("À vous de lancer."))
 	var others: Array = group.filter(func(p: Variant) -> bool: return not rolls.has(p) and not (p == _mine and _waiting))
 	for pid: Variant in _dice:
 		var d: Die = _dice[pid]
@@ -378,7 +378,7 @@ func _show_pending(group: Array, rolls: Dictionary) -> void:
 			d.queue_redraw()
 	others = others.filter(func(p: Variant) -> bool: return p != _mine)
 	if not others.is_empty():
-		lines.append("En attente des dés de %s…" % _list(others))
+		lines.append(tr("En attente des dés de %s…") % _list(others))
 	if _esc_note:
 		lines.append(ESC_NOTE)
 	var t := "\n".join(lines)
@@ -431,7 +431,7 @@ func _show_result() -> void:
 	for i in order.size():
 		if _words.has(order[i]):
 			_tell(order[i], RANKS[i], i == 0)
-	_status.text = "%s joue en premier." % _fname.call(order[0]) if not order.is_empty() else ""
+	_status.text = tr("%s joue en premier.") % _fname.call(order[0]) if not order.is_empty() else ""
 	_layout()
 	if sfx:
 		sfx.play("confirm")

@@ -75,13 +75,13 @@ func _go(id: int) -> void:
 		return
 	if main.mode == "hero_move" and id == main.game.hero(main.mode_hero).prov:
 		main.sfx.play("error")
-		main.snack("%s est déjà à %s. Choisissez une province éclairée." % [main.game.hero(main.mode_hero).name, main.game.provinces[id].name], "warn")
+		main.snack(tr("%s est déjà à %s. Choisissez une province éclairée.") % [main.game.hero(main.mode_hero).name, main.game.provinces[id].name], "warn")
 		return
 	if main.mode == "hero_move" and id != main.sel_prov and id >= 0:
 		# out of range: we say so, the order stays open
 		main.sfx.play("error")
 		var why: String = main.game.hero_move_reason(main.acting_house, main.mode_hero, id)
-		main.snack("%s Choisissez une province éclairée." % (why if why != "" else "%s est hors de portée." % main.game.provinces[id].name), "warn")
+		main.snack(tr("%s Choisissez une province éclairée.") % (why if why != "" else tr("%s est hors de portée.") % main.game.provinces[id].name), "warn")
 		return
 	main.select_province(id, false)
 
@@ -114,31 +114,31 @@ func on_quest_hover(p: int) -> void:
 	if p < 0:
 		on_map_hover(main.map.hover)
 		return
-	main.map.tooltip_text = "Quête à %s\nCliquez pour la lire." % main.game.provinces[p].name
+	main.map.tooltip_text = tr("Quête à %s\nCliquez pour la lire.") % main.game.provinces[p].name
 
 
 func _bubble(id: int) -> String:
 	var g := main.game
 	var me := main.acting_house
 	var p: Dictionary = g.provinces[id]
-	var lines := [p.name, "%s, %d par tour%s." % ["À vous" if p.owner == me else g.house_name(p.owner), p.inc, ", capitale" if p.capital else ""]]
+	var lines := [p.name, tr("%s, %d par tour%s.") % ["À vous" if p.owner == me else g.house_name(p.owner), p.inc, ", capitale" if p.capital else ""]]
 	var by := {}   # house -> companies standing there
 	for u: Dictionary in g.units_in(id):
 		by[u.fac] = by.get(u.fac, 0) + 1
 	if not by.is_empty():
-		lines.append("Troupes : " + ", ".join(by.keys().map(func(f: String) -> String: return "%s %s" % [Game.nb(by[f], "compagnie"), "à vous" if f == me else g.fname(f)])) + ".")
+		lines.append("Troupes : " + ", ".join(by.keys().map(func(f: String) -> String: return "%s %s" % [Game.nb(by[f], "compagnie"), tr("à vous") if f == me else g.fname(f)])) + ".")
 	if main.my_turn():
 		for why: String in g.still_here(me, id):
 			lines.append(why.left(1).to_upper() + why.substr(1) + ".")
 	for q: Dictionary in g.quests:
 		if q.kind == "prov" and not q.closed and q.prov == id and g.quest_seen(q, me):
-			lines.append("Quête%s pour %s." % [" « %s »" % q.title if q.get("title", "") != "" else "", g.quest_who(q.req)])
+			lines.append(tr("Quête%s pour %s.") % [" « %s »" % q.title if q.get("title", "") != "" else "", g.quest_who(q.req)])
 	if g.ether_prov == id and g.ether_open(me):
-		lines.append("Émanation d'Éther : envoyez un héros y puiser.")
+		lines.append(tr("Émanation d'Éther : envoyez un héros y puiser."))
 	var ids: Array = main.sel_here() if id == main.sel_prov else []
 	for t: String in g.battle_targets(me, id):
 		var od: Dictionary = g.battle_odds(me, id, ids, t, -1)
-		lines.append("Attaquer %s : %d %% de victoire." % [g.the(t), od.win * 10])
+		lines.append(tr("Attaquer %s : %d %% de victoire.") % [g.the(t), od.win * 10])
 	return "\n".join(lines)
 
 
@@ -234,7 +234,7 @@ func next_ready() -> void:
 	var ready: Array = g.heroes.filter(func(h: Dictionary) -> bool:
 		return h.fac == main.acting_house and not g.travels_alone(h) and g.hero_move_reason(main.acting_house, h.id, -1) == "").map(func(h: Dictionary) -> int: return h.id)
 	if ready.is_empty():
-		main.snack("Plus aucune armée ne peut voyager ce tour.", "info")
+		main.snack(tr("Plus aucune armée ne peut voyager ce tour."), "info")
 		return
 	main.show_hero(ready[(ready.find(main.sel_hero) + 1) % ready.size() if main.sel_kind == "hero" else 0])
 

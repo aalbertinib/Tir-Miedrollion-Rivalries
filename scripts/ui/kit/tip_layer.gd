@@ -319,7 +319,7 @@ func pin(c := _source()) -> bool:
 		for l: Control in (v.get_meta("head") as Control).get_child(1).get_children():
 			l.custom_minimum_size.x -= UITheme.HIT + UITheme.SP_3
 	x.custom_minimum_size = Vector2(UITheme.HIT, UITheme.HIT)
-	x.tooltip_text = "Fermer\nFerme cette infobulle.\nRaccourci : Échap"
+	x.tooltip_text = tr("Fermer\nFerme cette infobulle.\nRaccourci : Échap")
 	x.pressed.connect(func() -> void: _pinned.erase(v); v.queue_free())
 	(v.get_meta("head") as Control).add_child(x)
 	_place(v, _anchor(c))

@@ -22,7 +22,7 @@ func escape() -> void:
 		return
 	if main.turns.ai_running and not main.turns.ai_fast:
 		main.turns.ai_fast = true
-		main.snack("Tour des autres maisons accéléré. Échap à nouveau : menu.", "info")
+		main.snack(tr("Tour des autres maisons accéléré. Échap à nouveau : menu."), "info")
 		return
 	if main.mode != "":
 		main.orders.cancel()

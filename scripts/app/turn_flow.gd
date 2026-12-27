@@ -39,10 +39,10 @@ func left_to_play() -> Array:
 	var P: Dictionary = main.game.players[main.acting_house]
 	var left := []
 	if P.acts > 0:
-		left.append(Game.nb(P.acts, "Action") + " d'Autorité")
+		left.append(Game.nb(P.acts, tr("Action")) + tr(" d'Autorité"))
 	var heroes := main.game.heroes_left(main.acting_house)
 	if heroes > 0:
-		left.append(Game.nb(heroes, "héros"))
+		left.append(Game.nb(heroes, tr("héros")))
 	return left
 
 
@@ -54,7 +54,7 @@ func enter_end_turn() -> void:
 		on_turn_button()
 		return
 	enter_at = Time.get_ticks_msec()
-	main.snack("Entrée à nouveau pour terminer le tour")
+	main.snack(tr("Entrée à nouveau pour terminer le tour"))
 
 
 ## Ends the player's turn (sent to the host online), then lets the computer play.
@@ -89,7 +89,7 @@ func say_waiting() -> void:
 			after.append(pid)
 	if after.is_empty():
 		return
-	main.snack("Tour terminé. Encore %d joueur%s avant le tour %d : %s." % [after.size(), "s" if after.size() > 1 else "", main.game.turn + 1, ", ".join(after.map(main.player_label))], "info")
+	main.snack(tr_n("Tour terminé. Encore %d joueur avant le tour %d : %s.", tr("Tour terminé. Encore %d joueurs avant le tour %d : %s."), after.size()) % [after.size(), main.game.turn + 1, ", ".join(after.map(main.player_label))], "info")
 
 
 ## The computer's houses play one after the other, with a short pause:

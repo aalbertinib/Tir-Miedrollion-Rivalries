@@ -17,7 +17,7 @@ func fill() -> void:
 		_fill_phone()
 		return
 	var v := page(56.0, 24.0, UITheme.SP_4)
-	title(v, "Carte", "Trois filtres. Raccourci pour passer de l'un à l'autre : %s." % Keybinds.first_label("map_mode"))
+	title(v, tr("Carte"), tr("Trois filtres. Raccourci pour passer de l'un à l'autre : %s.") % Keybinds.first_label("map_mode"))
 	var lenses := row(v, UITheme.SP_5)
 	for o: Array in SettingsController.OPT.map_mode:
 		var col := column(lenses, UITheme.SP_3)
@@ -25,7 +25,7 @@ func fill() -> void:
 		var pick := _choose.bind("map_mode", o[0])
 		var card := LensCard.make(o[0], main.map)
 		card.custom_minimum_size.y = 160.0 if compact() else 250.0
-		card.say(o[1], WORDS[o[0]][1] + "\nClic : appliquer ce filtre.")
+		card.say(o[1], WORDS[o[0]][1] + tr("\nClic : appliquer ce filtre."))
 		card.pressed.connect(pick)
 		col.add_child(card)
 		var under := row(col, UITheme.SP_4)
@@ -34,17 +34,17 @@ func fill() -> void:
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var low := row(v, UITheme.SP_6 * 2)
 	var look := column(low, UITheme.SP_3)
-	line(look, "Vue", "HeadingLabel")
+	line(look, tr("Vue"), "HeadingLabel")
 	var tiles := row(look, UITheme.SP_4)
-	for t: Array in [["target", "Recentrer", "recenter", "Centre la carte sur votre sélection."], ["home", "Capitale", "home", "Centre la carte sur votre capitale, puis sur la suivante."],
-			["map", "Tout voir", "view_all", "Affiche tout le royaume."], ["plus", "Zoom avant", "zoom_in", "Rapproche la carte. Aussi à la molette."], ["minus", "Zoom arrière", "zoom_out", "Éloigne la carte. Aussi à la molette."]]:
+	for t: Array in [["target", tr("Recentrer"), "recenter", tr("Centre la carte sur votre sélection.")], ["home", tr("Capitale"), "home", tr("Centre la carte sur votre capitale, puis sur la suivante.")],
+			["map", tr("Tout voir"), "view_all", tr("Affiche tout le royaume.")], ["plus", tr("Zoom avant"), "zoom_in", tr("Rapproche la carte. Aussi à la molette.")], ["minus", tr("Zoom arrière"), "zoom_out", tr("Éloigne la carte. Aussi à la molette.")]]:
 		tiles.add_child(CommandTile.make(t[0], t[1], _view.bind(t[2]), t[3], "", t[2]))
-	tiles.add_child(CommandTile.make("hide", "Carte seule", _alone, "Masque l'interface. Un bouton permet de la réafficher.", "", "hide"))
+	tiles.add_child(CommandTile.make("hide", tr("Carte seule"), _alone, tr("Masque l'interface. Un bouton permet de la réafficher."), "", "hide"))
 	var pace := column(low, UITheme.SP_3)
-	line(pace, "Vitesse des autres maisons", "HeadingLabel")
+	line(pace, tr("Vitesse des autres maisons"), "HeadingLabel")
 	var choices := row(pace, UITheme.SP_2)
 	_paces(choices)
-	line(pace, "Échap pendant leur tour : accélérer.", "MutedLabel")
+	line(pace, tr("Échap pendant leur tour : accélérer."), "MutedLabel")
 	spring(v)
 	row(v).add_child(back())
 
@@ -67,7 +67,7 @@ func _alone() -> void:
 ## The paces of the other houses, the one kept pressed.
 func _paces(parent: Node, high := 0.0) -> void:
 	for o: Array in SettingsController.OPT.ai_pause:
-		var b := Widgets.btn(o[1], _choose.bind("ai_pause", o[0]), "", "%s\nVitesse des marches et des pauses pendant leur tour." % o[1], "ChipButton")
+		var b := Widgets.btn(o[1], _choose.bind("ai_pause", o[0]), "", tr("%s\nVitesse des marches et des pauses pendant leur tour.") % o[1], "ChipButton")
 		b.toggle_mode = true
 		b.set_pressed_no_signal(is_equal_approx(main.settings.ai_pause, o[0]))
 		if high > 0.0:
@@ -83,7 +83,7 @@ func hugs() -> bool:
 
 ## The three lenses, a touch applies one; no zoom commands, two fingers do it.
 func _fill_phone() -> void:
-	var v := phone_page("Carte", LOW, UITheme.SP_4)
+	var v := phone_page(tr("Carte"), LOW, UITheme.SP_4)
 	var lenses := row(v, UITheme.SP_4)
 	for o: Array in SettingsController.OPT.map_mode:
 		var pick := _choose.bind("map_mode", o[0])
@@ -100,7 +100,7 @@ func _fill_phone() -> void:
 		t.tall = 78.0
 		col.add_child(t)
 	var pace := row(v, UITheme.SP_3)
-	line(pace, "Vitesse des autres maisons", "StrongLabel")
+	line(pace, tr("Vitesse des autres maisons"), "StrongLabel")
 	_paces(pace, 46.0)
-	phone_tile("map", "Tout voir", _view.bind("view_all"), "Affiche tout le royaume.")
-	phone_tile("hide", "Carte seule", _alone, "Masque l'interface. Un bouton permet de la réafficher.")
+	phone_tile("map", tr("Tout voir"), _view.bind("view_all"), tr("Affiche tout le royaume."))
+	phone_tile("hide", tr("Carte seule"), _alone, tr("Masque l'interface. Un bouton permet de la réafficher."))

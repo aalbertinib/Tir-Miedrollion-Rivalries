@@ -33,10 +33,10 @@ func fill() -> void:
 			break
 	var wait := main.still_to_play()
 	if not main.my_turn() and not wait.is_empty() and not g.over:
-		t = "En attente de %s avant le tour %d" % [Game.nb(wait.size(), "joueur"), g.turn + 1]
-		tooltip_text = "En attente\nN'ont pas fini leur tour : %s." % ", ".join(wait.map(main.player_label))
+		t = tr("En attente de %s avant le tour %d") % [Game.nb(wait.size(), "joueur"), g.turn + 1]
+		tooltip_text = tr("En attente\nN'ont pas fini leur tour : %s.") % ", ".join(wait.map(main.player_label))
 	else:
-		tooltip_text = "Dernière nouvelle\n%s\nClic : ouvrir la chronique" % t
+		tooltip_text = tr("Dernière nouvelle\n%s\nClic : ouvrir la chronique") % t
 	_words.text = t
 	var most := 250.0 if main.hud.small else 330.0
 	_words.custom_minimum_size.x = minf(ceilf(Paint.width(t, UITheme.sans, UITheme.FS_SMALL)) + 4.0, most)
