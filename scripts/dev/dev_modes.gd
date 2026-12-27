@@ -34,6 +34,10 @@ var touch_tests: DevTouchTests
 var play_test: DevPlayTest
 
 
+## Seed of the next new game (0: chance). The picture runs play the same game every time.
+var game_seed := 0
+
+
 func _init(m: Main) -> void:
 	main = m
 	shots = DevShots.new(m)
@@ -89,6 +93,11 @@ func run(args: PackedStringArray) -> void:
 		watch_squeezed()
 	if "--norender" in args:   # tests that save no picture: no frame drawn; needs --fixed-fps (waits in frames), off with GPU particles
 		RenderingServer.render_loop_enabled = false
+	for a in args:
+		if a.begins_with("--game-seed="):
+			game_seed = a.get_slice("=", 1).to_int()
+		elif game_seed == 0 and (a.begins_with("--shot") or a == "--playtest"):
+			game_seed = 11
 	if is_dev_run(args):   # hints would sit over what the tests click; the lesson tests turn them on
 		main.settings.hints = "--tutotest" in args or "--shot-tuto" in args
 	for flag: Variant in MODES:

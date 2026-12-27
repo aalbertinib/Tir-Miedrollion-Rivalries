@@ -22,7 +22,7 @@ done
 HEADLESS=(lifetest savetest autotest tutotest watchtest paneltest unpacktest langtest ruletest cfgtest texts)
 WINDOWED=(phone-touch followtest clicktest tiptest animtest toasttest edgetest stilltest monkeytest routetest zonetest phone-drag turnlocktest focustest dragtest)
 NET=(net-lobby net-rejoin net-relay net-cross net-cross-rejoin net-cross-relay)
-SHOTS=(shot shot-sizes shot-catalog shot-look shot-march shot-tuto phone-shot phone-small phone-tuto phone-play)
+SHOTS=(shot-sizes-0 shot-sizes-1 shot-sizes-2 shot-sizes-3 shot shot-catalog shot-look shot-march shot-tuto phone-shot phone-small phone-tuto phone-play)
 
 MODES=()
 for s in "${SEL[@]}"; do
@@ -58,12 +58,15 @@ run_one() {
 		# a 2400 × 1080 phone at 400 dpi, played on a computer (Platform: --mobile); the shots add a notch and a gesture bar
 		phone-touch) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --norender --touchtest ;;
 		phone-drag) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --norender --dragtest ;;
-		phone-shot) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --camera=20,484,74,74 --shot ;;
-		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --camera=16,410,60,60 --ui=1.0 --shot ;;
-		phone-tuto) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --shot-tuto ;;
-		phone-play) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps 20 --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --playtest --turns=5 ;;
+		phone-shot) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --camera=20,484,74,74 --norender --shot ;;
+		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --camera=16,410,60,60 --ui=1.0 --norender --shot ;;
+		phone-tuto) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --norender --shot-tuto ;;
+		phone-play) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps 20 --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --norender --playtest --turns=5 ;;
 		# nothing drawn between pictures (--norender; dev.grab draws on demand); frames last 1/20 s of game time
 		clicktest|tiptest|stilltest|turnlocktest|focustest|dragtest|zonetest|edgetest|toasttest|routetest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender "--$m" ;;
+		# the 4 window sizes of shot-sizes side by side
+		shot-sizes-[0-3]) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender --shot-sizes "--size=${m##*-}" ;;
+		shot|shot-catalog|shot-look|shot-march|shot-tuto|shot-sizes) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender "--$m" ;;
 		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;
 	esac >"$OUT/$m.log" 2>&1
 	rc=$?

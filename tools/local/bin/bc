@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# only "a - b", what run_tests.sh asks
+read -r a _ b
+awk -v a="$a" -v b="$b" 'BEGIN { print a - b }'

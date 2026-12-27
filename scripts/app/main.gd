@@ -568,7 +568,7 @@ func _new_game(picks: Dictionary, claimed: Dictionary) -> void:
 	if learning:
 		learn_camp = game.setup_learning(hh, claimed.keys()[0])
 	else:
-		game.setup(hh, 0, true)   # turn order: die by die, at the dice table (_show_dice)
+		game.setup(hh, dev.game_seed, true)   # turn order: die by die, at the dice table (_show_dice)
 	AI.assign(game, net.ai_styles if net.role == "host" else setup.ai_styles)
 	for h: Dictionary in game.heroes:
 		if claimed.has(h.fac):
