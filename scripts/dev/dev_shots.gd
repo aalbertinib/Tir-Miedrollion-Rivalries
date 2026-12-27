@@ -490,9 +490,9 @@ func _game_steps() -> Array:
 			main.windows.open("saves")
 			main.saves_win.tick_all()
 			main.saves_win.ask_delete()],
-		["zones", func() -> void: _zones(0)],
-		["zones_garrison", func() -> void: _zones(1)],
-		["zones_hero", func() -> void: _zones(2)],
+		["zones", func() -> void: await _zones(0)],
+		["zones_garrison", func() -> void: await _zones(1)],
+		["zones_hero", func() -> void: await _zones(2)],
 		["lesson_end", func() -> void:
 			main.learning = true
 			main.learn.on_tutorial_end(true)
@@ -998,9 +998,13 @@ func _zones(k: int) -> void:
 	var cap := main.my_capital()
 	var h := _hero()
 	h.prov = cap
+	g.units = g.units.filter(func(u: Dictionary) -> bool: return u.prov != cap or u.fac == main.acting_house)   # no foe at the gates, whatever the game did
+	g.heroes = g.heroes.filter(func(x: Dictionary) -> bool: return x.prov != cap or x.fac == main.acting_house)
 	var here := g.units_in(cap).filter(func(u: Dictionary) -> bool: return u.fac == main.acting_house)
 	while here.size() < 4:
 		here.append(g._spawn("levee", main.acting_house, cap))
+	g.units = g.units.filter(func(u: Dictionary) -> bool: return not (u.prov == cap and u.fac == main.acting_house) or here.slice(0, 4).has(u))
+	here = here.slice(0, 4)
 	for u: Dictionary in here:
 		u.erase("hero")
 		u.erase("garrison")
@@ -1012,6 +1016,8 @@ func _zones(k: int) -> void:
 		for u: Dictionary in g.attached_to(h.id).slice(3):
 			u.erase("hero")
 		main.show_hero(h.id)
-		return
-	main.sel_units[here[1 if k == 0 else 0].id] = true
-	main.select_province(cap, true)
+	else:
+		main.sel_units[here[1 if k == 0 else 0].id] = true
+		main.select_province(cap, true)
+	await main.dev.frames(4)
+	main.hud.hand.settle()
