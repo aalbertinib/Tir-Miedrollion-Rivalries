@@ -32,6 +32,7 @@ func touchtest() -> void:
 	await _past_edges()
 	await _hold_and_tap()
 	await _back()
+	await _menu_outside()
 	await _quest_mark()
 	await _thumbs()
 	await _row()
@@ -145,6 +146,19 @@ func _hold_and_tap() -> void:
 		main.prefs.toggle_mute()
 	main.windows.close()
 	await main.dev.frames(10)
+
+
+## The phone menu closes on a tap beside it, and the map under that tap chooses nothing.
+func _menu_outside() -> void:
+	if not main.hud.phone:
+		return
+	var sel := [main.sel_kind, main.sel_prov, main.sel_hero]
+	main.windows.open("pause")
+	await main.dev.frames(10)
+	var v := main.get_viewport_rect().size
+	await _tap_at(Vector2(v.x * 0.15, v.y * 0.5))
+	_check("touchtest menu : un toucher à côté le ferme", main.windows.current() == null)
+	_check("touchtest menu : ce toucher ne choisit rien", [main.sel_kind, main.sel_prov, main.sel_hero] == sel, "%s -> %s" % [sel, [main.sel_kind, main.sel_prov, main.sel_hero]])
 
 
 func _back() -> void:

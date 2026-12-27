@@ -504,6 +504,7 @@ func _game_steps() -> Array:
 		["zones", func() -> void: await _zones(0)],
 		["zones_garrison", func() -> void: await _zones(1)],
 		["zones_hero", func() -> void: await _zones(2)],
+		["zones_hero_pick", func() -> void: await _zones(3)],
 		["lesson_end", func() -> void:
 			main.learning = true
 			main.learn.on_tutorial_end(true)
@@ -980,7 +981,7 @@ func shot_catalog() -> void:
 		b.value = "14"
 		b.mine = f == "ceste"
 		foot.add_child(b)
-	await main.dev.frames(6)
+	await main.dev.wait_s(1.5)
 	main.dev.snap("shot_catalog")
 	print("catalogue : shot_catalog.png, %d contraste(s) trop faible(s)" % low)
 	main.get_tree().quit(mini(low, 1))
@@ -1069,11 +1070,21 @@ func _zones(k: int) -> void:
 	here[0]["garrison"] = true
 	here[3]["hero"] = h.id
 	main.sel_units.clear()
-	if k == 2:   # three companies: a hero of four fans out past the corner buttons in a small window
+	if k >= 2:   # three companies: a hero of four fans out past the corner buttons in a small window
 		here[2]["hero"] = h.id
 		for u: Dictionary in g.attached_to(h.id).slice(3):
 			u.erase("hero")
+		if k == 3:
+			for x: Dictionary in main.hud.bench.mine():
+				if x.id != h.id:
+					x.prov = cap
 		main.show_hero(h.id)
+		if k == 3:
+			await main.dev.frames(6)
+			main.sel_units[g.attached_to(h.id)[0].id] = true
+			main.refresh()
+			if main.hud.phone:
+				main.hud.open_more(true)
 	else:
 		main.sel_units[here[1 if k == 0 else 0].id] = true
 		main.select_province(cap, true)

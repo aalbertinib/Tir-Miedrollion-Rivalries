@@ -12,8 +12,8 @@ const LIFT := 14.0        # room above for a raised card
 const MOST := 440.0       # the same on a phone
 const LEAST := 360.0      # the same where room is short
 const WIDEST := 560.0     # cards under a place, before they overlap
-const GROUP_GAP := 22.0   # between two groups of cards
-const BAR_H := 24.0       # the bar of a group, partly over the foot of its cards
+const GROUP_GAP := 34.0   # between two groups of cards
+const BAR_H := 28.0       # the bar of a group, just under the foot of its cards
 const SLIDE := 0.3        # seconds a card takes to join its group
 
 var main: Main
@@ -30,6 +30,7 @@ var _seen := {}               # unit id -> where its card lay last, to slide it 
 var _slide := {}              # unit id -> {"from": offset, "t": 0..1} while a card glides
 var _zones := {}              # unit id -> zone and hero of the card at the last fill
 var _place := []              # what the cards were shown for
+var _layer: BarLayer                  # the bars, drawn above the cards
 var _groups: Array[Dictionary] = []   # bars under the cards: zone, name, x0, x1, pulse
 var _pulse := {}              # zone key -> 1..0 after a company joined it
 var _pick := ""               # phone: company touched, waiting for « Recruter »
@@ -39,6 +40,8 @@ var _hire: CommandTile        # phone: « Recruter »
 func _init(m: Main) -> void:
 	main = m
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_layer = BarLayer.new(self)
+	add_child(_layer)
 	_title = Widgets.nowrap(Widgets.label("", "HeadingLabel"))
 	_note = Widgets.nowrap(Widgets.label("", "MutedLabel"))
 	for l: Label in [_title, _note]:
@@ -102,6 +105,8 @@ func stop_recruiting() -> void:
 
 
 func fill() -> void:
+	_groups.clear()   # no cards, no bars
+	_layer.queue_redraw()
 	var had_slots := slots.any(func(sl: CardSlot) -> bool: return sl.tint.a > 0.0)
 	var key := [main.sel_kind, main.sel_prov, main.sel_hero]
 	if key != _place:   # another place: nothing to glide from
@@ -133,6 +138,7 @@ func fill() -> void:
 			pass   # a march is being aimed: the map stays clear
 		elif main.sel_kind == "hero":
 			_fill_escort()
+			_fill_destinations()
 		else:
 			for same: Array in _stacks(own()):
 				_add_company(same[0])
@@ -150,6 +156,7 @@ func fill() -> void:
 		add_child(c)
 	for sl in slots:
 		add_child(sl)
+	move_child(_layer, -1)
 	_note_changes()
 	_lay()
 	if not had_slots:
@@ -200,13 +207,17 @@ func _fill_escort() -> void:
 func _fill_destinations() -> void:
 	var g := main.game
 	var me := main.acting_house
-	if main.hud.phone or main.sel_kind != "prov" or not main.my_turn() or main.sel_units.is_empty():
+	if main.hud.phone or not main.my_turn() or main.sel_units.is_empty():
 		return
-	var ids: Array = main.sel_here().filter(func(id: Variant) -> bool: return g.unit(id).fac == me)
+	var ids: Array = main.sel_here().filter(func(id: Variant) -> bool: return g.unit(id).fac == me and (main.sel_kind == "prov" or g.unit(id).get("hero", -1) == main.sel_hero))
 	if ids.is_empty():
 		return
+	if main.sel_kind == "hero":   # the hero's cards are chosen: moving them needs no free place
+		for sl in slots:
+			_drop(sl)
+		slots.clear()
 	for h: Dictionary in g.heroes_in(main.sel_prov):
-		if h.fac == me:
+		if h.fac == me and not (main.sel_kind == "hero" and h.id == main.sel_hero):
 			var ok: Array = ids.filter(func(id: int) -> bool: return g.assign_reason(me, id, h.id) == "")
 			if not ok.is_empty():
 				_dest("Sous %s" % String(h.name).get_slice(" de ", 0), "hero", "assign_company", ok, [h.id])
@@ -418,7 +429,7 @@ func _lay_around() -> void:
 		if not staged and _zone_of(all[i]) != _zone_of(all[i - 1]):
 			apart += GROUP_GAP
 	if cards.size() > 1 and not staged:   # the cards close up; the places for them never do
-		var room := widest() - apart - slots.size() * (one.x + GAP) if not main.hud.phone else widest() - apart
+		var room := widest() - apart
 		step = minf(step, (room - one.x) / (cards.size() - 1))
 	var top := at + Vector2(0, HeroStage.CARDS_Y * main.hud.reach()) - position
 	var floor_y := main.hud.bench.position.y - 10.0 - TILT * 3.0   # a wide ring in a small window: smaller cards, off the line of heroes
@@ -457,9 +468,10 @@ func _lay_around() -> void:
 			var c := all[i] as UnitCard
 			var k: String = c.get_meta("zone_key", "")
 			if _groups.is_empty() or _groups[-1].key != k:
-				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y - 8.0})
+				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y + 4.0})
 			else:
 				_groups[-1].x1 = to.x + one.x
+	_layer.queue_redraw()
 	queue_redraw()
 
 
@@ -471,7 +483,8 @@ func _zone_of(c: Control) -> String:
 
 func widest() -> float:
 	if main.hud.phone:   # between the line of heroes and the row of screens
-		return clampf(main.hud.screens.position.x - main.hud.left_end() - 2.0 * Hud.CLEAR, LEAST, MOST)
+		var till := main.hud.more.position.x - 90.0 if main.hud.more.visible else main.hud.screens.position.x   # « Plus » open: its panel and the arrows
+		return clampf(till - main.hud.left_end() - 2.0 * Hud.CLEAR, LEAST * (0.7 if main.hud.more.visible else 1.0), MOST)
 	return WIDEST * main.hud.reach()
 
 
@@ -540,27 +553,33 @@ func settle() -> void:
 
 
 ## The bar under a group: what its companies are, once, in words and with a sign.
-func _bar(gr: Dictionary) -> void:
+func _bar(ci: CanvasItem, gr: Dictionary) -> void:
 	var col := UnitCard.zone_col(gr.zone)
 	var pulse: float = _pulse.get(gr.key, 0.0)
 	var label: String = gr.name
 	if main.hud.phone and gr.zone == "free":
 		label = "Libre"
-	var r := Rect2(float(gr.x0) + 6.0, gr.y, float(gr.x1) - float(gr.x0) - 12.0, BAR_H)
-	draw_style_box(UITheme.box(col.lightened(pulse * 0.3), 9, Vector4.ZERO, UITheme.GOLD_HI if pulse > 0.0 else UITheme.INK, 2 + int(pulse * 2.0)), r.grow(pulse * 3.0))
-	var fs := UITheme.FS_SMALL
+	var fs := UITheme.FS_SMALL + 2
 	var tw := Paint.width(label, UITheme.sans_bold, fs) + 24.0
+	var wide := maxf(float(gr.x1) - float(gr.x0), tw + 16.0)
+	var r := Rect2((float(gr.x0) + float(gr.x1)) / 2.0 - wide / 2.0, gr.y, wide, BAR_H)
+	ci.draw_style_box(UITheme.box(col.lightened(pulse * 0.3), 9, Vector4.ZERO, UITheme.GOLD_HI if pulse > 0.0 else UITheme.INK, 2 + int(pulse * 2.0)), r.grow(pulse * 3.0))
 	var x0 := r.position.x + (r.size.x - tw) / 2.0
-	Paint.icon(self, Vector2(x0 + 9.0, r.position.y + BAR_H / 2.0), UnitCard.zone_icon(gr.zone), 16, UITheme.IVORY)
-	Paint.text(self, Vector2(x0 + 24.0, r.position.y + BAR_H / 2.0 - UITheme.sans_bold.get_height(fs) / 2.0), label, UITheme.sans_bold, fs, UITheme.IVORY)
+	Paint.icon(ci, Vector2(x0 + 9.0, r.position.y + BAR_H / 2.0), UnitCard.zone_icon(gr.zone), 16, UITheme.IVORY)
+	Paint.text(ci, Vector2(x0 + 24.0, r.position.y + BAR_H / 2.0 - UITheme.sans_bold.get_height(fs) / 2.0), label, UITheme.sans_bold, fs, UITheme.IVORY)
+
+
+## Draws the bars on ci (the layer above the cards).
+func draw_bars(ci: CanvasItem) -> void:
+	if recruiting or (main.hud.phone and main.hud.sheet.visible):
+		return
+	for gr: Dictionary in _groups:
+		_bar(ci, gr)
 
 
 ## Dark ground under the recruiting hand.
 func _draw() -> void:
 	if not recruiting:
-		if not main.hud.phone or not main.hud.sheet.visible:
-			for gr: Dictionary in _groups:
-				_bar(gr)
 		return
 	var across := get_viewport_rect().size.x
 	var from := size.y - tall() - 90.0
@@ -574,3 +593,18 @@ func _draw() -> void:
 		return
 	draw_polygon(PackedVector2Array([Vector2(x, from), Vector2(x + across, from), Vector2(x + across, full), Vector2(x, full)]), PackedColorArray([clear, clear, dark, dark]))
 	draw_rect(Rect2(x, full, across, get_viewport_rect().size.y - full), dark)
+
+
+## Overlay of the hand: the bars of the groups, above their cards.
+class BarLayer extends Control:
+	var hand: CompanyHand
+
+
+	func _init(h: CompanyHand) -> void:
+		hand = h
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
+	func _draw() -> void:
+		hand.draw_bars(self)

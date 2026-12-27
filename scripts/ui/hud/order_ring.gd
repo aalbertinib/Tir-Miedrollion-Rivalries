@@ -96,6 +96,8 @@ func fill() -> void:
 	var orders := main.order_list.current()
 	if main.hud.hand.recruiting or (main.hud.phone and main.hud.sheet.visible):
 		orders.clear()
+	if main.sel_kind == "hero":   # a hero's orders: only those possible now
+		orders = orders.filter(func(o: Order) -> bool: return o.allowed())
 	if main.hud.phone:
 		orders = _at_hand(orders)
 	var key := [main.sel_kind, main.sel_hero, place(), main.sel_units.keys(), main.hud.small]
@@ -152,7 +154,7 @@ func _at_hand(all: Array[Order]) -> Array[Order]:
 		all = all.filter(func(o: Order) -> bool: return o not in foes)
 		all.append(Order.make("attack", "Attaquer", "%d camps ennemis ici : choisissez lequel." % foes.size(), main.ask.choose.bind("Attaquer qui ?", "Vos chances, avant de préparer la bataille.", foes)))
 	for o in all:
-		if _rank(o) >= 0 and (o.allowed() or main.sel_kind == "hero"):   # a hero's: all of them, as on a computer
+		if _rank(o) >= 0 and (o.allowed() or main.sel_kind == "hero") and not (main.sel_kind == "hero" and o.icon == "garrison"):   # moves of chosen companies wait behind « Plus »   # a hero's: all of them, as on a computer
 			near.append(o)
 		else:
 			rest.append(o)

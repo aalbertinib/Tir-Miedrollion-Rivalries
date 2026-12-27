@@ -557,7 +557,9 @@ func room_for(p: int) -> Rect2:
 		var high := ring.radius() + 24.0
 		var under := HeroStage.CARDS_Y * k + CompanyHand.LIFT + UnitCard.FULL.y * CompanyHand.zoom(true) + 4.0
 		var till := (more.position.x if more.visible else layer.size.x - PHONE_EDGE) - side
-		if not more.visible:   # cards clear of the Actions left
+		if more.visible:   # cards and the arrows beside the name clear of « Plus »
+			till = minf(till, more.position.x - 10.0 - hand.wide() / 2.0 - 40.0)
+		else:   # cards clear of the Actions left
 			till = minf(till, corner.coins.position.x - 18.0 - hand.wide() / 2.0)
 			till = minf(till, pill.position.x - (150.0 if ring.full() else 128.0))
 			if _beside_row():
