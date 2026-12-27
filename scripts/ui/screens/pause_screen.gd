@@ -109,7 +109,7 @@ func _fill_phone() -> void:
 	side.offset_bottom = out.y
 	var rest := Control.new()
 	root.add_child(rest)
-	rest.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rest.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	rest.offset_right = -470.0
 	rest.gui_input.connect(func(ev: InputEvent) -> void:
 		if ev is InputEventMouseButton and ev.pressed:
