@@ -16,6 +16,9 @@ func fill() -> void:
 	_ranking(body)
 	var me := main.acting_house
 	var need := maxi(0, GameData.CAPITAL_MAJORITY - main.game.capitals_for_victory(me))
+	var pad := Control.new()
+	pad.custom_minimum_size.y = UITheme.SP_3
+	body.add_child(pad)
 	var ways := row(body)
 	ways.add_child(Mark.sign("crown", 28.0))
 	text(ways, tr("Deux façons de gagner : avoir le plus de Prestige à la fin du tour %d, ou tenir %d capitales à la fin de votre tour. Il vous en manque %d.") % [GameData.MAX_TURN, GameData.CAPITAL_MAJORITY, need]).size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -40,7 +43,9 @@ func _ranking(parent: Node) -> void:
 	var head := row(parent, gap)
 	spring(head)
 	for c: Array in COLS:
-		line(head, c[0], "SectionLabel").custom_minimum_size.x = c[1] * k_w
+		var h := line(head, c[0], "SectionLabel")
+		h.custom_minimum_size.x = c[1] * k_w
+		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var ranked := g.ranked()
 	for i in ranked.size():
 		var f: String = ranked[i]
@@ -57,7 +62,9 @@ func _ranking(parent: Node) -> void:
 		var vals := [P.pr, P.r, caps, g.own_units(f).size()]
 		for k in vals.size():
 			var near: bool = k == 2 and f != main.acting_house and GameData.CAPITAL_MAJORITY - caps <= 2
-			line(r, str(vals[k]), "StrongLabel" if k == 0 or near else "BodyLabel", Widgets.color_if(near, UITheme.INK_DANGER)).custom_minimum_size.x = COLS[k][1] * k_w
+			var cell := line(r, str(vals[k]), "StrongLabel" if k == 0 or near else "BodyLabel", Widgets.color_if(near, UITheme.INK_DANGER))
+			cell.custom_minimum_size.x = COLS[k][1] * k_w
+			cell.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 func _quests(parent: Node) -> void:

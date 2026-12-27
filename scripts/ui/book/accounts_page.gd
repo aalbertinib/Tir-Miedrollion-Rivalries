@@ -232,17 +232,19 @@ func _fights(into: VBoxContainer) -> void:
 		var ic := Mark.sign(c[1], 22.0, "%s\n%s." % [c[2], c[3]])
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		head.add_child(ic)
-		line(head, c[2], "SmallLabel")
+		line(head, c[2], "SmallLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for f: String in g.order:
 		var t: Dictionary = g.tally.get(f, {})
 		var who := row(grid, UITheme.SP_2)
-		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL if not phone() else Control.SIZE_SHRINK_BEGIN
 		who.add_child(Mark.of_house(f, 32.0))
 		if not phone():   # the crest alone names the house
 			line(who, g.fname(f), "StrongLabel", Widgets.color_if(f == main.acting_house, UITheme.INK_GOLD))
 		for c: Array in TALLY:
 			var l := line(grid, "/".join(c[0].map(func(k: String) -> String: return str(int(t.get(k, 0))))), "BodyLabel")
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			l.tooltip_text = "%s de %s\n%s." % [c[2], g.fname(f), c[3]]
 			l.mouse_filter = Control.MOUSE_FILTER_PASS
 
@@ -255,11 +257,16 @@ func _land(into: VBoxContainer) -> void:
 	for f: String in g.order:
 		var n := g.owned_provinces(f).size()
 		rest -= n
-		bar.parts.append({"n": n, "col": Look.col(f), "ink": UITheme.ink_on(Look.col(f)), "name": g.fname(f)})
-	bar.parts.append({"n": rest, "col": UITheme.VELLUM_HI, "ink": UITheme.INK, "name": "neutres"})
+		bar.parts.append({"fac": f, "n": n, "col": Look.col(f), "ink": UITheme.ink_on(Look.col(f)), "name": g.fname(f)})
+	bar.parts.append({"fac": "", "n": rest, "col": UITheme.VELLUM_HI, "ink": UITheme.INK, "name": "neutres"})
 	bar.custom_minimum_size.y = 46.0
 	bar.tooltip_text = "Provinces\n" + "\n".join(bar.parts.map(func(q: Dictionary) -> String: return "%s : %d" % [q.name, q.n]))
 	into.add_child(bar)
+	var key := flow(into, UITheme.SP_4)   # the bar drops the names of narrow parts: crest and count below
+	for q: Dictionary in bar.parts:
+		var item := row(key, UITheme.SP_1)
+		item.add_child(Mark.of_house(q.fac, 28.0) if q.fac != "" else Mark.sign("flag_down", 24.0))
+		line(item, "%s %d" % [q.name, q.n] if q.fac == "" else str(q.n), "BodyLabel")
 	spring(into)
 
 

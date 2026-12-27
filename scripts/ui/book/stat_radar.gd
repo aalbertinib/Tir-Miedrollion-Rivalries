@@ -21,7 +21,7 @@ func _draw() -> void:
 	if n < 3:
 		return
 	var c := size / 2.0
-	var rad := maxf(40.0, minf(size.x / 2.0 - 78.0, size.y / 2.0 - 30.0))
+	var rad := maxf(40.0, minf(size.x / 2.0 - 130.0, size.y / 2.0 - 30.0))
 	var at := func(j: int, k: float) -> Vector2:
 		var a := -PI / 2.0 + TAU * j / n
 		return c + Vector2(cos(a), sin(a)) * rad * k
@@ -33,8 +33,11 @@ func _draw() -> void:
 		draw_polyline(ring, UITheme.INK_SOFT if k == 1.0 else UITheme.INK_LINE, 1.5 if k == 1.0 else 1.0)
 	for j in n:
 		draw_line(c, at.call(j, 1.0), UITheme.INK_LINE, 1.0)
-		var p: Vector2 = at.call(j, 1.0) + (at.call(j, 1.0) - c).normalized() * 22.0
-		Paint.text(self, p - Vector2(60, 11), StatView.name_of(stats[j]), UITheme.sans_bold, UITheme.FS_SMALL, UITheme.INK, 120.0, HORIZONTAL_ALIGNMENT_CENTER)
+		var d: Vector2 = (at.call(j, 1.0) - c).normalized()
+		var tip: Vector2 = at.call(j, 1.0) + d * 10.0
+		var side := 0.0 if absf(d.x) < 0.3 else signf(d.x)   # sides: the text stands beside the tip, not over it
+		var x := tip.x - 60.0 + 60.0 * side
+		Paint.text(self, Vector2(x, tip.y - 11.0 + d.y * 12.0), StatView.name_of(stats[j]), UITheme.sans_bold, UITheme.FS_SMALL, UITheme.INK, 120.0, HORIZONTAL_ALIGNMENT_CENTER if side == 0.0 else (HORIZONTAL_ALIGNMENT_LEFT if side > 0.0 else HORIZONTAL_ALIGNMENT_RIGHT))
 	var front := view.shown()
 	var order := view.houses().filter(func(f: String) -> bool: return f != front)
 	order.append(front)
