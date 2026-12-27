@@ -421,8 +421,13 @@ func _lay_around() -> void:
 		var room := widest() - apart - slots.size() * (one.x + GAP) if not main.hud.phone else widest() - apart
 		step = minf(step, (room - one.x) / (cards.size() - 1))
 	var top := at + Vector2(0, HeroStage.CARDS_Y * main.hud.reach()) - position
+	var floor_y := main.hud.bench.position.y - 10.0 - TILT * 3.0   # a wide ring in a small window: smaller cards, off the line of heroes
+	var room := floor_y - (position.y + top.y + LIFT)
+	if not main.hud.phone and room < one.y:
+		one *= clampf(room / one.y, 0.6, 1.0)
+		step = minf(step, one.x + GAP)
 	var bar := main.hud.screens
-	if main.hud.small and not main.hud.phone and bar.visible and position.y + top.y + LIFT + one.y > bar.position.y:   # beside the row of screens
+	if main.hud.small and not main.hud.phone and bar.visible and position.y + top.y + LIFT + one.y + TILT * 3.0 > bar.position.y:   # beside the row of screens (tilted corners too)
 		var edge := position.x + top.x - (step * (all.size() - 1) + one.x) / 2.0
 		top.x += clampf(bar.get_rect().end.x + 14.0 - edge, 0.0, one.x * 1.5)
 	var xs: Array[float] = [0.0]   # left edge of each card, groups apart and places at full width

@@ -398,6 +398,8 @@ func place() -> void:
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
 	foes.reset_size()
 	var top := banners.bottom() + 16.0
+	while foes.visible and top + foes.size.y > corner.position.y - 8.0 and foes.tighten():
+		foes.reset_size()
 	foes.position = Vector2(v.x - foes.size.x - EDGE, top)
 	ring.refit()
 	halt.reset_size()
@@ -502,8 +504,17 @@ func focus_point() -> Vector2:
 	if main.settings.cmd_follow == "stuck":
 		return spot()   # orders and cards leave the screen with the hero
 	if main.settings.cmd_follow == "fade" and not _pushed() and not (phone and _cmd_fresh):
-		return spot()   # a little past their place: still on the hero, unshifted
-	return _held_point(p)
+		return _in_view(spot())   # a little past their place: still on the hero, unshifted
+	return _in_view(_held_point(p))
+
+
+## A ring wider than the room above (many foes to attack): its top orders stay on screen.
+func _in_view(at: Vector2) -> Vector2:
+	if phone or at == Vector2.INF:
+		return at
+	var spot_y := at.y
+	at.y = maxf(at.y, ring.radius() + OrderRing.side(small) / 2.0 + 4.0)
+	return at if at.y - spot_y < SLACK_PX else Vector2(at.x, spot_y)
 
 
 ## « Cachés » mode: true when the hero's spot lies where the orders and cards cannot follow it. Towards the
