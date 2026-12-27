@@ -6,7 +6,6 @@ extends BoxContainer
 var main: Main
 var figures: Array[HeroFigure] = []
 var alone: Button         # companies without a hero
-var _count := 0
 
 const TILE := 46.0        # phone: side of a tile of the line, as in the row of screens
 const GAP := 8.0
@@ -20,8 +19,10 @@ func _init(m: Main) -> void:
 	alone = Button.new()
 	alone.theme_type_variation = "ChipButton"
 	alone.custom_minimum_size.y = HeroFigure.TALL
-	for s: String in ["normal", "hover"]:
+	for s: String in ["normal", "hover", "pressed", "hover_pressed"]:   # its own dark box in every state: the number keeps its ink
 		alone.add_theme_stylebox_override(s, UITheme.box(UITheme.SURFACE, UITheme.R_CTRL, Vector4(14, 4, 14, 4), UITheme.BORDER if s == "normal" else UITheme.GOLD, 1))
+	for s: String in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		alone.add_theme_color_override(s, UITheme.TEXT)
 	Icons.put(alone, "garrison", 22)
 	alone.focus_mode = Control.FOCUS_ALL
 	alone.pressed.connect(_next_alone)
@@ -117,6 +118,5 @@ func fill() -> void:
 		figures[i].show_hero(heroes[i])
 	var n := _alone().size()
 	alone.visible = n > 0 and not main.hud.phone
-	_count = n
 	alone.text = str(n)
 	alone.tooltip_text = tr("Compagnies sans héros\nElles restent sur place : %s.\nClic : les voir l'une après l'autre.") % ", ".join(places_alone().map(func(p: int) -> String: return main.game.provinces[p].name))
