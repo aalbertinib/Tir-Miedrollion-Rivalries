@@ -103,6 +103,7 @@ func _front_steps() -> Array:
 		["table_seat", func() -> void: _table()._ask_chair("framee")], ["table_guest", func() -> void: _table()._ask_chair("contus")],
 		["table_pcs", func() -> void: _table()._ask_computers()], ["table_lead", func() -> void: _table()._ask_lead()],
 		["table_letter", func() -> void: _table()._ask_link()], ["table_chat", func() -> void: _table()._open_chat()],
+		["table_house", func() -> void: main.setup.go("house")],   # online: houses held by others, the new banner
 		["title_return", func() -> void:
 			main.net.leave()
 			main.title.open()
