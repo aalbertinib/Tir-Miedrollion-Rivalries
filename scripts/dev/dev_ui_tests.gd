@@ -1712,32 +1712,39 @@ func _move_to(at: Vector2) -> void:
 func questtest() -> void:
 	await main.dev.play()
 	var g := main.game
-	for via: String in ["bouton", "sceau"]:
-		for r: Array in QuestScreen.REWARDS:
-			var tag := "%s/%s" % [via, r[2]]
-			var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)[0]
-			h["did"] = []
-			h["ab"] = 0
-			g.quests.append({"ann": g.turn, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": h.type})
-			main.windows.open("quest", h.id)
-			await main.dev.frames(4)
-			var scr := main.windows.current()
-			_check("%s : rien à confirmer avant le choix" % tag, _find(scr, "Confirmer") == null and _find(scr, "WaxSeal").disabled)
-			var pick := _find(scr, r[2])
-			_check("%s : récompense présente" % tag, pick != null)
-			if pick:
-				await _press(pick)
-				scr = main.windows.current()
-			var go: Control = _find(scr, "Confirmer") if via == "bouton" else _find(scr, "WaxSeal")
-			_check("%s : confirmation active sous les choix" % tag, go != null and not go.disabled and go.is_visible_in_tree())
-			if go:
-				await _press(go)
-			var q: Dictionary = g.quests.back()
-			_check("%s : quête accomplie" % tag, q.done.has(main.acting_house) and not main.windows.is_open(), str(q.done))
-			main.undo.undo_last()
-			await main.dev.frames(2)
-			g.quests.pop_back()
+	for r: Array in QuestScreen.REWARDS:
+		var tag: String = r[2]
+		var h: Dictionary = g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house)[0]
+		h["did"] = []
+		h["ab"] = 0
+		g.quests.append({"ann": g.turn, "closed": false, "done": [], "kind": "prov", "prov": h.prov, "req": h.type})
+		main.windows.open("quest", h.id)
+		await main.dev.frames(4)
+		var scr := main.windows.current()
+		_check("%s : sceau froid avant le choix" % tag, _find(scr, "WaxSeal").disabled)
+		var pick := _find(scr, r[2])
+		_check("%s : récompense présente" % tag, pick != null)
+		if pick:
+			await _press(pick)
+			scr = main.windows.current()
+		var go := _find(scr, "WaxSeal")
+		_check("%s : sceau actif" % tag, go != null and not go.disabled and go.is_visible_in_tree())
+		_check("%s : sceau dans la feuille des choix" % tag, go != null and _find(scr, r[2]) != null and _sheet(go) == _sheet(_find(scr, r[2])))
+		if go:
+			await _press(go)
+		var q: Dictionary = g.quests.back()
+		_check("%s : quête accomplie" % tag, q.done.has(main.acting_house) and not main.windows.is_open(), str(q.done))
+		main.undo.undo_last()
+		await main.dev.frames(2)
+		g.quests.pop_back()
 	_end("questtest")
+
+
+func _sheet(c: Control) -> Node:
+	var n: Node = c
+	while n and not n is Vellum:
+		n = n.get_parent()
+	return n
 
 
 ## A tap on a phone, a click elsewhere.

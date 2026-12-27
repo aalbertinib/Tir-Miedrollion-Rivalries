@@ -1,7 +1,7 @@
 class_name QuestScreen
 extends GameScreen
 ## The charter of a quest your hero can take where it stands: its story, what it brings,
-## the choice of the hero's reward. arg: hero id. The seal sends the hero.
+## the choice of the hero's reward. arg: hero id. The seal, under the rewards, sends the hero.
 
 const REWARDS := [["cb", "attack", "Aguerri", "+1 Combativité"], ["pv", "heart", "Robuste", "+1 point de vie"], ["ab", "banner", "Meneur", "+1 compagnie à commander"]]
 
@@ -38,10 +38,6 @@ func fill() -> void:
 	_charter(h_row, h, q)
 	var end := column(h_row, UITheme.SP_5)
 	end.alignment = BoxContainer.ALIGNMENT_CENTER
-	var seal := _seal(h)
-	seal.house = main.acting_house
-	seal.words(seal.caption, tr("2 actions de héros"))
-	end.add_child(seal.sized(120.0 if compact() else 150.0))
 	var tiles := row(end, UITheme.SP_4, BoxContainer.ALIGNMENT_CENTER)
 	tiles.add_child(CommandTile.make("hourglass", tr("Plus tard"), main.windows.close, tr("La quête reste ouverte jusqu'au tour %d.\nRaccourci : Échap") % Game.quest_end(q)))
 	tiles.add_child(CommandTile.make("target", tr("Voir"), show_place.bind(q.prov), tr("Affiche le lieu sur la carte.")))
@@ -86,34 +82,32 @@ func _charter(parent: Node, h: Dictionary, q: Dictionary) -> void:
 		b.toggle_mode = true
 		b.button_pressed = _gain == r[0]
 		picks.add_child(b)
-	_confirm(sheet.col, h)
+	_stamp(sheet.col, h, 96.0 if compact() else 120.0)
 
 
-## Below the rewards, once one is picked: breathes until hovered (still when animations are off).
-func _confirm(parent: Node, h: Dictionary) -> void:
+## The seal under the rewards: cold until one is picked, then it breathes until hovered (still when animations are off).
+func _stamp(parent: Node, h: Dictionary, side: float) -> void:
 	if _gain == "":
 		text(parent, tr("Choisissez une récompense pour partir en quête."), "MutedLabel")
-		return
-	var why := main.game.quest_reason(main.acting_house, h.id)
-	var title: String = _rewards(h).filter(func(r: Array) -> bool: return r[0] == _gain)[0][2]
-	var b := Widgets.btn("Confirmer : %s" % title, _go, why, tr("Part en quête avec cette récompense.\nUne quête accomplie ne s'annule pas."), "StrongButton")
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	parent.add_child(b)
-	if why != "" or not KitButton.animate:
+	var seal := _seal(h)
+	seal.house = main.acting_house
+	seal.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(seal.sized(side))
+	if seal.disabled or not KitButton.animate:
 		return
 	var breathe := func() -> void:
-		var t := b.create_tween().set_loops()
-		t.tween_property(b, "modulate", Color(1.22, 1.18, 1.05), 0.9).set_trans(Tween.TRANS_SINE)
-		t.tween_property(b, "modulate", Color.WHITE, 0.9).set_trans(Tween.TRANS_SINE)
-		b.set_meta("breath", t)
+		var t := seal.create_tween().set_loops()
+		t.tween_property(seal, "glow", 1.0, 0.8).set_trans(Tween.TRANS_SINE)
+		t.tween_property(seal, "glow", 0.0, 0.8).set_trans(Tween.TRANS_SINE)
+		seal.set_meta("breath", t)
 	var rest := func() -> void:
-		var t: Variant = b.get_meta("breath", null)
+		var t: Variant = seal.get_meta("breath", null)
 		if t is Tween:
 			(t as Tween).kill()
-		b.modulate = Color.WHITE
+		seal.glow = 0.0
 	breathe.call()
-	b.mouse_entered.connect(rest)
-	b.mouse_exited.connect(func() -> void:
+	seal.mouse_entered.connect(rest)
+	seal.mouse_exited.connect(func() -> void:
 		rest.call()
 		breathe.call())
 
@@ -133,7 +127,7 @@ func hugs() -> bool:
 
 func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 	var g := main.game
-	var v := phone_page(_name(q), LOW_SEAL)
+	var v := phone_page(_name(q))
 	var r := row(v, UITheme.SP_5)
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var who := column(r, UITheme.SP_1)
@@ -165,7 +159,6 @@ func _fill_phone(h: Dictionary, q: Dictionary) -> void:
 		b.say(w[2], tr("%s pour ce héros, jusqu'à la fin de la partie.") % w[3])
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		picks.add_child(b)
-	_confirm(sheet.col, h)
+	_stamp(sheet.col, h, 64.0)
 	phone_tile("target", tr("Voir sur la carte"), show_place.bind(q.prov), tr("Affiche le lieu sur la carte."))
 	line(_foot, tr("Coûte 2 actions de héros.") + (tr(" %s, jusqu'au tour %d.") % [g.provinces[q.prov].name, Game.quest_end(q)] if tight() else ""), "MutedLabel")
-	phone_seal(_seal(h))
