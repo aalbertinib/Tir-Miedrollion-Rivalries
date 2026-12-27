@@ -483,7 +483,8 @@ func _zone_of(c: Control) -> String:
 
 func widest() -> float:
 	if main.hud.phone:   # between the line of heroes and the row of screens
-		return clampf(main.hud.screens.position.x - main.hud.left_end() - 2.0 * Hud.CLEAR, LEAST, MOST)
+		var till := main.hud.more.position.x - 90.0 if main.hud.more.visible else main.hud.screens.position.x   # « Plus » open: its panel and the arrows
+		return clampf(till - main.hud.left_end() - 2.0 * Hud.CLEAR, LEAST * (0.7 if main.hud.more.visible else 1.0), MOST)
 	return WIDEST * main.hud.reach()
 
 
