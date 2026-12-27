@@ -438,6 +438,22 @@ func _game_steps() -> Array:
 			main.map.focus(q.prov, MapView.SEL_ZOOM)
 			main.refresh()],
 		["quest_sheet", func() -> void: main.quest_sheet.open(main.game.quests.back().prov)],
+		["quest_sheet_full", func() -> void:   # worst case: three long quests in one place, a hero there, every hero fits
+			main.ask.clear()
+			var g := main.game
+			var long_ones: Array = []
+			for k: String in GameData.QUESTS:
+				for e: Array in GameData.QUESTS[k]:
+					long_ones.append(e)
+			long_ones.sort_custom(func(a: Array, b: Array) -> bool: return a[0].length() + a[1].length() > b[0].length() + b[1].length())
+			var at: int = g.quests.back().prov
+			g.quests = g.quests.filter(func(o: Dictionary) -> bool: return o.prov != at)
+			for i in 3:
+				g.quests.append({"ann": g.turn, "closed": false, "done": [], "kind": "prov", "prov": at, "req": "any", "title": long_ones[i][0], "text": long_ones[i][1]})
+			for h: Dictionary in g.heroes.filter(func(x: Dictionary) -> bool: return x.fac == main.acting_house):
+				h.prov = at
+			main.refresh()
+			main.quest_sheet.open(at)],
 		["quest_hero", func() -> void: main.show_hero(_hero().id)],
 		["camp", _open("armies")], ["camp_free", func() -> void:
 			var h: Dictionary = main.hud.bench.mine()[1]

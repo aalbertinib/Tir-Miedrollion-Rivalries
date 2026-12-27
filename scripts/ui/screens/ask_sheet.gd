@@ -49,12 +49,20 @@ func show(icon: String, title: String, body: String, answers: Array[Order], back
 	var t := GameScreen.text(head, title, "HeadingLabel")
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	GameScreen.widen(t, width - 120.0)
+	var told_box := VBoxContainer.new()
+	told_box.add_theme_constant_override("separation", UITheme.SP_2)
 	if brief:
-		sheet.col.add_child(BriefView.make(brief, width - 56.0, 26.0, main.hints.told))
+		told_box.add_child(BriefView.make(brief, width - 56.0, 26.0, main.hints.told))
 	if extra:
-		sheet.col.add_child(extra)
+		told_box.add_child(extra)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.add_child(told_box)
+	told_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sheet.col.add_child(scroll)
 	var foot := BookPage.foot_tiles(sheet.col)
 	foot.alignment = BoxContainer.ALIGNMENT_END
+	_keep_in_view(scroll, told_box)
 	for o in answers:
 		var tile := CommandTile.make(o.icon, o.name, _answer.bind(sheet, o.play), o.body, o.reason, o.key)
 		if o.icon in ["trash", "quit"]:
@@ -65,6 +73,20 @@ func show(icon: String, title: String, body: String, answers: Array[Order], back
 		var last := foot.get_child(foot.get_child_count() - 1) as CommandTile
 		main.tips.focus_quietly(foot.get_child(0) as Control if last.danger else last)   # Enter never erases
 	return sheet
+
+
+## The text part scrolls when the sheet would not fit the screen; the head and the tiles stay in view.
+func _keep_in_view(scroll: ScrollContainer, told_box: Control) -> void:
+	var cap := func() -> void:
+		if not is_instance_valid(scroll) or not scroll.is_inside_tree():
+			return
+		var sheet := scroll.get_parent().get_parent() as Control
+		var own := told_box.get_combined_minimum_size().y
+		scroll.custom_minimum_size.y = own
+		var over := sheet.get_combined_minimum_size().y - (main.get_viewport_rect().size.y - 16.0)
+		scroll.custom_minimum_size.y = maxf(own - maxf(over, 0.0), minf(own, 80.0))
+	told_box.minimum_size_changed.connect(cap)
+	cap.call_deferred()
 
 
 ## « Yes » does cb; the way back changes nothing. extra, width: as in show().
