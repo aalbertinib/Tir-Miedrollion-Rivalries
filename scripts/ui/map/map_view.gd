@@ -1513,7 +1513,7 @@ func _draw_path() -> void:
 
 ## Signs of the march being aimed (limits): kind -> icon, colour. "cut" shows as a bare red cross, "stop" on a red disc.
 const SIGNS := {"stop": ["duel", UITheme.IVORY], "cut": ["close", UITheme.DANGER],
-	"truce": ["treaty", UITheme.DANGER], "far": ["boots", UITheme.MUTED], "spent": ["hourglass", UITheme.MUTED],
+	"truce": ["letter", UITheme.DANGER], "far": ["boots", UITheme.MUTED], "spent": ["hourglass", UITheme.MUTED],
 	"none": ["close", UITheme.MUTED]}
 const SIGN_UP := 34.0   # above the province's token, map pixels
 const REACH_PX := 6.5   # outline of where a march can go, on screen
@@ -1562,7 +1562,7 @@ func _draw_sign(p: int, w: Dictionary, with_words: bool) -> void:
 		_cross(signs, at, 13.0 * k)
 		return
 	signs.draw_style_box(UITheme.box(UITheme.WAX if w.kind == "stop" else BG, 15, Vector4.ZERO, look[1], 2), box)
-	signs.draw_texture_rect(Icons.tex(look[0], 18, look[1]), Rect2(box.position + Vector2(6, 6), Vector2(18, 18)), false)
+	signs.draw_texture_rect(Icons.tex(look[0], 22, look[1], true), Rect2(box.position + Vector2(4, 4), Vector2(22, 22)), false)
 	if with_words:
 		signs.draw_string(font, Vector2(box.position.x + 28.0, 6.0), w.short, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UITheme.TEXT)
 	signs.draw_set_transform(Vector2.ZERO)

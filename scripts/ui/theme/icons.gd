@@ -21,23 +21,19 @@ const ART := {"attack": Art.PICTURE, "banner": Art.INK, "card_attack": Art.MASK,
 	"lock": Art.PICTURE, "map": Art.PICTURE, "move": Art.PICTURE, "orders": Art.PICTURE, "prestige": Art.PICTURE, "quest": Art.PICTURE,
 	"recruit": Art.PICTURE, "rules": Art.PICTURE, "supply": Art.PICTURE, "tutorial": Art.PICTURE, "warn": Art.INK}
 ## Dark pictures: how much lighter they get on the slate.
-const LIFT := {"flag_down": 2.6, "lock": 1.9, "garrison": 1.5, "home": 1.4, "hourglass": 1.4, "rules": 2.4, "attack": 1.5, "duel": 1.4, "recruit": 1.4, "heroes": 1.3, "quest": 1.3}
+const LIFT := {"flag_down": 2.6, "lock": 1.9, "garrison": 2.2, "home": 1.4, "hourglass": 1.4, "rules": 2.4, "attack": 1.5, "duel": 1.4, "recruit": 1.4, "heroes": 1.3, "quest": 1.3}
 ## Asked in one of these colours, a picture is greyed.
 const OFF: Array[Color] = [UITheme.DISABLED, UITheme.OFF_LINE, UITheme.FAINT, UITheme.INK_OFF, UITheme.INK_OFF_LINE]
 
 ## Strokes on a 24×24 grid, stroke width 2 (colour applied on the fly).
 ## FILL: replaced by the colour, for filled shapes.
-## A name also in ART: its flat version, for coins, badges and house dyes.
 const SHAPES := {
 	"shield": '<path d="M4 3h16v10c0 4-4 7-8 8-4-1-8-4-8-8z" fill="FILL"/>',
-	"lock": '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 	"target": '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/>',
 	"journal": '<path d="M6 3h11a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2z"/><path d="M6 19a2 2 0 0 1 2-2h11"/><path d="M10 7h6M10 11h6"/>',
 	"chart": '<path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 6-7"/>',
 	"settings": '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="7"/>',
 	"title": '<path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/>',
-	"crown": '<path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 22h14"/>',
-	"flag_down": '<path d="M5 21V3"/><path d="M5 11h11l-2.5 3.5L16 18H5"/>',
 	"panels": '<rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/>',
 	"help": '<circle cx="12" cy="12" r="10"/><path d="M9.2 9.2a3 3 0 1 1 4.2 2.7c-.9.4-1.4 1.1-1.4 2.1"/><circle cx="12" cy="17.5" r=".6" fill="FILL"/>',
 	"quit": '<path d="M12 2v10"/><path d="M6.3 5.8a8 8 0 1 0 11.4 0"/>',
@@ -46,8 +42,6 @@ const SHAPES := {
 	"trash": '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
 	"folder": '<path d="M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>',
 	"save": '<path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3M7 21v-7h10v7"/>',
-	"move": '<path d="M4 12h14"/><path d="M13 6l6 6-6 6"/>',
-	"recruit": '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M12 8v7M8.5 11.5h7"/>',
 	"spark": '<path d="M12 2c.8 5 2 6.2 7 7-5 .8-6.2 2-7 7-.8-5-2-6.2-7-7 5-.8 6.2-2 7-7z"/><path d="M19 15c.3 2 .9 2.7 3 3-2.1.3-2.7.9-3 3-.3-2.1-.9-2.7-3-3 2.1-.3 2.7-1 3-3z"/>',
 	"check": '<path d="M4 12.5l5 5L20 6.5"/>',
 	"close": '<path d="M6 6l12 12M18 6L6 18"/>',
@@ -66,7 +60,6 @@ const SHAPES := {
 	"keys": '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9.5 10h1M13 10h1M16.5 10h1M6 14h1M17 14h1M9.5 14h5"/>',
 	"dot": '<circle cx="12" cy="12" r="4" fill="FILL"/>',
 	"player": '<circle cx="12" cy="8" r="4" fill="FILL"/><path d="M4 21c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z" fill="FILL"/>',
-	"hourglass": '<path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/>',
 	"bell": '<path d="M6 10a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 15 6 10z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
 	"search": '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
 	# drawn for this interface
@@ -82,7 +75,6 @@ const SHAPES := {
 	"weapon": '<path d="M12 2l2.500 3v10h-5V5z"/><path d="M7 15h10M12 15v6"/>',
 	"armor": '<path d="M8 3l-5 3 2 5h2v10h10V11h2l2-5-5-3c-1 2-7 2-8 0z"/>',
 	"boots": '<path d="M7 3h6v10l7 3v4H7z"/><path d="M7 16h6"/>',
-	"garrison": '<path d="M4 21V8h3v2h3V8h4v2h3V8h3v13z"/><path d="M10 21v-5h4v5"/>',
 	"man": '<circle cx="10" cy="14" r="6"/><path d="M14.500 9.500L20 4M15 4h5v5"/>',
 	"woman": '<circle cx="12" cy="9" r="6"/><path d="M12 15v7M9 19h6"/>',
 	"defense": '<path d="M4 3h16v10c0 4-4 7-8 8-4-1-8-4-8-8z"/>',
@@ -118,12 +110,13 @@ static var _tag_re: RegEx
 
 
 ## Texture of icon `name`, square, `px` pixels displayed, drawn in `col`.
-static func tex(name: String, px := 20, col := UITheme.TEXT, flat := false) -> Texture2D:
-	var key := "%s|%d|%s|%.2f|%s" % [name, px, col.to_html(), oversample, flat]
+## shade: a picture too is drawn in shades of col, for coins, badges and house dyes.
+static func tex(name: String, px := 20, col := UITheme.TEXT, shade := false) -> Texture2D:
+	var key := "%s|%d|%s|%.2f|%s" % [name, px, col.to_html(), oversample, shade]
 	if _cache.has(key):
 		return _cache[key]
-	if ART.has(name) and not (flat and SHAPES.has(name)):
-		_cache[key] = _art(name, px, col)
+	if ART.has(name):
+		_cache[key] = _art(name, px, col, shade)
 		return _cache[key]
 	var hex := col.to_html(false)
 	var body: String = SHAPES.get(name, SHAPES.dot).replace("FILL", "#" + hex)
@@ -142,7 +135,7 @@ static func painted(name: String) -> bool:
 	return ART.get(name, Art.INK) == Art.PICTURE
 
 
-static func _art(name: String, px: int, col: Color) -> Texture2D:
+static func _art(name: String, px: int, col: Color, shade: bool) -> Texture2D:
 	var image: Image = (load("res://assets/icons/%s.png" % name) as Texture2D).get_image()
 	if image.is_compressed():
 		image.decompress()
@@ -151,6 +144,8 @@ static func _art(name: String, px: int, col: Color) -> Texture2D:
 	image.resize(side, side, Image.INTERPOLATE_LANCZOS)
 	if not painted(name):
 		_ink(image, col, ART[name] == Art.MASK)
+	elif shade:
+		_ink(image, col, false, 0.4)
 	elif OFF.has(col):
 		_ink(image, Color(col, 0.75), false, 0.6 if col.get_luminance() > 0.4 else 1.0)
 	elif LIFT.has(name) and col.get_luminance() > 0.4:
@@ -162,18 +157,20 @@ static func _art(name: String, px: int, col: Color) -> Texture2D:
 
 
 ## Redraws an image in shades of col, its lightest part in col itself; fill: all of it in col;
-## gamma under 1: its dark parts lighter, for the slate.
+## gamma under 1: its dark parts lighter, for the slate. A dark col: its light parts are lifted, so lines show.
 static func _ink(image: Image, col: Color, fill: bool, gamma := 1.0) -> void:
 	var d := image.get_data()
 	var top := 0
+	var dark := col.get_luminance() < 0.3 and gamma < 1.0
 	for i in range(0, d.size(), 4):
 		if d[i + 3] > 128:
 			top = maxi(top, maxi(d[i], maxi(d[i + 1], d[i + 2])))
 	for i in range(0, d.size(), 4):
 		var v := minf(maxi(d[i], maxi(d[i + 1], d[i + 2])) / float(top), 1.0) ** gamma if not fill else 1.0
-		d[i] = int(col.r8 * v)
-		d[i + 1] = int(col.g8 * v)
-		d[i + 2] = int(col.b8 * v)
+		var c := col.lightened(v * 0.25) if dark else col.darkened(1.0 - v)
+		d[i] = c.r8
+		d[i + 1] = c.g8
+		d[i + 2] = c.b8
 		d[i + 3] = int(d[i + 3] * col.a)
 	image.set_data(image.get_width(), image.get_height(), false, Image.FORMAT_RGBA8, d)
 

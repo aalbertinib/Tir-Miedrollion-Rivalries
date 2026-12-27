@@ -20,11 +20,11 @@ static func width(t: String, font: Font, fs: int) -> float:
 	return font.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 
 
-## Icon centred on c. flat: in col alone, never a picture (Icons.ART).
-static func icon(ci: CanvasItem, c: Vector2, name: String, px: int, col: Color, flat := false) -> void:
-	if not flat and Icons.painted(name):
+## Icon centred on c. shade: a picture too in shades of col (Icons.tex).
+static func icon(ci: CanvasItem, c: Vector2, name: String, px: int, col: Color, shade := false) -> void:
+	if Icons.painted(name):
 		px = int(px * 1.2)   # finer than a drawing: a little larger
-	ci.draw_texture_rect(Icons.tex(name, px, col, flat), Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false)
+	ci.draw_texture_rect(Icons.tex(name, px, col, shade), Rect2(c - Vector2(px, px) / 2.0, Vector2(px, px)), false)
 
 
 ## Emblem of a house in one flat colour, centred on c.
@@ -126,7 +126,7 @@ static func dyed(ci: CanvasItem, a: PackedVector2Array, b: PackedVector2Array, d
 static func badge(ci: CanvasItem, c: Vector2, icon_name: String, ground: Color, ink: Color, r := 12.0) -> void:
 	ci.draw_circle(c, r, ink, true, -1.0, true)
 	ci.draw_circle(c, r - 1.5, ground, true, -1.0, true)
-	icon(ci, c, icon_name, int(r * 1.15), ink, true)
+	icon(ci, c, icon_name, int(r * (1.35 if Icons.painted(icon_name) else 1.15)), ink, true)
 
 
 ## Dashed outline of a rounded rectangle: something free, or that cannot be used now. Same
