@@ -30,6 +30,8 @@ for s in "${SEL[@]}"; do
 		quick) MODES+=("${WINDOWED[@]}" "${HEADLESS[@]}") ;;
 		full) MODES+=("${SHOTS[@]}" "${WINDOWED[@]}" "${NET[@]}" "${HEADLESS[@]}") ;;
 		net) MODES+=("${NET[@]}") ;;
+		# release: the picture modes on several games; a failure names its seed (rerun: mode@seed)
+		seeds) for sd in ${SEEDS:-3 7 19 42}; do for pm in shot-sizes-0 shot-sizes-1 shot-sizes-2 shot-sizes-3 shot phone-shot phone-small; do MODES+=("$pm@$sd"); done; done ;;
 		*) MODES+=("$s") ;;
 	esac
 done
@@ -39,11 +41,12 @@ rm -rf "$OUT"; mkdir -p "$OUT"
 export GODOT_BIN="$GODOT" TEST_TIMEOUT="${TEST_TIMEOUT:-600}"
 
 run_one() {
-	m="$1"
+	m="$1"; SEEDARG=""; b="$m"
+	case "$m" in *@*) b="${m%@*}"; SEEDARG="--game-seed=${m##*@}" ;; esac
 	d="$PWD/$OUT/home_$m"; mkdir -p "$d"
 	export XDG_DATA_HOME="$d" XDG_CONFIG_HOME="$d" XDG_CACHE_HOME="$d"
 	s=$(date +%s.%N)
-	case "$m" in
+	case "$b" in
 		autotest|tutotest|lifetest|paneltest|savetest|unpacktest|cfgtest|watchtest|ruletest|langtest) timeout "$TEST_TIMEOUT" "$GODOT_BIN" --headless --path . -- "--$m" ;;
 		texts) python3 -I tools/extract_texts.py --check ;;
 		net-lobby) bash tools/net_scenario.sh lobby 24680 ;;
@@ -58,16 +61,16 @@ run_one() {
 		# a 2400 × 1080 phone at 400 dpi, played on a computer (Platform: --mobile); the shots add a notch and a gesture bar
 		phone-touch) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --norender --touchtest ;;
 		phone-drag) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,60 --norender --dragtest ;;
-		phone-shot) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --camera=20,484,74,74 --norender --shot ;;
-		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --camera=16,410,60,60 --ui=1.0 --norender --shot ;;
-		phone-tuto) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --norender --shot-tuto ;;
-		phone-play) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps 20 --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --norender --playtest --turns=5 ;;
+		phone-shot) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --camera=20,484,74,74 --norender --shot $SEEDARG ;;
+		phone-small) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --camera=16,410,60,60 --ui=1.0 --norender --shot $SEEDARG ;;
+		phone-tuto) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 1966x881x24" "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . --resolution 1966x881 -- --mobile --dpi=400 --cutout=90,0,0,40 --ui=1.0 --norender --shot-tuto $SEEDARG ;;
+		phone-play) timeout "$TEST_TIMEOUT" xvfb-run -a -s "-screen 0 2400x1080x24" "$GODOT_BIN" --fixed-fps 20 --path . --resolution 2400x1080 -- --mobile --dpi=400 --cutout=110,0,0,40 --norender --playtest --turns=5 $SEEDARG ;;
 		# nothing drawn between pictures (--norender; dev.grab draws on demand); frames last 1/20 s of game time
 		clicktest|tiptest|stilltest|turnlocktest|focustest|dragtest|zonetest|edgetest|toasttest|routetest) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender "--$m" ;;
 		# the 4 window sizes of shot-sizes side by side
-		shot-sizes-[0-3]) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender --shot-sizes "--size=${m##*-}" ;;
-		shot|shot-catalog|shot-look|shot-march|shot-tuto|shot-sizes) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender "--$m" ;;
-		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$m" ;;
+		shot-sizes-[0-3]) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender --shot-sizes "--size=${b##*-}" $SEEDARG ;;
+		shot|shot-catalog|shot-look|shot-march|shot-tuto|shot-sizes) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --fixed-fps ${FPS:-20} --path . -- --norender "--$b" $SEEDARG ;;
+		*) timeout "$TEST_TIMEOUT" xvfb-run -a "$GODOT_BIN" --path . -- "--$b" ;;
 	esac >"$OUT/$m.log" 2>&1
 	rc=$?
 	if [ $rc -eq 0 ] && grep -qE "SCRIPT ERROR|Parse Error" "$OUT/$m.log"; then rc=1; fi
@@ -88,7 +91,7 @@ if grep -qE "SCRIPT ERROR|Parse Error" "$OUT/import.log"; then grep -E "SCRIPT E
 RUN=()
 for m in "${MODES[@]}"; do
 	case "$m" in
-		net-*|shot*|phone-*|texts) RUN+=("$m") ;;
+		net-*|shot*|phone-*|texts|*@*) RUN+=("$m") ;;
 		*) if grep -qs -- "\"--$m\"" scripts/dev/dev_modes.gd scripts/app/main.gd; then RUN+=("$m"); else echo "$m skipped (not in this tree)"; fi ;;
 	esac
 done
