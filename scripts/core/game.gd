@@ -575,6 +575,16 @@ static func nb(n: int, words: String) -> String:
 	return "%d %s" % [n, " ".join(out)]
 
 
+## « 1 point de vie », « 3 points de vie ».
+static func pv(n: int) -> String:
+	return "%d point%s de vie" % [n, "s" if n > 1 else ""]
+
+
+## « +2 », « −2 » (true minus sign), « 0 ».
+static func signed(n: int) -> String:
+	return ("%+d" % n).replace("-", "−") if n != 0 else "0"
+
+
 static func popup_for(p: Dictionary, pid: String) -> bool:
 	var to: Array = p.get("to", [])
 	return to.is_empty() or to.has(pid)
@@ -2261,7 +2271,7 @@ func _exchange_items_reason(who: String, to: String, items: Array) -> String:
 					return "Capitale inconnue."
 				for q: Variant in regions[provinces[v].region].provs:
 					if not units_in(q).filter(func(u: Variant) -> bool: return ctrl(u.fac) == who).is_empty() or not heroes_in(q).filter(func(h: Variant) -> bool: return h.fac == who).is_empty():
-						return "Retirez d'abord les troupes et les héros de la région de %s." % provinces[v].name
+						return "Retirez d'abord les troupes et les héros de la région (%s)." % provinces[v].name
 				caps += 1
 	if caps > 0 and owned_capitals(who).size() <= caps:
 		return "%s ne peut pas céder sa dernière capitale." % fname(who)
@@ -2402,7 +2412,7 @@ func assign_company(pid: String, uid: int, hid: int) -> bool:
 	var u := unit(uid)
 	u["hero"] = hid
 	u.erase("garrison")
-	log_msg("%s passe sous les ordres de %s." % [GameData.UNITS[u.type].s, hero(hid).name], pid, u.prov, "hero")
+	log_msg("%s %s sous les ordres de %s." % [GameData.UNITS[u.type].s, "passent" if u.type == "arch" else "passe", hero(hid).name], pid, u.prov, "hero")
 	return true
 
 

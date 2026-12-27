@@ -49,7 +49,7 @@ func _seal(why: String) -> WaxSeal:
 
 
 func _cost() -> String:
-	return "Coûte 1 Action. Sympathie de %s : %+d." % [main.game.fname(arg), main.game.sympathy(arg, main.acting_house)]
+	return "Coûte 1 Action. Sympathie de %s : %s." % [main.game.fname(arg), Game.signed(main.game.sympathy(arg, main.acting_house))]
 
 
 func _clear() -> void:

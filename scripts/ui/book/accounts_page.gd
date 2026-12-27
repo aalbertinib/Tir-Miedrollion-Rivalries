@@ -35,7 +35,7 @@ const TALLY := [
 	[["conq"], "home", "Conquêtes", "Régions conquises, avec leur capitale"],
 	[["rec"], "recruit", "Recrutées", "Compagnies recrutées"],
 	[["kill"], "flame", "Détruites", "Compagnies adverses détruites en bataille"],
-	[["lost"], "warn", "Perdues", "Vos compagnies détruites en bataille"],
+	[["lost"], "warn", "Perdues", "Compagnies de cette maison détruites en bataille"],
 ]
 
 

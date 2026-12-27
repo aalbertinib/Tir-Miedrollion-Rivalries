@@ -210,7 +210,7 @@ func _figure(parent: Node, h: Dictionary, theirs: bool) -> void:
 	var col := column(parent, 0)
 	col.size_flags_vertical = Control.SIZE_SHRINK_END if _lines == 1 else Control.SIZE_SHRINK_BEGIN
 	col.custom_minimum_size.x = px * 0.8
-	var m := Mark.figure(Look.hero_tex(h), px, "%s\nCombativité %d, %d points de vie." % [h.name, main.game.comb(h), h.pv], theirs)
+	var m := Mark.figure(Look.hero_tex(h), px, "%s\nCombativité %d, %s." % [h.name, main.game.comb(h), Game.pv(h.pv)], theirs)
 	m.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	col.add_child(m)
 	line(col, _called(h), "NameLabel").horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -416,4 +416,4 @@ func _phone_cards(parent: Node, groups: Dictionary, able: Array, theirs: bool, s
 		c.times = list.size()
 		grid.add_child(c)
 		if not theirs:
-			c.say(GameData.UNITS[u.type].n, "Attaque %d, Cohésion %d.\nTouchez : %s." % [c.attack, c.cohesion, "en retirer une" if c.chosen else "en engager une"])
+			c.say(GameData.UNITS[u.type].n, "Attaque %d, Cohésion %d.\nTouchez : %s." % [c.attack, c.cohesion, "la retirer" if c.chosen else "l'engager"])

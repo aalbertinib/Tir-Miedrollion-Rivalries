@@ -117,7 +117,7 @@ func open(houses: Array, src: Callable, mine: String, manual: bool, fname: Calla
 		b.notes = ["Vous" if pid == _mine else (str(who.call(pid)[0]) if who.is_valid() else "")]
 		b.focus_mode = Control.FOCUS_NONE
 		b.mouse_default_cursor_shape = Control.CURSOR_ARROW
-		b.say(b.name_under, "Joueur : %s." % b.notes[0])
+		b.say(b.name_under, ("Joueur : %s." % b.notes[0]) if b.notes[0] != "" else "")
 		add_child(b)
 		_banners[pid] = b
 		var d := Die.new()

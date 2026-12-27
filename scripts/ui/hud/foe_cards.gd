@@ -77,7 +77,7 @@ func _build() -> void:
 		return
 	for h: Dictionary in others:
 		var l := _word(h.name if g.fname(h.fac) in h.name else "%s, %s" % [h.name, g.fname(h.fac)], "BodyLabel")
-		l.tooltip_text = "%s\n%s de %s. Combativité %d, %d points de vie sur %d." % [h.name, GameData.HERO_TYPES[h.type].n, g.fname(h.fac), g.comb(h), h.pv, g.max_pv(h)]
+		l.tooltip_text = "%s\n%s de %s. Combativité %d, %s sur %d." % [h.name, GameData.HERO_TYPES[h.type].n, g.fname(h.fac), g.comb(h), Game.pv(h.pv), g.max_pv(h)]
 		l.mouse_filter = Control.MOUSE_FILTER_STOP
 
 

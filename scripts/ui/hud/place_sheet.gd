@@ -171,7 +171,7 @@ func _other_lines(p: Dictionary) -> void:
 		var who: Array = main.seat_who(f)
 		_say(who[1], who[0])
 		if not g.humans.get(f, false):
-			_say("chat", "Sympathie envers vous : %+d" % g.sympathy(f, me), false, "Sympathie\nCe que cette maison pense de vous, de −5 à +5. Les attaques la font baisser, les échanges et les trêves respectées la font monter. À −3 ou moins, elle refuse toute proposition.")
+			_say("chat", "Sympathie envers vous : %s" % Game.signed(g.sympathy(f, me)), false, "Sympathie\nCe que cette maison pense de vous, de −5 à +5. Les attaques la font baisser, les échanges et les trêves respectées la font monter. À −3 ou moins, elle refuse toute proposition.")
 		var pact := g.truce_with(me, f)
 		if not pact.is_empty():
 			_say("treaty", "%s jusqu'au tour %d" % ["Trêve" if pact.kind == "truce" else "Alliance", pact.until])
