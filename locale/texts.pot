@@ -1715,87 +1715,103 @@ msgstr ""
 msgid "Annulé : %s"
 msgstr ""
 
-#: scripts/app/updater.gd:52
+#: scripts/app/updater.gd:62
 msgid "Recherche de mises à jour…"
 msgstr ""
 
-#: scripts/app/updater.gd:54
+#: scripts/app/updater.gd:64
 msgid "Vérification impossible (réseau ou limite GitHub). Nouvel essai automatique."
 msgstr ""
 
-#: scripts/app/updater.gd:56
+#: scripts/app/updater.gd:66
 msgid "Nouvelle version %s disponible."
 msgstr ""
 
-#: scripts/app/updater.gd:57
+#: scripts/app/updater.gd:67
 msgid "Le jeu est à jour."
 msgstr ""
 
-#: scripts/app/updater.gd:286
+#: scripts/app/updater.gd:304
 msgid "L'archive de la version %s pour ce système n'est pas encore en ligne (comptez environ une minute après la publication). Réessayez dans un instant."
 msgstr ""
 
-#: scripts/app/updater.gd:292
+#: scripts/app/updater.gd:313
 msgid "Le dossier du jeu est protégé en écriture : installez la nouvelle version manuellement."
 msgstr ""
 
-#: scripts/app/updater.gd:297
+#: scripts/app/updater.gd:318
 msgid "Téléchargement de la version %s…"
 msgstr ""
 
-#: scripts/app/updater.gd:313
+#: scripts/app/updater.gd:334
 msgid "Téléchargement impossible (code %d)."
 msgstr ""
 
-#: scripts/app/updater.gd:317
+#: scripts/app/updater.gd:338
 msgid "Le fichier téléchargé est abîmé : rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:325
+#: scripts/app/updater.gd:346
 msgid "La version %s n'a pas la signature du jeu : rien n'a été modifié. Installez-la à la main depuis sa page."
 msgstr ""
 
-#: scripts/app/updater.gd:328
+#: scripts/app/updater.gd:349
 msgid "Installation de la version %s…"
 msgstr ""
 
-#: scripts/app/updater.gd:336
+#: scripts/app/updater.gd:357
 msgid "Version %s installée : le jeu redémarre."
 msgstr ""
 
-#: scripts/app/updater.gd:421
+#: scripts/app/updater.gd:374
+msgid "Le fichier de la version %s n'est pas vérifiable : rien n'a été modifié."
+msgstr ""
+
+#: scripts/app/updater.gd:378
+msgid "Le téléchargement a commencé. Quand il est fini, touchez la notification d'Android pour installer."
+msgstr ""
+
+#: scripts/app/updater.gd:386
+msgid "Téléchargement impossible."
+msgstr ""
+
+#: scripts/app/updater.gd:389
+msgid "Le téléchargement a commencé dans le navigateur. Quand il est fini, ouvrez le fichier pour installer."
+msgstr ""
+
+#: scripts/app/updater.gd:491
 msgid "Archive illisible."
 msgstr ""
 
-#: scripts/app/updater.gd:434
+#: scripts/app/updater.gd:504
 msgid "Archive suspecte (chemin %s) : rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:438
+#: scripts/app/updater.gd:508
 msgid "Archive vide pour ce système."
 msgstr ""
 
-#: scripts/app/updater.gd:442
+#: scripts/app/updater.gd:512
 msgid "Impossible d'écrire dans le dossier de mise à jour : rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:453
+#: scripts/app/updater.gd:523
 msgid "Écriture impossible : %s."
 msgstr ""
 
-#: scripts/app/updater.gd:466
+#: scripts/app/updater.gd:536
 msgid "Fichier verrouillé : %s."
 msgstr ""
 
-#: scripts/app/updater.gd:471
+#: scripts/app/updater.gd:541
 msgid "Remplacement impossible : %s."
 msgstr ""
 
-#: scripts/app/updater.gd:486
+#: scripts/app/updater.gd:556
 msgid " Rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:547
+#: scripts/app/updater.gd:617
 msgid ""
 "[Desktop Entry]\n"
 "Type=Application\n"
@@ -4447,7 +4463,7 @@ msgstr ""
 msgid ", à %s"
 msgstr ""
 
-#: scripts/ui/book/chronicle_page.gd:186 scripts/ui/components/notifications.gd:165 scripts/ui/front/title_menu.gd:125 scripts/ui/screens/camp_screen.gd:37 scripts/ui/screens/embassy_screen.gd:119 scripts/ui/screens/quest_screen.gd:43
+#: scripts/ui/book/chronicle_page.gd:186 scripts/ui/components/notifications.gd:165 scripts/ui/front/title_menu.gd:128 scripts/ui/screens/camp_screen.gd:37 scripts/ui/screens/embassy_screen.gd:119 scripts/ui/screens/quest_screen.gd:43
 msgid "Voir"
 msgstr ""
 
@@ -6086,11 +6102,11 @@ msgstr ""
 msgid "Votre place est gardée tant que l'hôte est connecté."
 msgstr ""
 
-#: scripts/ui/front/join_page.gd:103 scripts/ui/front/title_menu.gd:132
+#: scripts/ui/front/join_page.gd:103 scripts/ui/front/title_menu.gd:135
 msgid "Reprend votre place."
 msgstr ""
 
-#: scripts/ui/front/join_page.gd:103 scripts/ui/front/title_menu.gd:132
+#: scripts/ui/front/join_page.gd:103 scripts/ui/front/title_menu.gd:135
 msgid "Revenir"
 msgstr ""
 
@@ -6098,7 +6114,7 @@ msgstr ""
 msgid "Abandonne cette partie et arrête la reconnexion."
 msgstr ""
 
-#: scripts/ui/front/join_page.gd:104 scripts/ui/front/title_menu.gd:131
+#: scripts/ui/front/join_page.gd:104 scripts/ui/front/title_menu.gd:134
 msgid "Oublier"
 msgstr ""
 
@@ -6716,47 +6732,55 @@ msgstr ""
 msgid "Réessayer"
 msgstr ""
 
-#: scripts/ui/front/title_menu.gd:124 scripts/ui/front/title_menu.gd:127
+#: scripts/ui/front/title_menu.gd:124 scripts/ui/front/title_menu.gd:127 scripts/ui/front/title_menu.gd:130
 msgid "Version %s disponible"
 msgstr ""
 
 #: scripts/ui/front/title_menu.gd:124
-msgid "Vous avez la version %s. Téléchargez la nouvelle sur sa page, puis installez-la par-dessus : vos parties sont gardées. %s"
+msgid "Vous avez la version %s. Touchez Installer : Android télécharge la nouvelle version, puis touchez sa notification pour l'installer par-dessus. Vos parties sont gardées. %s"
 msgstr ""
 
-#: scripts/ui/front/title_menu.gd:125
-msgid "Ouvre la page de la nouvelle version dans le navigateur."
-msgstr ""
-
-#: scripts/ui/front/title_menu.gd:127
-msgid "Vous avez la version %s. Le jeu redémarre après l'installation. %s"
-msgstr ""
-
-#: scripts/ui/front/title_menu.gd:128
+#: scripts/ui/front/title_menu.gd:125 scripts/ui/front/title_menu.gd:131
 msgid "Installer"
 msgstr ""
 
+#: scripts/ui/front/title_menu.gd:125
+msgid "Télécharge la nouvelle version ; Android la propose ensuite à l'installation."
+msgstr ""
+
+#: scripts/ui/front/title_menu.gd:127
+msgid "Vous avez la version %s. Téléchargez la nouvelle sur sa page, puis installez-la par-dessus : vos parties sont gardées. %s"
+msgstr ""
+
 #: scripts/ui/front/title_menu.gd:128
-msgid "Télécharge la nouvelle version et redémarre le jeu."
+msgid "Ouvre la page de la nouvelle version dans le navigateur."
 msgstr ""
 
 #: scripts/ui/front/title_menu.gd:130
-msgid "L'hôte est toujours connecté et votre maison est gardée."
-msgstr ""
-
-#: scripts/ui/front/title_menu.gd:130
-msgid "Votre partie en ligne vous attend"
+msgid "Vous avez la version %s. Le jeu redémarre après l'installation. %s"
 msgstr ""
 
 #: scripts/ui/front/title_menu.gd:131
+msgid "Télécharge la nouvelle version et redémarre le jeu."
+msgstr ""
+
+#: scripts/ui/front/title_menu.gd:133
+msgid "L'hôte est toujours connecté et votre maison est gardée."
+msgstr ""
+
+#: scripts/ui/front/title_menu.gd:133
+msgid "Votre partie en ligne vous attend"
+msgstr ""
+
+#: scripts/ui/front/title_menu.gd:134
 msgid "Ne plus proposer cette partie."
 msgstr ""
 
-#: scripts/ui/front/title_menu.gd:136 scripts/ui/screens/quest_screen.gd:42
+#: scripts/ui/front/title_menu.gd:139 scripts/ui/screens/quest_screen.gd:42
 msgid "Plus tard"
 msgstr ""
 
-#: scripts/ui/front/title_menu.gd:138
+#: scripts/ui/front/title_menu.gd:141
 msgid "Masque ce message jusqu'au prochain lancement."
 msgstr ""
 
