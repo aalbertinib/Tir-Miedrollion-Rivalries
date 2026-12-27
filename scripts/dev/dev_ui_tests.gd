@@ -719,7 +719,24 @@ func tiptest() -> void:
 		states[name].call()
 		await main.dev.wait_s(0.35)
 		await _tips_of(name)
+	await _disc_tip()
 	_end("tiptest")
+
+
+## Influence: a rival's counter on a track says whose it is.
+func _disc_tip() -> void:
+	var g := main.game
+	var rival: String = g.order.filter(func(x: String) -> bool: return x != main.acting_house)[0]
+	g.players[rival].inf.lanceau = 2
+	main.windows.close()
+	main.windows.open("inf")
+	await main.dev.wait_s(0.35)
+	var track: FavourTrack = main.get_tree().root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n is FavourTrack and (n as FavourTrack).house == "lanceau" and not n.is_queued_for_deletion()).back()
+	var disc: Control = track.get_child(0)
+	_move_to(disc.get_global_rect().get_center())
+	await main.dev.frames(6)
+	var said: String = main.tips._tip_of(main.tips._source()) if main.tips.shown() else ""
+	_check("tiptest influence : le disque d'une rivale dit qui elle est", said.begins_with("%s : palier 2" % g.fname(rival)), said)
 
 
 func _tips_of(name: String) -> void:

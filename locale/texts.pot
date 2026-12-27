@@ -1109,7 +1109,7 @@ msgstr ""
 msgid "%s · déconnecté"
 msgstr ""
 
-#: scripts/app/main.gd:1025 scripts/ui/dice/dice_table.gd:117 scripts/ui/front/rivals_page.gd:27 scripts/ui/front/rivals_page.gd:31 scripts/ui/screens/influence_screen.gd:61 scripts/ui/screens/influence_screen.gd:181
+#: scripts/app/main.gd:1025 scripts/ui/dice/dice_table.gd:117 scripts/ui/front/rivals_page.gd:27 scripts/ui/front/rivals_page.gd:31 scripts/ui/screens/influence_screen.gd:61 scripts/ui/screens/influence_screen.gd:182
 msgid "Vous"
 msgstr ""
 
@@ -1387,7 +1387,7 @@ msgstr ""
 msgid "Il n'y a plus de maison neutre."
 msgstr ""
 
-#: scripts/app/order_list.gd:210 scripts/app/order_list.gd:212 scripts/ui/screens/embassy_screen.gd:31 scripts/ui/screens/embassy_screen.gd:107 scripts/ui/screens/influence_screen.gd:52 scripts/ui/screens/influence_screen.gd:268 scripts/data/rules_data.gd:15 scripts/data/rules_data.gd:68
+#: scripts/app/order_list.gd:210 scripts/app/order_list.gd:212 scripts/ui/screens/embassy_screen.gd:31 scripts/ui/screens/embassy_screen.gd:107 scripts/ui/screens/influence_screen.gd:52 scripts/ui/screens/influence_screen.gd:296 scripts/data/rules_data.gd:15 scripts/data/rules_data.gd:68
 msgid "Influence"
 msgstr ""
 
@@ -5355,7 +5355,7 @@ msgstr ""
 msgid "début du tour %d"
 msgstr ""
 
-#: scripts/ui/book/turn_table.gd:51
+#: scripts/ui/book/turn_table.gd:52
 msgid ""
 "%s%s\n"
 "Survol : la mettre en avant. Clic : la garder en avant."
@@ -6837,7 +6837,7 @@ msgstr ""
 msgid "Choisissez d'abord une compagnie."
 msgstr ""
 
-#: scripts/ui/hud/company_hand.gd:561 scripts/ui/screens/influence_screen.gd:156
+#: scripts/ui/hud/company_hand.gd:561 scripts/ui/screens/influence_screen.gd:157
 msgid "Libre"
 msgstr ""
 
@@ -7136,7 +7136,7 @@ msgstr ""
 msgid "Votre Influence : palier %d sur 10"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:182 scripts/ui/screens/influence_screen.gd:155
+#: scripts/ui/hud/place_sheet.gd:182 scripts/ui/screens/influence_screen.gd:156
 msgid "Alliée de %s"
 msgstr ""
 
@@ -7777,7 +7777,7 @@ msgstr ""
 msgid "Ce que chaque maison pense de vous et ce que vous pouvez lui proposer."
 msgstr ""
 
-#: scripts/ui/screens/embassy_screen.gd:19 scripts/ui/screens/embassy_screen.gd:86 scripts/ui/screens/influence_screen.gd:44 scripts/ui/screens/influence_screen.gd:298 scripts/data/rules_data.gd:19
+#: scripts/ui/screens/embassy_screen.gd:19 scripts/ui/screens/embassy_screen.gd:86 scripts/ui/screens/influence_screen.gd:44 scripts/ui/screens/influence_screen.gd:326 scripts/data/rules_data.gd:19
 msgid "Diplomatie"
 msgstr ""
 
@@ -8165,7 +8165,7 @@ msgstr ""
 msgid "Palier 3 : passage. 5 à 9 : ses Dhuirs. 10 : alliance, 3 Prestige, sans intégration."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:44 scripts/ui/screens/influence_screen.gd:298
+#: scripts/ui/screens/influence_screen.gd:44 scripts/ui/screens/influence_screen.gd:326
 msgid "Trêves, alliances et échanges avec les maisons rivales."
 msgstr ""
 
@@ -8182,107 +8182,121 @@ msgid ""
 "%s"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:108
+#: scripts/ui/screens/influence_screen.gd:109
 msgid "Montre sa capitale, %s, sur la carte."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:153
+#: scripts/ui/screens/influence_screen.gd:154
 msgid "Prise par %s"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:153
+#: scripts/ui/screens/influence_screen.gd:154
 msgid "Tombée"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:155
+#: scripts/ui/screens/influence_screen.gd:156
 msgid "Votre alliée"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:156
+#: scripts/ui/screens/influence_screen.gd:157
 msgid "Ne s'intègre pas"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:170 scripts/ui/screens/influence_screen.gd:171
+#: scripts/ui/screens/influence_screen.gd:171 scripts/ui/screens/influence_screen.gd:172
 msgid "Rien de plus tant qu'elle a un allié"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:171
+#: scripts/ui/screens/influence_screen.gd:172
 msgid "Palier maximal"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:182
+#: scripts/ui/screens/influence_screen.gd:184
 msgid "Aucune maison n'y a d'Influence."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:191
+#: scripts/ui/screens/influence_screen.gd:186
+msgid "Les disques marquent les maisons rivales."
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:196
+msgid "Vous : palier %d. Disques rivaux : %s."
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:209
+msgid ""
+"%s : palier %d\n"
+"Ce disque marque l'Influence de cette maison rivale auprès de %s."
+msgstr ""
+
+#: scripts/ui/screens/influence_screen.gd:219
 msgid "Envoyez un héros à %s"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:231
+#: scripts/ui/screens/influence_screen.gd:259
 msgid "Recruter un Dhuir"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:232
+#: scripts/ui/screens/influence_screen.gd:260
 msgid "%s recrute pour vous un Clan Dhuir dans sa capitale."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:232
+#: scripts/ui/screens/influence_screen.gd:260
 msgid "Un Dhuir de la Curie rejoint votre capitale."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:234
+#: scripts/ui/screens/influence_screen.gd:262
 msgid "Un Dhuir de la Curie est recruté à Demetras. Il reste à elle, vous le commandez."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:235
+#: scripts/ui/screens/influence_screen.gd:263
 msgid ""
 "\n"
 "Coût : 1 Action et %d Richesses."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:238
+#: scripts/ui/screens/influence_screen.gd:266
 msgid ""
 "%s gagne %s auprès de %s.\n"
 "Coût : 1 action de héros et %d Richesses."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:248
+#: scripts/ui/screens/influence_screen.gd:276
 msgid ""
 "Gagner de l'Influence\n"
 "Il faut un Diplomate, ou un Champion sans armée, dans sa capitale."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:252 scripts/data/data.gd:32
+#: scripts/ui/screens/influence_screen.gd:280 scripts/data/data.gd:32
 msgid "Dhuir"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:293
+#: scripts/ui/screens/influence_screen.gd:321
 msgid "Touchez : ce que vous pouvez faire."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:307
+#: scripts/ui/screens/influence_screen.gd:335
 msgid "Voir sa capitale"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:312
+#: scripts/ui/screens/influence_screen.gd:340
 msgid ""
 "\n"
 "%s : Diplomate, ou Champion sans armée."
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:321 scripts/data/data.gd:32 scripts/data/rules_data.gd:46
+#: scripts/ui/screens/influence_screen.gd:349 scripts/data/data.gd:32 scripts/data/rules_data.gd:46
 msgid "Clan Dhuir"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:321
+#: scripts/ui/screens/influence_screen.gd:349
 msgid "Dhuir à Demetras"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:321
+#: scripts/ui/screens/influence_screen.gd:349
 msgid "Recruter un %s (%d Richesses)"
 msgstr ""
 
-#: scripts/ui/screens/influence_screen.gd:325
+#: scripts/ui/screens/influence_screen.gd:353
 msgid "Appeler un Dhuir (%d Richesses)"
 msgstr ""
 

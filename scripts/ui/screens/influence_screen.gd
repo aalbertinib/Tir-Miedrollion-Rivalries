@@ -89,6 +89,7 @@ func _row_of(parent: Node, f: String) -> void:
 	var t := _track(f, 28.0 if small else 38.0)
 	t.centred = true
 	t.tooltip_text = tr("Les paliers\n%s\n%s") % [tip_of(f), _standing(f)]
+	t.explain(_disc_tips(f))
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.size_flags_vertical = Control.SIZE_FILL
 	r.add_child(t)
@@ -179,7 +180,34 @@ func _standing(f: String) -> String:
 		var n: int = g.players[pid].inf[f]
 		if n > 0:
 			out.append("%s : palier %d." % [tr("Vous") if pid == main.acting_house else g.fname(pid), n])
-	return " ".join(out) if not out.is_empty() else tr("Aucune maison n'y a d'Influence.")
+	if out.is_empty():
+		return tr("Aucune maison n'y a d'Influence.")
+	if not _rivals(f).is_empty():
+		out.append(tr("Les disques marquent les maisons rivales."))
+	return " ".join(out)
+
+
+## The same in fewer words, for the phone's sheet: your tier, then whose the discs are.
+func _standing_brief(f: String) -> String:
+	var g := main.game
+	var list := _rivals(f).map(func(pid: String) -> String: return "%s %d" % [g.fname(pid), g.players[pid].inf[f]])
+	if list.is_empty():
+		return _standing(f)
+	return tr("Vous : palier %d. Disques rivaux : %s.") % [g.players[main.acting_house].inf[f], ", ".join(list)]
+
+
+## Rivals with a tier at house f: their counter lies on its track.
+func _rivals(f: String) -> Array:
+	return main.game.order.filter(func(pid: String) -> bool: return pid != main.acting_house and main.game.players[pid].inf[f] > 0)
+
+
+## What the counter of each rival says under the mouse.
+func _disc_tips(f: String) -> Dictionary:
+	var g := main.game
+	var out := {}
+	for pid: String in _rivals(f):
+		out[pid] = tr("%s : palier %d\nCe disque marque l'Influence de cette maison rivale auprès de %s.") % [g.fname(pid), g.players[pid].inf[f], g.the(f)]
+	return out
 
 
 ## Who to send, and where: "" when a hero is there, or when more tiers bring nothing.
@@ -307,7 +335,7 @@ func _ask(f: String) -> void:
 	rows.append(Order.make("target", tr("Voir sa capitale"), "", show_place.bind(g.capital_of(f))))
 	var words := _state(f) + "."
 	if g.alive[f]:
-		words = "%s\n%s" % [_standing(f), CURIE_BRIEF if f == "curie" else TIP]
+		words = "%s\n%s" % [_standing_brief(f), CURIE_BRIEF if f == "curie" else TIP]
 		if _errand(f) != "":
 			words += tr("\n%s : Diplomate, ou Champion sans armée.") % _errand(f)
 	main.ask.choose(g.fname(f), words, rows)
