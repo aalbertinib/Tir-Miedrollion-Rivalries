@@ -127,7 +127,7 @@ func _front_steps() -> Array:
 ## The online table as its host sees it, two guests seated.
 func _show_table() -> void:
 	main.player_name = "Aldric"
-	main.net.host(Net.PORT + 40 + randi() % 400, {})
+	main.net.host(Net.PORT + 1000 + OS.get_process_id() % 5000, {})   # one per process: runs side by side
 	await main.dev.frames(3)
 	main.net.lobby[2] = {"name": "Bérénice", "house": "contus", "heroes": ["dip", "str"], "set": "", "genders": {}, "ready": true, "mj": false}
 	main.net.lobby[3] = {"name": "Colin", "house": "", "heroes": [], "set": "", "genders": {}, "ready": false, "mj": false}
