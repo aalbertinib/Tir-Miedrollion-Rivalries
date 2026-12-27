@@ -85,6 +85,13 @@ func _phone_spot() -> Vector2:
 	return sides[0]
 
 
+## Computer: the room the newest notice takes above the seal, which the enemy cards leave it.
+func newest_high() -> float:
+	if main.hud.phone or not is_instance_valid(toasts) or toasts.get_child_count() == 0 or main.windows.is_open():
+		return 0.0
+	return (toasts.get_child(-1) as Control).get_combined_minimum_size().y + 12.0 + UITheme.SP_2
+
+
 ## Notices end above the seal; short messages stay clear of the hand of cards.
 func place() -> void:
 	if is_instance_valid(toasts):
@@ -198,7 +205,10 @@ func toast(p: Dictionary) -> void:
 		old.queue_free()
 	var strip: Control = _pill(p) if main.hud.phone else _strip(p)
 	toasts.add_child(strip)
-	place()
+	if main.game != null and not main.hud.phone:
+		main.hud.place()   # the enemy cards leave it room
+	else:
+		place()
 	main.fx.fade_in(strip, UITheme.T_SHEET)
 	if not p.kind in ["battle", "duel", "conquest"]:   # those have their own sound (TurnFeedback)
 		main.sfx.play("notify")

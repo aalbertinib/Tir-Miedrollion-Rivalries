@@ -99,6 +99,8 @@ func fill() -> void:
 		orders = orders.filter(func(o: Order) -> bool: return o.allowed())
 	if main.hud.phone:
 		orders = _at_hand(orders)
+	else:
+		orders = _one_attack(orders, 3, true)   # more names round the hero would crowd the arc
 	var key := [main.sel_kind, main.sel_hero, place(), main.sel_units.keys(), main.hud.small]
 	for o in orders:
 		key.append([o.icon, o.name, o.reason, o.body])
@@ -144,14 +146,24 @@ func _process(_delta: float) -> void:
 		_follow()
 
 
+## From `least` enemy camps on: one « Attaquer » counter, then whom; refused with the first reason when
+## none can be attacked now. locked: refused attacks count too.
+func _one_attack(all: Array[Order], least: int, locked := false) -> Array[Order]:
+	var foes: Array[Order] = all.filter(func(o: Order) -> bool: return o.icon == "attack" and (locked or o.allowed()))
+	if foes.size() < least:
+		return all
+	var open: Array[Order] = foes.filter(func(o: Order) -> bool: return o.allowed())
+	var at := all.find(foes[0])
+	all = all.filter(func(o: Order) -> bool: return o not in foes)
+	all.insert(at, Order.make("attack", tr("Attaquer"), tr("%d camps ennemis ici : choisissez lequel.") % foes.size(), main.ask.choose.bind(tr("Attaquer qui ?"), tr("Vos chances, avant de préparer la bataille."), foes), "" if not open.is_empty() else foes[0].reason))
+	return all
+
+
 ## Phone: the few orders to show, most useful first; the rest goes to « Plus ».
 func _at_hand(all: Array[Order]) -> Array[Order]:
 	var near: Array[Order] = []
 	var rest: Array[Order] = []
-	var foes: Array[Order] = all.filter(func(o: Order) -> bool: return o.icon == "attack" and o.allowed())
-	if foes.size() > 1:   # one counter, then whom
-		all = all.filter(func(o: Order) -> bool: return o not in foes)
-		all.append(Order.make("attack", tr("Attaquer"), tr("%d camps ennemis ici : choisissez lequel.") % foes.size(), main.ask.choose.bind(tr("Attaquer qui ?"), tr("Vos chances, avant de préparer la bataille."), foes)))
+	all = _one_attack(all, 2)
 	for o in all:
 		if _rank(o) >= 0 and (o.allowed() or main.sel_kind == "hero") and not (main.sel_kind == "hero" and o.icon == "garrison"):   # moves of chosen companies wait behind « Plus »   # a hero's: all of them, as on a computer
 			near.append(o)

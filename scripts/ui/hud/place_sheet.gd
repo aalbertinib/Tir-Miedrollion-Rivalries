@@ -316,7 +316,8 @@ func _foe_link(p: int) -> void:
 	var n := 0
 	for f: String in by:
 		n += by[f].size()
-	var b := Widgets.btn(tr("En face : %s, %s") % [", ".join(by.keys().map(main.game.fname)), Game.nb(n, "compagnie")], func() -> void:
+	var who := ", ".join(by.keys().map(main.game.fname)) if by.size() <= 2 else tr("%d camps") % by.size()   # many names would run past the sheet
+	var b := Widgets.btn(tr("En face : %s, %s") % [who, Game.nb(n, "compagnie")], func() -> void:
 		foe_side = true
 		main.refresh(), "", tr("En face\nLeurs compagnies et vos chances."), "ChipButton")
 	b.icon = Icons.tex("shield", 20, Color.WHITE)

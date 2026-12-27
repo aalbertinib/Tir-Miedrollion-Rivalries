@@ -229,7 +229,7 @@ msgstr ""
 msgid "Défaite"
 msgstr ""
 
-#: scripts/app/explain.gd:192 scripts/app/explain.gd:241 scripts/ui/components/notifications.gd:173 scripts/ui/kit/odds_bar.gd:18 scripts/ui/screens/duel_screen.gd:150 scripts/data/data.gd:87
+#: scripts/app/explain.gd:192 scripts/app/explain.gd:241 scripts/ui/components/notifications.gd:180 scripts/ui/kit/odds_bar.gd:18 scripts/ui/screens/duel_screen.gd:150 scripts/data/data.gd:87
 msgid "Victoire"
 msgstr ""
 
@@ -619,7 +619,7 @@ msgstr ""
 msgid "Continue la partie commencée."
 msgstr ""
 
-#: scripts/app/learning_game.gd:28 scripts/ui/hud/place_sheet.gd:418
+#: scripts/app/learning_game.gd:28 scripts/ui/hud/place_sheet.gd:419
 msgid "Jouer"
 msgstr ""
 
@@ -791,7 +791,7 @@ msgstr ""
 msgid "Choisissez « Voyager »."
 msgstr ""
 
-#: scripts/app/learning_game.gd:360 scripts/app/learning_game.gd:425 scripts/app/learning_game.gd:482 scripts/app/order_list.gd:157 scripts/ui/hud/order_ring.gd:44 scripts/ui/hud/order_ring.gd:180 scripts/ui/hud/order_ring.gd:195
+#: scripts/app/learning_game.gd:360 scripts/app/learning_game.gd:425 scripts/app/learning_game.gd:482 scripts/app/order_list.gd:157 scripts/ui/hud/order_ring.gd:44 scripts/ui/hud/order_ring.gd:192 scripts/ui/hud/order_ring.gd:207
 msgid "Voyager"
 msgstr ""
 
@@ -799,7 +799,7 @@ msgstr ""
 msgid "« Attaquer » apparaît quand un ennemi est dans votre province ; le jeton donne vos chances. Le héros qui commande ajoute +2, le Stratège +3."
 msgstr ""
 
-#: scripts/app/learning_game.gd:368 scripts/app/order_list.gd:64 scripts/ui/hud/order_ring.gd:154 scripts/ui/hud/phone/more_orders.gd:55
+#: scripts/app/learning_game.gd:368 scripts/app/order_list.gd:64 scripts/ui/hud/order_ring.gd:158 scripts/ui/hud/phone/more_orders.gd:55
 msgid "Attaquer"
 msgstr ""
 
@@ -1421,7 +1421,7 @@ msgstr ""
 msgid "Duel"
 msgstr ""
 
-#: scripts/app/order_list.gd:239 scripts/ui/hud/place_sheet.gd:334
+#: scripts/app/order_list.gd:239 scripts/ui/hud/place_sheet.gd:335
 msgid "%s à %s"
 msgstr ""
 
@@ -4353,7 +4353,7 @@ msgid ""
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/book/book_page.gd:77 scripts/ui/book/book_page.gd:120 scripts/ui/components/error_window.gd:35 scripts/ui/components/notifications.gd:161 scripts/ui/components/notifications.gd:332 scripts/ui/front/table_page.gd:296 scripts/ui/front/table_page.gd:301 scripts/ui/front/table_page.gd:328 scripts/ui/front/table_page.gd:357 scripts/ui/front/table_page.gd:389 scripts/ui/hud/hud.gd:113 scripts/ui/hud/order_ring.gd:173 scripts/ui/hud/place_sheet.gd:256 scripts/ui/screens/battle_screen.gd:254 scripts/ui/screens/game_master_screen.gd:83 scripts/ui/screens/pause_screen.gd:124 scripts/ui/screens/quest_sheet.gd:30
+#: scripts/ui/book/book_page.gd:77 scripts/ui/book/book_page.gd:120 scripts/ui/components/error_window.gd:35 scripts/ui/components/notifications.gd:168 scripts/ui/components/notifications.gd:342 scripts/ui/front/table_page.gd:296 scripts/ui/front/table_page.gd:301 scripts/ui/front/table_page.gd:328 scripts/ui/front/table_page.gd:357 scripts/ui/front/table_page.gd:389 scripts/ui/hud/hud.gd:113 scripts/ui/hud/order_ring.gd:185 scripts/ui/hud/place_sheet.gd:256 scripts/ui/screens/battle_screen.gd:254 scripts/ui/screens/game_master_screen.gd:83 scripts/ui/screens/pause_screen.gd:124 scripts/ui/screens/quest_sheet.gd:30
 msgid "Fermer"
 msgstr ""
 
@@ -4409,7 +4409,7 @@ msgstr ""
 msgid "Déroulé du tour"
 msgstr ""
 
-#: scripts/ui/book/chronicle_page.gd:44 scripts/ui/components/notifications.gd:329 scripts/ui/screens/end_screen.gd:58
+#: scripts/ui/book/chronicle_page.gd:44 scripts/ui/components/notifications.gd:339 scripts/ui/screens/end_screen.gd:58
 msgid "Chronique"
 msgstr ""
 
@@ -4429,7 +4429,7 @@ msgstr ""
 msgid ", à %s"
 msgstr ""
 
-#: scripts/ui/book/chronicle_page.gd:186 scripts/ui/components/notifications.gd:158 scripts/ui/front/title_menu.gd:125 scripts/ui/screens/camp_screen.gd:37 scripts/ui/screens/embassy_screen.gd:119 scripts/ui/screens/quest_screen.gd:47
+#: scripts/ui/book/chronicle_page.gd:186 scripts/ui/components/notifications.gd:165 scripts/ui/front/title_menu.gd:125 scripts/ui/screens/camp_screen.gd:37 scripts/ui/screens/embassy_screen.gd:119 scripts/ui/screens/quest_screen.gd:47
 msgid "Voir"
 msgstr ""
 
@@ -4537,7 +4537,7 @@ msgstr ""
 msgid "Par défaut"
 msgstr ""
 
-#: scripts/ui/book/keys_page.gd:36 scripts/ui/book/keys_page.gd:151 scripts/ui/book/saves_page.gd:156 scripts/ui/book/settings_page.gd:143 scripts/ui/front/table_page.gd:295 scripts/ui/front/table_page.gd:335 scripts/ui/hud/order_ring.gd:38 scripts/ui/hud/place_sheet.gd:395 scripts/ui/hud/turn_corner.gd:28 scripts/ui/hud/turn_corner.gd:85 scripts/ui/screens/ask_sheet.gd:71 scripts/ui/screens/ask_sheet.gd:91
+#: scripts/ui/book/keys_page.gd:36 scripts/ui/book/keys_page.gd:151 scripts/ui/book/saves_page.gd:156 scripts/ui/book/settings_page.gd:143 scripts/ui/front/table_page.gd:295 scripts/ui/front/table_page.gd:335 scripts/ui/hud/order_ring.gd:38 scripts/ui/hud/place_sheet.gd:396 scripts/ui/hud/turn_corner.gd:28 scripts/ui/hud/turn_corner.gd:85 scripts/ui/screens/ask_sheet.gd:71 scripts/ui/screens/ask_sheet.gd:91
 msgid "Annuler"
 msgstr ""
 
@@ -4885,7 +4885,7 @@ msgstr ""
 msgid "C'est le plus grand."
 msgstr ""
 
-#: scripts/ui/book/setting_rows.gd:126 scripts/ui/hud/order_ring.gd:46 scripts/ui/hud/order_ring.gd:173
+#: scripts/ui/book/setting_rows.gd:126 scripts/ui/hud/order_ring.gd:46 scripts/ui/hud/order_ring.gd:185
 msgid "Plus"
 msgstr ""
 
@@ -5443,65 +5443,65 @@ msgstr ""
 msgid "Ferme ce conseil."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:158
+#: scripts/ui/components/notifications.gd:165
 msgid "Affiche %s sur la carte."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:161
+#: scripts/ui/components/notifications.gd:168
 msgid "Ferme ce message. Il reste dans les nouvelles."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:173 scripts/ui/screens/end_screen.gd:41 scripts/ui/screens/end_screen.gd:139
+#: scripts/ui/components/notifications.gd:180 scripts/ui/screens/end_screen.gd:41 scripts/ui/screens/end_screen.gd:139
 msgid "%s monte sur le trône d'Almyr"
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:173
+#: scripts/ui/components/notifications.gd:180
 msgid "Fin de la partie"
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:256
+#: scripts/ui/components/notifications.gd:266
 msgid ""
 "Fermer\n"
 "La notification reste dans les nouvelles."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:268
+#: scripts/ui/components/notifications.gd:278
 msgid ""
 "%s\n"
 "%s Clic droit : fermer."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:268
+#: scripts/ui/components/notifications.gd:278
 msgid "Clic : voir le lieu."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:320 scripts/ui/hud/turn_corner.gd:27 scripts/ui/screens/pause_screen.gd:157
+#: scripts/ui/components/notifications.gd:330 scripts/ui/hud/turn_corner.gd:27 scripts/ui/screens/pause_screen.gd:157
 msgid "Nouvelles"
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:324 scripts/ui/screens/exchange_screen.gd:43 scripts/ui/screens/exchange_screen.gd:212
+#: scripts/ui/components/notifications.gd:334 scripts/ui/screens/exchange_screen.gd:43 scripts/ui/screens/exchange_screen.gd:212
 msgid "Vider"
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:328
+#: scripts/ui/components/notifications.gd:338
 msgid "Efface cette liste. La chronique, elle, garde tout."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:331
+#: scripts/ui/components/notifications.gd:341
 msgid "Tout ce qui s'est passé depuis le premier tour."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:332 scripts/ui/screens/game_screen.gd:350 scripts/ui/screens/pause_screen.gd:52 scripts/ui/screens/quest_sheet.gd:30
+#: scripts/ui/components/notifications.gd:342 scripts/ui/screens/game_screen.gd:350 scripts/ui/screens/pause_screen.gd:52 scripts/ui/screens/quest_sheet.gd:30
 msgid ""
 "Revient à la carte.\n"
 "Raccourci : Échap"
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:344
+#: scripts/ui/components/notifications.gd:354
 msgid "Aucune nouvelle pour l'instant."
 msgstr ""
 
-#: scripts/ui/components/notifications.gd:370
+#: scripts/ui/components/notifications.gd:380
 msgid ""
 "Voir\n"
 "%s sur la carte."
@@ -6742,7 +6742,7 @@ msgstr ""
 msgid "Tour %d sur %d"
 msgstr ""
 
-#: scripts/ui/fx/turn_feedback.gd:207 scripts/ui/hud/place_sheet.gd:404
+#: scripts/ui/fx/turn_feedback.gd:207 scripts/ui/hud/place_sheet.gd:405
 msgid "À vous de jouer"
 msgstr ""
 
@@ -6869,19 +6869,19 @@ msgstr ""
 msgid "Ennemis : %s"
 msgstr ""
 
-#: scripts/ui/hud/foe_cards.gd:67
+#: scripts/ui/hud/foe_cards.gd:69
 msgid "Attaque %d, Défense %d%s"
 msgstr ""
 
-#: scripts/ui/hud/foe_cards.gd:68
+#: scripts/ui/hud/foe_cards.gd:70
 msgid "Forces en présence"
 msgstr ""
 
-#: scripts/ui/hud/foe_cards.gd:74
+#: scripts/ui/hud/foe_cards.gd:76
 msgid "%d héros étrangers"
 msgstr ""
 
-#: scripts/ui/hud/foe_cards.gd:80
+#: scripts/ui/hud/foe_cards.gd:82
 msgid ""
 "%s\n"
 "%s de %s. Combativité %d, %s sur %d."
@@ -6988,7 +6988,7 @@ msgid ""
 "%s."
 msgstr ""
 
-#: scripts/ui/hud/hero_stage.gd:139 scripts/ui/hud/place_sheet.gd:374
+#: scripts/ui/hud/hero_stage.gd:139 scripts/ui/hud/place_sheet.gd:375
 msgid ""
 "Renommer\n"
 "Change le nom de ce héros."
@@ -7034,15 +7034,15 @@ msgstr ""
 msgid "Les autres ordres, et pourquoi certains sont impossibles."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:154
+#: scripts/ui/hud/order_ring.gd:158
 msgid "%d camps ennemis ici : choisissez lequel."
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:154
+#: scripts/ui/hud/order_ring.gd:158
 msgid "Attaquer qui ?"
 msgstr ""
 
-#: scripts/ui/hud/order_ring.gd:154
+#: scripts/ui/hud/order_ring.gd:158
 msgid "Vos chances, avant de préparer la bataille."
 msgstr ""
 
@@ -7150,7 +7150,7 @@ msgstr ""
 msgid "À portée : "
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:160 scripts/ui/hud/place_sheet.gd:206 scripts/ui/hud/place_sheet.gd:379
+#: scripts/ui/hud/place_sheet.gd:160 scripts/ui/hud/place_sheet.gd:206 scripts/ui/hud/place_sheet.gd:380
 msgid "%s, à %s"
 msgstr ""
 
@@ -7229,60 +7229,64 @@ msgid "Vos compagnies : touchez pour choisir"
 msgstr ""
 
 #: scripts/ui/hud/place_sheet.gd:319
+msgid "%d camps"
+msgstr ""
+
+#: scripts/ui/hud/place_sheet.gd:320
 msgid "En face : %s, %s"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:321
+#: scripts/ui/hud/place_sheet.gd:322
 msgid ""
 "En face\n"
 "Leurs compagnies et vos chances."
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:351
+#: scripts/ui/hud/place_sheet.gd:352
 msgid "Vos chances"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:355
+#: scripts/ui/hud/place_sheet.gd:356
 msgid "%s, Combativité %d"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:357
+#: scripts/ui/hud/place_sheet.gd:358
 msgid "Votre côté"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:359
+#: scripts/ui/hud/place_sheet.gd:360
 msgid ""
 "Votre côté\n"
 "Vos compagnies présentes ici."
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:382
+#: scripts/ui/hud/place_sheet.gd:383
 msgid "Combativité %d. Commande %s sur %d."
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:395
+#: scripts/ui/hud/place_sheet.gd:396
 msgid "Renommer"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:395
+#: scripts/ui/hud/place_sheet.gd:396
 msgid "Renommer ce héros"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:412
+#: scripts/ui/hud/place_sheet.gd:413
 msgid "Rien ne vous a concerné pendant leur tour."
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:420
+#: scripts/ui/hud/place_sheet.gd:421
 msgid ""
 "Jouer\n"
 "Ferme ce résumé."
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:421
+#: scripts/ui/hud/place_sheet.gd:422
 msgid "Tout voir (%d)"
 msgstr ""
 
-#: scripts/ui/hud/place_sheet.gd:423
+#: scripts/ui/hud/place_sheet.gd:424
 msgid ""
 "Tout voir\n"
 "Ouvre la chronique."

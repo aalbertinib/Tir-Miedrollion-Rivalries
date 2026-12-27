@@ -4,7 +4,7 @@ extends VBoxContainer
 ## the forces face to face when you can fight there.
 
 var main: Main
-var _level := 0   # 1: the foreign heroes on one line; 2: smaller cards too (no room down to the corner)
+var _level := 0   # 1: the foreign heroes on one line; 2: smaller cards too; 3: the houses' names only (no room down to the corner)
 
 
 func _init(m: Main) -> void:
@@ -20,7 +20,7 @@ func fill() -> void:
 
 ## Too tall for the room down to the corner: a tighter layout; false once at the tightest.
 func tighten() -> bool:
-	if _level >= 2:
+	if _level >= 3:
 		return false
 	_level += 1
 	_build()
@@ -51,6 +51,8 @@ func _build() -> void:
 	for f: String in by:
 		var foe: bool = g.players.has(f) or f == "routiers"
 		_word(tr("Ennemis : %s") % g.fname(f) if foe and not g.at_truce(main.acting_house, f) else g.fname(f), "NameLabel")
+		if _level >= 3:
+			continue
 		var row := GameScreen.row(self, 8, BoxContainer.ALIGNMENT_END)
 		var units: Array = by[f]
 		if units.size() > 4:

@@ -394,7 +394,8 @@ func place() -> void:
 	hand.place(Rect2(12.0, 0, corner.position.x - 24.0, bench.position.y))
 	foes.reset_size()
 	var top := banners.bottom() + 16.0
-	while foes.visible and top + foes.size.y > corner.position.y - 8.0 and foes.tighten():
+	var floor_y := corner.position.y - 8.0 - main.notifs.newest_high()
+	while foes.visible and top + foes.size.y > floor_y and foes.tighten():
 		foes.reset_size()
 	foes.position = Vector2(v.x - foes.size.x - EDGE, top)
 	ring.refit()

@@ -314,8 +314,16 @@ func _game_steps() -> Array:
 		["recruit", func() -> void:
 			main.go_capital()
 			main.hud.open_recruit()],
+		["foes_two", func() -> void:   # two camps to attack, the longest names: side by side with their odds
+			var p: int = _hero().prov
+			var rivals: Array = main.game.order.filter(func(f: String) -> bool: return f != main.acting_house)
+			rivals.sort_custom(func(a: String, b: String) -> bool: return main.game.fname(a).length() > main.game.fname(b).length())
+			for f: String in rivals.slice(0, 2):
+				main.game._spawn("garde", f, p)
+			main.select_province(p, false)
+			main.show_hero(_hero().id)],
 		["foes_here", func() -> void:   # opponent cards under the corner tiles
-			_foe_here()
+			_foe_here(true)
 			main.show_hero(_hero().id)],
 		["hero", func() -> void: main.show_hero(_hero().id)],
 		["heroes_here", func() -> void:   # several heroes in one region
@@ -554,13 +562,16 @@ func _some_news() -> void:
 
 
 ## Two rival companies in the capital, one more of yours at least.
-func _foe_here() -> void:
+## all: every rival house there too, the most enemy camps round one hero.
+func _foe_here(all := false) -> void:
 	var p: int = _hero().prov
-	for t: String in ["garde", "arch"]:
-		main.game._spawn(t, _rival(), p)
+	for f: String in main.game.order if all else [_rival()]:
+		if f != main.acting_house:
+			main.game._spawn("garde", f, p)
+	main.game._spawn("arch", _rival(), p)
 	for t: String in ["dhuir", "levee"]:
 		main.game._spawn(t, main.acting_house, p)
-	main.game._spawn("rout", "routiers", p)   # two foes to attack: two long order names side by side
+	main.game._spawn("rout", "routiers", p)
 	main.select_province(p, false)
 
 
