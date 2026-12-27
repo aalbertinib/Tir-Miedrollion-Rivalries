@@ -8,6 +8,7 @@ var stats: Array = []
 var flat := false   # phone: figure and note on one line, rows half as tall
 var _rows := {}    # house -> PanelContainer
 var _cells := {}   # house -> {stat -> [figure Label, note Label]}
+var _drawn := []   # houses in the order last drawn
 var _lit := UITheme.box(UITheme.VELLUM_MARK, 6, Vector4(8, 2, 8, 2))
 var _plain := UITheme.box(Color(0, 0, 0, 0), 6, Vector4(8, 2, 8, 2))
 
@@ -32,7 +33,7 @@ func _init(v: StatView, keys: Array, one_line := false) -> void:
 	for f: String in v.order:
 		_row(f)
 	v.cursor_moved.connect(update)
-	v.focus_changed.connect(update)
+	v.focus_changed.connect(_on_focus)
 	update()
 
 
@@ -91,6 +92,7 @@ func _row(f: String) -> void:
 func update() -> void:
 	var i := view.cur
 	var order := view.houses()
+	_drawn = order.duplicate()
 	var first: String = stats[0]
 	order.sort_custom(func(a: String, b: String) -> bool:
 		var va := view.value(first, a, i)
@@ -98,9 +100,9 @@ func update() -> void:
 		return va > vb or (va == vb and view.order.find(a) < view.order.find(b)))
 	for j in order.size():
 		move_child(_rows[order[j]], j + 1)
+	_light()
 	for f: String in view.order:
 		_rows[f].visible = view.on(f)
-		_rows[f].add_theme_stylebox_override("panel", _lit if f == view.shown() else _plain)
 		for k: String in stats:
 			var v := view.value(k, f, i)
 			var r := view.rank(k, f, i)
@@ -110,3 +112,16 @@ func update() -> void:
 			(cell[0] as Label).add_theme_color_override("font_color", UITheme.INK_GOLD if r == 1 else UITheme.INK)
 			(cell[1] as Label).text = "%s%s" % [StatView.ord(r), "" if d == 0 else ("  +%d" if d > 0 else "  -%d") % absi(d)]
 			(cell[1] as Label).add_theme_color_override("font_color", UITheme.INK_SUCCESS if d > 0 else (UITheme.INK_DANGER if d < 0 else UITheme.INK_OFF))
+
+
+## A hover only lights a row (a row leaving the tree on close must not sort its busy table); houses shown or hidden: all anew.
+func _on_focus() -> void:
+	if view.houses() != _drawn:
+		update()
+	else:
+		_light()
+
+
+func _light() -> void:
+	for f: String in view.order:
+		_rows[f].add_theme_stylebox_override("panel", _lit if f == view.shown() else _plain)
