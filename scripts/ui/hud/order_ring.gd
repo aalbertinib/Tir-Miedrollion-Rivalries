@@ -27,7 +27,6 @@ var more: CommandTile     # phone: « Plus »
 var _at := Vector2.INF
 var _there := Vector2.INF   # the place itself, on screen
 var _tint := UITheme.GOLD
-var _left := 0.0
 var _first: Order         # phone: the order that matters most
 var _key := []            # what the counters were built from
 

@@ -95,7 +95,6 @@ func fill() -> void:
 	if phone():
 		_fill_phone()
 		return
-	var net := main.net
 	_table.places = []
 	var order := _order()
 	for i in order.size():
