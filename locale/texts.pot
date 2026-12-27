@@ -4537,7 +4537,7 @@ msgstr ""
 msgid "Par défaut"
 msgstr ""
 
-#: scripts/ui/book/keys_page.gd:36 scripts/ui/book/keys_page.gd:151 scripts/ui/book/saves_page.gd:156 scripts/ui/book/settings_page.gd:143 scripts/ui/front/table_page.gd:295 scripts/ui/front/table_page.gd:335 scripts/ui/hud/order_ring.gd:38 scripts/ui/hud/place_sheet.gd:396 scripts/ui/hud/turn_corner.gd:28 scripts/ui/hud/turn_corner.gd:85 scripts/ui/screens/ask_sheet.gd:93 scripts/ui/screens/ask_sheet.gd:113
+#: scripts/ui/book/keys_page.gd:36 scripts/ui/book/keys_page.gd:151 scripts/ui/book/saves_page.gd:156 scripts/ui/book/settings_page.gd:143 scripts/ui/front/table_page.gd:295 scripts/ui/front/table_page.gd:335 scripts/ui/hud/order_ring.gd:38 scripts/ui/hud/place_sheet.gd:396 scripts/ui/hud/turn_corner.gd:28 scripts/ui/hud/turn_corner.gd:85 scripts/ui/screens/ask_sheet.gd:97 scripts/ui/screens/ask_sheet.gd:117
 msgid "Annuler"
 msgstr ""
 
@@ -6532,7 +6532,7 @@ msgstr ""
 msgid "Il voit tout, peut modifier la partie ou la mettre en pause, et décide qui joue les maisons libres. Il peut aussi avoir sa propre maison. Un seul par table."
 msgstr ""
 
-#: scripts/ui/front/table_page.gd:335 scripts/ui/screens/ask_sheet.gd:94 scripts/ui/screens/ask_sheet.gd:113
+#: scripts/ui/front/table_page.gd:335 scripts/ui/screens/ask_sheet.gd:98 scripts/ui/screens/ask_sheet.gd:117
 msgid ""
 "Ne change rien.\n"
 "Raccourci : Échap"
