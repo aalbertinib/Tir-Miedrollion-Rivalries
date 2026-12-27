@@ -988,7 +988,7 @@ msgid "ILLUSTRATIONS ET VOIX"
 msgstr ""
 
 #: scripts/app/licenses.gd:60
-msgid "Carte, figurines, blasons des maisons et icône du jeu : Maxime Gutierrez"
+msgid "Carte, figurines, blasons des maisons, icône du jeu et icônes peintes : Maxime Gutierrez"
 msgstr ""
 
 #: scripts/app/licenses.gd:61
@@ -4448,7 +4448,7 @@ msgid "Adrien Albertini"
 msgstr ""
 
 #: scripts/ui/book/credits_page.gd:5
-msgid "Carte, figurines, blasons, icône du jeu, voix"
+msgid "Carte, figurines, blasons, icônes, voix"
 msgstr ""
 
 #: scripts/ui/book/credits_page.gd:5

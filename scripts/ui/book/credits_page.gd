@@ -2,7 +2,7 @@ class_name CreditsPage
 extends BookPage
 ## Who made what, and the full licence texts (Licenses).
 
-const PEOPLE := [["Maxime Gutierrez", "Carte, figurines, blasons, icône du jeu, voix"], ["Adrien Albertini", "Jeu, une voix"], ["kiravale, Pixabay", "Musique « Medieval Music »"],
+const PEOPLE := [["Maxime Gutierrez", "Carte, figurines, blasons, icônes, voix"], ["Adrien Albertini", "Jeu, une voix"], ["kiravale, Pixabay", "Musique « Medieval Music »"],
 	["Grenze, Alegreya", "Polices, SIL Open Font License 1.1"], ["Lucide et Feather", "Une partie des icônes, licences ISC et MIT"], ["Godot", "Moteur du jeu, licence MIT"]]
 
 const CHUNK := 120   # lines per frame

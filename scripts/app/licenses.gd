@@ -57,7 +57,7 @@ static func text() -> String:
 		t.append("")
 	t.append(Lang.t("ILLUSTRATIONS ET VOIX"))
 	t.append("")
-	t.append(Lang.t("Carte, figurines, blasons des maisons et icône du jeu : Maxime Gutierrez"))
+	t.append(Lang.t("Carte, figurines, blasons des maisons, icône du jeu et icônes peintes : Maxime Gutierrez"))
 	t.append(Lang.t("Voix : Maxime Gutierrez et Adrien Albertini"))
 	t.append("")
 	t.append("MUSIQUE")
