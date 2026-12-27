@@ -12,8 +12,8 @@ const LIFT := 14.0        # room above for a raised card
 const MOST := 440.0       # the same on a phone
 const LEAST := 360.0      # the same where room is short
 const WIDEST := 560.0     # cards under a place, before they overlap
-const GROUP_GAP := 22.0   # between two groups of cards
-const BAR_H := 24.0       # the bar of a group, partly over the foot of its cards
+const GROUP_GAP := 34.0   # between two groups of cards
+const BAR_H := 28.0       # the bar of a group, just under the foot of its cards
 const SLIDE := 0.3        # seconds a card takes to join its group
 
 var main: Main
@@ -468,7 +468,7 @@ func _lay_around() -> void:
 			var c := all[i] as UnitCard
 			var k: String = c.get_meta("zone_key", "")
 			if _groups.is_empty() or _groups[-1].key != k:
-				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y - 8.0})
+				_groups.append({"key": k, "zone": c.zone, "name": c.get_meta("zone_name", ""), "x0": to.x, "x1": to.x + one.x, "y": top.y + LIFT + one.y + 4.0})
 			else:
 				_groups[-1].x1 = to.x + one.x
 	_layer.queue_redraw()
@@ -558,9 +558,9 @@ func _bar(ci: CanvasItem, gr: Dictionary) -> void:
 	var label: String = gr.name
 	if main.hud.phone and gr.zone == "free":
 		label = "Libre"
-	var fs := UITheme.FS_SMALL
+	var fs := UITheme.FS_SMALL + 2
 	var tw := Paint.width(label, UITheme.sans_bold, fs) + 24.0
-	var wide := maxf(float(gr.x1) - float(gr.x0) - 12.0, tw + 12.0)
+	var wide := maxf(float(gr.x1) - float(gr.x0), tw + 16.0)
 	var r := Rect2((float(gr.x0) + float(gr.x1)) / 2.0 - wide / 2.0, gr.y, wide, BAR_H)
 	ci.draw_style_box(UITheme.box(col.lightened(pulse * 0.3), 9, Vector4.ZERO, UITheme.GOLD_HI if pulse > 0.0 else UITheme.INK, 2 + int(pulse * 2.0)), r.grow(pulse * 3.0))
 	var x0 := r.position.x + (r.size.x - tw) / 2.0
