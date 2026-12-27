@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# own user dir per mode: Windows Godot reads APPDATA, not XDG_DATA_HOME
+d="${XDG_DATA_HOME:-$PWD/.test_logs/home_import}"; mkdir -p "$d"
+export APPDATA="$(cygpath -w "$d")" LOCALAPPDATA="$(cygpath -w "$d")"
+# animtest measures change per frame and only allows for frames slower than 60 fps
+case " $* " in *" --animtest "*) set -- --max-fps 60 "$@" ;; esac
+exec "$GODOT_EXE" "$@"

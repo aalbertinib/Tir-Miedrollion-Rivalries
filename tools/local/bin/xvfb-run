@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Windows has a real screen: drop xvfb's options, run the command
+while :; do case "$1" in -a) shift ;; -s) shift 2 ;; *) break ;; esac; done
+exec "$@"
