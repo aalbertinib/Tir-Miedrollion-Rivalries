@@ -56,7 +56,7 @@ func check() -> void:
 	if hud.hand.recruiting:
 		add.call("riches", "Vos Richesses paient la recrue : 1 par province, 2 par capitale, à chaque tour.", func() -> Rect2: return _on(hud.purse))
 	if g.turn >= 2:
-		add.call("screens", "Vos écrans : armées, Influence auprès des maisons neutres, diplomatie.", func() -> Rect2: return _on(hud.screens))
+		add.call("screens", "Vos écrans : armées, Influence auprès des maisons neutres, diplomatie." + ("" if hud.phone else " Survolez une icône : son nom et sa touche."), func() -> Rect2: return _on(hud.screens))
 	if not g.quests.is_empty():
 		add.call("quest", "Une quête est apparue : sa marque est sur la carte. Le bon héros la remplit en 2 actions.", Callable())
 	if unspent >= 2:

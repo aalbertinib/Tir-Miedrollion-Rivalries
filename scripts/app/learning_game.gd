@@ -402,7 +402,7 @@ func steps() -> Array:
 			if main.hud.ring.place() == cap and main.sel_kind == "prov":
 				return {"say": "« Recruter » : 1 Action et des Richesses.", "target": _token("Recruter"), "hand": "tap"}
 			var home := _on(main.hud.corner.home)
-			return {"say": "Choisissez %s, votre capitale." % cname, "target": home if home.has_area() else _prov(cap), "hand": "tap"}})
+			return {"say": ("Choisissez %s, votre capitale : la maison près du sceau." if home.has_area() else "Choisissez %s, votre capitale.") % cname, "target": home if home.has_area() else _prov(cap), "hand": "tap"}})
 	st.append({"ch": 2, "goal": "Ouvrez Influence : les maisons neutres.", "did": "voici les maisons à rallier.", "why": realm.inf,
 		"own": func() -> bool:
 			if main.windows.open_key == "inf":
@@ -410,7 +410,7 @@ func steps() -> Array:
 			return seen.has("inf"),
 		"guide": func() -> Dictionary:
 			var b := back_map.call() as Dictionary
-			return b if not b.is_empty() else {"say": "Ouvrez « Influence ».", "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
+			return b if not b.is_empty() else {"say": "Ouvrez Influence : l'étoile en bas." if phone else "Ouvrez Influence : l'étoile en bas (touche %s)." % Keybinds.first_label("p_inf"), "target": _on(main.hud.screens.tile("inf")), "hand": "tap"}})
 	st.append({"ch": 2, "goal": "Faites voyager votre %s." % mate_n, "did": "votre %s a voyagé." % mate_n, "why": realm.move,
 		"own": func() -> bool: return mate_id < 0 or seen.has("move_%d" % mate_id),
 		"guide": func() -> Dictionary:
