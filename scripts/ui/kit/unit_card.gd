@@ -20,6 +20,9 @@ var mirrored := false     # faces left: the other side
 var note := ""            # small line under the card
 var times := 1            # stands for this many companies, all alike
 var k := 1.0
+var zone := ""            # where the company stands: "garrison", "free", "hero" ("": not said)
+var flash := 0.0          # 1 to 0 after a change of zone: a ring that widens
+var flash_col := UITheme.GOLD
 
 
 static func make(f: String, t: String, coh := PIPS, zoom := 1.0) -> UnitCard:
@@ -44,6 +47,15 @@ static func of(game: Game, u: Dictionary, zoom := 1.0) -> UnitCard:
 	return c
 
 
+## Colour and sign of a zone.
+static func zone_col(z: String) -> Color:
+	return {"garrison": UITheme.ZONE_GARRISON, "free": UITheme.ZONE_FREE, "hero": UITheme.ZONE_HERO}.get(z, UITheme.GOLD)
+
+
+static func zone_icon(z: String) -> String:
+	return {"garrison": "garrison", "free": "hourglass", "hero": "helm"}.get(z, "")
+
+
 func named() -> bool:
 	return true
 
@@ -66,6 +78,9 @@ func _paint(off: Vector2) -> void:
 	sb.shadow_size = 6
 	sb.shadow_offset = Vector2(0, 4)
 	draw_style_box(sb, box)
+	if flash > 0.01:
+		var ring := UITheme.box(Color.TRANSPARENT, int(7 * k + (1.0 - flash) * 8.0), Vector4.ZERO, Color(flash_col, flash), 4)
+		draw_style_box(ring, box.grow((1.0 - flash) * 10.0 + 3.0))
 	var fs := int(UITheme.FS_VALUE * k)
 	var small := maxi(int(UITheme.FS_VALUE * k), 15)
 	Paint.text(self, o + Vector2(0, 6 * k), u.s, UITheme.title_font, fs, ink, box.size.x, HORIZONTAL_ALIGNMENT_CENTER)
@@ -85,9 +100,11 @@ func _paint(off: Vector2) -> void:
 	Paint.icon(self, o + Vector2(box.size.x - 20 * k, y + ih), "defense", int(18 * k), ink)
 	Paint.text(self, o + Vector2(0, y), str(defence), UITheme.sans_bold, small, ink, box.size.x - 32 * k, HORIZONTAL_ALIGNMENT_RIGHT)
 	var corner := o + Vector2(box.size.x - 8 * k, 8 * k)
+	if zone != "" and chosen:   # the tick lies apart from the state, top left
+		Paint.badge(self, o + Vector2(14 * k, 14 * k), "check", UITheme.GOLD, UITheme.INK, 14.0)
 	if price >= 0:
 		Paint.coin(self, corner, 19.0, str(price))
-	elif chosen:
+	elif chosen and zone == "":
 		Paint.badge(self, corner, "check", UITheme.GOLD, UITheme.INK, 14.0)
 	elif state_icon != "":
 		Paint.badge(self, corner, state_icon, UITheme.WAX if state_red else UITheme.VELLUM_MARK, UITheme.IVORY if state_red else UITheme.INK, 14.0)

@@ -1376,6 +1376,57 @@ func dragtest() -> void:
 	_end("dragtest")
 
 
+## Companies on the map: a bar names each group (under a hero, no hero, garrison), the chosen
+## ones offer the places they can go to, a click sends them there and their card glides and flashes.
+func zonetest() -> void:
+	await main.dev.play()
+	var g := main.game
+	var cap := main.my_capital()
+	var h: Dictionary = main.hud.bench.mine()[0]
+	h.prov = cap
+	var here: Array = g.units_in(cap).filter(func(u: Dictionary) -> bool: return u.fac == main.acting_house)
+	while here.size() < 4:
+		here.append(g._spawn("levee", main.acting_house, cap))
+	for u: Dictionary in here:
+		u.erase("hero")
+		u.erase("garrison")
+	here[0]["garrison"] = true
+	here[3]["hero"] = h.id
+	var uid: int = here[1].id
+	main.sel_units.clear()
+	main.select_province(cap, true)
+	await main.dev.wait_s(0.5)
+	var hand: CompanyHand = main.hud.hand
+	var names := hand._groups.map(func(gr: Dictionary) -> String: return gr.name)
+	_check("zones : une barre par groupe, sous le héros, sans héros, garnison", names.size() == 3 and names[1] == "Sans héros" and names[2] == "Garnison", str(names))
+	_check("zones : rien de choisi, aucune destination", hand.slots.is_empty())
+	main.sel_units[uid] = true
+	main.refresh()
+	await main.dev.wait_s(0.5)
+	var words := hand.slots.map(func(sl: CardSlot) -> String: return sl.words.replace("\n", " "))
+	_check("zones : choisie, elle propose chaque héros présent et la garnison", words.size() == g.heroes_in(cap).size() + 1 and "Garnison" in words and words.any(func(w: String) -> bool: return w.begins_with("Sous ")), str(words))
+	main.dev.snap("zones_pick")
+	var acts: int = g.players[main.acting_house].acts
+	var to_garrison: CardSlot = hand.slots.filter(func(sl: CardSlot) -> bool: return sl.words == "Garnison")[0]
+	to_garrison.pressed.emit()   # the click itself takes longer than the glide
+	await main.dev.wait_s(0.1)
+	main.dev.snap("zones_mid")
+	var card: UnitCard = hand.cards.filter(func(c: UnitCard) -> bool: return c.get_meta("unit") == uid)[0]
+	_check("zones : en garnison, gratuit avec un héros sur place", g.unit(uid).get("garrison", false) and g.players[main.acting_house].acts == acts)
+	_check("zones : sa carte glisse et brille", card.flash > 0.05 and hand._slide.has(uid) and hand._pulse.get("garrison", 0.0) > 0.0, "%s %s" % [card.flash, hand._slide.has(uid)])
+	_check("zones : elle n'est plus choisie, plus de destination", main.sel_units.is_empty() and hand.slots.is_empty())
+	await main.dev.wait_s(1.2)
+	_check("zones : tout s'est posé", card.flash == 0.0 and hand._slide.is_empty() and hand._pulse.get("garrison", 0.0) == 0.0)
+	main.dev.snap("zones_after")
+	main.sel_units[uid] = true
+	main.refresh()
+	await main.dev.wait_s(0.4)
+	var lead: CardSlot = hand.slots.filter(func(sl: CardSlot) -> bool: return sl.words.begins_with("Sous"))[0]
+	await _click(lead)
+	_check("zones : sous le héros en un clic, sans Action", g.unit(uid).get("hero", -1) == h.id and not g.unit(uid).get("garrison", false) and g.players[main.acting_house].acts == acts)
+	_end("zonetest")
+
+
 ## phone: `who`, the group shown.
 func _camp_open(who: String) -> void:
 	main.windows.close()
