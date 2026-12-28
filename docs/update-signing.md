@@ -19,9 +19,9 @@ Depuis la 0.8.0, le jeu n'installe une mise à jour que si son archive porte la 
 
 ## Android : le .apk
 
-`release.yml` signe aussi le `.apk` avec la même clé (une ligne `tm-sig` dans les notes, pas de fichier à côté). Le jeu téléchargé sur le téléphone vérifie son sha256 (GitHub) puis cette signature **avant** de le confier à Android ; Android refuse de toute façon un `.apk` qui ne porte pas la clé de l'appli installée.
+`release.yml` signe aussi le `.apk` avec la même clé (une ligne `tm-sig` dans les notes, pas de fichier à côté). Sur le téléphone, le jeu vérifie cette signature sur le sha256 annoncé **avant** tout téléchargement : absente ou fausse, rien n'est téléchargé, installé ni ouvert. Le fichier que le jeu télécharge lui-même doit ensuite avoir ce sha256. Android refuse de toute façon une mise à jour qui ne porte pas la clé de l'appli installée.
 
 - Signature valide, Android 12 ou plus, l'utilisateur a autorisé « Installer des applis inconnues » pour le jeu (une seule fois, le jeu ouvre la page des réglages) : mise à jour dans une session `PackageInstaller` sans confirmation (`scripts/app/apk_installer.gd`, permissions `REQUEST_INSTALL_PACKAGES` et `UPDATE_PACKAGES_WITHOUT_USER_ACTION` des préréglages Android). Si Android veut quand même une confirmation, le jeu abandonne la session au bout de 25 s et passe au chemin suivant.
-- Sinon : le `.apk` va au téléchargeur d'Android (notification, deux touches). Jamais une page web.
-- Une version sans signature de l'apk dans ses notes ne passe que par ce second chemin.
+- Sinon : le `.apk` va au téléchargeur d'Android (notification, deux touches), ou au navigateur s'il ne répond pas. Jamais une page web. Sur ce chemin le jeu ne revoit pas le fichier reçu : restent la signature du sha256 annoncé, l'adresse GitHub en https et la clé vérifiée par Android.
+- Téléchargement sans nouvel octet pendant 30 s : abandonné, avec un message et « Réessayer ».
 - Test : un export de débogage portant `tir_miedrollion/update/test_base` lit `releases.json` et les fichiers dans ce dossier (jamais dans une version publiée : ignoré hors export de débogage).

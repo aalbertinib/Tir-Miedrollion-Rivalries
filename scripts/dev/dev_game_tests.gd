@@ -101,6 +101,11 @@ func unpacktest() -> void:
 	al["assets"].append({"name": "T-v9.0.0-android.apk.sig", "browser_download_url": rb + "releases/download/v9.0.0/T-v9.0.0-android.apk.sig"})
 	check.call("android : signature de l'apk trouvée", Updater._entry(al, "9.0.0", "android", rb).sig.ends_with("-android.apk.sig"))
 	check.call("android : sans digest, pas d'apk", Updater._entry({"assets": [{"name": "T-android.apk", "browser_download_url": rb + "releases/download/v9.0.0/T-android.apk"}]}, "9.0.0", "android", rb).zip == "")
+	var sha := FileAccess.get_sha256(zip)
+	var hs := cy.sign(HashingContext.HASH_SHA256, sha.hex_decode(), rk)
+	check.call("android : sha256 annoncé et signé accepté", Updater.hash_sig_ok(sha, hs, pk))
+	check.call("android : autre sha256 refusé", not Updater.hash_sig_ok("c".repeat(64), hs, pk))
+	check.call("android : sans signature, refusé", not Updater.hash_sig_ok(sha, PackedByteArray(), pk))
 	_rm_tree(ProjectSettings.globalize_path("user://test_unpack"))
 	for f: Variant in fails:
 		print("unpacktest ÉCHEC : ", f)
