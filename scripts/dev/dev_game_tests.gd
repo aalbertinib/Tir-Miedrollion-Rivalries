@@ -98,6 +98,8 @@ func unpacktest() -> void:
 		{"name": "T-v9.0.0-android.apk", "browser_download_url": rb + "releases/download/v9.0.0/T-v9.0.0-android.apk", "digest": "sha256:" + "b".repeat(64)}]}
 	ent = Updater._entry(al, "9.0.0", "android", rb)
 	check.call("android : l'apk de la version est choisi, pas le zip", ent.zip.ends_with("-android.apk") and ent.digest == "sha256:" + "b".repeat(64))
+	al["assets"].append({"name": "T-v9.0.0-android.apk.sig", "browser_download_url": rb + "releases/download/v9.0.0/T-v9.0.0-android.apk.sig"})
+	check.call("android : signature de l'apk trouvée", Updater._entry(al, "9.0.0", "android", rb).sig.ends_with("-android.apk.sig"))
 	check.call("android : sans digest, pas d'apk", Updater._entry({"assets": [{"name": "T-android.apk", "browser_download_url": rb + "releases/download/v9.0.0/T-android.apk"}]}, "9.0.0", "android", rb).zip == "")
 	_rm_tree(ProjectSettings.globalize_path("user://test_unpack"))
 	for f: Variant in fails:

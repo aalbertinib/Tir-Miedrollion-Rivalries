@@ -16,6 +16,7 @@ signal changed
 const API := "https://api.github.com/repos/%s/releases/%s"
 const LIST := "https://api.github.com/repos/%s/releases?per_page=30"
 const RECHECK_S := 30 * 60   # new check as long as the game stays open…
+const SILENT_WAIT_S := 25.0  # Android: a silent update ends the game within this time, else it is dropped
 const RESUME_CHECK_S := 300  # back in front after this long: new check
 const RETRY_S := 90          # … or much sooner after a failure (network, GitHub limit, archives not there yet)
 const UA := "Tir-Miedrollion-updater"
@@ -36,6 +37,7 @@ var _why_auto := ""   # reason for the last hand-started check (kept for the fol
 var beta := false     # setting « beta »: pre-releases (RC) offered too
 var failed := false   # last check got no answer (network, GitHub limit)
 var checked := false  # at least one check answered
+var _asked_allow := false  # Android: the Settings page « installer des applis inconnues » was opened once
 var _last_check := 0  # Time.get_ticks_msec() of the last answered check
 
 
@@ -116,7 +118,7 @@ func check_latest(why := "") -> void:
 	_busy = true
 	state = "checking"
 	changed.emit()
-	var r: Variant = await _get_json(LIST % repo())
+	var r: Variant = await _get_json(_list_url())
 	_busy = false
 	state = ""
 	failed = not r is Array
@@ -191,7 +193,7 @@ static func _entry(r: Dictionary, v: String, suffix: String, base: String) -> Di
 	var zip_name := ""
 	var sigs := {}
 	var assets: Variant = r.get("assets", [])
-	var from := (base + "releases/download/").to_lower()
+	var from := (_root(base)).to_lower()
 	for a: Variant in (assets if assets is Array else []):
 		if not a is Dictionary:
 			continue
@@ -199,7 +201,7 @@ static func _entry(r: Dictionary, v: String, suffix: String, base: String) -> Di
 		var url := str(a.get("browser_download_url", ""))
 		if not url.to_lower().begins_with(from):
 			continue   # only files of this repo: otherwise manual install
-		if n.ends_with(".zip.sig"):
+		if n.ends_with(".zip.sig") or n.ends_with(".apk.sig"):
 			sigs[n] = url
 		elif n.ends_with("-%s.%s" % [suffix, "apk" if suffix == "android" else "zip"]):
 			var dg := str(a.get("digest", "")) if a.get("digest") != null else ""
@@ -258,7 +260,24 @@ func _find(which: String, why: String, at_least := "") -> bool:
 
 ## Address of the repo's pages and archives: nothing else is downloaded or opened.
 func _base() -> String:
-	return "https://github.com/%s/" % repo()
+	var t := test_base()
+	return t if t != "" else "https://github.com/%s/" % repo()
+
+
+## Test builds only (a debug export carrying `tir_miedrollion/update/test_base`, never committed): a folder served
+## by a computer holds `releases.json` (same shape as GitHub's list) and the files it names.
+static func test_base() -> String:
+	return str(ProjectSettings.get_setting("tir_miedrollion/update/test_base", "")) if OS.is_debug_build() else ""
+
+
+## Where the files of a release must lie: under the repo's download folder (a test folder is its own root).
+static func _root(base: String) -> String:
+	return base if test_base() != "" else base + "releases/download/"
+
+
+func _list_url() -> String:
+	var t := test_base()
+	return t + "releases.json" if t != "" else LIST % repo()
 
 
 ## "sha256:" and 64 hexadecimal digits (digest given by GitHub for each file).
@@ -364,16 +383,77 @@ func install() -> void:
 	get_tree().quit()
 
 
-## Android: the system downloader fetches the .apk into Downloads and notifies when it is there;
-## a tap on that notice opens the installer. Any failure on the way: the .apk address opens in the browser,
-## which downloads it the same way. The key check is Android's own (an update must carry the installed key).
+## Android. The .apk is downloaded here, its sha256 (GitHub) and its signature (the game's key, like the
+## PC archives) are checked, then it goes to Android's installer: silent when Android allows it (ApkInstaller),
+## else through the system downloader and its notice (the user taps, then Install). Never a web page. Android
+## itself refuses an .apk that does not carry the installed key. Without a valid signature only the downloader
+## path is used.
 func _install_apk(o: Dictionary) -> void:
 	var url := str(o.get("zip", ""))
 	var file := url.get_file()
 	if not _digest_ok(str(o.get("digest", ""))) or not file.ends_with(".apk") or not file.is_valid_filename():
 		_by_hand(tr("Le fichier de la version %s n'est pas vérifiable : rien n'a été modifié.") % o.v)
 		return
-	if _download_apk(url, file):
+	var silent := ApkInstaller.sdk() >= ApkInstaller.SDK_SILENT
+	if silent and not ApkInstaller.allowed() and not _asked_allow:
+		_asked_allow = true
+		if ApkInstaller.ask_permission():
+			message = tr("Autorisez ce jeu à installer des applications, revenez, puis touchez de nouveau Installer : les prochaines mises à jour se feront presque seules.")
+			state = "error"
+			changed.emit()
+			return
+	if silent and ApkInstaller.allowed() and await _install_silent(o, url):
+		return
+	_install_by_downloader(o, url, file)
+
+
+## Download + checks + PackageInstaller session. True if the install was handed over (the game is then
+## replaced and closed by Android; if it is still running after the wait, the session is dropped and false returns).
+func _install_silent(o: Dictionary, url: String) -> bool:
+	var path := ProjectSettings.globalize_path(DIR + "update.apk")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
+	_busy = true
+	state = "downloading"
+	message = tr("Téléchargement de la version %s…") % o.v
+	changed.emit()
+	var h := HTTPRequest.new()
+	h.download_file = path
+	h.body_size_limit = MAX_ZIP
+	h.timeout = 600.0
+	add_child(h)
+	var res: Array = [HTTPRequest.RESULT_CANT_CONNECT, 0]
+	if h.request(url, ["User-Agent: " + UA]) == OK:
+		res = await h.request_completed
+	h.queue_free()
+	_busy = false
+	var ok: bool = res[0] == HTTPRequest.RESULT_SUCCESS and res[1] == 200 \
+		and FileAccess.get_sha256(path) == str(o.digest).substr(7).to_lower()
+	if ok:
+		var b64 := str(o.get("sig_b64", ""))
+		var sig := Marshalls.base64_to_raw(b64) if b64 != "" else await _get_sig(str(o.get("sig", "")))
+		ok = sig_ok(path, sig, UpdateKey.PEM)
+	if not ok:
+		DirAccess.remove_absolute(path)
+		state = ""
+		changed.emit()
+		return false
+	state = "installing"
+	message = tr("Installation de la version %s…") % o.v
+	changed.emit()
+	var handed := ApkInstaller.session_install(path)
+	if handed:
+		await get_tree().create_timer(SILENT_WAIT_S).timeout   # a successful update ends this process
+		ApkInstaller.abandon()
+	DirAccess.remove_absolute(path)
+	state = ""
+	changed.emit()
+	return false
+
+
+## System downloader (public Download folder, notice when done). Any failure: the .apk address in the
+## browser, which downloads it the same way.
+func _install_by_downloader(o: Dictionary, url: String, file: String) -> void:
+	if ApkInstaller.download(url, file):
 		state = "downloading"
 		message = tr("Le téléchargement a commencé. Quand il est fini, touchez la notification d'Android pour installer.")
 		changed.emit()
@@ -390,29 +470,6 @@ func _install_apk(o: Dictionary) -> void:
 	changed.emit()
 
 
-## Queues url in Android's DownloadManager (public Download folder, notice when done). False if anything fails.
-static func _download_apk(url: String, file: String) -> bool:
-	if not url.to_lower().begins_with("https://github.com/"):
-		return false
-	var rt: Variant = Engine.get_singleton("AndroidRuntime")
-	if rt == null:
-		return false
-	var Uri: Variant = JavaClassWrapper.wrap("android.net.Uri")
-	var Req: Variant = JavaClassWrapper.wrap("android.app.DownloadManager$Request")
-	var ctx: Variant = rt.getApplicationContext()
-	if Uri == null or Req == null or ctx == null:
-		return false
-	var dm: Variant = ctx.getSystemService("download")
-	var req: Variant = Req.Request(Uri.parse(url))
-	if dm == null or req == null:
-		return false
-	req.setMimeType("application/vnd.android.package-archive")
-	req.setNotificationVisibility(1)   # DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
-	req.setDestinationInExternalPublicDir("Download", file)
-	var id: Variant = dm.enqueue(req)
-	return (id is int or id is float) and int(id) > 0
-
-
 ## The signature of archive name hidden in release notes ("" if none): `<!-- tm-sig <name> <base64> -->`.
 static func note_sig(body: String, name: String) -> String:
 	var re := RegEx.create_from_string("<!--\\s*tm-sig\\s+(\\S+)\\s+([A-Za-z0-9+/=]{16,1024})\\s*-->")
@@ -424,7 +481,7 @@ static func note_sig(body: String, name: String) -> String:
 
 ## The signature file (a few hundred bytes) of an archive of this repo; empty if none.
 func _get_sig(url: String) -> PackedByteArray:
-	if url == "" or not url.to_lower().begins_with((_base() + "releases/download/").to_lower()):
+	if url == "" or not url.to_lower().begins_with((_root(_base())).to_lower()):
 		return PackedByteArray()
 	var h := HTTPRequest.new()
 	h.timeout = 30.0
@@ -461,7 +518,7 @@ func _by_hand(why: String) -> void:
 	changed.emit()
 	if apk_install():   # Android: never the release page, the .apk itself
 		var apk := str(offer.get("zip", ""))
-		if apk.to_lower().begins_with((_base() + "releases/download/").to_lower()):
+		if apk.to_lower().begins_with((_root(_base())).to_lower()):
 			OS.shell_open(apk)
 	elif not offer.is_empty() and offer.page.to_lower().begins_with(_base().to_lower()):
 		OS.shell_open(offer.page)

@@ -16,3 +16,12 @@ Depuis la 0.8.0, le jeu n'installe une mise à jour que si son archive porte la 
 ## À la publication
 
 `release.yml` signe chaque archive, écrit la signature dans les notes (et le `.sig` à côté tant que `SIG_ASSETS` vaut `true`). Publication arrêtée si le secret manque ou ne correspond pas à la clé publique du jeu ; la version reste en brouillon s'il manque une signature. Les builds d'essai sans secret sortent sans signature (avertissement).
+
+## Android : le .apk
+
+`release.yml` signe aussi le `.apk` avec la même clé (une ligne `tm-sig` dans les notes, pas de fichier à côté). Le jeu téléchargé sur le téléphone vérifie son sha256 (GitHub) puis cette signature **avant** de le confier à Android ; Android refuse de toute façon un `.apk` qui ne porte pas la clé de l'appli installée.
+
+- Signature valide, Android 12 ou plus, l'utilisateur a autorisé « Installer des applis inconnues » pour le jeu (une seule fois, le jeu ouvre la page des réglages) : mise à jour dans une session `PackageInstaller` sans confirmation (`scripts/app/apk_installer.gd`, permissions `REQUEST_INSTALL_PACKAGES` et `UPDATE_PACKAGES_WITHOUT_USER_ACTION` des préréglages Android). Si Android veut quand même une confirmation, le jeu abandonne la session au bout de 25 s et passe au chemin suivant.
+- Sinon : le `.apk` va au téléchargeur d'Android (notification, deux touches). Jamais une page web.
+- Une version sans signature de l'apk dans ses notes ne passe que par ce second chemin.
+- Test : un export de débogage portant `tir_miedrollion/update/test_base` lit `releases.json` et les fichiers dans ce dossier (jamais dans une version publiée : ignoré hors export de débogage).
