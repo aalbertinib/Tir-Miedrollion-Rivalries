@@ -17,7 +17,7 @@ const API := "https://api.github.com/repos/%s/releases/%s"
 const LIST := "https://api.github.com/repos/%s/releases?per_page=30"
 const RECHECK_S := 30 * 60   # new check as long as the game stays open…
 const STALL_S := 30.0       # Android: a download without a new byte for this long is given up
-const SILENT_WAIT_S := 25.0  # Android: a silent update ends the game within this time, else it is dropped
+const SILENT_WAIT_S := 60.0  # Android: a silent update ends the game within this time, else it is dropped
 const RESUME_CHECK_S := 300  # back in front after this long: new check
 const RETRY_S := 90          # … or much sooner after a failure (network, GitHub limit, archives not there yet)
 const UA := "Tir-Miedrollion-updater"
