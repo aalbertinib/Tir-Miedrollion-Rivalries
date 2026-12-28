@@ -1,0 +1,100 @@
+# Temporary test of the Android self-update (branch test/android-updatetest only, never merged).
+# Builds two debug apps of one package, same throwaway key: A (0.9.0, reads its feed from the releases
+# repo) and B (0.9.9), then posts them as the pre-release `android-updatetest` of the releases repo
+# (never "Latest": the game only offers tags like 1.2.3). Delete the release after the test.
+name: Android update test
+
+on:
+  push:
+    branches: [test/android-updatetest]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DEST: ${{ vars.RELEASES_REPO }}
+  TESTTAG: android-updatetest
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-godot
+        with:
+          templates: "true"
+
+      - name: Paths, throwaway key, test signing key
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" "platform-tools" >/dev/null
+          java_home="${JAVA_HOME_17_X64:-$JAVA_HOME}"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/dbg.keystore" -alias androiddebugkey -storepass android -keypass android \
+            -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Update test" >/dev/null 2>&1
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.7.tres <<EOT
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$sdk"
+          export/android/java_sdk_path = "$java_home"
+          export/android/debug_keystore = "$RUNNER_TEMP/dbg.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOT
+          sed -i 's/^ *//' ~/.config/godot/editor_settings-4.7.tres
+          openssl genrsa -out "$RUNNER_TEMP/test.pem" 3072 2>/dev/null
+          openssl pkey -in "$RUNNER_TEMP/test.pem" -pubout -out "$RUNNER_TEMP/pub.pem"
+          python3 -I - "$RUNNER_TEMP/pub.pem" <<'PY'
+          import re, sys
+          pub = open(sys.argv[1]).read().strip()
+          p = "scripts/app/update_key.gd"
+          s = open(p).read()
+          open(p, "w").write(re.sub(r"-----BEGIN PUBLIC KEY-----.*?-----END PUBLIC KEY-----", pub, s, flags=re.S))
+          PY
+          sed -i 's/package\/unique_name="com.tirmiedrollion.game.debug"/package\/unique_name="com.tirmiedrollion.game.updatetest"/; s/package\/name="TM Debug"/package\/name="TM Update Test"/' export_presets.cfg
+          godot --headless --path . --import
+
+      - name: Build B (0.9.9) then A (0.9.0, with the test feed)
+        run: |
+          set -euo pipefail
+          base="https://github.com/${DEST}/releases/download/${TESTTAG}/"
+          mkdir -p out
+          setver() { sed -i "s/^config\/version=.*/config\/version=\"$1\"/" project.godot
+            sed -i "s/version\/code=[0-9]*/version\/code=$2/; s/version\/name=\"[^\"]*\"/version\/name=\"$1-test\"/" export_presets.cfg; }
+          setver 0.9.9 999
+          godot --headless --path . --export-debug "Android Debug" out/B.apk 2>&1 | tail -3
+          setver 0.9.0 900
+          sed -i "s#^update/repo=.*#&\nupdate/test_base=\"$base\"#" project.godot
+          godot --headless --path . --export-debug "Android Debug" out/A.apk 2>&1 | tail -3
+          test -s out/A.apk && test -s out/B.apk
+          b="Tir-Miedrollion-v0.9.9-android.apk"
+          mv out/B.apk "out/$b"
+          mv out/A.apk out/Tir-Miedrollion-updatetest-A-0.9.0.apk
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/test.pem" -out "$RUNNER_TEMP/b.sig" "out/$b"
+          python3 -I - "$base" "$b" "$(sha256sum "out/$b" | cut -d' ' -f1)" "$(base64 -w0 "$RUNNER_TEMP/b.sig")" > out/releases.json <<'PY'
+          import json, sys
+          base, b, dg, sig = sys.argv[1:5]
+          print(json.dumps([{"tag_name": "v0.9.9", "draft": False, "prerelease": False, "html_url": base,
+            "body": "Essai.\n<!-- tm-sig %s %s -->" % (b, sig),
+            "assets": [{"name": b, "browser_download_url": base + b, "digest": "sha256:" + dg}]}]))
+          PY
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          for f in out/*.apk; do "$sdk/build-tools/36.0.0/apksigner" verify --print-certs "$f" | grep "SHA-256 digest"
+            "$sdk/build-tools/36.0.0/aapt2" dump badging "$f" | grep -E "^package:" | cut -c1-110; done
+          ls -la out
+
+      - name: Post the pre-release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$DEST" && test -n "$GH_TOKEN"
+          gh release delete "$TESTTAG" --repo "$DEST" --cleanup-tag --yes 2>/dev/null || true
+          gh release create "$TESTTAG" --repo "$DEST" --prerelease --latest=false \
+            --title "Android update test (temporary, delete)" \
+            --notes "Temporary files for testing the Android self-update. Not a game version." out/*
