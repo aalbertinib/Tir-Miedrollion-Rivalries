@@ -73,6 +73,7 @@ jobs:
           godot --headless --path . --export-debug "Android Debug" out/A.apk 2>&1 | tail -3
           test -s out/A.apk && test -s out/B.apk
           b="Tir-Miedrollion-v0.9.9-android.apk"
+          rm -f out/*.idsig
           mv out/B.apk "out/$b"
           mv out/A.apk out/Tir-Miedrollion-updatetest-A-0.9.0.apk
           openssl dgst -sha256 -sign "$RUNNER_TEMP/test.pem" -out "$RUNNER_TEMP/b.sig" "out/$b"
@@ -87,6 +88,76 @@ jobs:
           for f in out/*.apk; do "$sdk/build-tools/36.0.0/apksigner" verify --print-certs "$f" | grep "SHA-256 digest"
             "$sdk/build-tools/36.0.0/aapt2" dump badging "$f" | grep -E "^package:" | cut -c1-110; done
           ls -la out
+
+      # The same update for real on Android 14 (x86_64 builds, feed on this machine through adb reverse).
+      # Emulator build only: the update starts by itself once found (no finger here).
+      - name: Emulator builds
+        run: |
+          set -euo pipefail
+          mkdir -p emu/feed
+          cp project.godot /tmp/project.a; cp export_presets.cfg /tmp/presets.a
+          base="http://127.0.0.1:8000/"
+          sed -i 's/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/; s/architectures\/x86_64=false/architectures\/x86_64=true/' export_presets.cfg
+          setver() { sed -i "s/^config\/version=.*/config\/version=\"$1\"/" project.godot
+            sed -i "s/version\/code=[0-9]*/version\/code=$2/; s/version\/name=\"[^\"]*\"/version\/name=\"$1-test\"/" export_presets.cfg; }
+          sed -i '/^update\/test_base=/d' project.godot
+          setver 0.9.9 999
+          b="Tir-Miedrollion-v0.9.9-android.apk"
+          godot --headless --path . --export-debug "Android Debug" "emu/feed/$b" 2>&1 | tail -2
+          setver 0.9.0 900
+          sed -i "s#^update/repo=.*#&\nupdate/test_base=\"$base\"#" project.godot
+          python3 -I - "https://github.com/${DEST}/releases/download/${TESTTAG}/$b" <<'PY'
+          import sys
+          p = "scripts/app/updater.gd"
+          s = open(p).read()
+          a = "\t\toffer = best\n"
+          assert s.count(a) == 1
+          s = s.replace(a, a + "\t\tprint(\"[emu] offer \", best.v, \" allowed=\", ApkInstaller.allowed(), \" sdk=\", ApkInstaller.sdk())\n"
+            "\t\tprint(\"[emu] system downloader queued=\", ApkInstaller.download(\"%s\", \"emu-test.apk\"))\n\t\tinstall.call_deferred()\n" % sys.argv[1])
+          open(p, "w").write(s)
+          PY
+          godot --headless --path . --export-debug "Android Debug" emu/A.apk 2>&1 | tail -2
+          git checkout -q scripts/app/updater.gd; cp /tmp/project.a project.godot; cp /tmp/presets.a export_presets.cfg
+          openssl dgst -sha256 -sign "$RUNNER_TEMP/test.pem" -out "$RUNNER_TEMP/e.sig" "emu/feed/$b"
+          python3 -I - "$base" "$b" "$(sha256sum "emu/feed/$b" | cut -d' ' -f1)" "$(base64 -w0 "$RUNNER_TEMP/e.sig")" > emu/feed/releases.json <<'PY'
+          import json, sys
+          base, b, dg, sig = sys.argv[1:5]
+          print(json.dumps([{"tag_name": "v0.9.9", "draft": False, "prerelease": False, "html_url": base,
+            "body": "<!-- tm-sig %s %s -->" % (b, sig),
+            "assets": [{"name": b, "browser_download_url": base + b, "digest": "sha256:" + dg}]}]))
+          PY
+          ls -la emu emu/feed
+
+      - name: Update on the emulator
+        timeout-minutes: 20
+        run: |
+          set -uo pipefail
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export PATH="$sdk/platform-tools:$sdk/emulator:$sdk/cmdline-tools/latest/bin:$PATH"
+          ls -la /dev/kvm; sudo chmod 666 /dev/kvm
+          img="system-images;android-34;google_apis;x86_64"
+          (yes || true) | sdkmanager --install emulator "$img" >/dev/null
+          echo no | avdmanager create avd -n t -k "$img" -d pixel_6 --force >/dev/null
+          emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu/emulator.log 2>&1 &
+          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emu/emulator.log; exit 1; }
+          pkg=com.tirmiedrollion.game.updatetest
+          (cd emu/feed && python3 -m http.server 8000 --bind 127.0.0.1 > ../http.log 2>&1 &)
+          adb reverse tcp:8000 tcp:8000
+          adb install emu/A.apk || exit 1
+          adb shell appops set $pkg REQUEST_INSTALL_PACKAGES allow
+          adb logcat -c
+          ver() { adb shell dumpsys package $pkg | grep -m1 -o 'versionCode=[0-9]*'; }
+          echo "before: $(ver)"
+          adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+          for i in $(seq 1 60); do sleep 4; [ "$(ver)" = "versionCode=999" ] && break; done
+          sleep 5
+          echo "after: $(ver)"; echo "running after the update: pid=[$(adb shell pidof $pkg)]"
+          echo "in front: $(adb shell dumpsys activity activities | grep -m1 -i 'topResumedActivity')"
+          echo "--- feed"; cat emu/http.log
+          echo "--- downloads"; adb shell ls -la /sdcard/Download
+          echo "--- log"; adb logcat -d | grep -iE "godot|\[emu\]|PackageInstaller|installd|DownloadManager|$pkg" | grep -viE "vulkan|glthread" | tail -150
+          [ "$(ver)" = "versionCode=999" ] || { echo "::error::the game did not update itself"; exit 1; }
+          adb logcat -d | grep -q "system downloader queued=true" || { echo "::error::the system downloader path failed"; exit 1; }
 
       - name: Post the pre-release
         env:
