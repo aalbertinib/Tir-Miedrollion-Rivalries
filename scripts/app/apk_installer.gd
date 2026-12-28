@@ -72,7 +72,7 @@ static func session_install(path: String) -> bool:
 	var Utils: Variant = JavaClassWrapper.wrap("android.os.FileUtils")
 	if inst == null or Params == null or Pending == null or Intent == null or Files == null or Utils == null:
 		return false
-	var params: Variant = Params.SessionParams(Params.MODE_FULL_INSTALL)
+	var params: Variant = Params.call("PackageInstaller$SessionParams", Params.MODE_FULL_INSTALL)   # nested class: its constructor keeps the « Outer$ »
 	if params == null:
 		return false
 	params.setAppPackageName(ctx.getPackageName())
@@ -128,7 +128,7 @@ static func download(url: String, file: String) -> bool:
 	if Uri == null or Req == null:
 		return false
 	var dm: Variant = ctx.getSystemService("download")
-	var req: Variant = Req.Request(Uri.parse(url))
+	var req: Variant = Req.call("DownloadManager$Request", Uri.parse(url))
 	if dm == null or req == null:
 		return false
 	req.setMimeType("application/vnd.android.package-archive")
