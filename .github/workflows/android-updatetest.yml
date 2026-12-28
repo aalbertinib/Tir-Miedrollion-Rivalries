@@ -150,14 +150,17 @@ jobs:
           adb logcat -c
           ver() { adb shell dumpsys package $pkg | grep -m1 -o 'versionCode=[0-9]*'; }
           echo "before: $(ver)"
-          adb shell monkey -p $pkg -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-          for i in $(seq 1 60); do sleep 4; [ "$(ver)" = "versionCode=999" ] && break; done
+          act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg | tail -1 | tr -d '\r')
+          echo "start $act"; adb shell am start -W -n "'$act'"
+          for i in $(seq 1 45); do sleep 4; [ "$(ver)" = "versionCode=999" ] && break
+            [ -n "$(adb shell pidof $pkg)" ] || { echo "game not running after $((i * 4)) s"; sleep 5; break; }; done
           sleep 5
           echo "after: $(ver)"; echo "running after the update: pid=[$(adb shell pidof $pkg)]"
           echo "in front: $(adb shell dumpsys activity activities | grep -m1 -i 'topResumedActivity')"
           echo "--- feed"; cat emu/http.log
           echo "--- downloads"; adb shell ls -la /sdcard/Download
-          echo "--- log"; adb logcat -d | grep -iE "godot|\[emu\]|PackageInstaller|installd|DownloadManager|$pkg" | grep -viE "vulkan|glthread" | tail -150
+          echo "--- crash"; adb logcat -d -b crash | tail -60
+          echo "--- log"; adb logcat -d | grep -iE " godot|\[emu\]|PackageInstaller|ActivityManager.*$pkg|ActivityTaskManager.*$pkg|AndroidRuntime|DEBUG  *:" | tail -90
           [ "$(ver)" = "versionCode=999" ] || { echo "::error::the game did not update itself"; exit 1; }
           adb logcat -d | grep -q "system downloader queued=true" || { echo "::error::the system downloader path failed"; exit 1; }
 
