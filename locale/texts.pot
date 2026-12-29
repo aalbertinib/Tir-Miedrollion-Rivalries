@@ -1715,103 +1715,127 @@ msgstr ""
 msgid "Annulé : %s"
 msgstr ""
 
-#: scripts/app/updater.gd:62
+#: scripts/app/updater.gd:65
 msgid "Recherche de mises à jour…"
 msgstr ""
 
-#: scripts/app/updater.gd:64
+#: scripts/app/updater.gd:67
 msgid "Vérification impossible (réseau ou limite GitHub). Nouvel essai automatique."
 msgstr ""
 
-#: scripts/app/updater.gd:66
+#: scripts/app/updater.gd:69
 msgid "Nouvelle version %s disponible."
 msgstr ""
 
-#: scripts/app/updater.gd:67
+#: scripts/app/updater.gd:70
 msgid "Le jeu est à jour."
 msgstr ""
 
-#: scripts/app/updater.gd:304
+#: scripts/app/updater.gd:324
 msgid "L'archive de la version %s pour ce système n'est pas encore en ligne (comptez environ une minute après la publication). Réessayez dans un instant."
 msgstr ""
 
-#: scripts/app/updater.gd:313
+#: scripts/app/updater.gd:333
 msgid "Le dossier du jeu est protégé en écriture : installez la nouvelle version manuellement."
 msgstr ""
 
-#: scripts/app/updater.gd:318
+#: scripts/app/updater.gd:338 scripts/app/updater.gd:424
 msgid "Téléchargement de la version %s…"
 msgstr ""
 
-#: scripts/app/updater.gd:334
+#: scripts/app/updater.gd:354
 msgid "Téléchargement impossible (code %d)."
 msgstr ""
 
-#: scripts/app/updater.gd:338
+#: scripts/app/updater.gd:358 scripts/app/updater.gd:428
 msgid "Le fichier téléchargé est abîmé : rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:346
+#: scripts/app/updater.gd:366
 msgid "La version %s n'a pas la signature du jeu : rien n'a été modifié. Installez-la à la main depuis sa page."
 msgstr ""
 
-#: scripts/app/updater.gd:349
+#: scripts/app/updater.gd:369
 msgid "Installation de la version %s…"
 msgstr ""
 
-#: scripts/app/updater.gd:357
+#: scripts/app/updater.gd:377
 msgid "Version %s installée : le jeu redémarre."
 msgstr ""
 
-#: scripts/app/updater.gd:374
+#: scripts/app/updater.gd:396
 msgid "Le fichier de la version %s n'est pas vérifiable : rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:378
-msgid "Le téléchargement a commencé. Quand il est fini, touchez la notification d'Android pour installer."
+#: scripts/app/updater.gd:403
+msgid "La version %s n'a pas la signature du jeu : rien n'a été installé."
 msgstr ""
 
-#: scripts/app/updater.gd:386
+#: scripts/app/updater.gd:409
+msgid "Autorisez ce jeu à installer des applications, revenez, puis touchez Réessayer : les prochaines mises à jour se feront presque seules."
+msgstr ""
+
+#: scripts/app/updater.gd:434
+msgid "Installation de la version %s… Le jeu va se fermer : rouvrez-le ensuite."
+msgstr ""
+
+#: scripts/app/updater.gd:456 scripts/app/updater.gd:503
 msgid "Téléchargement impossible."
 msgstr ""
 
-#: scripts/app/updater.gd:389
-msgid "Le téléchargement a commencé dans le navigateur. Quand il est fini, ouvrez le fichier pour installer."
+#: scripts/app/updater.gd:470
+msgid "Téléchargement : %d %%. Gardez le jeu ouvert."
+msgstr ""
+
+#: scripts/app/updater.gd:475
+msgid "Le téléchargement est bloqué à %d %% : plus rien n'arrive. Essayez un autre réseau (Wi-Fi ou données mobiles), sans VPN ni bloqueur, puis réessayez."
+msgstr ""
+
+#: scripts/app/updater.gd:478
+msgid "Téléchargement interrompu (code %d). Vérifiez votre connexion, puis réessayez."
 msgstr ""
 
 #: scripts/app/updater.gd:495
+msgid "Le téléchargement a commencé. Quand il est fini, touchez la notification d'Android pour installer."
+msgstr ""
+
+#: scripts/app/updater.gd:506
+msgid "Le téléchargement a commencé dans le navigateur. Quand il est fini, ouvrez le fichier pour installer."
+msgstr ""
+
+#: scripts/app/updater.gd:590
 msgid "Archive illisible."
 msgstr ""
 
-#: scripts/app/updater.gd:508
+#: scripts/app/updater.gd:603
 msgid "Archive suspecte (chemin %s) : rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:512
+#: scripts/app/updater.gd:607
 msgid "Archive vide pour ce système."
 msgstr ""
 
-#: scripts/app/updater.gd:516
+#: scripts/app/updater.gd:611
 msgid "Impossible d'écrire dans le dossier de mise à jour : rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:527
+#: scripts/app/updater.gd:622
 msgid "Écriture impossible : %s."
 msgstr ""
 
-#: scripts/app/updater.gd:540
+#: scripts/app/updater.gd:635
 msgid "Fichier verrouillé : %s."
 msgstr ""
 
-#: scripts/app/updater.gd:545
+#: scripts/app/updater.gd:640
 msgid "Remplacement impossible : %s."
 msgstr ""
 
-#: scripts/app/updater.gd:560
+#: scripts/app/updater.gd:655
 msgid " Rien n'a été modifié."
 msgstr ""
 
-#: scripts/app/updater.gd:621
+#: scripts/app/updater.gd:716
 msgid ""
 "[Desktop Entry]\n"
 "Type=Application\n"

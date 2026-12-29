@@ -294,6 +294,36 @@ jobs:
           fi
           echo "apk ok: signed, not debuggable"
 
+      # The phone game checks this signature (RSA over the sha256 of the .apk, same key as the archives) before
+      # it hands the file to Android; the signature goes into the notes (finish job), not into an asset.
+      - name: Sign apk for the updater
+        if: env.HAS_KEY == 'true'
+        env:
+          KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          f="build/Tir-Miedrollion-${TAG}-android.apk"
+          if [ -z "$KEY" ]; then
+            if [ "$PUBLISH" = "true" ]; then echo "::error::secret UPDATE_SIGNING_KEY missing: no release without a signed apk"; exit 1; fi
+            echo "::warning::UPDATE_SIGNING_KEY missing, apk not signed for the updater (trial build)"; exit 0
+          fi
+          k="$RUNNER_TEMP/update_key.pem"
+          trap 'rm -f "$k"' EXIT
+          (umask 077; printf '%s\n' "$KEY" > "$k")
+          want=$(sed -n '/BEGIN PUBLIC KEY/,/END PUBLIC KEY/p' scripts/app/update_key.gd)
+          have=$(openssl pkey -in "$k" -pubout)
+          [ -n "$want" ] && [ "$want" = "$have" ] || { echo "::error::UPDATE_SIGNING_KEY does not match the public key in scripts/app/update_key.gd"; exit 1; }
+          openssl dgst -sha256 -sign "$k" -out "$f.sig" "$f"
+          openssl dgst -sha256 -verify <(printf '%s\n' "$have") -signature "$f.sig" "$f"
+
+      - name: Keep apk signature for the notes
+        if: env.HAS_KEY == 'true' && env.PUBLISH == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: sig-android
+          path: build/Tir-Miedrollion-${{ env.TAG }}-android.apk.sig
+          if-no-files-found: error
+
       - name: Upload to release
         if: env.HAS_KEY == 'true' && env.PUBLISH == 'true'
         env:
@@ -327,7 +357,8 @@ jobs:
         run: |
           set -euo pipefail
           gh release view "$TAG" --repo "$DEST" --json body --jq .body | grep -v '^<!-- tm-sig ' > notes.md || true
-          for f in sigs/*.zip.sig; do
+          for f in sigs/*.zip.sig sigs/*.apk.sig; do
+            [ -f "$f" ] || continue
             printf '<!-- tm-sig %s %s -->\n' "$(basename "${f%.sig}")" "$(base64 -w0 "$f")" >> notes.md
           done
           gh release edit "$TAG" --repo "$DEST" --notes-file notes.md
