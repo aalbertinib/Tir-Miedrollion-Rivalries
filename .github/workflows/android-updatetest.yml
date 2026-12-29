@@ -1,176 +1,18 @@
-# Temporary test of the Android self-update (branch test/android-updatetest only, never merged).
-# Builds two debug apps of one package, same throwaway key: A (0.9.0, reads its feed from the releases
-# repo) and B (0.9.9), then posts them as the pre-release `android-updatetest` of the releases repo
-# (never "Latest": the game only offers tags like 1.2.3). Delete the release after the test.
+# The Android update test is over: removes its temporary pre-release (this branch is then deleted).
 name: Android update test
-
 on:
   push:
     branches: [test/android-updatetest]
-  workflow_dispatch:
-
 permissions:
   contents: read
-
-env:
-  DEST: ${{ vars.RELEASES_REPO }}
-  TESTTAG: android-updatetest
-
 jobs:
-  build:
+  remove:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    env:
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+      DEST: ${{ vars.RELEASES_REPO }}
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-godot
-        with:
-          templates: "true"
-
-      - name: Paths, throwaway key, test signing key
-        run: |
+      - run: |
           set -euo pipefail
-          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          "$sdk/cmdline-tools/latest/bin/sdkmanager" --install "build-tools;36.0.0" "platform-tools" >/dev/null
-          java_home="${JAVA_HOME_17_X64:-$JAVA_HOME}"
-          keytool -genkeypair -keystore "$RUNNER_TEMP/dbg.keystore" -alias androiddebugkey -storepass android -keypass android \
-            -keyalg RSA -keysize 2048 -validity 3650 -dname "CN=Update test" >/dev/null 2>&1
-          mkdir -p ~/.config/godot
-          cat > ~/.config/godot/editor_settings-4.7.tres <<EOT
-          [gd_resource type="EditorSettings" format=3]
-
-          [resource]
-          export/android/android_sdk_path = "$sdk"
-          export/android/java_sdk_path = "$java_home"
-          export/android/debug_keystore = "$RUNNER_TEMP/dbg.keystore"
-          export/android/debug_keystore_user = "androiddebugkey"
-          export/android/debug_keystore_pass = "android"
-          EOT
-          sed -i 's/^ *//' ~/.config/godot/editor_settings-4.7.tres
-          openssl genrsa -out "$RUNNER_TEMP/test.pem" 3072 2>/dev/null
-          openssl pkey -in "$RUNNER_TEMP/test.pem" -pubout -out "$RUNNER_TEMP/pub.pem"
-          python3 -I - "$RUNNER_TEMP/pub.pem" <<'PY'
-          import re, sys
-          pub = open(sys.argv[1]).read().strip()
-          p = "scripts/app/update_key.gd"
-          s = open(p).read()
-          open(p, "w").write(re.sub(r"-----BEGIN PUBLIC KEY-----.*?-----END PUBLIC KEY-----", pub, s, flags=re.S))
-          PY
-          sed -i 's/package\/unique_name="com.tirmiedrollion.game.debug"/package\/unique_name="com.tirmiedrollion.game.updatetest"/; s/package\/name="TM Debug"/package\/name="TM Update Test"/' export_presets.cfg
-          godot --headless --path . --import
-
-      - name: Build B (0.9.9) then A (0.9.0, with the test feed)
-        run: |
-          set -euo pipefail
-          base="https://github.com/${DEST}/releases/download/${TESTTAG}/"
-          mkdir -p out
-          setver() { sed -i "s/^config\/version=.*/config\/version=\"$1\"/" project.godot
-            sed -i "s/version\/code=[0-9]*/version\/code=$2/; s/version\/name=\"[^\"]*\"/version\/name=\"$1-test\"/" export_presets.cfg; }
-          setver 0.9.9 999
-          godot --headless --path . --export-debug "Android Debug" out/B.apk 2>&1 | tail -3
-          setver 0.9.0 900
-          sed -i "s#^update/repo=.*#&\nupdate/test_base=\"$base\"#" project.godot
-          godot --headless --path . --export-debug "Android Debug" out/A.apk 2>&1 | tail -3
-          test -s out/A.apk && test -s out/B.apk
-          b="Tir-Miedrollion-v0.9.9-android.apk"
-          rm -f out/*.idsig
-          mv out/B.apk "out/$b"
-          mv out/A.apk out/Tir-Miedrollion-updatetest-A-0.9.0.apk
-          openssl dgst -sha256 -sign "$RUNNER_TEMP/test.pem" -out "$RUNNER_TEMP/b.sig" "out/$b"
-          python3 -I - "$base" "$b" "$(sha256sum "out/$b" | cut -d' ' -f1)" "$(base64 -w0 "$RUNNER_TEMP/b.sig")" > out/releases.json <<'PY'
-          import json, sys
-          base, b, dg, sig = sys.argv[1:5]
-          print(json.dumps([{"tag_name": "v0.9.9", "draft": False, "prerelease": False, "html_url": base,
-            "body": "Essai.\n<!-- tm-sig %s %s -->" % (b, sig),
-            "assets": [{"name": b, "browser_download_url": base + b, "digest": "sha256:" + dg}]}]))
-          PY
-          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          for f in out/*.apk; do "$sdk/build-tools/36.0.0/apksigner" verify --print-certs "$f" | grep "SHA-256 digest"
-            "$sdk/build-tools/36.0.0/aapt2" dump badging "$f" | grep -E "^package:" | cut -c1-110; done
-          ls -la out
-
-      # The same update for real on Android 14 (x86_64 builds, feed on this machine through adb reverse).
-      # Emulator build only: the update starts by itself once found (no finger here).
-      - name: Emulator builds
-        run: |
-          set -euo pipefail
-          mkdir -p emu/feed
-          cp project.godot /tmp/project.a; cp export_presets.cfg /tmp/presets.a
-          base="http://127.0.0.1:8000/"
-          sed -i 's/architectures\/arm64-v8a=true/architectures\/arm64-v8a=false/; s/architectures\/x86_64=false/architectures\/x86_64=true/' export_presets.cfg
-          setver() { sed -i "s/^config\/version=.*/config\/version=\"$1\"/" project.godot
-            sed -i "s/version\/code=[0-9]*/version\/code=$2/; s/version\/name=\"[^\"]*\"/version\/name=\"$1-test\"/" export_presets.cfg; }
-          sed -i '/^update\/test_base=/d' project.godot
-          setver 0.9.9 999
-          b="Tir-Miedrollion-v0.9.9-android.apk"
-          godot --headless --path . --export-debug "Android Debug" "emu/feed/$b" 2>&1 | tail -2
-          setver 0.9.0 900
-          sed -i "s#^update/repo=.*#&\nupdate/test_base=\"$base\"#" project.godot
-          python3 -I - "https://github.com/${DEST}/releases/download/${TESTTAG}/$b" <<'PY'
-          import sys
-          p = "scripts/app/updater.gd"
-          s = open(p).read()
-          a = "\t\toffer = best\n"
-          assert s.count(a) == 1
-          s = s.replace(a, a + "\t\tprint(\"[emu] offer \", best.v, \" allowed=\", ApkInstaller.allowed(), \" sdk=\", ApkInstaller.sdk())\n"
-            "\t\tprint(\"[emu] system downloader queued=\", ApkInstaller.download(\"%s\", \"emu-test.apk\"))\n\t\tinstall.call_deferred()\n" % sys.argv[1])
-          open(p, "w").write(s)
-          PY
-          godot --headless --path . --export-debug "Android Debug" emu/A.apk 2>&1 | tail -2
-          git checkout -q scripts/app/updater.gd; cp /tmp/project.a project.godot; cp /tmp/presets.a export_presets.cfg
-          openssl dgst -sha256 -sign "$RUNNER_TEMP/test.pem" -out "$RUNNER_TEMP/e.sig" "emu/feed/$b"
-          python3 -I - "$base" "$b" "$(sha256sum "emu/feed/$b" | cut -d' ' -f1)" "$(base64 -w0 "$RUNNER_TEMP/e.sig")" > emu/feed/releases.json <<'PY'
-          import json, sys
-          base, b, dg, sig = sys.argv[1:5]
-          print(json.dumps([{"tag_name": "v0.9.9", "draft": False, "prerelease": False, "html_url": base,
-            "body": "<!-- tm-sig %s %s -->" % (b, sig),
-            "assets": [{"name": b, "browser_download_url": base + b, "digest": "sha256:" + dg}]}]))
-          PY
-          ls -la emu emu/feed
-
-      - name: Update on the emulator
-        timeout-minutes: 20
-        run: |
-          set -uo pipefail
-          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          export PATH="$sdk/platform-tools:$sdk/emulator:$sdk/cmdline-tools/latest/bin:$PATH"
-          ls -la /dev/kvm; sudo chmod 666 /dev/kvm
-          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
-          img="system-images;android-34;google_apis;x86_64"
-          (yes || true) | sdkmanager --install emulator "$img" >/dev/null
-          echo no | avdmanager create avd -n t -k "$img" -d pixel_6 --force >/dev/null
-          emulator -avd t -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 3072 > emu/emulator.log 2>&1 &
-          sleep 8; pgrep -f "avd t" >/dev/null || { cat emu/emulator.log; exit 1; }
-          timeout 400 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { tail -30 emu/emulator.log; exit 1; }
-          pkg=com.tirmiedrollion.game.updatetest
-          (cd emu/feed && python3 -m http.server 8000 --bind 127.0.0.1 > ../http.log 2>&1 &)
-          adb reverse tcp:8000 tcp:8000
-          adb install emu/A.apk || exit 1
-          adb shell appops set $pkg REQUEST_INSTALL_PACKAGES allow
-          adb logcat -c
-          ver() { adb shell dumpsys package $pkg | grep -m1 -o 'versionCode=[0-9]*'; }
-          echo "before: $(ver)"
-          act=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg | tail -1 | tr -d '\r')
-          echo "start $act"; adb shell am start -W -n "'$act'"
-          for i in $(seq 1 45); do sleep 4; [ "$(ver)" = "versionCode=999" ] && break
-            [ -n "$(adb shell pidof $pkg)" ] || { echo "game not running after $((i * 4)) s"; sleep 5; break; }; done
-          sleep 5
-          echo "after: $(ver)"; echo "running after the update: pid=[$(adb shell pidof $pkg)]"
-          echo "in front: $(adb shell dumpsys activity activities | grep -m1 -i 'topResumedActivity')"
-          echo "--- feed"; cat emu/http.log
-          echo "--- downloads"; adb shell ls -la /sdcard/Download
-          echo "--- crash"; adb logcat -d -b crash | tail -60
-          echo "--- log"; adb logcat -d | grep -iE " godot|\[emu\]|PackageInstaller|ActivityManager.*$pkg|ActivityTaskManager.*$pkg|AndroidRuntime|DEBUG  *:" | tail -90
-          [ "$(ver)" = "versionCode=999" ] || { echo "::error::the game did not update itself"; exit 1; }
-          adb logcat -d | grep -q "system downloader queued=true" || { echo "::error::the system downloader path failed"; exit 1; }
-
-      - name: Post the pre-release
-        env:
-          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-        run: |
-          set -euo pipefail
-          test -n "$DEST" && test -n "$GH_TOKEN"
-          gh release delete "$TESTTAG" --repo "$DEST" --cleanup-tag --yes 2>/dev/null || true
-          gh release create "$TESTTAG" --repo "$DEST" --prerelease --latest=false \
-            --title "Android update test (temporary, delete)" \
-            --notes "Temporary files for testing the Android self-update. Not a game version." out/*
+          test "$(gh release view android-updatetest --repo "$DEST" --json isPrerelease --jq .isPrerelease)" = true
+          gh release delete android-updatetest --repo "$DEST" --cleanup-tag --yes
