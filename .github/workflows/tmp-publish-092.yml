@@ -1,0 +1,29 @@
+# Temporary: tag and publish 0.9.2 without a PC (branch tmp/publish-092 only, delete after).
+name: Publish 0.9.2 (temporary)
+
+on:
+  push:
+    branches: [tmp/publish-092]
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag and release in the code repo, then run the release builds
+        run: |
+          set -euo pipefail
+          git config user.name "Adrien Albertini"; git config user.email adrien.albertinib@gmail.com
+          git tag v0.9.2 origin/develop
+          [ "$(git rev-parse --short v0.9.2^{commit})" = "bb225d2" ]
+          git push origin v0.9.2
+          gh release create v0.9.2 --verify-tag --latest --title "Tir-Miedrollion : Rivalries 0.9.2" --notes-file .github/tmp/notes-0.9.2.md
+          gh workflow run release.yml --ref develop -f tag=v0.9.2
